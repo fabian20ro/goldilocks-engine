@@ -1,9 +1,64 @@
 # Candidate handoff — Round 118 unlocked-device M7B evidence / tooling repair
 
-Implementation base: `99d085fc2102b2ad6a05ccbe2bca23dca2c4c884` (physical
-device evidence and evidence-tooling candidate). The final documentation
-commit SHA is returned after this handoff update. This document makes no
-independent-verifier verdict or commercial-release claim.
+Implementation base: `2b85b60ac98802228b388179b8f3f343b9a746aa` (Round-118
+verifier commit). This candidate adds only the reversible Android operator
+session protocol; its exact post-commit SHA is returned with this handoff.
+This document makes no independent-verifier verdict or commercial-release
+claim.
+
+## Round 119 Android TalkBack operator-session protocol
+
+This section is a pre-capture protocol. The candidate is frozen by the commit
+containing this section; before capture, record `git rev-parse HEAD`, require a
+clean tree, and do not modify tracked files afterward. Capture only into the
+new ignored directory `.cache/m7b/native/round-119-android-operator`.
+The generated `operator-submission.json` must retain the exact candidate SHA
+and build ID from that capture. Operator edits belong only in that ignored
+evidence directory; no evidence is copied into Git.
+
+The first small Android batch is four USB Pixel 6a / Chrome + TalkBack rows,
+all for the Build destination:
+
+1. `393×742`, 100% text, normal motion: focus Build and report the exact
+   TalkBack utterance including its selected/page state.
+2. `393×742`, 200% text, reduced motion: focus the navigation strip, reveal
+   the hidden destinations, and report the exact utterances for the reveal
+   instruction and first actionable Build control.
+3. `320×693`, 100% text, normal motion: repeat the Build focus/selected-state
+   check and report the exact utterance.
+4. `320×693`, 200% text, reduced motion: repeat the horizontal reveal and
+   first-action check and report the exact utterances.
+
+For each row, report the observed spoken words verbatim (including pauses or
+repeated labels when audible), the measured `window.innerWidth ×
+window.innerHeight` CSS viewport, and the retained screenshot path. Do not
+infer a CSS viewport from physical pixels, `adb wm size`, UIAutomator, or the
+performance lane; do not paraphrase speech and do not mark a row `PASS` when
+the announcement was not heard. The remaining Android rows and all iOS rows
+stay `UNVERIFIED` until their own operator sessions.
+
+The reversible machine setup is:
+
+```sh
+git status --short --branch
+git rev-parse HEAD
+M7B_NATIVE_ALLOW_BLOCKED=1 \
+M7B_NATIVE_EVIDENCE_DIR=.cache/m7b/native/round-119-android-operator \
+M7B_NATIVE_PORT=43180 \
+npm run test:native-a11y
+```
+
+This capture records Android `settingsBefore`, device/build identity, Chrome
+launch, screenshot, hierarchy, logcat, and artifact checksums. It does not
+enable TalkBack or mutate animation settings. After confirming the retained
+before-settings artifact and exact candidate, start the same deterministic
+preview, create `adb reverse`, and open Chrome for the human session; enable
+only the recorded TalkBack/reduced-motion settings. Restore every setting,
+remove `adb reverse`, and stop the preview at the end. Never enable TalkBack
+before the before-settings snapshot exists. The validator is intentionally
+deferred: it still requires the iOS half and the complete 64-row submission,
+so this first Android batch must be retained as partial evidence rather than
+relabeled `PASS`.
 
 ## Round 118 M7B evidence summary
 
