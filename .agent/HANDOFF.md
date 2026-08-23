@@ -1,9 +1,77 @@
-# Candidate handoff — Round 117 M7D receipt reconciliation / M7B preflight
+# Candidate handoff — Round 118 M7B evidence / Round 117 receipt reconciliation
 
-Implementation base: `2012dcddf6a25fc781fbd7efe0b6b133f148ad2b` (immutable
-Round-116 Verifier commit). Candidate SHA is recorded after the final commit;
-this handoff makes no independent-verifier verdict or commercial-release
-claim.
+Implementation base: `6747dec6b40f2d8390d3b80a4561ee6a88cd5f75` (Round-117
+receipt reconciliation candidate). Candidate SHA is recorded after the final
+commit; this handoff makes no independent-verifier verdict or
+commercial-release claim.
+
+## Round 118 M7B evidence summary
+
+- No production behavior was changed. This candidate makes the completed
+  Round-117 exact-SHA deployment receipt durable and records the current
+  M7B evidence run for independent verification.
+- The exact candidate under test was
+  `6747dec6b40f2d8390d3b80a4561ee6a88cd5f75`; the final documentation commit
+  SHA is returned with this handoff and is the independent-verification
+  target.
+- Native collector: `BLOCKED`. Summary:
+  `.cache/verification/round-118-full-release-final-2/m7b-native-70256/summary.json`.
+  iOS `FE9DEDCB-B1AF-4084-BD56-D267BF75E1A4` could not be reached because
+  CoreSimulatorService returned connection invalid/refused. Android
+  `25121JEGR11385` is an authorized Pixel 6a (`bluejay`, Android 17) but
+  `dumpsys window policy` proves `showing=true`, `inputRestricted=true`,
+  `screenState=SCREEN_STATE_OFF`, and `interactiveState=INTERACTIVE_STATE_SLEEP`.
+  Chrome/TalkBack interaction was therefore not attempted. No native speech,
+  actual CSS viewport, VoiceOver, or TalkBack result is claimed.
+- Mobile-performance collector: `BLOCKED`. Summary:
+  `.cache/verification/round-118-full-release-final-2/m7b-performance-70256/summary.json`.
+  Chromium and WebKit each ran five cold runs at 320×693 and 393×742. The
+  Chromium cells had no errors and stayed within the LCP/INP/CLS budgets:
+  `320`: LCP/INP/CLS p95 `168/64/0`, `393`: `84/72/0` ms/ratio. WebKit
+  metrics were collected, but every offline-reload run has the correlated
+  pinned-host error `WebKit encountered an internal error`, so both WebKit
+  cells remain `BLOCKED` under D-044. Worker 1×/64×, memory, and offline
+  observations are retained as supporting artifacts only.
+- Physical-device battery/thermal/memory/policy observations were captured
+  for the exact Pixel identity, but the physical gate remains `BLOCKED` while
+  the device is locked. These are not physical battery/thermal acceptance
+  claims. Artifact checksums are in the performance summary.
+- Same-device frozen accepted-build baseline remains `BLOCKED`; no ratio or
+  baseline provenance is inferred.
+- Retained adversarial probes for rounds 102–107 all returned `findings: []`.
+
+### Rule-of-Three evidence map
+
+- Normal: five-run Chromium measurements at both required portrait widths;
+  all four cells have zero collector errors and pass the numeric budgets.
+  Native normal speech remains unverified.
+- Boundary/recovery: 320×693 and 393×742 WebKit runs retain the exact
+  correlated offline failure; native 200% text/reduced-motion and TalkBack /
+  VoiceOver speech were not run because the required sessions were blocked.
+- Lifecycle/cross-feature: clean-context reload/offline and Worker 1×/64×
+  probes ran; Chromium offline observations are retained, WebKit offline is
+  blocked, and the same-device baseline is blocked. No broader substitute is
+  promoted to acceptance.
+
+The single final full-release command was:
+
+```sh
+VERIFY_EVIDENCE_DIR=.cache/verification/round-118-full-release-final-2 \
+M7B_PERFORMANCE_DEVICE_ID=25121JEGR11385 \
+M7B_PERFORMANCE_ANDROID_CDP_PORT=9264 \
+M7B_PERFORMANCE_RUNS=5 \
+npm_config_cache="$PWD/.cache/npm" \
+PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" \
+./scripts/verify --profile=full-release
+```
+
+Result: exit `2`, strict `BLOCKED` by the M7B WebKit/native/device/baseline
+lanes. Setup, format, lint, typecheck, unit (`77` files / `401` tests),
+balance, build, production audit (`0` vulnerabilities), root browser/PWA
+(`244` tests), and Pages/offline (`2` tests) passed. Setup reported four
+development dependency advisories (one moderate, three high); the production
+audit was clean. The complete machine-readable evidence is in the directory
+above; ignored evidence caches are intentionally not committed.
 
 ## Implemented behavior summary
 
@@ -84,9 +152,10 @@ claim.
   remain untouched. Their regression cases remain present and are aligned to
   the explicitly authorized D-047 semantics; an independent Verifier must
   issue the next report.
-- No product verifier finding is claimed resolved in Round 117. The receipt,
-  status, and routing changes are documentation/verification tooling only and
-  require independent review at the exact candidate SHA.
+- No product verifier finding is claimed resolved in Rounds 117–118. The
+  receipt, status, routing, and evidence-handoff changes are
+  documentation/verification tooling only and require independent review at
+  the exact candidate SHA.
 
 ## Setup, startup, and verification commands
 
@@ -188,6 +257,27 @@ root browser/PWA (`244/244`), and Pages/offline (`2/2`). The summary recorded
 `verification=development-candidate`. Browser/cache processes were cleaned up
 by the canonical harness.
 
+Round 118's focused native and performance commands were:
+
+```sh
+M7B_NATIVE_ALLOW_BLOCKED=1 \
+M7B_NATIVE_EVIDENCE_DIR=.cache/m7b/native/round-118-pixel-preflight \
+M7B_NATIVE_PORT=43130 npm run test:native-a11y
+
+M7B_PERFORMANCE_ALLOW_BLOCKED=1 \
+M7B_PERFORMANCE_BROWSERS=chromium,webkit \
+M7B_PERFORMANCE_RUNS=5 \
+M7B_PERFORMANCE_DEVICE_ID=25121JEGR11385 \
+M7B_PERFORMANCE_EVIDENCE_DIR=.cache/m7b/performance/round-118-pixel-preflight-2 \
+M7B_PERFORMANCE_PORT=43132 \
+M7B_PERFORMANCE_ANDROID_CDP_PORT=9262 \
+npm run collect:mobile-performance
+```
+
+Both preflight runs returned `BLOCKED` for the same native/device reasons;
+the strict final gate and its exact evidence directory are recorded at the
+top of this handoff.
+
 ## Important architectural decisions
 
 - `saveSupport.ts` remains the sole D-046 audited policy/provenance table;
@@ -209,8 +299,9 @@ by the canonical harness.
 - Independent Verifier review remains required; this handoff does not issue
   PASS or release acceptance.
 - The receipt records deployment of the exact Round-116 candidate. This
-  Round-117 documentation/tooling candidate is not itself deployed until its
-  own independent verification and exact-SHA release action complete.
+  Round-117 receipt reconciliation and Round-118 evidence candidate are not
+  themselves deployed until independent verification and an exact-SHA release
+  action complete.
 - Parked M7B commercial/native/WebKit/device-performance gates remain open;
   the receipt does not relabel them or substitute Chromium/AX-tree evidence.
 - Schema 3–6 fixtures are audited reconstructions rather than surviving byte
@@ -220,16 +311,15 @@ by the canonical harness.
 
 ## Checks not run
 
-- `./scripts/verify --profile=full-release`: not run; M7B remains parked under
-  D-044 and this candidate does not close the required native/physical gates.
+- `npm run test:native-a11y:validate`: not run; it requires an operator-filled
+  native speech/viewport submission after an interactive iOS Simulator and an
+  unlocked Pixel session.
 - `./scripts/verify --profile=development`: passed once as the final Round-117
   canonical gate with the exact command and results recorded above.
-- Native preflight ran with a new ignored evidence directory and returned
-  `BLOCKED`: CoreSimulatorService was unavailable to `xcrun simctl`, and
-  `adb devices -l` returned no authorized device. No Pixel unlock is assumed.
-- Native VoiceOver/TalkBack speech, physical Android Chrome, battery/thermal,
-  authenticated same-device baseline, and WebKit host launch remain
-  unavailable gates. The next operator action is to run the documented native
-  capture when physically present with an interactive iOS Simulator and
-  unlocked USB Android, then complete `operator-submission.json` and validate
-  it before the performance collector.
+- Native VoiceOver/TalkBack speech, physical Android Chrome interaction,
+  authenticated same-device baseline, and a clean WebKit offline reload remain
+  unavailable gates. The next operator action is to restart/enable
+  CoreSimulatorService, physically unlock the authorized Pixel 6a, operate
+  Safari/VoiceOver and Chrome/TalkBack at the required widths/settings, fill
+  `operator-submission.json`, validate it, and then rerun the performance
+  collector/baseline with the same accepted build.
