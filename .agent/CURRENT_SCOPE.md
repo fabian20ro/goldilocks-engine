@@ -48,12 +48,22 @@ claim about the live HEAD or a future gate.
 
 The Round 116 M7D deployment receipt is retained at
 `.agent/release-receipts/round-116.md` and summarized in D-048 and
-`.agent/RELEASE_ACCEPTANCE.md`. It records candidate
+`.agent/RELEASE_ACCEPTANCE.md` and D-049. It records candidate
 `caa334945f5b0a89bc1452609e9b118ba042df01`, hosted Verify run `32582068882`,
 Pages deployment run `32582472823`, remote `main`, live build identity, and the
 320×693 smoke. This is durable historical release evidence only; live Git/report
 state and the next gate continue to come from `./scripts/agent-status`, and the
 receipt does not close the parked M7B commercial gate.
+
+The follow-up Round 117 M7D deployment receipt is retained at
+`.agent/release-receipts/round-117.md` and summarized in
+`.agent/RELEASE_ACCEPTANCE.md`. It records candidate
+`d69cbead46adad106dcd462bc2c5ef6c363f50bc`, hosted Verify run `32632922474`,
+Pages deployment run `32633272202`, remote `main`, live build identity, and
+the 320×693 smoke. This is durable historical release evidence only; live
+Git/report state and the next gate continue to come from
+`./scripts/agent-status`, and the receipt does not close the parked M7B
+commercial gate.
 
 ## Parked commercial-release gate: Milestone 7B OIV evidence
 

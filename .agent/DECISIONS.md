@@ -1222,3 +1222,31 @@
   requirement. Re-run the existing native/performance lanes after an
   interactive iOS Simulator session and an unlocked authorized USB Android
   session; update the receipt only with new exact candidate evidence.
+
+## D-049 — Round 117 M7D exact deployment receipt
+
+- **Decision:** Record the completed Round 117 exact-SHA release-owner action
+  as a durable follow-up receipt while keeping M7B evidence-bound. Candidate
+  `d69cbead46adad106dcd462bc2c5ef6c363f50bc` was independently accepted by
+  Round 117 (`.agent/verification/round-117.md`, verifier commit
+  `f673bf3fab1435695c2e73c60b669eb3b8004c00`), passed hosted Verify run
+  `32632922474`, was fast-forwarded to `main`, and passed exact-SHA Pages
+  deployment run `32633272202`. The complete receipt is
+  `.agent/release-receipts/round-117.md`.
+- **Live identity:** The fetched Pages target returned HTTP 200 and
+  `build-info.json` version `37445040d5884093739d`, scope
+  `/goldilocks-engine/`, and cache name
+  `goldilocks-shell:/goldilocks-engine/:37445040d5884093739d`; the generated
+  service worker exposes the same build ID. The recorded 320×693 smoke had no
+  document overflow, Jobs navigation/action reachability, or console errors /
+  warnings. This receipt identifies the deployed M7D candidate; it does not
+  close M7B or the commercial release.
+- **M7B boundary:** Existing WebKit/native/performance tooling remains the
+  canonical next path. The newly authorized Pixel 6a preflight is recorded by
+  the current candidate evidence; CoreSimulatorService remains unavailable.
+  Do not substitute AX/UIAutomator or simulator-only observations for native
+  speech, and do not infer physical battery/thermal or frozen-baseline results
+  without their required artifacts.
+- **Reversal condition:** Do not relabel M7B `BLOCKED` as `PASS`, substitute
+  Chromium/AX-tree evidence for native speech, or alter the physical baseline
+  requirement; update this receipt only with new exact-candidate evidence.
