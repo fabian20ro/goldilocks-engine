@@ -1083,7 +1083,11 @@ async function collectAndroidChrome(device) {
           result: "BLOCKED",
         });
       } finally {
-        browser?.disconnect();
+        // Playwright's connectOverCDP returns a Browser with close(), not
+        // disconnect(). Close the connection after each cold sample so a
+        // physical-device run records a structured BLOCKED result on errors
+        // instead of crashing before its summary is written.
+        if (browser) await browser.close().catch(() => undefined);
       }
     }
   } finally {
