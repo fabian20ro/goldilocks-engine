@@ -1434,7 +1434,9 @@ try {
               ]);
         const alreadyAbsent =
           value === "<unavailable>" &&
-          /does not exist/i.test(`${restore.stdout}\n${restore.stderr}`);
+          /does not exist|not found/i.test(
+            `${restore.stdout}\n${restore.stderr}`,
+          );
         const restoreSucceeded = restore.status === 0 || alreadyAbsent;
         result.commands.push({
           command: `xcrun simctl spawn ${device.id} defaults ${value === "<unavailable>" ? "delete" : "write"} com.apple.Accessibility ${key} ...`,
