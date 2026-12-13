@@ -84,6 +84,13 @@ import {
   settlementFailureCauseText,
 } from "./settlementPresentation";
 import {
+  investmentFocusOptions,
+  loadInvestmentFocus,
+  persistInvestmentFocus,
+  type InvestmentFocusId,
+  type InvestmentFocusOption,
+} from "./investmentFocus";
+import {
   latestCareerScheduleWorkerRejection,
   type CareerScheduleDraft,
   useCareerScheduleDraft,
@@ -1313,6 +1320,7 @@ function BuildView({
   state,
   command,
   onboarding,
+  investmentFocus,
   selected,
   selectedStageId,
   detail,
@@ -1329,6 +1337,7 @@ function BuildView({
   state: SimulationState;
   command: (command: SimulationCommand) => void;
   onboarding: FirstSessionPresentation;
+  investmentFocus: InvestmentFocusId | null;
   selected: PendingPlacement | null;
   selectedStageId: string;
   detail: ModuleDetail | null;
@@ -1351,31 +1360,42 @@ function BuildView({
   const expansionOwned = expansion
     ? state.ownedExpansionIds.includes(expansion.id)
     : false;
+  const focus = investmentFocusOptions(state).find(
+    (option) => option.id === investmentFocus,
+  );
   const objective = onboarding.active
     ? onboarding.title
-    : !expansionOwned
-      ? `Fund ${expansion?.name ?? "pipeline expansion"}`
-      : state.activeExpansionId
-        ? "Configure six process positions"
-        : "Activate the owned expansion";
+    : focus
+      ? focus.achieved
+        ? focus.id === "expand-pipeline"
+          ? "Configure six process positions"
+          : "Inspect the equipped compute ceiling"
+        : focus.title
+      : !expansionOwned
+        ? `Fund ${expansion?.name ?? "pipeline expansion"}`
+        : state.activeExpansionId
+          ? "Configure six process positions"
+          : "Activate the owned expansion";
   const objectiveProgress = onboarding.active
     ? onboarding.progressPercent
-    : !expansionOwned
-      ? Math.min(
-          100,
-          (state.resources.money / (expansion?.purchaseCost ?? 1)) * 100,
-        )
-      : state.activeExpansionId
+    : focus
+      ? focus.fundedPercent
+      : !expansionOwned
         ? Math.min(
             100,
-            (state.slots.filter(
-              (slot) =>
-                getSlot(slot.slotId).type === "process" && slot.moduleId,
-            ).length /
-              6) *
-              100,
+            (state.resources.money / (expansion?.purchaseCost ?? 1)) * 100,
           )
-        : 0;
+        : state.activeExpansionId
+          ? Math.min(
+              100,
+              (state.slots.filter(
+                (slot) =>
+                  getSlot(slot.slotId).type === "process" && slot.moduleId,
+              ).length /
+                6) *
+                100,
+            )
+          : 0;
   return (
     <>
       <section
@@ -2196,18 +2216,109 @@ function PipelineExpansionCard({
   );
 }
 
+function InvestmentFocusPanel({
+  state,
+  selected,
+  onSelect,
+}: {
+  state: SimulationState;
+  selected: InvestmentFocusId | null;
+  onSelect: (focus: InvestmentFocusId) => void;
+}) {
+  const options = investmentFocusOptions(state);
+  return (
+    <section
+      className="panel investment-focus-panel"
+      aria-labelledby="investment-focus-title"
+      data-testid="investment-focus"
+    >
+      <div className="section-heading compact">
+        <div>
+          <span className="eyebrow">Player-directed goal</span>
+          <h2 id="investment-focus-title">Choose what your next $ buys</h2>
+          <p className="section-note">
+            The first paid module is installed. Pick one larger investment and
+            keep its real tradeoff in view while you earn toward it.
+          </p>
+        </div>
+      </div>
+      <div className="investment-focus-options">
+        {options.map((option: InvestmentFocusOption) => {
+          const focused = option.id === selected;
+          return (
+            <article
+              key={option.id}
+              className={`investment-focus-card ${focused ? "focused" : ""} ${option.achieved ? "achieved" : ""}`}
+              data-testid={`investment-focus-${option.id}`}
+            >
+              <div className="investment-focus-heading">
+                <div>
+                  <span className="equipment-state">{option.status}</span>
+                  <h3>{option.title}</h3>
+                  <strong>{option.targetName}</strong>
+                </div>
+                <span className="investment-focus-cost">
+                  {formatCompactCurrency(option.targetCost)}
+                </span>
+              </div>
+              <p>{option.summary}</p>
+              <div
+                className="progress-track investment-focus-progress"
+                role="meter"
+                aria-label={`${option.targetName} funding progress`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(option.fundedPercent)}
+              >
+                <span style={{ width: `${option.fundedPercent}%` }} />
+              </div>
+              <p className="investment-focus-funding">
+                {option.achieved
+                  ? "Completed for this run."
+                  : `${Math.round(option.fundedPercent)}% funded · ${formatCompactCurrency(option.remainingCost)} remaining`}
+              </p>
+              <p className="investment-focus-consequence">
+                <strong>Tradeoff</strong> {option.consequence}
+              </p>
+              <p className="investment-focus-next">
+                <strong>Next action</strong> {option.nextAction}
+              </p>
+              <button
+                type="button"
+                className={focused ? "primary-action" : "secondary-action"}
+                aria-pressed={focused}
+                onClick={() => onSelect(option.id)}
+              >
+                {focused ? "Focused goal" : "Focus this goal"}
+              </button>
+            </article>
+          );
+        })}
+      </div>
+      <p className="investment-focus-note">
+        Focus changes the objective summary only. Purchases, equipment, and
+        simulation time remain explicit actions in their existing cards.
+      </p>
+    </section>
+  );
+}
+
 function UpgradesView({
   state,
   command,
   onChooseModule,
   onboarding,
   pendingPlacementModuleId,
+  investmentFocus,
+  onInvestmentFocusChange,
 }: {
   state: SimulationState;
   command: (command: SimulationCommand) => void;
   onChooseModule: (moduleId: string) => void;
   onboarding: FirstSessionPresentation;
   pendingPlacementModuleId: string | null;
+  investmentFocus: InvestmentFocusId | null;
+  onInvestmentFocusChange: (focus: InvestmentFocusId) => void;
 }) {
   const moduleInventory = selectModuleInventory(state);
   const recommendedEntry = onboarding.recommendedModuleId
@@ -2263,6 +2374,13 @@ function UpgradesView({
           )}
         />
       </section>
+      {state.firstSession.step === "complete" ? (
+        <InvestmentFocusPanel
+          state={state}
+          selected={investmentFocus}
+          onSelect={onInvestmentFocusChange}
+        />
+      ) : null}
       {onboarding.active && recommendedEntry ? (
         <section
           className="panel onboarding-recommendation"
@@ -4380,6 +4498,8 @@ export function App() {
   const [usefulTarget, setUsefulTarget] = useState<string | null>(
     loadUsefulTarget,
   );
+  const [investmentFocus, setInvestmentFocus] =
+    useState<InvestmentFocusId | null>(loadInvestmentFocus);
   const [reducedMotion, setReducedMotion] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
@@ -4641,6 +4761,10 @@ export function App() {
   useEffect(() => {
     persistUsefulTarget(usefulTarget);
   }, [usefulTarget]);
+
+  useEffect(() => {
+    persistInvestmentFocus(investmentFocus);
+  }, [investmentFocus]);
 
   useEffect(() => {
     if (!usefulTarget || !state.ownedModuleIds.includes(usefulTarget)) return;
@@ -5065,6 +5189,7 @@ export function App() {
               state={state}
               command={command}
               onboarding={onboarding}
+              investmentFocus={investmentFocus}
               selected={selected}
               selectedStageId={selectedStageId}
               detail={moduleDetail}
@@ -5107,6 +5232,8 @@ export function App() {
               command={command}
               onboarding={onboarding}
               pendingPlacementModuleId={selected?.moduleId ?? null}
+              investmentFocus={investmentFocus}
+              onInvestmentFocusChange={setInvestmentFocus}
               onChooseModule={(moduleId) => {
                 const equippedSlot = state.slots.find(
                   (slot) => slot.moduleId === moduleId,

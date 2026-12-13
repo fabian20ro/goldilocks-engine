@@ -1,4 +1,88 @@
-# Candidate handoff — Round 118 unlocked-device M7B evidence / tooling repair
+# Candidate handoff — Round 119 revival slice
+
+Implementation base: `374187beacc4c66135ceefc4a0cce348267ae897`. Candidate SHA
+is recorded after commit. This handoff contains the approved development
+revival slice and retains the earlier Round 118 evidence handoff below for
+history. It makes no independent-verifier verdict or commercial-release claim.
+
+## Implemented behavior summary
+
+- Added a UI-only, local-storage-backed investment focus after first-session
+  module installation.
+- Exposed two existing post-module routes, Workstation Expansion I and Used
+  12 GB GPU, with live cost progress, current status, consequence, and next
+  action.
+- Reflected the selected focus in the existing Build objective summary.
+- Kept simulation state, schema 7, Worker commands, ledger accounting,
+  purchases, equipment, and offline behavior unchanged.
+- Added a revival roadmap and dated optional playtest record.
+
+## Plan requirements covered
+
+- Plan §20.6 early decision cadence and viable forks are advanced through the
+  existing catalogue without adding a currency, destination, or command.
+- Portrait-first objective and accessibility contract retained at 320×693 and
+  393×742. Focus controls remain explicit and meet the existing target sizing.
+- D-050 records the product assumption and reversible compatibility boundary.
+
+## Verifier findings resolved
+
+- No unresolved FAIL findings were present. Round 118 remains an immutable
+  infrastructure BLOCKED report under D-044 and was not relabeled.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck -- --pretty false
+npm run lint -- --no-warn-ignored
+npm run format:check
+npx vitest run --coverage=false src/ui/investmentFocus.test.ts src/ui/editorial.test.ts
+E2E_PORT=4174 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npx playwright test tests/e2e/investment-focus.spec.ts \
+  --config=playwright.config.ts
+./scripts/verify --profile=development
+```
+
+Pinned browser and local server launch required scoped host permission on this
+macOS environment. The focused E2E lane passed at both 320×693 and 393×742.
+
+## Important architectural decisions
+
+- `goldilocks-investment-focus-v1` is an independent UI preference. Invalid
+  values are ignored and storage failure cannot affect the save.
+- Funding percentages derive from current simulation money and catalogue costs.
+  Achieved status derives from actual ownership/equipment state.
+- Selecting a goal changes only the objective summary. The existing Upgrades
+  purchase/equip controls remain the sole mutation path.
+
+## Known limitations and risks
+
+- The focus is presentation guidance, not a new simulation commitment. It does
+  not yet alter workload demand, route profitability, or long-term strategy.
+- The two routes need a later deterministic balance slice and a paced playtest
+  with a deliberate risky workload and recovery.
+- Commercial M7B WebKit/native/performance evidence remains blocked by the
+  infrastructure and operator artifacts documented in Round 118.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` was attempted after executable
+  changes and stopped at its format lane because the two new Markdown records
+  had not yet been formatted. Those files were formatted, and the standalone
+  format check now passes. The aggregate gate was not rerun in this role turn.
+- Native VoiceOver/TalkBack, physical battery/thermal, and strict WebKit
+  commercial lanes were not rerun because this is a development candidate and
+  remain parked under D-044.
+- The post-format aggregate `./scripts/verify --profile=development` remains
+  for the independent Verifier. Full unit coverage (`78` files / `404` tests),
+  typecheck, lint, format, production build, and the focused 320/393 browser
+  lane passed locally.
+
+---
+
+## Retained Round 118 evidence handoff
 
 Implementation base: `2b85b60ac98802228b388179b8f3f343b9a746aa` (Round-118
 verifier commit). This candidate adds only the reversible Android operator

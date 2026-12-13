@@ -1250,3 +1250,30 @@
 - **Reversal condition:** Do not relabel M7B `BLOCKED` as `PASS`, substitute
   Chromium/AX-tree evidence for native speech, or alter the physical baseline
   requirement; update this receipt only with new exact-candidate evidence.
+
+## D-050 — Revival slice uses an explicit UI investment focus
+
+- **Decision:** After the finite first-session module handoff, expose two
+  player-selectable investment goals from the existing catalogue: Workstation
+  Expansion I for more pipeline positions, or the Used 12 GB GPU for more
+  compute and memory. Show live funding progress, the target consequence, and
+  one next action in Upgrades. Reflect the selected goal in the existing Build
+  objective summary.
+- **Compatibility:** The focus is an independent local UI preference under
+  `goldilocks-investment-focus-v1`. It does not enter schema 7, the sealed
+  simulation payload, the Worker command union, the ledger, or the economy.
+  Invalid or unavailable preference values are ignored. Purchases, equipment,
+  time, and simulation outcomes remain explicit existing commands.
+- **Reason:** The 2026-12-13 playtest found a clear first-session handoff but
+  an implied post-module direction. Existing expansion and GPU routes already
+  provide distinct positive tradeoffs, so making that choice visible is the
+  smallest reversible step toward the approved revival direction.
+- **Evidence:** `docs/revival-roadmap.md`,
+  `.agent/playtests/2026-12-13-revival.md`,
+  `src/ui/investmentFocus.test.ts`, and
+  `tests/e2e/investment-focus.spec.ts` cover normal, boundary, and reload
+  behavior at 320px and 393px.
+- **Reversal condition:** Remove or revise this focus only after a later
+  deterministic balance/playtest slice demonstrates that the two routes are
+  not viable, or after an explicit product decision authorizes durable
+  investment goals in the simulation state.
