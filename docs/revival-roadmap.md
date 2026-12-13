@@ -51,8 +51,12 @@ recoverable next step.
 
 ## Next acceptance slice
 
-The next product slice should playtest the new dispatch plans through the first
-GPU or workstation decision, then add a small recognition handoff after a
-completed plan. Keep the queue identities, quote locking, exact accounting,
-failure recovery, and explicit player confirmation as regression boundaries.
+The next product slice should add a small recognition handoff after a completed
+plan, then make the idle/offline return explain what changed and what the next
+choice is. The current candidate has already exercised the no-seed loop through
+the first module, GPU focus, a real three-task plan, deliberate failure,
+recovery, and reload; the seeded browser lane covers both GPU and workstation
+capital follow-through. Keep queue identities, quote locking, exact
+accounting, failure recovery, and explicit player confirmation as regression
+boundaries.
 Human playtest ratings remain diagnostic input, not a release gate.

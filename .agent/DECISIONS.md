@@ -1299,7 +1299,9 @@
   activation. During onboarding the presenter is hidden and the finite guide
   remains authoritative.
 - **Evidence:** `src/simulation/dispatchPlanBalance.ts` and its test sweep the
-  repeat-versus-rotation route at six seeds. `src/ui/dispatchPlans.test.ts` and
+  repeat-versus-rotation route at seven seeds. `src/ui/dispatchPlans.test.ts`
+  and `src/ui/dispatchPlanDynamicBalance.ts` replay the same selector used by
+  Jobs over four alternating three-task rounds, while
   `tests/e2e/dispatch-plans.spec.ts` cover normal, unsafe, queue identity,
   settlement, reload setup, 320px, and 393px behavior. The balance sweep is
   also included in the progression balance result.
@@ -1307,3 +1309,34 @@
   or a fresh playtest shows one route universally dominates, the market rhythm
   becomes opaque, or the queue action cannot retain exact quote/accounting
   semantics.
+
+## D-052 — Fresh loop and dynamic plan measurement stay candidate-owned
+
+- **Decision:** Treat the no-seed browser journey as the early-loop regression:
+  queue the guided starter, earn the first $4 through ordinary jobs, buy and
+  place Precision Cleaner, select the GPU focus, dispatch a real Market
+  rotation, deliberately fail Long Document with Full Precision Model, recover
+  with Quantized Model plus Interactive Chat, then reload and verify the focus,
+  completed settlement, and onboarding completion. The existing seeded
+  browser lane remains the capital follow-through for both GPU and Workstation
+  Expansion.
+- **Measurement contract:** `measureDynamicDispatchRounds` calls
+  `dispatchPlanById` for four alternating Cash sprint / Market rotation rounds,
+  submits the returned existing commands, checks the queue's actual locked
+  quotes against the forecast, and settles the real tasks. The static
+  `validateDispatchPlanEconomy` repeat route remains a comparator, not a claim
+  that every stochastic three-task window succeeds.
+- **Observed numbers:** On seeds `1`, `7`, `41`, `20260716`, `-17`, `-10000`,
+  and `10000`, dynamic runs ended at `$9.571–$18.522`, `0.02–0.42`
+  reputation, and `2.712–2.975` simulated hours versus `3.15` hours for the
+  static repeat comparator. Every forecast window was positive and every run
+  ended cash-positive, while individual windows could lose money after random
+  delivery failures (for example `-0.195` in the final rotation window on
+  seeds `-17` and `10000`). Dynamic reputation met or exceeded the static
+  repeat route on all seven seeds.
+- **Compatibility:** No schema, Worker command, ledger, content catalogue, or
+  save boundary changes. Browser assertions use local storage only for
+  observation; all gameplay actions remain explicit UI commands.
+- **Reversal condition:** Revisit the route selector if a later measured run
+  loses cash overall, quote forecasts diverge from locked queue records, or
+  either route ceases to offer a meaningful recoverable choice.

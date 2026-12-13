@@ -1,6 +1,6 @@
-# Candidate handoff — Round 120 early market-rhythm slice
+# Candidate handoff — Round 120 fresh-loop and dynamic-plan follow-up
 
-Implementation base: `076633584b5eb221a63148363851d8f006832cc8`. Candidate SHA
+Implementation base: `b7f5e0c40cb0bd4e3ff4a73cdad20338cc325321`. Candidate SHA
 is recorded after commit. This handoff contains the approved development
 revival slice and retains earlier evidence handoffs below for history. It makes
 no independent-verifier verdict or commercial-release claim.
@@ -20,10 +20,23 @@ no independent-verifier verdict or commercial-release claim.
 - Added compact portrait UI cards with immediate expected-net, locked-gross,
   quote-range, tradeoff, and next-action feedback. Unsafe configurations keep
   the plan visible with a reconfigure action and no automatic queueing.
+- Added a no-seed browser journey covering guided starter, ordinary earnings to
+  the first $4, Precision Cleaner purchase and placement, GPU investment focus,
+  a real three-task Market rotation, deliberate Full Precision Model / Long
+  Document failure, Quantized Model plus Interactive Chat recovery, and reload.
+- Added dynamic measurement that calls the same `dispatchPlanById` selector as
+  Jobs over four alternating three-task rounds, verifies actual queued quotes,
+  and settles the real command batches. On seven seeds, final money was
+  `$9.571–$18.522`, reputation `0.02–0.42`, and simulated time
+  `2.712–2.975` hours versus `3.15` hours for static repeated Batch
+  Classification. Forecast windows were positive; stochastic failures can make
+  an individual actual window negative while every measured run ended
+  cash-positive.
 - Kept simulation state, schema 7, Worker protocol, ledger accounting,
   purchases, equipment, offline behavior, and the earlier investment-focus
   preference unchanged.
-- Added a dated playtest record and updated the revival roadmap and D-051.
+- Added a dated playtest record and updated the revival roadmap, D-051, and
+  D-052.
 
 ## Plan requirements covered
 
@@ -32,10 +45,13 @@ no independent-verifier verdict or commercial-release claim.
   command, or save field.
 - Plan §20.6 early decision cadence now has a visible post-onboarding route
   choice. The two plans retain exact accounting and explicit player control.
+- The fresh route proves the intended play loop from no saved payload through
+  first ownership, a capital goal, real dispatch payoff, a visible failure, a
+  recovery action, and persisted return state.
 - Portrait-first density and accessibility remain covered at 320×693 and
   393×742. Dispatch cards retain 44px controls and no document overflow.
 - D-050 remains the investment-focus boundary. D-051 records the dispatch-plan
-  choice and its reversible compatibility contract.
+  choice and D-052 records the fresh-loop and dynamic-measurement contract.
 
 ## Verifier findings resolved
 
@@ -49,17 +65,22 @@ no independent-verifier verdict or commercial-release claim.
 ./scripts/run
 npm run typecheck -- --pretty false
 npm run lint -- --no-warn-ignored
-npm run format:check
-npx vitest run --coverage=false src/simulation/dispatchPlanBalance.test.ts \
-  src/simulation/progressionBalance.test.ts src/ui/dispatchPlans.test.ts
-E2E_PORT=4174 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
-  npx playwright test tests/e2e/dispatch-plans.spec.ts \
-  --config=playwright.config.ts
+npx prettier --check src/ui/dispatchPlans.test.ts \
+  src/ui/dispatchPlanDynamicBalance.ts tests/e2e/revival-loop.spec.ts \
+  docs/revival-roadmap.md .agent/DECISIONS.md .agent/HANDOFF.md \
+  .agent/playtests/2026-12-13-dispatch-plans.md
+npx vitest run --coverage=false src/ui/dispatchPlans.test.ts \
+  src/simulation/dispatchPlanBalance.test.ts \
+  src/simulation/progressionBalance.test.ts
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/revival-loop.spec.ts tests/e2e/dispatch-plans.spec.ts --workers=1
 ./scripts/verify --profile=development
 ```
 
 Pinned browser and local server launch required scoped host permission on this
-macOS environment. The focused E2E lane passed at both 320×693 and 393×742.
+macOS environment. The focused E2E lane passed: fresh no-seed journey at
+393×742, plan cards at 320×693 and 393×742, and both GPU/Expansion follow-up
+paths.
 
 ## Important architectural decisions
 
@@ -71,30 +92,37 @@ macOS environment. The focused E2E lane passed at both 320×693 and 393×742.
   auto-buy, auto-equip, hidden reward, or background policy is introduced.
 - The plan balance harness uses the established scenario fixture and does not
   add a production command that skips onboarding.
+- The dynamic harness uses the UI selector and command batch directly; it does
+  not invent a second economy or rewrite the save.
 
 ## Known limitations and risks
 
 - Dispatch plans are deliberately limited to the currently unlocked workload
   catalogue. They do not yet add a contract expiry, bonus currency, or capital
   purchase effect.
-- The six-seed balance sweep proves route separation and viability, but not a
-  representative human retention result. A fresh playtest should follow one
-  plan through the first GPU or Workstation Expansion decision.
+- Dynamic route outcomes remain stochastic: an expected-positive window can
+  settle below zero after random failures. The measured four-window runs stay
+  cash-positive overall, but this is not a guaranteed-profit promise.
+- The fresh browser journey covers GPU focus; the seeded browser lane covers
+  actual GPU and Workstation Expansion purchase/equipment follow-through.
 - Commercial M7B WebKit/native/performance evidence remains blocked by the
   infrastructure and operator artifacts documented in Round 118.
 
 ## Checks not run
 
-- `./scripts/verify --profile=development` remains to be run once after all
-  executable changes in this candidate. Focused typecheck, lint, formatting,
-  unit, balance, and portrait E2E checks passed locally.
+- `./scripts/verify --profile=development` was not rerun after this follow-up.
+  A prior candidate attempt stopped at progression balance for seed `-17` on a
+  strict-equality tie; that criterion was repaired and the focused progression
+  balance plus impacted unit/E2E checks passed, but the canonical gate remains
+  for the independent verifier after these new executable measurement/tests.
 - Native VoiceOver/TalkBack, physical battery/thermal, and strict WebKit
   commercial lanes were not rerun because this is a development candidate and
   remain parked under D-044.
-- The post-format aggregate `./scripts/verify --profile=development` remains
-  for the independent Verifier. Full unit coverage (`78` files / `404` tests),
-  typecheck, lint, format, production build, and the focused 320/393 browser
-  lane passed locally.
+- Focused typecheck, lint, formatting, dynamic/ static balance unit tests, and
+  the fresh plus seeded portrait E2E lane passed locally.
+- The first fresh E2E attempt caught a test-only reload assertion that expected
+  a historical success panel to render after reload; the corrected rerun
+  verifies the persisted `lastSettlement` record instead and passed.
 
 ---
 

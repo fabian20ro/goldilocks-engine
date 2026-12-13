@@ -5,7 +5,9 @@ import {
   isStateValid,
   tick,
 } from "../simulation/engine";
+import { validateDispatchPlanEconomy } from "../simulation/dispatchPlanBalance";
 import { dispatchPlanById, dispatchPlanOptions } from "./dispatchPlans";
+import { measureDynamicDispatchRounds } from "./dispatchPlanDynamicBalance";
 
 function settleAllQueued(
   state: ReturnType<typeof createEstablishedScenarioState>,
@@ -77,5 +79,31 @@ describe("player-directed dispatch plans", () => {
     expect(settled.jobs.queued).toBe(0);
     expect(settled.jobs.completed + settled.jobs.failed).toBe(plan!.taskCount);
     expect(isStateValid(settled)).toBe(true);
+  });
+
+  it("lifecycle: repeats the UI selector across rounds and beats the static comparator", () => {
+    const seeds = [1, 7, 41, 20_260_716, -17, -10_000, 10_000];
+    for (const seed of seeds) {
+      const dynamic = measureDynamicDispatchRounds(seed);
+      const staticComparison = validateDispatchPlanEconomy(seed);
+
+      expect(dynamic.valid).toBe(true);
+      expect(dynamic.rounds).toHaveLength(4);
+      expect(dynamic.rounds.every((round) => round.expectedNet > 0)).toBe(true);
+      expect(
+        dynamic.rounds.every((round) => round.completed + round.failed === 3),
+      ).toBe(true);
+      expect(
+        new Set(dynamic.rounds.map((round) => round.workloadIds.join("|")))
+          .size,
+      ).toBeGreaterThan(1);
+      expect(dynamic.finalMoney).toBeGreaterThan(0);
+      expect(dynamic.finalReputation).toBeGreaterThanOrEqual(
+        staticComparison.repeat.reputation,
+      );
+      expect(dynamic.simulatedHours).toBeLessThan(
+        staticComparison.repeat.simulatedHours,
+      );
+    }
   });
 });
