@@ -1413,6 +1413,115 @@ h2 {
   padding: 0.75rem;
 }
 
+.dispatch-plans {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0 0.75rem 0.75rem;
+  padding: 0.75rem;
+  border-color: #476943;
+  background: linear-gradient(135deg, #121f15, #101813);
+}
+
+.dispatch-plans .section-heading {
+  margin: 0;
+  padding: 0;
+}
+
+.dispatch-plan-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.dispatch-plan-card {
+  display: grid;
+  min-width: 0;
+  gap: 0.4rem;
+  padding: 0.62rem;
+  border: 1px solid var(--line-bright);
+  border-radius: 0.48rem;
+  background: #0c1510;
+}
+
+.dispatch-plan-card.risk {
+  border-color: #8f6731;
+}
+
+.dispatch-plan-heading {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.dispatch-plan-heading h3 {
+  margin: 0;
+  font-size: 0.78rem;
+}
+
+.dispatch-plan-heading > strong {
+  color: var(--acid);
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 0.68rem;
+}
+
+.dispatch-plan-heading > strong.bad {
+  color: var(--red);
+}
+
+.dispatch-plan-card p {
+  margin: 0;
+  color: #d3dfd5;
+  font-size: 0.64rem;
+  line-height: 1.4;
+}
+
+.dispatch-plan-card .dispatch-plan-tradeoff,
+.dispatch-plan-card .dispatch-plan-next {
+  color: var(--muted);
+}
+
+.dispatch-plan-card .dispatch-plan-next strong {
+  color: var(--cyan);
+}
+
+.dispatch-plan-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.dispatch-plan-metrics div {
+  min-width: 0;
+  padding: 0.32rem;
+  border: 1px solid #ffffff1a;
+  border-radius: 0.3rem;
+}
+
+.dispatch-plan-metrics dt {
+  color: var(--muted);
+  font-size: 0.52rem;
+  line-height: 1.25;
+}
+
+.dispatch-plan-metrics dd {
+  margin: 0.15rem 0 0;
+  color: #f0f7ef;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 0.6rem;
+  overflow-wrap: anywhere;
+}
+
+.dispatch-plan-card button {
+  width: 100%;
+}
+
+.dispatch-plan-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.6rem;
+  line-height: 1.4;
+}
+
 .money-loop {
   display: grid;
   gap: 0;
@@ -3372,6 +3481,11 @@ h2 {
   .career-actions,
   .savings-controls,
   .offline-policy-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dispatch-plan-list,
+  .dispatch-plan-metrics {
     grid-template-columns: minmax(0, 1fr);
   }
 

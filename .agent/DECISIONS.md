@@ -1277,3 +1277,33 @@
   deterministic balance/playtest slice demonstrates that the two routes are
   not viable, or after an explicit product decision authorizes durable
   investment goals in the simulation state.
+
+## D-051 — Early dispatch plans expose the existing market rhythm
+
+- **Decision:** After the finite first-session guide, Jobs exposes two explicit
+  queue plans from the currently unlocked workloads. Cash sprint accepts three
+  tasks from the highest expected-net route. Market rotation alternates that
+  route with the best distinct alternative. Both plans submit ordinary
+  `SET_WORKLOAD` plus `QUEUE_JOBS` commands, preserve per-task workload
+  identity and queue-time quotes, and remain fully inspectable, pausable, and
+  clearable by the player.
+- **Tradeoff contract:** Cash sprint is the immediate-cash route and visibly
+  lowers later quotes through same-workload reservations. Market rotation uses
+  the same three-task window, completes the deterministic twelve-task balance
+  scenario faster, earns more reputation, and keeps a second market valuable
+  after the first route saturates. Neither plan auto-buys, equips, or changes
+  simulation policy.
+- **Compatibility:** No schema field, Worker command, ledger shape, content
+  catalogue entry, or save boundary changes. The plan presenter is pure
+  derived state and only dispatches existing commands after explicit button
+  activation. During onboarding the presenter is hidden and the finite guide
+  remains authoritative.
+- **Evidence:** `src/simulation/dispatchPlanBalance.ts` and its test sweep the
+  repeat-versus-rotation route at six seeds. `src/ui/dispatchPlans.test.ts` and
+  `tests/e2e/dispatch-plans.spec.ts` cover normal, unsafe, queue identity,
+  settlement, reload setup, 320px, and 393px behavior. The balance sweep is
+  also included in the progression balance result.
+- **Reversal condition:** Revisit the two plans only if deterministic balance
+  or a fresh playtest shows one route universally dominates, the market rhythm
+  becomes opaque, or the queue action cannot retain exact quote/accounting
+  semantics.

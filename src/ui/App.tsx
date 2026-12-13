@@ -90,6 +90,7 @@ import {
   type InvestmentFocusId,
   type InvestmentFocusOption,
 } from "./investmentFocus";
+import { dispatchPlanOptions, type DispatchPlanOption } from "./dispatchPlans";
 import {
   latestCareerScheduleWorkerRejection,
   type CareerScheduleDraft,
@@ -2536,6 +2537,100 @@ function UpgradesView({
   );
 }
 
+function DispatchPlans({
+  plans,
+  onDispatch,
+  disabled,
+}: {
+  plans: readonly DispatchPlanOption[];
+  onDispatch: (plan: DispatchPlanOption) => void;
+  disabled: boolean;
+}) {
+  return (
+    <section
+      className="panel dispatch-plans"
+      aria-labelledby="dispatch-plans-title"
+      data-testid="dispatch-plans"
+    >
+      <div className="section-heading compact">
+        <div>
+          <span className="eyebrow">Player-directed market rhythm</span>
+          <h2 id="dispatch-plans-title">Choose a dispatch plan</h2>
+          <p className="section-note">
+            The next three accepted tasks keep their own workload and quote.
+            Pick the rhythm that fits your current bottleneck.
+          </p>
+        </div>
+      </div>
+      <div className="dispatch-plan-list">
+        {plans.map((plan) => (
+          <article
+            className={`dispatch-plan-card ${plan.guaranteedFailure || plan.expectedNet <= 0 ? "risk" : ""}`}
+            key={plan.id}
+            data-testid={`dispatch-plan-${plan.id}`}
+          >
+            <div className="dispatch-plan-heading">
+              <div>
+                <span className="eyebrow">
+                  {plan.workloadNames.join(" → ")}
+                </span>
+                <h3>{plan.title}</h3>
+              </div>
+              <strong className={plan.expectedNet >= 0 ? "good" : "bad"}>
+                {plan.expectedNet >= 0 ? "+" : ""}
+                {formatCompactCurrency(plan.expectedNet)} expected net
+              </strong>
+            </div>
+            <p>{plan.summary}</p>
+            <p className="dispatch-plan-tradeoff">{plan.tradeoff}</p>
+            <dl className="dispatch-plan-metrics">
+              <div>
+                <dt>Accepted work</dt>
+                <dd>{plan.taskCount} tasks</dd>
+              </div>
+              <div>
+                <dt>Locked gross</dt>
+                <dd>{formatCompactCurrency(plan.grossQuote)}</dd>
+              </div>
+              <div>
+                <dt>Quote range</dt>
+                <dd>
+                  {formatCompactCurrency(plan.firstQuote)} →{" "}
+                  {formatCompactCurrency(plan.lastQuote)}
+                </dd>
+              </div>
+            </dl>
+            <p className="dispatch-plan-next">
+              <strong>Next action:</strong> {plan.nextAction}
+            </p>
+            <button
+              type="button"
+              className={
+                plan.id === "market-rotation"
+                  ? "primary-action"
+                  : "secondary-action"
+              }
+              disabled={
+                disabled || plan.guaranteedFailure || plan.expectedNet <= 0
+              }
+              onClick={() => onDispatch(plan)}
+            >
+              {plan.guaranteedFailure || plan.expectedNet <= 0
+                ? "Reconfigure before dispatch"
+                : `Dispatch ${plan.title.toLowerCase()}`}
+            </button>
+          </article>
+        ))}
+      </div>
+      <p className="dispatch-plan-note">
+        This is a queue action, not an auto-policy. You can inspect each locked
+        task, pause processing, or clear waiting work without refund or demand
+        change.
+      </p>
+    </section>
+  );
+}
+
 export function JobsView({
   state,
   command,
@@ -2571,6 +2666,7 @@ export function JobsView({
     workloadId: displayedWorkload.id,
   });
   const selectedOffer = estimateWorkloadOffer(selectedMetrics, selectedQuote);
+  const dispatchPlans = dispatchPlanOptions(state);
   // Queue 10 is a non-additive range. Its visible endpoints are independent
   // compact summaries, so undisplayed intervening reservations cannot promote
   // either label to mills.
@@ -2683,6 +2779,13 @@ export function JobsView({
           rig's capacity with workload demand; CU is not a physical FLOPS
           measurement.
         </p>
+        {dispatchPlans.length ? (
+          <DispatchPlans
+            plans={dispatchPlans}
+            onDispatch={(plan) => commandBatch(plan.commands)}
+            disabled={state.jobs.queued >= 96}
+          />
+        ) : null}
         <div className="choice-list">
           {workloads.map((workload) => {
             const unlock = workloadUnlockProgress(state, workload.id);

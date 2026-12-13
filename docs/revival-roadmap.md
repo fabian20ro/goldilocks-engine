@@ -1,6 +1,6 @@
 # Revival roadmap
 
-Status: first development slice implemented in the current candidate.
+Status: early market-rhythm slice implemented in the current candidate.
 
 ## Product direction
 
@@ -23,7 +23,12 @@ recoverable next step.
 2. **Make the early routes earn their place.** Use deterministic balance
    scenarios to compare immediate reliable income, compute-heavy work, and
    expansion funding. Keep failures recoverable and ensure batching the safe
-   starter job is not the only sensible first session.
+   starter job is not the only sensible first session. The current slice adds
+   two explicit Jobs actions after onboarding: a three-task Cash sprint and a
+   three-task Market rotation. Both use the normal queue and quote locking. The
+   sprint pays more immediate cash when the route behaves, while rotation
+   finishes the same twelve-task balance scenario faster, earns more reputation,
+   and preserves at least one valuable market after one route saturates.
 3. **Strengthen the operating rhythm.** Add concise recognition at meaningful
    completions, clearer reasons to change workload or topology, and better
    idle/offline handoffs. Preserve exact accounting and player-authored policy.
@@ -46,7 +51,8 @@ recoverable next step.
 
 ## Next acceptance slice
 
-The next product slice should add deterministic early-route balance coverage
-and a paced browser scenario covering first settlement, first module, goal
-selection, a deliberate risky workload, and recovery. Human playtest ratings
-remain diagnostic input, not a release gate.
+The next product slice should playtest the new dispatch plans through the first
+GPU or workstation decision, then add a small recognition handoff after a
+completed plan. Keep the queue identities, quote locking, exact accounting,
+failure recovery, and explicit player confirmation as regression boundaries.
+Human playtest ratings remain diagnostic input, not a release gate.

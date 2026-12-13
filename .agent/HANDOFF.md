@@ -1,29 +1,41 @@
-# Candidate handoff — Round 119 revival slice
+# Candidate handoff — Round 120 early market-rhythm slice
 
-Implementation base: `374187beacc4c66135ceefc4a0cce348267ae897`. Candidate SHA
+Implementation base: `076633584b5eb221a63148363851d8f006832cc8`. Candidate SHA
 is recorded after commit. This handoff contains the approved development
-revival slice and retains the earlier Round 118 evidence handoff below for
-history. It makes no independent-verifier verdict or commercial-release claim.
+revival slice and retains earlier evidence handoffs below for history. It makes
+no independent-verifier verdict or commercial-release claim.
 
 ## Implemented behavior summary
 
-- Added a UI-only, local-storage-backed investment focus after first-session
-  module installation.
-- Exposed two existing post-module routes, Workstation Expansion I and Used
-  12 GB GPU, with live cost progress, current status, consequence, and next
-  action.
-- Reflected the selected focus in the existing Build objective summary.
-- Kept simulation state, schema 7, Worker commands, ledger accounting,
-  purchases, equipment, and offline behavior unchanged.
-- Added a revival roadmap and dated optional playtest record.
+- Added two explicit Jobs dispatch plans after onboarding. Cash sprint queues
+  three tasks from the strongest current expected-net route. Market rotation
+  alternates that route with the best distinct unlocked route.
+- Kept both plans on the existing `SET_WORKLOAD` plus `QUEUE_JOBS` command path.
+  Every accepted task retains its workload identity and quote, and the player
+  can pause, inspect, or clear the resulting queue.
+- Added deterministic repeat-versus-rotation balance evidence. Across the seven
+  declared seeds, both routes remain cash-positive, rotation finishes the same
+  twelve-task scenario faster, and rotation preserves value in at least one
+  market after saturation.
+- Added compact portrait UI cards with immediate expected-net, locked-gross,
+  quote-range, tradeoff, and next-action feedback. Unsafe configurations keep
+  the plan visible with a reconfigure action and no automatic queueing.
+- Kept simulation state, schema 7, Worker protocol, ledger accounting,
+  purchases, equipment, offline behavior, and the earlier investment-focus
+  preference unchanged.
+- Added a dated playtest record and updated the revival roadmap and D-051.
 
 ## Plan requirements covered
 
-- Plan §20.6 early decision cadence and viable forks are advanced through the
-  existing catalogue without adding a currency, destination, or command.
-- Portrait-first objective and accessibility contract retained at 320×693 and
-  393×742. Focus controls remain explicit and meet the existing target sizing.
-- D-050 records the product assumption and reversible compatibility boundary.
+- Plan §6's observe/modify/run/interpret rhythm is advanced through existing
+  quote-locking and demand mechanics without adding a currency, destination,
+  command, or save field.
+- Plan §20.6 early decision cadence now has a visible post-onboarding route
+  choice. The two plans retain exact accounting and explicit player control.
+- Portrait-first density and accessibility remain covered at 320×693 and
+  393×742. Dispatch cards retain 44px controls and no document overflow.
+- D-050 remains the investment-focus boundary. D-051 records the dispatch-plan
+  choice and its reversible compatibility contract.
 
 ## Verifier findings resolved
 
@@ -38,9 +50,10 @@ history. It makes no independent-verifier verdict or commercial-release claim.
 npm run typecheck -- --pretty false
 npm run lint -- --no-warn-ignored
 npm run format:check
-npx vitest run --coverage=false src/ui/investmentFocus.test.ts src/ui/editorial.test.ts
+npx vitest run --coverage=false src/simulation/dispatchPlanBalance.test.ts \
+  src/simulation/progressionBalance.test.ts src/ui/dispatchPlans.test.ts
 E2E_PORT=4174 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
-  npx playwright test tests/e2e/investment-focus.spec.ts \
+  npx playwright test tests/e2e/dispatch-plans.spec.ts \
   --config=playwright.config.ts
 ./scripts/verify --profile=development
 ```
@@ -50,28 +63,31 @@ macOS environment. The focused E2E lane passed at both 320×693 and 393×742.
 
 ## Important architectural decisions
 
-- `goldilocks-investment-focus-v1` is an independent UI preference. Invalid
-  values are ignored and storage failure cannot affect the save.
-- Funding percentages derive from current simulation money and catalogue costs.
-  Achieved status derives from actual ownership/equipment state.
-- Selecting a goal changes only the objective summary. The existing Upgrades
-  purchase/equip controls remain the sole mutation path.
+- `goldilocks-investment-focus-v1` remains an independent UI preference.
+- `dispatchPlanOptions` is a pure projection over current unlocked workloads,
+  pipeline metrics, demand, and queue reservations. It does not persist or
+  mutate the simulation.
+- Plan activation submits normal existing commands in one explicit batch. No
+  auto-buy, auto-equip, hidden reward, or background policy is introduced.
+- The plan balance harness uses the established scenario fixture and does not
+  add a production command that skips onboarding.
 
 ## Known limitations and risks
 
-- The focus is presentation guidance, not a new simulation commitment. It does
-  not yet alter workload demand, route profitability, or long-term strategy.
-- The two routes need a later deterministic balance slice and a paced playtest
-  with a deliberate risky workload and recovery.
+- Dispatch plans are deliberately limited to the currently unlocked workload
+  catalogue. They do not yet add a contract expiry, bonus currency, or capital
+  purchase effect.
+- The six-seed balance sweep proves route separation and viability, but not a
+  representative human retention result. A fresh playtest should follow one
+  plan through the first GPU or Workstation Expansion decision.
 - Commercial M7B WebKit/native/performance evidence remains blocked by the
   infrastructure and operator artifacts documented in Round 118.
 
 ## Checks not run
 
-- `./scripts/verify --profile=development` was attempted after executable
-  changes and stopped at its format lane because the two new Markdown records
-  had not yet been formatted. Those files were formatted, and the standalone
-  format check now passes. The aggregate gate was not rerun in this role turn.
+- `./scripts/verify --profile=development` remains to be run once after all
+  executable changes in this candidate. Focused typecheck, lint, formatting,
+  unit, balance, and portrait E2E checks passed locally.
 - Native VoiceOver/TalkBack, physical battery/thermal, and strict WebKit
   commercial lanes were not rerun because this is a development candidate and
   remain parked under D-044.
