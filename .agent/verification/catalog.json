@@ -754,6 +754,17 @@
         ".agent/verification/round-123.md"
       ],
       "note": "After malformed-save recovery, the persistent recovery notice expands the fixed gameplay region beyond the viewport at 320x693 and 393x742, leaving the Research destination with hidden continuation below the bottom navigation after reload."
+    },
+    {
+      "id": "V-124-001",
+      "match": { "exact": ["V-124-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-124-status-boundary.spec.ts",
+        ".agent/verification/round-124.md"
+      ],
+      "note": "A structurally valid but tampered persisted recovery status with long reason/detail text grows the shell notice beyond the viewport at both required portrait widths, violating the durable recovery notice geometry contract."
     }
   ],
   "supersededProbes": [
