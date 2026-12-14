@@ -756,6 +756,36 @@
       "note": "After malformed-save recovery, the persistent recovery notice expands the fixed gameplay region beyond the viewport at 320x693 and 393x742, leaving the Research destination with hidden continuation below the bottom navigation after reload."
     },
     {
+      "id": "V-126-001",
+      "match": { "exact": ["V-126-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-126-hit-testing.spec.ts"
+      ],
+      "note": "At 32px root text and 320x693, the Build Request Buffer module-card center is covered by the Open module drawer action, leaving the active pipeline stage partially obscured in the fixed deck."
+    },
+    {
+      "id": "V-126-002",
+      "match": { "exact": ["V-126-002"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-126-hit-testing.spec.ts"
+      ],
+      "note": "At 32px root text and 320x693/393x742, the Career Freelance delivery evening-hours input is covered at its center by Run scheduled evening, obscuring a player-editable allocation control."
+    },
+    {
+      "id": "V-126-003",
+      "match": { "exact": ["V-126-003"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-126-hit-testing.spec.ts"
+      ],
+      "note": "At 32px root text and 393x742, Upgrades Module Store's Compare module details summary is intercepted by the Place Basic Cleaner in Build action, so the contextual disclosure cannot be activated at its hit target."
+    },
+    {
       "id": "V-124-001",
       "match": { "exact": ["V-124-001"] },
       "status": "resolved",
