@@ -1517,3 +1517,28 @@
 - **Reversal condition:** Revisit only if a fresh portrait/large-text probe
   clips the recovery action/copy, blocks an adjacent contextual control, or
   reintroduces gameplay-region overflow.
+
+## D-058 — Bound persisted recovery copy at the trust boundary
+
+- **Decision:** Structurally valid recovery status remains recoverable, but
+  persisted reason, preserved/reset details, and next-action copy are treated
+  as untrusted presentation input. Normalize all whitespace (including line
+  separators), cap each text field, cap detail entries, and append an omission
+  marker when entries exceed the visible budget. Apply the same normalization
+  before writing a status and after reading one; keep raw-save backup,
+  disposition, backup flag, generated recovery meaning, and dismissal storage
+  semantics unchanged.
+- **Interaction contract:** Genuine recovery copy and adjacent upgrade
+  feedback remain visible and independently dismissible. A pathological status
+  cannot create a nested scroller, document overflow, or push the recovery
+  action below the fixed navigation.
+- **Compatibility:** Presentation and status-copy boundary only. No save
+  schema, migration, simulation command, Worker, upgrade, ledger, or navigation
+  behavior changes.
+- **Evidence:** `src/simulation/saveRecovery.test.ts`,
+  `tests/e2e/verifier-round-124-status-boundary.spec.ts`,
+  `tests/e2e/round-124-global-notices.spec.ts`, and the retained
+  `tests/e2e/save-stability.spec.ts` / upgrade suites.
+- **Reversal condition:** Revisit only if a future status requires more visible
+  detail than the bounded portrait budget or a new probe finds wrapping,
+  lifecycle, or dismissal regressions.

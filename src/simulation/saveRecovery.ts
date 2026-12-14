@@ -6,6 +6,14 @@ export const SAVE_RECOVERY_STATUS_KEY =
   "goldilocks-simulation-save-recovery-status-v1";
 export const SAVE_RECOVERY_FORMAT_VERSION = 1 as const;
 export const MAX_SAVE_RECOVERY_RAW_LENGTH = 262_144;
+/** Maximum user-visible recovery reason length after whitespace normalization. */
+export const MAX_SAVE_RECOVERY_REASON_LENGTH = 72;
+/** Maximum length of one preserved/reset detail after normalization. */
+export const MAX_SAVE_RECOVERY_DETAIL_LENGTH = 96;
+/** Maximum user-visible next-action length after whitespace normalization. */
+export const MAX_SAVE_RECOVERY_NEXT_ACTION_LENGTH = 180;
+/** Maximum preserved/reset entries rendered before an omission marker. */
+export const MAX_SAVE_RECOVERY_DETAIL_ITEMS = 3;
 
 export interface SaveRecoveryBackup {
   formatVersion: typeof SAVE_RECOVERY_FORMAT_VERSION;
@@ -45,6 +53,55 @@ function sourceMetadata(value: unknown): {
   };
 }
 
+function normalizeRecoveryText(value: string, maxLength: number): string {
+  // Recovery status is persisted input. Collapse all whitespace, including
+  // line separators and control-character runs, before applying the visual
+  // bound so an attacker cannot manufacture pathological wrapping.
+  const normalized = value.replace(/\s+/gu, " ").trim();
+  if (normalized.length <= maxLength) return normalized;
+  const cut = normalized.slice(0, maxLength - 1);
+  // Avoid leaving a dangling UTF-16 high surrogate at the visual boundary.
+  const safeCut = /[\uD800-\uDBFF]$/u.test(cut) ? cut.slice(0, -1) : cut;
+  return `${safeCut}…`;
+}
+
+function normalizeRecoveryDetails(
+  values: readonly string[],
+): readonly string[] {
+  const visible = values
+    .slice(0, MAX_SAVE_RECOVERY_DETAIL_ITEMS)
+    .map((value) =>
+      normalizeRecoveryText(value, MAX_SAVE_RECOVERY_DETAIL_LENGTH),
+    )
+    .filter((value) => value.length > 0);
+  const omitted = values.length - MAX_SAVE_RECOVERY_DETAIL_ITEMS;
+  if (omitted > 0) visible.push(`… and ${omitted} more`);
+  return visible;
+}
+
+/**
+ * Bounds persisted recovery copy at the trust boundary without changing the
+ * recovery disposition or dismissal semantics. Generated statuses are already
+ * short; this is for structurally valid localStorage input.
+ */
+export function normalizeSaveRecoveryStatus(
+  status: SaveRecoveryStatus,
+): SaveRecoveryStatus {
+  return {
+    ...status,
+    reason:
+      normalizeRecoveryText(status.reason, MAX_SAVE_RECOVERY_REASON_LENGTH) ||
+      "unspecified recovery reason",
+    preserved: normalizeRecoveryDetails(status.preserved),
+    reset: normalizeRecoveryDetails(status.reset),
+    nextAction:
+      normalizeRecoveryText(
+        status.nextAction,
+        MAX_SAVE_RECOVERY_NEXT_ACTION_LENGTH,
+      ) || "Review the recovery details before continuing.",
+  };
+}
+
 export function createSaveRecoveryBackup(
   raw: string,
   value: unknown,
@@ -74,6 +131,7 @@ export function persistSaveRecovery(
   sourceKey = "goldilocks-simulation-save-v4",
 ): boolean {
   try {
+    const boundedStatus = normalizeSaveRecoveryStatus(status);
     if (raw !== null) {
       storage.setItem(
         SAVE_RECOVERY_BACKUP_KEY,
@@ -82,7 +140,7 @@ export function persistSaveRecovery(
         ),
       );
     }
-    storage.setItem(SAVE_RECOVERY_STATUS_KEY, JSON.stringify(status));
+    storage.setItem(SAVE_RECOVERY_STATUS_KEY, JSON.stringify(boundedStatus));
     return true;
   } catch {
     return false;
@@ -97,7 +155,7 @@ export function readSaveRecoveryStatus(
     if (raw === null) return null;
     const value = JSON.parse(raw) as unknown;
     if (!isSaveRecoveryStatus(value)) return null;
-    return value;
+    return normalizeSaveRecoveryStatus(value);
   } catch {
     return null;
   }

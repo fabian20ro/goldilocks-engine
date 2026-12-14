@@ -8,6 +8,105 @@ verifier verdict or commercial-release claim.
 
 ---
 
+## Round 125 detailed handoff — bounded persisted recovery copy
+
+Implementation base: 30af5ac17611f1e0a515e45dfdb343ce41cc7d38. Candidate SHA
+is returned with this handoff. This is a development candidate only; it makes
+no independent-verifier verdict or commercial-release claim.
+
+## Implemented behavior summary
+
+- Added a recovery-status presentation boundary for persisted localStorage
+  input. Reason, preserved/reset entries, and next-action copy now collapse
+  pathological whitespace/newlines and receive explicit character/item bounds.
+- Preserved meaningful recovery semantics: disposition, backup flag, generated
+  recovery copy, raw backup behavior, simulation reset/migration, and dismissal
+  storage remain unchanged. Excess detail is represented by a visible omission
+  marker rather than silently making the status disappear.
+- Applied the same normalization on recovery-status persistence and reload, so
+  later sessions cannot reintroduce unbounded copy.
+- Left adjacent latest-upgrade feedback and Quick Start lifecycle unchanged;
+  existing shell-level notice layering remains non-modal and dismissible.
+- Added unit coverage for newline-heavy and overlong fields, detail-count
+  bounds, persisted reload normalization, and the independent adversarial
+  portrait probe for 320×693 and 393×742.
+
+## Plan requirements covered
+
+- V-124-001: structurally valid but tampered recovery status cannot grow the
+  shell notice beyond the viewport or place its dismiss action below fixed
+  navigation.
+- D-057/M7C density: bounded recovery copy remains readable without a nested
+  vertical notice scroller or gameplay-region overflow.
+- D-047/M7D recovery: genuine reset/migration/recovery status, bounded raw
+  backup, reload, dismissal, offline, and adjacent upgrade behavior remain
+  intact.
+- Accessibility: whitespace/newline normalization prevents pathological
+  wrapping while the existing 44px dismissal contract remains unchanged.
+
+## Verifier findings resolved
+
+- V-124-001 is addressed in `src/simulation/saveRecovery.ts`; the immutable
+  verifier report was not edited and no independent-verifier verdict is
+  issued here.
+
+## Setup, startup, and verification commands
+
+./scripts/setup
+./scripts/run
+npm run typecheck
+npm run lint -- --quiet
+npm run build
+npm run test:save-stability
+E2E_PORT=4475 npm run test:e2e -- \
+ tests/e2e/verifier-round-124-status-boundary.spec.ts --reporter=line
+E2E_PORT=4476 npm run test:e2e -- \
+ tests/e2e/round-124-global-notices.spec.ts \
+ tests/e2e/save-stability.spec.ts \
+ tests/e2e/round-012-upgrades.spec.ts \
+ tests/e2e/verifier-round-123-independent.spec.ts --reporter=line
+VERIFY_EVIDENCE_DIR=.cache/verification/round-125-final \
+ npm_config_cache="$PWD/.cache/npm" \
+ PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=4477 \
+ ./scripts/verify --profile=development
+
+The browser lanes use the pinned Playwright package and ignored
+.cache/ms-playwright browser cache. `playwright.config.ts` starts
+`./scripts/run-e2e` on the deterministic E2E_PORT loopback address and cleans
+up the preview process after each run.
+
+Focused evidence: save-stability unit lane 39/39; adversarial status boundary
+2/2; generated recovery, upgrade, reload/offline, and portrait lifecycle suite
+19/19. The canonical development gate then passed 81 unit files / 419 tests,
+all balance lanes, build, production audit (0 vulnerabilities), 303/303 root
+browser/PWA tests, and 2/2 Pages/offline tests.
+
+## Important architectural decisions
+
+- D-058 records normalization at the recovery status trust boundary, including
+  whitespace collapse, copy/item bounds, omission markers, and compatibility
+  guarantees.
+- `normalizeSaveRecoveryStatus` is presentation/status-copy only; it does not
+  reinterpret simulation state or alter raw recovery backup contents.
+- `UpgradeFeedback`, `useSimulation` dismissal, Worker commands, save schema,
+  and bottom navigation remain unchanged.
+
+## Known limitations and risks
+
+- Independent Verifier review remains required; this handoff does not issue
+  PASS or release acceptance.
+- Bounds are intentionally tuned to the frozen compact portrait shell and may
+  need a new decision if future recovery copy requires a larger information
+  budget.
+- M7B WebKit/native/performance evidence remains blocked by the infrastructure
+  and operator artifacts documented under D-044.
+
+## Checks not run
+
+- Native VoiceOver/TalkBack, physical battery/thermal, and strict WebKit
+  commercial lanes remain skipped for the documented D-044 reasons; the
+  development profile records the parked M7B commercial gate as blocked.
+
 ## Round 124 detailed handoff — shell-level recovery notice repair
 
 Implementation base: 9c9f265ee86ef0bea20a7e452da69a787f2f1323. Candidate SHA
