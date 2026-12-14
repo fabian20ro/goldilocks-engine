@@ -756,15 +756,53 @@
       "note": "After malformed-save recovery, the persistent recovery notice expands the fixed gameplay region beyond the viewport at 320x693 and 393x742, leaving the Research destination with hidden continuation below the bottom navigation after reload."
     },
     {
+      "id": "V-126-001",
+      "match": { "exact": ["V-126-001"] },
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-127.md",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-126-hit-testing.spec.ts",
+        ".agent/verification/round-127.md"
+      ],
+      "note": "Resolved in Round 127. The bounded large-text Build rows keep the Request Buffer module card and Open module drawer action in separate hit areas at 320x693."
+    },
+    {
+      "id": "V-126-002",
+      "match": { "exact": ["V-126-002"] },
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-127.md",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-126-hit-testing.spec.ts",
+        ".agent/verification/round-127.md"
+      ],
+      "note": "Resolved in Round 127. The bounded large-text Career rows keep the Freelance delivery evening-hours input and Run scheduled evening action independently editable at both portrait widths."
+    },
+    {
+      "id": "V-126-003",
+      "match": { "exact": ["V-126-003"] },
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-127.md",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-126-hit-testing.spec.ts",
+        ".agent/verification/round-127.md"
+      ],
+      "note": "Resolved in Round 127. The bounded large-text Module Store rows keep Compare module details and Place Basic Cleaner in Build independently activatable at 393x742."
+    },
+    {
       "id": "V-124-001",
       "match": { "exact": ["V-124-001"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-125.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "tests/e2e/verifier-round-124-status-boundary.spec.ts",
-        ".agent/verification/round-124.md"
+        ".agent/verification/round-124.md",
+        ".agent/verification/round-125.md"
       ],
-      "note": "A structurally valid but tampered persisted recovery status with long reason/detail text grows the shell notice beyond the viewport at both required portrait widths, violating the durable recovery notice geometry contract."
+      "note": "Resolved in Round 125. Persisted recovery copy is normalized and bounded at the save-recovery trust boundary, and the adversarial 320/393 portrait probe keeps the shell notice above navigation."
     }
   ],
   "supersededProbes": [

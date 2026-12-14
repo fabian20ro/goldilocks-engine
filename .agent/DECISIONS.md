@@ -1542,3 +1542,79 @@
 - **Reversal condition:** Revisit only if a future status requires more visible
   detail than the bounded portrait budget or a new probe finds wrapping,
   lifecycle, or dismissal regressions.
+
+## D-059 — Cross-platform compact deck budgets
+
+- **Decision:** Keep the 320×693 portrait contract. The hosted Linux Chromium
+  lane resolves the fallback font stack with taller metrics than the local
+  macOS lane, so repeated compact bands use explicit CSS-pixel budgets at the
+  narrow short viewport. Build's guide, mission, pipeline, and action bands,
+  the Upgrades module cards, and recovery copy share the same fixed-deck
+  contract. Secondary copy remains available through the existing horizontal
+  rails and detail surfaces.
+- **Interaction contract:** The Build module drawer, pipeline stage controls,
+  Upgrades module action/details, and recovery dismissal remain visible and
+  reachable above bottom navigation. Structural clipping is limited to
+  lower-priority explanatory copy inside the already bounded card surfaces.
+- **Accessibility contract:** Text remains at its requested root size, visible
+  controls retain at least 44 CSS pixels, normal gameplay has no vertical
+  scroll trap, and persisted recovery text uses the same compact readable
+  scale as its summary.
+- **Compatibility:** Presentation-only CSS. No simulation, command, ledger,
+  save schema, Worker, navigation, or persistence behavior changes.
+- **Evidence:** Hosted run `49243201486` identified the eight Ubuntu 320px
+  regressions. The focused compact-surface, large-text adversarial, global
+  notice, and recovery boundary suites reproduce the affected seams at both
+  representative portrait widths.
+- **Reversal condition:** Revisit these budgets only if a new device/font
+  matrix clips a primary action, makes a secondary route unreachable, or
+  requires a new content-specific presentation decision.
+
+## D-060 — Large-text narrow cards keep actions in separate rows
+
+- **Decision:** When the host/browser text override promotes the document to
+  `data-text-scale="large"` in a portrait deck, Build's heading, Career's
+  route summary/hour controls, and Upgrades' module details/action controls use
+  explicit bounded rows. The narrow CSS contract applies at both 320px and
+  393px; the larger/default layout is unchanged.
+- **Interaction contract:** The Build module drawer, Career evening input and
+  Run action, and Module Store details disclosure and Place-in-Build action
+  never occupy the same hit area. Every retained command target remains at
+  least 44 CSS pixels. Secondary Career tradeoff text remains available from
+  the existing Details surface.
+- **Accessibility contract:** Text remains in the DOM; only lower-priority
+  duplicate card copy is compacted inside an already bounded card. Summary
+  labels and placement handoff status remain visible and keyboard/touch
+  reachable.
+- **Compatibility:** Presentation-only CSS. No simulation, command, Worker,
+  save schema, ledger, navigation, or persistence behavior changes.
+- **Evidence:** `tests/e2e/verifier-round-126-hit-testing.spec.ts`, the
+  compact/surface-sweep/adversarial suites, and the canonical development
+  browser lane cover normal and 32px-root text at 320×693 and 393×742.
+- **Reversal condition:** Revisit if a fresh font/device matrix reports a
+  primary-control overlap, loses a retained details/status path, or requires a
+  larger portrait information budget.
+
+## D-061 — Reserve fallback-font slack before the text-scale observer
+
+- **Decision:** At the short 320px portrait seam, the Build action band uses a
+  two-pixel negative top margin and normal/pre-observer Upgrades investment
+  cards use 6px gaps and 8px padding. These CSS-pixel adjustments absorb the
+  taller Linux fallback metrics observed before `data-text-scale="large"` is
+  promoted; the observed large-text row budgets remain unchanged.
+- **Interaction contract:** Full investment-card copy remains in flow, all
+  existing controls retain their prior sizes, and the final Build action stays
+  above fixed navigation. No page or nested vertical scroll is introduced.
+- **Accessibility contract:** No text is hidden, clipped, or replaced; only
+  inter-block spacing changes. The independent center-hit probe keeps every
+  existing assertion and per-control trial limit.
+- **Compatibility:** Presentation CSS plus a verifier runtime budget only. No
+  simulation, Worker, command, save schema, ledger, navigation, or persistence
+  behavior changes. The 120s test timeout is bounded to the hosted full sweep.
+- **Evidence:** Hosted Verify run `49264456700` artifacts under the ignored
+  `.cache/hosted-round-128/root` showed 9px Upgrades overflow and 1px compact
+  rounding. Local fallback-font reproduction reaches zero overflow; the
+  affected 41-test browser matrix passes.
+- **Reversal condition:** Revisit if hosted fallback metrics still exceed the
+  reserved budget, a primary target loses clearance, or the long probe needs a
+  broader timeout because of a product/runtime regression.
