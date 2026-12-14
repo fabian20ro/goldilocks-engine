@@ -743,6 +743,17 @@
         "tests/e2e/verifier-round-122-adversarial.spec.ts"
       ],
       "note": "The Career Safe freelance-only automation checkbox is presented inside a 40px-high label at both 320x693 and 393x742, below the required 44 CSS-pixel actionable target."
+    },
+    {
+      "id": "V-123-001",
+      "match": { "exact": ["V-123-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-123-independent.spec.ts",
+        ".agent/verification/round-123.md"
+      ],
+      "note": "After malformed-save recovery, the persistent recovery notice expands the fixed gameplay region beyond the viewport at 320x693 and 393x742, leaving the Research destination with hidden continuation below the bottom navigation after reload."
     }
   ],
   "supersededProbes": [
