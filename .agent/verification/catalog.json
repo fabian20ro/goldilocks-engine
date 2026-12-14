@@ -693,6 +693,56 @@
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": ["tests/e2e/verifier-round-121-compact.spec.ts"],
       "note": "At 200% text the Build command deck overflows by hundreds of CSS pixels and hides the pipeline and first actionable control despite the fixed-height gameplay viewport."
+    },
+    {
+      "id": "V-122-001",
+      "match": { "exact": ["V-122-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-122-adversarial.spec.ts"
+      ],
+      "note": "At 32px root text the established Jobs Dispatch plans page overflows by 105px at 320x693 and 49px at 393x742, clipping its dispatch actions below the fixed navigation."
+    },
+    {
+      "id": "V-122-002",
+      "match": { "exact": ["V-122-002"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-122-adversarial.spec.ts"
+      ],
+      "note": "At 32px root text the Upgrades Module Store page overflows by 21px at 320x693, violating the fixed command-surface no-scroll contract."
+    },
+    {
+      "id": "V-122-003",
+      "match": { "exact": ["V-122-003"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-122-adversarial.spec.ts"
+      ],
+      "note": "At 32px root text the Research Frontier page overflows by 83px at 320x693 and 86px at 393x742 while the gameplay region remains overflow-hidden."
+    },
+    {
+      "id": "V-122-004",
+      "match": { "exact": ["V-122-004"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-122-adversarial.spec.ts"
+      ],
+      "note": "At 32px root text the Research Team page overflows by 83px at 320x693 and 45px at 393x742 while the gameplay region remains overflow-hidden."
+    },
+    {
+      "id": "V-122-005",
+      "match": { "exact": ["V-122-005"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-122-adversarial.spec.ts"
+      ],
+      "note": "The Career Safe freelance-only automation checkbox is presented inside a 40px-high label at both 320x693 and 393x742, below the required 44 CSS-pixel actionable target."
     }
   ],
   "supersededProbes": [
