@@ -13,6 +13,7 @@ const SAVE_KEY = "goldilocks-simulation-save-v4";
 
 type Deployment = "a" | "b";
 type ManifestFault = "omitted-null" | "duplicate" | "out-of-scope";
+type CacheFault = "put" | "match";
 
 interface ScopeDefinition {
   readonly name: "root" | "pages";
@@ -28,6 +29,8 @@ interface BuildInfo {
 interface PackageState {
   readonly appVersion: string | null;
   readonly offlineReady: string | null;
+  readonly pwaStage: string | null;
+  readonly pwaDetail: string | null;
   readonly buildInfo: BuildInfo;
   readonly controllerBuild: string | null;
   readonly controllerPath: string | null;
@@ -59,6 +62,11 @@ let manifestFault: ManifestFault | null = null;
 let manifestFaultRequests = 0;
 let failedShellPath: string | null = null;
 let failedShellRequests = 0;
+let stalledShellPath: string | null = null;
+let stalledShellRequests = 0;
+let workerInstallTimeoutMs: number | null = null;
+let cacheFault: CacheFault | null = null;
+let cacheFaultDelayMs = 0;
 let server: Server;
 
 function fixtureDirectory(scope: ScopeDefinition, target = deployment): string {
@@ -105,6 +113,19 @@ function startFixtureServer(): Promise<void> {
       return;
     }
 
+    if (scope && stalledShellPath === requestUrl.pathname) {
+      stalledShellRequests += 1;
+      response.writeHead(200, {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/octet-stream",
+      });
+      response.flushHeaders();
+      // Leave the body open long enough to exercise the worker's bounded
+      // response deadline without leaving a test socket open forever.
+      setTimeout(() => response.end("candidate asset stalled"), 200);
+      return;
+    }
+
     const path = fileForRequest(requestUrl.pathname);
     if (!path) {
       response.writeHead(404, { "Cache-Control": "no-store" });
@@ -114,6 +135,28 @@ function startFixtureServer(): Promise<void> {
 
     try {
       let body = await readFile(path);
+      if (
+        requestUrl.pathname.endsWith("/sw.js") &&
+        workerInstallTimeoutMs !== null
+      ) {
+        let workerSource = body
+          .toString("utf8")
+          .replace(
+            /const INSTALL_REQUEST_TIMEOUT_MS = [^;]+;/,
+            `const INSTALL_REQUEST_TIMEOUT_MS = ${workerInstallTimeoutMs};`,
+          );
+        if (cacheFault === "put")
+          workerSource = workerSource.replace(
+            "() => cache.put(url, requiredResponse(responses, url)),",
+            `() => new Promise((resolve) => setTimeout(() => resolve(cache.put(url, requiredResponse(responses, url))), ${cacheFaultDelayMs})),`,
+          );
+        if (cacheFault === "match")
+          workerSource = workerSource.replace(
+            "withInstallDeadline(() => cache.match(url),",
+            `withInstallDeadline(() => new Promise((resolve) => setTimeout(() => resolve(cache.match(url)), ${cacheFaultDelayMs})),`,
+          );
+        body = Buffer.from(workerSource);
+      }
       if (
         scope &&
         manifestFaultScope === scope.basePath &&
@@ -234,6 +277,8 @@ async function packageState(
       return {
         appVersion: document.documentElement.dataset.appVersion ?? null,
         offlineReady: document.documentElement.dataset.offlineReady ?? null,
+        pwaStage: document.documentElement.dataset.pwaStage ?? null,
+        pwaDetail: document.documentElement.dataset.pwaDetail ?? null,
         buildInfo,
         controllerBuild: controller
           ? new URL(controller.scriptURL).searchParams.get("build")
@@ -263,6 +308,8 @@ async function packageTransitionState(
 ): Promise<{
   readonly appVersion: string | null;
   readonly offlineReady: string | null;
+  readonly pwaStage: string | null;
+  readonly pwaDetail: string | null;
   readonly controllerBuild: string | null;
   readonly controllerPath: string | null;
   readonly scopedCacheNames: readonly string[];
@@ -273,6 +320,8 @@ async function packageTransitionState(
     return {
       appVersion: document.documentElement.dataset.appVersion ?? null,
       offlineReady: document.documentElement.dataset.offlineReady ?? null,
+      pwaStage: document.documentElement.dataset.pwaStage ?? null,
+      pwaDetail: document.documentElement.dataset.pwaDetail ?? null,
       controllerBuild: controller
         ? new URL(controller.scriptURL).searchParams.get("build")
         : null,
@@ -520,6 +569,11 @@ test.describe("atomic PWA redeployment contract", () => {
     manifestFaultRequests = 0;
     failedShellPath = null;
     failedShellRequests = 0;
+    stalledShellPath = null;
+    stalledShellRequests = 0;
+    workerInstallTimeoutMs = null;
+    cacheFault = null;
+    cacheFaultDelayMs = 0;
   });
 
   for (const scope of SCOPES) {
@@ -622,6 +676,114 @@ test.describe("atomic PWA redeployment contract", () => {
       expectCompleteCache(recovered, scope);
       await context.setOffline(false);
     });
+
+    test(`keeps ${scope.name} version A usable when a B asset stalls`, async ({
+      page,
+      context,
+    }) => {
+      const buildA = await fixtureBuildInfo(scope, "a");
+      await page.goto(urlFor(scope), { waitUntil: "domcontentloaded" });
+      await waitForPackage(page, scope, buildA);
+
+      deployment = "b";
+      workerInstallTimeoutMs = 50;
+      const buildBAssets = JSON.parse(
+        await readFile(
+          resolve(fixtureDirectory(scope, "b"), "asset-manifest.json"),
+          "utf8",
+        ),
+      ) as string[];
+      stalledShellPath =
+        buildBAssets.find((asset) => asset.endsWith(".js")) ?? null;
+      expect(stalledShellPath).not.toBeNull();
+      await page.evaluate(async (basePath) => {
+        const registration =
+          await navigator.serviceWorker.getRegistration(basePath);
+        if (!registration)
+          throw new Error("missing service-worker registration");
+        await registration.update();
+      }, scope.basePath);
+      await expect.poll(() => stalledShellRequests).toBeGreaterThan(0);
+      await expectActiveShell(page, scope, buildA);
+      let diagnosticStage: string | null = null;
+      await expect
+        .poll(() =>
+          page
+            .evaluate(() => document.documentElement.dataset.pwaStage ?? null)
+            .then((stage) => {
+              diagnosticStage = stage;
+              return stage;
+            }),
+        )
+        .toMatch(/install-failed|update-rejected/);
+      const diagnosticDetail = await page.evaluate(
+        () => document.documentElement.dataset.pwaDetail ?? "",
+      );
+      expect(diagnosticDetail).toMatch(
+        diagnosticStage === "install-failed" ? /timed out|failed/ : /redundant/,
+      );
+
+      await context.setOffline(true);
+      await page.reload({ waitUntil: "domcontentloaded" });
+      const recovered = await waitForPackage(page, scope, buildA);
+      expectCompleteCache(recovered, scope);
+      await context.setOffline(false);
+    });
+
+    for (const operation of ["put", "match"] as const) {
+      test(`recovers ${scope.name} after a delayed candidate cache ${operation}`, async ({
+        page,
+        context,
+      }) => {
+        const buildA = await fixtureBuildInfo(scope, "a");
+        const buildB = await fixtureBuildInfo(scope, "b");
+        await page.goto(urlFor(scope), { waitUntil: "domcontentloaded" });
+        const savedBeforeUpdate = await establishNonDefaultPausedSave(page);
+        await waitForPackage(page, scope, buildA);
+
+        deployment = "b";
+        workerInstallTimeoutMs = 50;
+        cacheFault = operation;
+        cacheFaultDelayMs = 200;
+        await page.evaluate(async (basePath) => {
+          const registration =
+            await navigator.serviceWorker.getRegistration(basePath);
+          if (!registration)
+            throw new Error("missing service-worker registration");
+          await registration.update();
+        }, scope.basePath);
+        await expectActiveShell(page, scope, buildA);
+        await expect
+          .poll(() =>
+            page.evaluate(
+              () => document.documentElement.dataset.pwaStage ?? null,
+            ),
+          )
+          .toMatch(/install-failed|update-rejected/);
+
+        // A healthy subsequent update must converge to B without deleting or
+        // rewriting the active A shell while the failed candidate settles.
+        cacheFault = null;
+        workerInstallTimeoutMs = null;
+        await page.evaluate(async (basePath) => {
+          const registration =
+            await navigator.serviceWorker.getRegistration(basePath);
+          if (!registration)
+            throw new Error("missing service-worker registration");
+          await registration.update();
+        }, scope.basePath);
+        const stateB = await waitForPackage(page, scope, buildB);
+        expectCompleteCache(stateB, scope);
+        expect(await savedProjection(page)).toEqual(savedBeforeUpdate);
+
+        await context.setOffline(true);
+        await page.reload({ waitUntil: "domcontentloaded" });
+        const offlineState = await waitForPackage(page, scope, buildB);
+        expectCompleteCache(offlineState, scope);
+        expect(await savedProjection(page)).toEqual(savedBeforeUpdate);
+        await context.setOffline(false);
+      });
+    }
 
     for (const fault of [
       "omitted-null",

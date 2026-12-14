@@ -174,6 +174,8 @@ async function bufferTwoWorkerCommandResponses(page: Page): Promise<void> {
         return addEventListener.call(this, type, listener, options);
 
       const pending: MessageEvent[] = [];
+      let commandResponses = 0;
+      let released = false;
       return addEventListener.call(
         this,
         type,
@@ -181,13 +183,15 @@ async function bufferTwoWorkerCommandResponses(page: Page): Promise<void> {
           this: Worker,
           event: MessageEvent,
         ) {
-          const requestId = (event.data as { requestId?: unknown }).requestId;
-          if (typeof requestId !== "number") {
+          if (released) {
             listener.call(this, event);
             return;
           }
+          const requestId = (event.data as { requestId?: unknown }).requestId;
           pending.push(event);
-          if (pending.length < 2) return;
+          if (typeof requestId === "number") commandResponses += 1;
+          if (commandResponses < 2) return;
+          released = true;
           for (const response of pending.splice(0))
             listener.call(this, response);
         },
@@ -219,6 +223,8 @@ async function bufferThreeWorkerCommandResponses(page: Page): Promise<void> {
         return addEventListener.call(this, type, listener, options);
 
       const pending: MessageEvent[] = [];
+      let commandResponses = 0;
+      let released = false;
       return addEventListener.call(
         this,
         type,
@@ -226,13 +232,15 @@ async function bufferThreeWorkerCommandResponses(page: Page): Promise<void> {
           this: Worker,
           event: MessageEvent,
         ) {
-          const requestId = (event.data as { requestId?: unknown }).requestId;
-          if (typeof requestId !== "number") {
+          if (released) {
             listener.call(this, event);
             return;
           }
+          const requestId = (event.data as { requestId?: unknown }).requestId;
           pending.push(event);
-          if (pending.length < 3) return;
+          if (typeof requestId === "number") commandResponses += 1;
+          if (commandResponses < 3) return;
+          released = true;
           for (const response of pending.splice(0))
             listener.call(this, response);
         },
@@ -572,13 +580,22 @@ test.describe("Bedroom Developer career acceptance", () => {
     // safe apply, a policy save, then a valid zero-hour apply. Only the two
     // apply requests have recap transactions, so the last response cannot
     // replace or erase the first completed result.
+    // Let an initial simulation tick arrive before the first command too. The
+    // buffer must preserve that startup message instead of dropping it while
+    // it waits for command responses.
+    await page.waitForTimeout(650);
     await page
       .getByRole("button", { name: "Apply safe offline policy now" })
       .click();
+    // Let the 500ms simulation tick interleave before the next command. The
+    // harness must release that tick together with the command responses in
+    // their original Worker order, so it cannot leapfrog an earlier recap.
+    await page.waitForTimeout(650);
     await page.getByLabel("Offline maximum hours").fill("0");
     await page
       .getByRole("button", { name: "Save safe offline policy" })
       .click();
+    await page.waitForTimeout(650);
     await page
       .getByRole("button", { name: "Apply safe offline policy now" })
       .click();

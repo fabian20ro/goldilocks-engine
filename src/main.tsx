@@ -6,10 +6,39 @@ import { setOfflineShellReady } from "./ui/offlineReadiness";
 import "./ui/styles.css";
 
 const CONTROLLER_RELOAD_PREFIX = "goldilocks-pwa-controller-version:";
+const PWA_DIAGNOSTIC_EVENT = "GOLDILOCKS_PWA_DIAGNOSTIC";
 
 interface WorkerVersion {
   readonly buildId: string;
   readonly cacheName: string;
+}
+
+function setPwaDiagnostic(stage: string, detail = ""): void {
+  document.documentElement.dataset.pwaStage = stage;
+  if (detail) {
+    document.documentElement.dataset.pwaDetail = detail
+      .replace(/\s+/g, " ")
+      .slice(0, 160);
+  } else {
+    delete document.documentElement.dataset.pwaDetail;
+  }
+}
+
+function observePwaDiagnostic(event: MessageEvent<unknown>): void {
+  const message = event.data;
+  if (!message || typeof message !== "object") return;
+  const record = message as {
+    type?: unknown;
+    stage?: unknown;
+    detail?: unknown;
+    buildId?: unknown;
+  };
+  if (record.type !== PWA_DIAGNOSTIC_EVENT || typeof record.stage !== "string")
+    return;
+  const detail = typeof record.detail === "string" ? record.detail : "";
+  setPwaDiagnostic(record.stage, detail);
+  if (typeof record.buildId === "string")
+    document.documentElement.dataset.pwaDiagnosticBuild = record.buildId;
 }
 
 function workerUrlForBuild(baseUrl: URL, buildId: string): URL {
@@ -150,6 +179,7 @@ function reloadOnceForController(buildId: string): void {
 }
 
 async function registerPwa(): Promise<void> {
+  setPwaDiagnostic("registering");
   const baseUrl = new URL(import.meta.env.BASE_URL, window.location.origin);
   const workerUrl = workerUrlForBuild(baseUrl, APP_VERSION);
   // register() performs the update check for this versioned worker URL. A
@@ -172,6 +202,7 @@ async function registerPwa(): Promise<void> {
   const repairRegistrationIdentity = async (buildId: string): Promise<void> => {
     if (repairInFlightFor === buildId) return;
     repairInFlightFor = buildId;
+    setPwaDiagnostic("repairing", buildId);
     try {
       await navigator.serviceWorker.register(
         workerUrlForBuild(baseUrl, buildId),
@@ -181,6 +212,7 @@ async function registerPwa(): Promise<void> {
         },
       );
     } catch {
+      setPwaDiagnostic("repair-failed", buildId);
       // Do not reload into a potentially incomplete deployment when its
       // versioned controller URL cannot be restored.
     } finally {
@@ -309,7 +341,15 @@ async function registerPwa(): Promise<void> {
   const observeInstallingWorker = (worker: ServiceWorker): void => {
     if (observedInstallingWorkers.has(worker)) return;
     observedInstallingWorkers.add(worker);
+    setPwaDiagnostic("installing", workerBuildId(worker, baseUrl) ?? "");
     worker.addEventListener("statechange", () => {
+      if (worker.state === "installed") setPwaDiagnostic("installed");
+      if (worker.state === "activated") setPwaDiagnostic("activated");
+      if (worker.state === "redundant")
+        setPwaDiagnostic(
+          "update-rejected",
+          "candidate worker became redundant",
+        );
       if (worker.state === "activated" || worker.state === "redundant")
         void reconcileRegistration(registration);
     });
@@ -328,6 +368,8 @@ async function registerPwa(): Promise<void> {
   // Covers a controller transition that completed before the browser
   // dispatched its event to this document.
   await reconcileController();
+  if (document.documentElement.dataset.offlineReady === "true")
+    setPwaDiagnostic("ready", APP_VERSION);
 }
 
 document.documentElement.dataset.appVersion = APP_VERSION;
@@ -340,8 +382,13 @@ createRoot(document.getElementById("root")!).render(
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
+    navigator.serviceWorker.addEventListener("message", observePwaDiagnostic);
     setOfflineShellReady(false);
-    void registerPwa().catch(() => {
+    void registerPwa().catch((error: unknown) => {
+      setPwaDiagnostic(
+        "registration-failed",
+        error instanceof Error ? error.message : String(error),
+      );
       setOfflineShellReady(false);
     });
   });

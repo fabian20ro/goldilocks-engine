@@ -1193,3 +1193,93 @@ passed 4/4.
   commercial lanes remain skipped for the documented D-044 reasons.
 
 ---
+
+## Round 129 RCA repair
+
+Candidate SHA: pending commit
+
+### Implemented behavior summary
+
+- Career response-buffer helpers now hold every Worker message, including
+  startup and periodic ticks, until the targeted command-response count is
+  reached and then release the original message order. The exact batched
+  Career regression now inserts real 500ms-tick gaps before and between
+  commands.
+- Required PWA shell response bodies, cache writes, and cache validation use a
+  15-second per-operation install bound. A stalled candidate rejects, removes
+  only its incomplete build-specific cache, reports a bounded diagnostic
+  stage/detail through the page, and leaves the active shell and local save
+  usable offline.
+- PWA diagnostics expose only `data-pwa-stage`, bounded `data-pwa-detail`, and
+  the build ID. Lifecycle stages include registering, installing, installed,
+  activating, activated, ready, update-rejected, and registration-failed.
+- Root and Pages update fixtures now cover delayed candidate response-body
+  failure, delayed cache put/match, healthy subsequent convergence, and
+  offline recovery. Fixture builds reuse an ignored content-stamped cache when
+  the source/toolchain fingerprint is unchanged and rebuild when artifacts are
+  missing or malformed.
+
+### Plan requirements covered
+
+- Preserves D-020–D-025 exact Career response attribution and Worker ordering.
+- Preserves atomic PWA cache replacement, scoped cache isolation, offline shell
+  recovery, save persistence, and no retry-loop policy.
+- Adds Rule-of-Three evidence for normal update, malformed/partial or stalled
+  candidate recovery, and reload/offline lifecycle on both root and Pages.
+
+### Verifier findings resolved
+
+- No unresolved verifier findings existed at the start of Round 129. This
+  candidate addresses the user-approved RCA from hosted runs 49290901142 and 49295304100.
+
+### Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck -- --pretty false
+npx prettier --check src/main.tsx src/pwa/service-worker.template.js \
+  scripts/build-pwa-update-fixtures.mjs tests/e2e/career.spec.ts \
+  tests/e2e/pwa-update.spec.ts
+E2E_PORT=4521 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npx playwright test tests/e2e/career.spec.ts --grep 'batched policy change' \
+  --config=playwright.config.ts --reporter=line
+E2E_PORT=4527 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npx playwright test tests/e2e/pwa-update.spec.ts \
+  --config=playwright.config.ts --reporter=line
+node scripts/build-pwa-update-fixtures.mjs
+```
+
+Focused results: Career `17 passed`; PWA update `22 passed`; the immediate
+fixture-builder rerun reported `PWA update fixtures are current, reusing cached
+builds.` Canonical `./scripts/verify --profile=development` completed catalog,
+setup, format, lint, typecheck, `419 passed` unit tests, all balance lanes,
+build, production audit (`0 vulnerabilities`), root browser (`319 passed`),
+and Pages offline (`2 passed`). The first canonical attempt stopped at format
+because these newly edited handoff/decision sections had not yet been
+Prettier-formatted; formatting was repaired before the successful rerun.
+
+### Important architectural decisions
+
+- The update deadline is per required response body/cache operation, so a
+  valid slow asset does not consume an unbounded install and no global retry
+  loop is added.
+- Diagnostics are best effort and bounded. A diagnostic failure cannot change
+  install or save semantics.
+- The fixture cache fingerprint includes HEAD, working-tree status, binary diff
+  from HEAD, Node/Vite runtime inputs, and complete output validation. It is
+  ignored build output and is invalidated by source/toolchain changes or
+  missing/corrupt artifacts.
+
+### Known limitations and risks
+
+- The 15-second deadline is a conservative browser-shell bound and should be
+  revisited only with production deployment timing evidence.
+- Native/WebKit/device M7B evidence remains parked under D-044.
+
+### Checks not run
+
+- Full-release `./scripts/verify --profile=full-release` remains intentionally
+  unrun; its WebKit/native/device lanes are parked under D-044.
+- Full hosted verification and deployment are intentionally left to the
+  Orchestrator and fresh independent Verifier.

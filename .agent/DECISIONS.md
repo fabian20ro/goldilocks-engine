@@ -1618,3 +1618,30 @@
 - **Reversal condition:** Revisit if hosted fallback metrics still exceed the
   reserved budget, a primary target loses clearance, or the long probe needs a
   broader timeout because of a product/runtime regression.
+
+## D-062 — Ordered Worker harness and bounded PWA update recovery
+
+- **Decision:** Career browser harnesses buffer every Worker message, including
+  periodic ticks, until the declared command responses arrive, then release
+  the original message order. Interleaved ticks must never leapfrog a command
+  response boundary. This changes test delivery only and leaves Worker state,
+  commands, persistence, and Career attribution unchanged.
+- **PWA recovery contract:** Required shell response bodies and candidate-cache
+  writes/validation have a bounded per-operation install deadline. A stalled
+  candidate install is rejected, its partial build-specific cache is deleted,
+  and the active shell remains available offline. The page exposes bounded
+  diagnostic stage/detail data attributes and receives best-effort
+  service-worker lifecycle messages. No retry loop, active-cache eviction, or
+  save mutation occurs on an incomplete update.
+- **Verification contract:** Root and Pages A→B fixtures exercise normal update,
+  stale worker identity, malformed/partial metadata, delayed candidate failure,
+  offline recovery, and preserved scoped caches. Fixture builds reuse a
+  content-stamped ignored cache when the source fingerprint is unchanged.
+- **Reason:** GitHub Linux runs intermittently exposed tick reordering in the
+  Career test seam and an opaque PWA install state when an update stalled. A
+  bounded rejection plus visible lifecycle state makes the old-shell guarantee
+  testable and diagnosable without hiding a real deployment failure.
+- **Reversal condition:** Revisit the install deadline only with measured
+  deployment evidence showing false rejection for a valid slow asset. Revisit
+  diagnostics only if they expose unbounded or user-sensitive data. Revisit
+  harness ordering only with equivalent concurrent-response and tick evidence.
