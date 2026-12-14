@@ -9793,3 +9793,97 @@ h1 {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* CI and low-memory Android Chromium can resolve the system fallback font
+ * several pixels wider/taller than the desktop font stack. Keep the compact
+ * 320px command deck deterministic by sizing the repeated structural bands in
+ * CSS pixels. Copy remains available through the existing details surfaces. */
+@media (max-width: 350px) and (max-height: 44rem) {
+  .build-content .first-session-guide {
+    height: 106px;
+    max-height: 106px;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .build-content .mission-card {
+    height: 122px;
+    max-height: 122px;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .build-content .pipeline-panel {
+    height: 231px;
+    max-height: 231px;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .build-content .pipeline {
+    height: 148px;
+    max-height: 148px;
+    min-height: 148px;
+  }
+
+  .build-content .pipeline-slot {
+    height: 128px;
+    max-height: 128px;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .build-content .pipeline-slot .slot-meta {
+    height: 36px;
+    max-height: 36px;
+    min-height: 36px;
+    overflow: hidden;
+  }
+
+  .build-content .pipeline-slot .module-card {
+    height: 76px;
+    max-height: 76px;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .build-content .build-actions {
+    height: 44px;
+    max-height: 44px;
+    min-height: 44px;
+  }
+
+  .upgrades-content
+    .upgrade-inventory-sections
+    .upgrade-inventory-section
+    .upgrade-list {
+    height: 210px;
+    max-height: 210px;
+  }
+
+  .upgrades-content
+    .upgrade-inventory-sections
+    .upgrade-inventory-section
+    .upgrade-card {
+    height: 200px;
+    max-height: 200px;
+    min-height: 0;
+  }
+
+  .upgrades-content .upgrade-details summary {
+    height: 48px;
+    max-height: 48px;
+    min-height: 44px;
+    overflow: hidden;
+    line-height: 1.1;
+  }
+}
+
+/* Recovery status is persisted input. Use the same compact copy scale as its
+ * summary so a bounded but unusually long status remains fully visible above
+ * the navigation on fallback-font browsers. */
+.save-recovery-heading strong,
+.save-recovery-details p {
+  font-size: 0.76rem;
+  line-height: 1.35;
+}

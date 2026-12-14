@@ -1542,3 +1542,30 @@
 - **Reversal condition:** Revisit only if a future status requires more visible
   detail than the bounded portrait budget or a new probe finds wrapping,
   lifecycle, or dismissal regressions.
+
+## D-059 — Cross-platform compact deck budgets
+
+- **Decision:** Keep the 320×693 portrait contract. The hosted Linux Chromium
+  lane resolves the fallback font stack with taller metrics than the local
+  macOS lane, so repeated compact bands use explicit CSS-pixel budgets at the
+  narrow short viewport. Build's guide, mission, pipeline, and action bands,
+  the Upgrades module cards, and recovery copy share the same fixed-deck
+  contract. Secondary copy remains available through the existing horizontal
+  rails and detail surfaces.
+- **Interaction contract:** The Build module drawer, pipeline stage controls,
+  Upgrades module action/details, and recovery dismissal remain visible and
+  reachable above bottom navigation. Structural clipping is limited to
+  lower-priority explanatory copy inside the already bounded card surfaces.
+- **Accessibility contract:** Text remains at its requested root size, visible
+  controls retain at least 44 CSS pixels, normal gameplay has no vertical
+  scroll trap, and persisted recovery text uses the same compact readable
+  scale as its summary.
+- **Compatibility:** Presentation-only CSS. No simulation, command, ledger,
+  save schema, Worker, navigation, or persistence behavior changes.
+- **Evidence:** Hosted run `49243201486` identified the eight Ubuntu 320px
+  regressions. The focused compact-surface, large-text adversarial, global
+  notice, and recovery boundary suites reproduce the affected seams at both
+  representative portrait widths.
+- **Reversal condition:** Revisit these budgets only if a new device/font
+  matrix clips a primary action, makes a secondary route unreachable, or
+  requires a new content-specific presentation decision.

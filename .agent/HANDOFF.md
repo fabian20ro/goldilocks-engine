@@ -1,3 +1,79 @@
+# Candidate handoff — Round 126 cross-platform compact-deck repair
+
+Implementation base: `a2781935174ec9aee173a7b43ccf88b399e1a56f`. Candidate SHA
+is recorded after commit. This is a development candidate only; it makes no
+independent-verifier verdict or commercial-release claim.
+
+## Implemented behavior summary
+
+- Added narrow short-portrait CSS-pixel budgets for the Build guide, mission,
+  pipeline, stage cards, and final action so fallback-font metrics cannot push
+  the module drawer action below bottom navigation.
+- Bounded the compact Upgrades module inventory card and its detail summary so
+  normal and 32px-root text retain the primary module action inside the fixed
+  deck while the horizontal catalogue remains available.
+- Reduced recovery heading/detail copy to the same readable compact scale as
+  its summary. The persisted status remains normalized by D-058 and keeps its
+  complete semantic text in the DOM while avoiding fallback-font viewport
+  overflow.
+- No simulation, command, Worker, save schema, ledger, navigation, or
+  persistence behavior changed.
+
+## Plan requirements covered
+
+- Hosted Ubuntu 320×693 regressions from run `49243201486` are addressed at
+  the shared compact-deck seam, including Build, Upgrades, and recovery notice
+  geometry. The 393×742 surface remains covered by the same focused matrix.
+- Primary controls retain the 44px target contract. Explanatory copy continues
+  through existing rails, detail surfaces, and semantic pager pages.
+
+## Verifier findings resolved
+
+- This candidate addresses the eight hosted 320px layout failures. It does not
+  edit immutable reports or issue an independent-verifier verdict.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+E2E_PORT=4511 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npx playwright test tests/e2e/compact-surfaces.spec.ts \
+  tests/e2e/round-123-surface-sweep.spec.ts \
+  tests/e2e/round-124-global-notices.spec.ts \
+  tests/e2e/verifier-round-121-normal.spec.ts \
+  tests/e2e/verifier-round-122-adversarial.spec.ts \
+  tests/e2e/verifier-round-124-status-boundary.spec.ts \
+  --config=playwright.config.ts --reporter=line
+VERIFY_EVIDENCE_DIR=.cache/verification/round-126-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" \
+  E2E_PORT=4512 ./scripts/verify --profile=development
+```
+
+Focused browser matrix: 39/39 passed at 320×693 and 393×742, including
+normal/32px text, all destinations and pager pages, recovery status, and
+horizontal touch rails. The final canonical development gate is recorded
+below after all intended edits.
+
+## Important architectural decisions
+
+- D-059 records the cross-platform fallback-font budget and the presentation
+  boundary. The CSS-only repair preserves existing gameplay semantics.
+
+## Known limitations and risks
+
+- M7B WebKit/native/performance evidence remains blocked by the infrastructure
+  and operator artifacts documented under D-044.
+
+## Checks not run
+
+- None for locally applicable lanes after this handoff section is updated.
+- Native VoiceOver/TalkBack, physical battery/thermal, and strict WebKit
+  commercial lanes remain skipped for the documented D-044 reasons.
+
+---
+
 # Candidate handoff — Round 122 portrait command-surface repair
 
 Implementation base: `88d8edcd00e86da74120be18ba37f19791b1cc6b`. The complete
