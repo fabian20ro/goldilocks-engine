@@ -1,9 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
+import { dismissQuickStart } from "./helpers";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 const OFFLINE_SAVED_AT_KEY = "goldilocks-simulation-offline-saved-at-v1";
 
 async function openJobs(page: Page) {
+  await dismissQuickStart(page);
   await page
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name: "Jobs", exact: true })
@@ -120,6 +122,7 @@ test("Escape cancels a pending placement and restores the originating control", 
 }) => {
   await page.setViewportSize({ width: 393, height: 742 });
   await page.goto("/");
+  await dismissQuickStart(page);
   const cleaner = page
     .getByTestId("slot-prepare")
     .getByRole("button", { name: /^Basic Cleaner/ });
@@ -142,6 +145,7 @@ test("Escape cancels a pending placement and restores the originating control", 
 test("Cancel placement restores the originating control", async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 742 });
   await page.goto("/");
+  await dismissQuickStart(page);
   const cleaner = page
     .getByTestId("slot-prepare")
     .getByRole("button", { name: /^Basic Cleaner/ });

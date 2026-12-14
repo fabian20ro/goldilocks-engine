@@ -1,6 +1,7 @@
 # Revival roadmap
 
-Status: early market-rhythm slice implemented in the current candidate.
+Status: early market-rhythm and compact command-surface slices implemented in
+the current candidate.
 
 ## Product direction
 
@@ -38,7 +39,12 @@ recoverable next step.
    clear decision at each stop.
 5. **Polish after the loop works.** Revisit density, visual hierarchy, motion,
    performance, accessibility, and content pacing with portrait browser checks
-   at 320px and 393px.
+   at 320px and 393px. The first command-surface slice now keeps Build and
+   onboarding Jobs actions above the fixed navigation, moves the Build module
+   catalogue into a fixed drawer, and presents pipeline/market choices as
+   horizontal touch rails. Research, Laboratory, World, Inspect, Career, and
+   Upgrades expose their complete secondary surfaces through explicit pages;
+   Jobs exposes its onboarding comparison through a fixed paged overlay.
 
 ## Guardrails
 

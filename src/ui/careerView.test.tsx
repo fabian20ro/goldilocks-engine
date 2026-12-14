@@ -18,6 +18,12 @@ const emptySchedule = {
   maintenance: 0,
 } as const;
 
+function selectCareerSection(section: number) {
+  fireEvent.click(
+    screen.getByRole("tab", { name: `Career section ${section}` }),
+  );
+}
+
 afterEach(cleanup);
 
 describe("Career Phase 2 action hierarchy", () => {
@@ -40,9 +46,11 @@ describe("Career Phase 2 action hierarchy", () => {
     );
 
     const initial = projectCareerRoute(state, "freelance", 2);
+    selectCareerSection(1);
     expect(screen.getByTestId("career-objective")).toHaveTextContent(
       "spend one four-hour evening",
     );
+    selectCareerSection(2);
     expect(screen.getByTestId("career-projection-freelance")).toHaveTextContent(
       "Estimate · 2.00h",
     );
@@ -139,9 +147,11 @@ describe("Phase 4 compact money boundaries", () => {
       />,
     );
 
+    selectCareerSection(1);
     expect(
       screen.getByLabelText("Tonight's Career resources"),
     ).toHaveTextContent("Cash$0.00Savings$3.00");
+    selectCareerSection(2);
     expect(screen.getByTestId("career-projection-freelance")).toHaveTextContent(
       "$2.166 expected net · $0.110 configured cost",
     );
@@ -189,6 +199,7 @@ describe("Phase 4 compact money boundaries", () => {
       />,
     );
 
+    selectCareerSection(4);
     fireEvent.click(screen.getByLabelText("Show Evaluation discipline"));
 
     expect(
@@ -211,6 +222,7 @@ describe("Phase 4 compact money boundaries", () => {
       />,
     );
 
+    selectCareerSection(6);
     fireEvent.click(screen.getByLabelText("Show Model tiers and quantization"));
 
     expect(screen.getByText(/Unlock with \$8\.00 saved/)).toBeVisible();
@@ -236,6 +248,7 @@ describe("Phase 4 compact money boundaries", () => {
       />,
     );
 
+    selectCareerSection(8);
     fireEvent.click(screen.getByLabelText("Show Independent conclusion"));
 
     expect(screen.getByText(/Bedroom Developer exit:/)).toHaveTextContent(

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { dismissQuickStart } from "./helpers";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 
@@ -71,6 +72,7 @@ test("Local Laboratory is reachable, persistent, and usable at portrait widths",
 
   page = await seedUnlockedLaboratory(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await dismissQuickStart(page);
   const labTab = page
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name: "Lab", exact: true });
@@ -78,11 +80,20 @@ test("Local Laboratory is reachable, persistent, and usable at portrait widths",
   await expect(
     page.getByRole("heading", { name: "Local Laboratory" }),
   ).toBeVisible();
+  const selectLabSection = async (section: number) => {
+    await page
+      .getByRole("tab", { name: `Laboratory section ${section}` })
+      .click();
+  };
+  await selectLabSection(3);
   await expect(page.getByRole("heading", { name: "Machines" })).toBeVisible();
+  await selectLabSection(4);
   await expect(page.getByRole("heading", { name: "Pipelines" })).toBeVisible();
+  await selectLabSection(8);
   await expect(
     page.getByRole("heading", { name: "Choose what the lab becomes" }),
   ).toBeVisible();
+  await selectLabSection(6);
   await page
     .getByRole("button", { name: "Document the current method" })
     .click();
@@ -101,7 +112,9 @@ test("Local Laboratory is reachable, persistent, and usable at portrait widths",
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name: "Lab", exact: true })
     .click();
+  await page.getByRole("tab", { name: "Laboratory section 6" }).click();
   await expect(page.getByText("1 documented", { exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "Laboratory section 1" }).click();
 
   for (const width of [320, 393]) {
     await page.setViewportSize({ width, height: 742 });

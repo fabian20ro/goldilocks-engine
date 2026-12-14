@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   applyCommand,
@@ -27,6 +27,7 @@ describe("round 089 World UI adversarial coverage", () => {
     render(<WorldView state={recognizedState()} command={vi.fn()} />);
     // The first template has a 2.5 simulated-hour deadline. D-039 requires
     // deadline disclosure before the creator choice, not only after coverage.
+    fireEvent.click(screen.getByRole("tab", { name: "World section 3" }));
     expect(screen.getByTestId("narrative-card")).toHaveTextContent("2.5H");
   });
 });

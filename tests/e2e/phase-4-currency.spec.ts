@@ -7,6 +7,7 @@ import { getWorkloadQuote } from "../../src/simulation/engine";
 import type { SimulationState } from "../../src/simulation/types";
 import {
   chooseSimulationSpeed,
+  dismissQuickStart,
   openSimulationContext,
   resealSavedRecord,
   settleStarterJob,
@@ -41,10 +42,15 @@ async function setSavedMoney(page: Page, money: number): Promise<void> {
 }
 
 async function openTab(page: Page, label: string) {
+  await dismissQuickStart(page);
   await page
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name: label, exact: true })
     .click();
+}
+
+async function selectSection(page: Page, label: string, section: number) {
+  await page.getByRole("tab", { name: `${label} section ${section}` }).click();
 }
 
 async function removeStarterProcessingModules(page: Page) {
@@ -133,6 +139,7 @@ test("keeps V-071 compact disclosures separate from exact failed-settlement acco
   await page.goto("/");
 
   await openTab(page, "Career");
+  await selectSection(page, "Career", 4);
   await page.getByLabel("Show Evaluation discipline", { exact: true }).click();
   await expect(
     page.getByRole("button", {
@@ -143,6 +150,7 @@ test("keeps V-071 compact disclosures separate from exact failed-settlement acco
 
   await openTab(page, "Build");
   await removeStarterProcessingModules(page);
+  await openTab(page, "Jobs");
   await openSimulationContext(page);
   const warning = page.getByLabel("Current warning and actions", {
     exact: true,
@@ -167,12 +175,14 @@ test("keeps V-071 compact disclosures separate from exact failed-settlement acco
     .toBe(1);
 
   await openTab(page, "Inspect");
+  await selectSection(page, "Inspect", 4);
   const ledger = page.locator(".event-log");
   const exactFailure = `Locked quote paid ${formatExactCurrency(0)} gross; configured actual cost was ${formatExactCurrency(0.01)}. ${formatExactCurrency(0)} was paid and ${formatExactCurrency(0.01)} remains unpaid because cash cannot go below ${formatExactCurrency(0)}.`;
   await expect(ledger).toContainText(exactFailure);
 
   await page.reload({ waitUntil: "domcontentloaded" });
   await openTab(page, "Inspect");
+  await selectSection(page, "Inspect", 4);
   await expect(page.locator(".event-log")).toContainText(exactFailure);
   expect(errors).toEqual([]);
 });
@@ -208,6 +218,7 @@ test("keeps the settlement cash floor in its promoted equation and tier requirem
   );
 
   await openTab(page, "Career");
+  await selectSection(page, "Career", 6);
   await page
     .getByLabel("Show Model tiers and quantization", { exact: true })
     .click();
@@ -236,6 +247,7 @@ test("persists capital purchase accounting at fixed three decimals", async ({
   await settleStarterJob(page);
 
   await openTab(page, "Upgrades");
+  await selectSection(page, "Upgrades", 2);
   await page
     .getByRole("button", {
       name: "Buy Precision Cleaner for $4.00",
@@ -245,9 +257,11 @@ test("persists capital purchase accounting at fixed three decimals", async ({
 
   const expected = "Precision Cleaner purchased for $4.000 and is now owned.";
   await openTab(page, "Inspect");
+  await selectSection(page, "Inspect", 4);
   await expect(page.locator(".event-log")).toContainText(expected);
   await page.reload({ waitUntil: "domcontentloaded" });
   await openTab(page, "Inspect");
+  await selectSection(page, "Inspect", 4);
   await expect(page.locator(".event-log")).toContainText(expected);
   expect(errors).toEqual([]);
 });
@@ -264,6 +278,7 @@ test("keeps the Career exit target compact and live savings exact", async ({
   await page.setViewportSize({ width: 393, height: 742 });
   await page.goto("/");
   await openTab(page, "Career");
+  await selectSection(page, "Career", 8);
   await page.getByLabel("Show Independent conclusion", { exact: true }).click();
 
   const exit = page.locator(".career-exit");

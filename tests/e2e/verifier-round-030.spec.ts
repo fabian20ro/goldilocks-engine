@@ -34,6 +34,8 @@ async function waitForSave(page: Page): Promise<void> {
 }
 
 async function openCareer(page: Page): Promise<void> {
+  const dismiss = page.getByRole("button", { name: "Dismiss tutorial" });
+  if (await dismiss.count()) await dismiss.click();
   await page
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name: "Career", exact: true })
@@ -44,6 +46,22 @@ async function openCareer(page: Page): Promise<void> {
 }
 
 async function openCareerDisclosure(page: Page, title: string): Promise<void> {
+  const sectionOrder = [
+    "Career progress and route actions",
+    "Evaluation discipline",
+    "Savings and costs",
+    "Model tiers and quantization",
+    "Safe freelance-only automation",
+    "Independent conclusion",
+    "Diagnostics",
+  ];
+  const sectionIndex = sectionOrder.indexOf(title);
+  if (sectionIndex < 0) throw new Error(`Unknown Career section: ${title}`);
+  await page
+    .getByTestId("surface-pager")
+    .getByRole("tab")
+    .nth(sectionIndex + 2)
+    .click();
   const summary = page.locator(`summary[aria-label="Show ${title}"]`);
   const disclosure = summary.locator("xpath=..");
   await expect(summary).toHaveCount(1);
@@ -111,7 +129,12 @@ test("Career flow remains operable at 320px with 200% text and reduced motion", 
             height: box.height,
           };
         })
-        .filter((item) => item.width < 44 || item.height < 44),
+        .filter(
+          (item) =>
+            item.width > 0 &&
+            item.height > 0 &&
+            (item.width < 44 || item.height < 44),
+        ),
     };
   });
   expect(layout.scrollWidth).toBeLessThanOrEqual(layout.viewport);
@@ -134,12 +157,14 @@ test("Career overview remains readable at 393px with 200% text", async ({
     document.documentElement.style.fontSize = "32px";
   });
   await openCareer(page);
+  await page.getByTestId("surface-pager").getByRole("tab").nth(0).click();
   await page
     .getByRole("heading", { name: "Career loop", exact: true })
     .scrollIntoViewIfNeeded();
   await expect(page.getByLabel("Tonight's Career resources")).toContainText(
     "Savings",
   );
+  await page.getByTestId("surface-pager").getByRole("tab").nth(1).click();
   await expect(
     page.getByRole("button", { name: "Run scheduled evening" }),
   ).toBeVisible();

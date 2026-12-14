@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { placeLibraryModule, settleStarterJob } from "./helpers";
+import {
+  openJobsComparison,
+  openSimulationContext,
+  placeLibraryModule,
+  settleStarterJob,
+} from "./helpers";
 
 test.describe("verifier round 009 comprehension boundaries", () => {
   test("Quick Start explicitly maps thermal pressure to its valid control", async ({
@@ -30,11 +35,34 @@ test.describe("verifier round 009 comprehension boundaries", () => {
       "runtime",
     );
     await page.getByRole("button", { name: "Jobs" }).click();
-    await page.getByLabel("Memory reserve percentage").fill("0");
+    await openJobsComparison(page, 3);
+    const policy = page.getByRole("region", {
+      name: "Workload comparison details",
+    });
+    await policy.getByLabel("Memory reserve percentage").fill("0");
+    await page
+      .getByRole("button", { name: "Close Workload comparison details" })
+      .click();
+    await openJobsComparison(page);
     await page.getByRole("button", { name: /Long Document/ }).click();
+    await page
+      .getByRole("button", { name: "Close Workload comparison details" })
+      .click();
 
-    await expect(page.getByLabel("Memory reserve percentage")).toHaveValue("0");
-    const warning = page.getByLabel("Current warning and actions");
+    await openJobsComparison(page, 3);
+    const policyAfterChoice = page.getByRole("region", {
+      name: "Workload comparison details",
+    });
+    await expect(
+      policyAfterChoice.getByLabel("Memory reserve percentage"),
+    ).toHaveValue("0");
+    await page
+      .getByRole("button", { name: "Close Workload comparison details" })
+      .click();
+    const simulationContextAfterChoice = await openSimulationContext(page);
+    const warning = simulationContextAfterChoice.getByLabel(
+      "Current warning and actions",
+    );
     await expect(warning).toContainText("Memory limit exceeded");
     await expect(warning).not.toContainText("Lower the reserve");
   });

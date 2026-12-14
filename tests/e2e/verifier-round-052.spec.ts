@@ -43,6 +43,8 @@ test("verifier round 052: failed durable persistence keeps Career Run locked", a
   await expect
     .poll(() => page.evaluate((key) => localStorage.getItem(key), SAVE_KEY))
     .not.toBeNull();
+  const dismiss = page.getByRole("button", { name: "Dismiss tutorial" });
+  if (await dismiss.count()) await dismiss.click();
   await page
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name: "Career", exact: true })
@@ -61,9 +63,10 @@ test("verifier round 052: failed durable persistence keeps Career Run locked", a
 
   const run = page.getByRole("button", { name: "Run scheduled evening" });
   await run.click();
-  await expect(page.getByText("Night 2", { exact: true })).toBeVisible();
   await page.waitForTimeout(100);
   await expect(run).toBeDisabled();
+  await page.getByTestId("surface-pager").getByRole("tab").nth(0).click();
+  await expect(page.getByText("Night 2", { exact: true })).toBeVisible();
   await expect
     .poll(async () => {
       const saved = await page.evaluate((key) => {
@@ -95,6 +98,7 @@ test("verifier round 052: failed durable persistence keeps Career Run locked", a
       return saved.career?.schedule?.completedEvenings;
     })
     .toBe(1);
+  await page.getByTestId("surface-pager").getByRole("tab").nth(1).click();
   await expect(run).toBeEnabled();
   await page.waitForTimeout(1_100);
   await expect

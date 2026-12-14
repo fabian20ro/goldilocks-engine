@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   chooseSimulationSpeed,
+  dismissQuickStart,
   resealSavedRecord,
   settleStarterJob,
 } from "./helpers";
@@ -42,6 +43,7 @@ async function assertNoHorizontalOverflow(page: Page) {
 }
 
 async function openUpgrades(page: Page) {
+  await dismissQuickStart(page);
   await page
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name: "Upgrades", exact: true })
@@ -49,10 +51,15 @@ async function openUpgrades(page: Page) {
 }
 
 async function openBuild(page: Page) {
+  await dismissQuickStart(page);
   await page
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name: "Build", exact: true })
     .click();
+}
+
+async function selectUpgradeSection(page: Page, section: number) {
+  await page.getByRole("tab", { name: `Upgrades section ${section}` }).click();
 }
 
 test.describe("round 012 persistent upgrade economy and UX", () => {
@@ -67,6 +74,8 @@ test.describe("round 012 persistent upgrade economy and UX", () => {
     });
     await page.setViewportSize({ width: 393, height: 850 });
     await page.goto("/");
+    await dismissQuickStart(page);
+    await page.getByRole("button", { name: "Open module drawer" }).click();
     await waitForSavedState(page);
     const lockedDrawerUpgrade = page.locator(
       '.module-library [data-module-id="precision-cleaner"]',
@@ -77,7 +86,9 @@ test.describe("round 012 persistent upgrade economy and UX", () => {
     await lockedDrawerUpgrade.click();
     await openUpgrades(page);
     await expect(
-      page.getByRole("heading", { name: "Upgrades", exact: true }),
+      page.getByRole("heading", {
+        name: "Recommended module before expansion",
+      }),
     ).toBeVisible();
     await expect(
       page.getByRole("button", {
@@ -113,9 +124,11 @@ test.describe("round 012 persistent upgrade economy and UX", () => {
     expect(earned.completed).toBeLessThanOrEqual(5);
 
     await openUpgrades(page);
+    await selectUpgradeSection(page, 1);
     await expect(page.getByLabel("Upgrade journey")).toContainText(
       "Money→Compare→Cost→Buy→Owned→Equip / add→Observe Δ",
     );
+    await selectUpgradeSection(page, 2);
     const buy = page.getByRole("button", {
       name: "Buy Precision Cleaner for $4.00",
     });
@@ -148,6 +161,7 @@ test.describe("round 012 persistent upgrade economy and UX", () => {
       "Precision Cleaner",
     );
     await openUpgrades(page);
+    await selectUpgradeSection(page, 5);
     await expect(
       page.getByRole("button", {
         name: "Place Precision Cleaner in Build",
@@ -174,6 +188,7 @@ test.describe("round 012 persistent upgrade economy and UX", () => {
     await page.goto("/");
     await setSavedMoney(page, 14);
     await openUpgrades(page);
+    await selectUpgradeSection(page, 4);
     const buy = page.getByRole("button", {
       name: "Buy Used 12 GB GPU for $14.00",
     });
@@ -188,7 +203,9 @@ test.describe("round 012 persistent upgrade economy and UX", () => {
     await expect(page.getByLabel("Latest upgrade action")).toContainText(
       /already owned|purchased for \$14\.00/,
     );
+    await selectUpgradeSection(page, 1);
     await expect(page.getByText("$0.00 available")).toBeVisible();
+    await selectUpgradeSection(page, 4);
     await page.getByRole("button", { name: "Equip Used 12 GB GPU" }).click();
     await expect(page.getByLabel("Latest upgrade action")).toContainText(
       "Observed delta",
@@ -202,6 +219,7 @@ test.describe("round 012 persistent upgrade economy and UX", () => {
     await expect(page.getByText(/Need \$40\.00 more/)).toBeVisible();
     await page.reload();
     await openUpgrades(page);
+    await selectUpgradeSection(page, 4);
     await expect(
       page.getByRole("button", { name: "Equipped now" }),
     ).toBeVisible();
@@ -218,15 +236,32 @@ test.describe("round 012 persistent upgrade economy and UX", () => {
         document.documentElement.style.fontSize = "32px";
       });
       await openUpgrades(page);
+      await selectUpgradeSection(page, 2);
       await expect(
-        page.getByRole("heading", { name: "Upgrades", exact: true }),
+        page.getByRole("heading", {
+          name: "Recommended module before expansion",
+        }),
       ).toBeVisible();
       await expect(page.getByText("AFFORDABLE").first()).toBeVisible();
-      await expect(
-        page.getByText("LOCKED · INSUFFICIENT FUNDS").first(),
-      ).toBeVisible();
+      await selectUpgradeSection(page, 4);
+      await expect(page.getByRole("heading", { name: "Rigs" })).toBeVisible();
       await expect(page.getByText("EQUIPPED").first()).toBeVisible();
+      await page.locator(".surface-pager-page").evaluate((element) => {
+        element.scrollTop = element.scrollHeight;
+      });
+      await expect(
+        page.getByText(/LOCKED · (HOUR 24|INSUFFICIENT FUNDS)/).first(),
+      ).toBeVisible();
       await assertNoHorizontalOverflow(page);
+      await selectUpgradeSection(page, 5);
+      await page.locator(".surface-pager-page").evaluate((element) => {
+        element.scrollTop = element.scrollHeight;
+      });
+      await expect(
+        page.getByRole("heading", { name: "Module upgrades" }),
+      ).toBeVisible();
+      await assertNoHorizontalOverflow(page);
+      await selectUpgradeSection(page, 2);
       const undersized = await page
         .locator("button:visible")
         .evaluateAll((buttons) =>
@@ -302,6 +337,7 @@ test.describe("round 012 persistent upgrade economy and UX", () => {
     );
     await expect(page.getByTestId("pipeline")).toBeVisible();
     await openUpgrades(page);
+    await selectUpgradeSection(page, 1);
     await expect(page.getByText("$0.00 available")).toBeVisible();
     expect(errors).toEqual([]);
   });

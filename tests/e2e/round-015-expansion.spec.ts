@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   beginStagePlacement,
+  dismissQuickStart,
+  openJobsComparison,
+  openSurfacePage,
   chooseSimulationSpeed,
   resealSavedRecord,
   settleStarterJob,
@@ -31,6 +34,7 @@ async function setSavedMoney(page: Page, money: number) {
 }
 
 async function openTab(page: Page, name: string) {
+  await dismissQuickStart(page);
   await page
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name, exact: true })
@@ -40,6 +44,7 @@ async function openTab(page: Page, name: string) {
 async function buyAndActivateExpansion(page: Page) {
   await setSavedMoney(page, 45);
   await openTab(page, "Upgrades");
+  await openSurfacePage(page, "Upgrades", 3);
   const buy = page.getByRole("button", {
     name: "Buy Workstation Expansion I for $45.00",
   });
@@ -51,7 +56,7 @@ async function buyAndActivateExpansion(page: Page) {
   await expect(
     page.getByRole("button", { name: "Activate six-position pipeline" }),
   ).toBeVisible();
-  await expect(page.getByText("$0.00 available")).toBeVisible();
+  await expect(page.getByText("OWNED · READY TO ACTIVATE")).toBeVisible();
   await page
     .getByRole("button", { name: "Activate six-position pipeline" })
     .click();
@@ -121,18 +126,26 @@ test.describe("round 015 task market and workstation expansion", () => {
     await page.goto("/");
     await openTab(page, "Jobs");
     await settleStarterJob(page);
+    await openJobsComparison(page);
 
     await expect(
       page.locator(
-        'section[aria-labelledby="workload-title"] .choice-list > button',
+        '[aria-label="Workload comparison details"] .choice-list > button',
       ),
     ).toHaveCount(8);
     await expect(
-      page.getByRole("button", { name: /^Code Generation locked\./ }),
+      page
+        .getByRole("region", { name: "Workload comparison details" })
+        .getByRole("button", { name: /^Code Generation locked\./ }),
     ).toBeDisabled();
     await expect(
-      page.getByRole("button", { name: /^Interactive Chat\. Current quote/ }),
+      page
+        .getByRole("region", { name: "Workload comparison details" })
+        .getByRole("button", { name: /^Interactive Chat\. Current quote/ }),
     ).toHaveAccessibleName(/Demand \d+ percent/);
+    await page
+      .getByRole("button", { name: "Close Workload comparison details" })
+      .click();
 
     // The assertion below is about clear semantics, not whether 64x work may
     // naturally settle while the confirmation is being operated. Freeze an
@@ -201,13 +214,18 @@ test.describe("round 015 task market and workstation expansion", () => {
       )
       .toBe(true);
 
+    await openJobsComparison(page);
     await page
       .getByRole("button", { name: /^Batch Classification\. Current quote/ })
       .click();
+    await page
+      .getByRole("button", { name: "Close Workload comparison details" })
+      .click();
     await page.getByRole("button", { name: "Queue 1", exact: true }).click();
-    await expect(page.getByLabel("Accepted task queue")).toContainText(
-      "Changing the selected workload affects new tasks only",
-    );
+    await openJobsComparison(page, 2);
+    await expect(
+      page.getByRole("region", { name: "Workload comparison details" }),
+    ).toContainText("Changing the selected workload affects new tasks only");
   });
 
   test("buys expansion exactly once, starts empty, supports placement, preset reload, and offline resume", async ({
@@ -259,9 +277,11 @@ test.describe("round 015 task market and workstation expansion", () => {
     );
 
     await openTab(page, "Inspect");
+    await openSurfacePage(page, "Inspect", 3);
     await page.getByRole("button", { name: "Save current" }).click();
     await page.reload();
     await openTab(page, "Inspect");
+    await openSurfacePage(page, "Inspect", 3);
     await page.getByRole("button", { name: "Load Preset 1" }).click();
     await expect(page.getByTestId("slot-process-4")).toContainText(
       "Basic Cleaner",

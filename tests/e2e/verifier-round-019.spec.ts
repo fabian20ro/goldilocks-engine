@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { resealSavedRecord } from "./helpers";
+import { openSurfacePage, resealSavedRecord } from "./helpers";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 
@@ -24,6 +24,7 @@ async function buyAndActivateExpansion(page: Page) {
   await resealSavedRecord(page, SAVE_KEY);
   await page.reload();
   await openTab(page, "Upgrades");
+  await openSurfacePage(page, "Upgrades", 3);
   await page
     .getByRole("button", { name: "Buy Workstation Expansion I for $45.00" })
     .click();

@@ -17,6 +17,12 @@ function stateWithResearch(
   });
 }
 
+function selectResearchSection(section: number) {
+  fireEvent.click(
+    screen.getByRole("tab", { name: `Research section ${section}` }),
+  );
+}
+
 describe("ResearchView", () => {
   afterEach(() => cleanup());
   it("normal: exposes a goal, ranges, pending decision, and inspect action", () => {
@@ -25,13 +31,23 @@ describe("ResearchView", () => {
     expect(
       screen.getByRole("heading", { name: "Research console" }),
     ).toBeVisible();
+    selectResearchSection(2);
     expect(screen.getByLabelText("Research goal")).toBeEnabled();
+    selectResearchSection(3);
     expect(screen.getByText("Duration range")).toBeVisible();
     expect(screen.getByText("Current evidence:")).toBeVisible();
     expect(
+      screen.getByRole("button", {
+        name: "Inspect evidence for Context Reconstruction",
+      }),
+    ).toBeVisible();
+    selectResearchSection(4);
+    expect(
       screen.getByRole("slider", { name: "Research compute allocation" }),
     ).toHaveValue("60");
+    selectResearchSection(2);
     expect(screen.getByText(/Pending decision:/)).toBeVisible();
+    selectResearchSection(3);
     fireEvent.click(
       screen.getByRole("button", {
         name: "Inspect evidence for Context Reconstruction",
@@ -47,7 +63,9 @@ describe("ResearchView", () => {
     const command = vi.fn();
     render(<ResearchView state={createInitialState(19)} command={command} />);
     expect(screen.getByText("Research is not recognized yet.")).toBeVisible();
+    selectResearchSection(2);
     expect(screen.getByLabelText("Research goal")).toBeDisabled();
+    selectResearchSection(3);
     expect(
       screen.getByRole("button", {
         name: "Inspect evidence for Context Reconstruction",
@@ -95,8 +113,11 @@ describe("ResearchView", () => {
       },
     });
     render(<ResearchView state={state} command={vi.fn()} />);
+    selectResearchSection(3);
     expect(screen.getByText("Measurement in progress")).toBeVisible();
+    selectResearchSection(5);
     expect(screen.getByText(/retained knowledge 0.33/)).toBeVisible();
+    selectResearchSection(6);
     expect(
       screen.getByRole("heading", { name: "The hypothesis failed usefully" }),
     ).toBeVisible();

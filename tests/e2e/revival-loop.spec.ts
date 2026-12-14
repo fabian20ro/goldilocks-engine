@@ -1,5 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { chooseSimulationSpeed, placeLibraryModule } from "./helpers";
+import {
+  chooseSimulationSpeed,
+  dismissQuickStart,
+  placeLibraryModule,
+} from "./helpers";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 const FOCUS_KEY = "goldilocks-investment-focus-v1";
@@ -28,6 +32,7 @@ async function waitForSave(page: Page) {
 }
 
 async function openTab(page: Page, name: string) {
+  await dismissQuickStart(page);
   await page
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name, exact: true })

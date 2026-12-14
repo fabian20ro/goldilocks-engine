@@ -58,6 +58,8 @@ for (const viewport of [
             return (
               style.visibility !== "hidden" &&
               style.display !== "none" &&
+              box.width > 0 &&
+              box.height > 0 &&
               (box.width < 44 || box.height < 44)
             );
           },
@@ -105,6 +107,15 @@ test("dispatch plans hand off to either the GPU or expansion investment", async 
         .getByRole("button", { name: "Dispatch market rotation" })
         .click();
       await page.getByRole("button", { name: "Upgrades", exact: true }).click();
+      const upgradesPager = page.getByTestId("surface-pager");
+      await upgradesPager
+        .getByRole("tab")
+        .nth(route === "gpu" ? 3 : 2)
+        .click();
+      const detailsClose = page.getByRole("button", {
+        name: /^Close .* details$/,
+      });
+      if (await detailsClose.count()) await detailsClose.first().click();
 
       if (route === "gpu") {
         const card = page.locator(

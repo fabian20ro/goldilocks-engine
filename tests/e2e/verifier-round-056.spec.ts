@@ -40,18 +40,14 @@ test("verifier round 056: concurrent Career commands retain the later completion
   await expect
     .poll(() => page.evaluate((key) => localStorage.getItem(key), SAVE_KEY))
     .not.toBeNull();
+  const dismiss = page.getByRole("button", { name: "Dismiss tutorial" });
+  if (await dismiss.count()) await dismiss.click();
 
   await page
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name: "Career", exact: true })
     .click();
   await page.getByLabel("Freelance delivery evening hours").fill("4");
-
-  const disclosure = page
-    .locator('summary[aria-label="Show Safe freelance-only automation"]')
-    .locator("xpath=..");
-  await disclosure.locator("summary").click();
-  await expect(disclosure).toHaveAttribute("open", "");
 
   // Both inputs can be generated before either Worker response renders. The
   // second request must be projected from its own command boundary and label

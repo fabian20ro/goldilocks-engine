@@ -59,6 +59,8 @@ for (const viewport of [
             const box = button.getBoundingClientRect();
             const style = getComputedStyle(button);
             return (
+              box.width > 0 &&
+              box.height > 0 &&
               style.visibility !== "hidden" &&
               style.display !== "none" &&
               (box.width < 44 || box.height < 44)

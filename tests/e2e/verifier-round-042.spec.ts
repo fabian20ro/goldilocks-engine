@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { sealSaveRecord } from "../../src/simulation/engine";
+import { dismissQuickStart, openSurfacePage } from "./helpers";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 const tabs = ["Build", "Jobs", "Career", "Upgrades", "Inspect"] as const;
@@ -67,7 +68,9 @@ async function activateExpansion(page: Page): Promise<Page> {
   page = await context.newPage();
   await page.setViewportSize(viewport);
   await page.goto("/", { waitUntil: "domcontentloaded" });
+  await dismissQuickStart(page);
   await openTab(page, "Upgrades");
+  await openSurfacePage(page, "Upgrades", 3);
   await page
     .getByRole("button", {
       name: "Buy Workstation Expansion I for $45.00",
@@ -145,6 +148,7 @@ test("round 042 200 percent text keeps queue and detail cancellation reachable",
   await page.evaluate(() => {
     document.documentElement.style.fontSize = "200%";
   });
+  await dismissQuickStart(page);
   await openTab(page, "Jobs");
   const queue = page.getByRole("button", {
     name: "Queue one safe Interactive Chat job",

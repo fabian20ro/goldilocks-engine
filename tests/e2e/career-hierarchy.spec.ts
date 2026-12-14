@@ -30,6 +30,8 @@ async function savedCareer(page: Page): Promise<{
 }
 
 async function openCareer(page: Page): Promise<void> {
+  const dismiss = page.getByRole("button", { name: "Dismiss tutorial" });
+  if (await dismiss.count()) await dismiss.click();
   await page
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name: "Career", exact: true })
@@ -40,6 +42,22 @@ async function openCareer(page: Page): Promise<void> {
 }
 
 async function openCareerDisclosure(page: Page, title: string): Promise<void> {
+  const sectionOrder = [
+    "Career progress and route actions",
+    "Evaluation discipline",
+    "Savings and costs",
+    "Model tiers and quantization",
+    "Safe freelance-only automation",
+    "Independent conclusion",
+    "Diagnostics",
+  ];
+  const sectionIndex = sectionOrder.indexOf(title);
+  if (sectionIndex < 0) throw new Error(`Unknown Career section: ${title}`);
+  await page
+    .getByTestId("surface-pager")
+    .getByRole("tab")
+    .nth(sectionIndex + 2)
+    .click();
   const summary = page.locator(`summary[aria-label="Show ${title}"]`);
   const disclosure = summary.locator("xpath=..");
   await expect(summary).toHaveCount(1);
@@ -75,12 +93,15 @@ async function touchTap(page: Page, target: Locator): Promise<void> {
 }
 
 async function assertPortraitComposer(page: Page): Promise<void> {
-  const freelanceInput = page.getByLabel("Freelance delivery evening hours");
-  const run = page.getByRole("button", { name: "Run scheduled evening" });
+  const pager = page.getByTestId("surface-pager");
+  await pager.getByRole("tab").nth(0).click();
   await expect(page.getByTestId("career-objective")).toBeVisible();
   await expect(page.getByLabel("Tonight's Career resources")).toContainText(
     "Tonight",
   );
+  await pager.getByRole("tab").nth(1).click();
+  const freelanceInput = page.getByLabel("Freelance delivery evening hours");
+  const run = page.getByRole("button", { name: "Run scheduled evening" });
   await expect(page.getByTestId("career-unallocated")).toHaveText("4.00h open");
   await expect(freelanceInput).toBeVisible();
   await freelanceInput.scrollIntoViewIfNeeded();
@@ -168,7 +189,9 @@ test("Career hierarchy records the empty, partial, full, rejected, completed, lo
       await openCareer(page);
       await assertPortraitComposer(page);
       await scrollCareerTop(page);
+      await page.getByTestId("surface-pager").getByRole("tab").nth(0).click();
       await expect(page.getByTestId("career-objective")).toBeVisible();
+      await page.getByTestId("surface-pager").getByRole("tab").nth(1).click();
       await page.screenshot({
         path: testInfo.outputPath(`career-${width}-empty.png`),
         fullPage: true,
@@ -250,6 +273,11 @@ test("Career hierarchy records the empty, partial, full, rejected, completed, lo
       exitReady,
     );
     try {
+      await exitReadyCareer.page
+        .getByTestId("surface-pager")
+        .getByRole("tab")
+        .nth(0)
+        .click();
       await expect(
         exitReadyCareer.page.getByText("EXIT READY", { exact: true }),
       ).toBeVisible();
@@ -281,11 +309,17 @@ test("Career hides retained detail in ordered native disclosures with labeled ke
   await waitForSave(page);
   await openCareer(page);
 
-  const titles = await page
-    .locator(".career-disclosure > summary")
-    .evaluateAll((items) =>
-      items.map((item) => item.getAttribute("aria-label")),
+  const pager = page.getByTestId("surface-pager");
+  const titles: string[] = [];
+  const pageTabs = pager.getByRole("tab");
+  for (let index = 2; index < (await pageTabs.count()); index += 1) {
+    await pageTabs.nth(index).click();
+    titles.push(
+      (await page
+        .locator(".career-disclosure > summary")
+        .getAttribute("aria-label")) ?? "",
     );
+  }
   expect(titles).toEqual([
     "Show Career progress and route actions",
     "Show Evaluation discipline",
@@ -295,6 +329,7 @@ test("Career hides retained detail in ordered native disclosures with labeled ke
     "Show Independent conclusion",
     "Show Diagnostics",
   ]);
+  await pageTabs.nth(1).click();
   await expect(page.locator(".career-disclosure[open]")).toHaveCount(0);
 
   await expect(

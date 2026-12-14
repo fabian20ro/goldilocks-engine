@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { sealSaveRecord } from "../../src/simulation/engine";
-import { chooseSimulationSpeed } from "./helpers";
+import { chooseSimulationSpeed, dismissQuickStart } from "./helpers";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 const baseURL = `http://127.0.0.1:${process.env.E2E_PORT ?? "4173"}/`;
@@ -28,6 +28,7 @@ async function reachPurchaseStep(page: Page) {
   await page.goto(baseURL);
   await waitForSave(page);
   await waitForGuideStep(page, "step 1 of 3");
+  await dismissQuickStart(page);
   await openTab(page, "Jobs");
   await page
     .getByRole("button", { name: "Queue one safe Interactive Chat job" })

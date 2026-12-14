@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   chooseSimulationSpeed,
+  dismissQuickStart,
   openHelpAndMotionSettings,
   openSimulationContext,
   placeLibraryModule,
@@ -18,7 +19,9 @@ function captureErrors(page: Page): string[] {
 }
 
 async function openInspect(page: Page) {
+  await dismissQuickStart(page);
   await page.getByRole("button", { name: "Inspect", exact: true }).click();
+  await page.getByRole("tab", { name: "Inspect section 3" }).click();
   await expect(
     page.getByRole("heading", { name: "Configurations" }),
   ).toBeVisible();
@@ -79,14 +82,22 @@ test.describe("round 009 first-session comprehension", () => {
     const errors = captureErrors(page);
     await page.setViewportSize({ width: 393, height: 742 });
     await page.goto("/");
+    await dismissQuickStart(page);
     await page.getByRole("button", { name: "Jobs" }).click();
+
+    await page
+      .getByRole("button", { name: "Open workload comparison" })
+      .click();
 
     await expect(page.getByLabel("Money loop")).toContainText(
       "Choose→2 Queue→3 Run→4 Complete→5 Payout",
     );
     await expect(page.getByText("No payout yet — queue a job.")).toBeVisible();
+    await page
+      .getByRole("button", { name: "Close Workload comparison details" })
+      .click();
     await expect(
-      page.getByText(/Interactive Chat.*\$1\.40 gross/, { exact: false }),
+      page.getByRole("button", { name: STARTER_QUEUE_NAME }),
     ).toBeVisible();
     await chooseSimulationSpeed(page, "16×");
     await page.getByRole("button", { name: STARTER_QUEUE_NAME }).click();
@@ -103,6 +114,7 @@ test.describe("round 009 first-session comprehension", () => {
       page.getByText(/Run totals: \$1\.40 gross earned/),
     ).toBeVisible();
     await openInspect(page);
+    await page.getByRole("tab", { name: "Inspect section 4" }).click();
     await expect(
       page.getByText(/gross payout earned before operating cost/),
     ).toBeVisible();
@@ -145,11 +157,17 @@ test.describe("round 009 first-session comprehension", () => {
     page,
   }) => {
     await page.goto("/");
+    await dismissQuickStart(page);
     await page.getByRole("button", { name: "Jobs" }).click();
+
+    await page
+      .getByRole("button", { name: "Open workload comparison" })
+      .click();
 
     await expect(
       page.getByText("CU = normalized Compute Units."),
     ).toBeVisible();
+    await page.getByRole("tab", { name: "Jobs comparison section 3" }).click();
     await expect(
       page.getByText(/Current memory: .* GB used \/ .* GB rig capacity/),
     ).toBeVisible();
@@ -160,11 +178,15 @@ test.describe("round 009 first-session comprehension", () => {
       page.getByText(/Compare and buy alternate rigs in Upgrades/),
     ).toBeVisible();
     await page
+      .getByRole("button", { name: "Close Workload comparison details" })
+      .click();
+    await page
       .getByRole("navigation", { name: "Primary" })
       .getByRole("button", {
         name: "Upgrades",
       })
       .click();
+    await page.getByRole("tab", { name: "Upgrades section 4" }).click();
     await expect(page.getByRole("heading", { name: "Rigs" })).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Buy Used 12 GB GPU for $14.00" }),
@@ -187,8 +209,17 @@ test.describe("round 009 first-session comprehension", () => {
       "runtime",
     );
     await page.getByRole("button", { name: "Jobs" }).click();
+    await page
+      .getByRole("button", { name: "Open workload comparison" })
+      .click();
     await page.getByRole("button", { name: /Long Document/ }).click();
+    await page
+      .getByRole("button", { name: "Close Workload comparison details" })
+      .click();
     await openSimulationContext(page);
+    await page
+      .getByText("Warning details and valid responses", { exact: true })
+      .click();
     const warning = page.getByLabel("Current warning and actions");
     await expect(warning).toContainText("only");
     await expect(warning).toContainText("Lower the reserve");
@@ -197,6 +228,14 @@ test.describe("round 009 first-session comprehension", () => {
       "the warning does not assume one sole cause",
     );
 
+    await page
+      .getByTestId("simulation-context")
+      .locator(":scope > summary")
+      .click();
+    await page
+      .getByRole("button", { name: "Open workload comparison" })
+      .click();
+    await page.getByRole("tab", { name: "Jobs comparison section 3" }).click();
     await page.getByLabel("Memory reserve percentage").fill("0");
     await expect(warning).toContainText(
       "needs 16.7 GB, but only 8 GB is usable of 8 GB total rig capacity; 0 GB (0%) is reserved",
@@ -204,6 +243,9 @@ test.describe("round 009 first-session comprehension", () => {
     await expect(warning).toContainText("Choose lighter compatible modules");
     await expect(warning).toContainText("lower-memory workload");
     await expect(warning).not.toContainText("Lower the reserve");
+    await page
+      .getByRole("button", { name: "Close Workload comparison details" })
+      .click();
 
     await page.reload();
     await page.getByRole("button", { name: "Build" }).click();
@@ -214,10 +256,21 @@ test.describe("round 009 first-session comprehension", () => {
       "runtime",
     );
     await page.getByRole("button", { name: "Jobs" }).click();
+    await page
+      .getByRole("button", { name: "Open workload comparison" })
+      .click();
+    await page.getByRole("tab", { name: "Jobs comparison section 3" }).click();
     await page.getByLabel("Memory reserve percentage").fill("0");
     await page.getByLabel("Compute budget percentage").fill("100");
+    await page.getByRole("tab", { name: "Jobs comparison section 1" }).click();
     await page.getByRole("button", { name: /Competition Training/ }).click();
+    await page
+      .getByRole("button", { name: "Close Workload comparison details" })
+      .click();
     await openSimulationContext(page);
+    await page
+      .getByText("Warning details and valid responses", { exact: true })
+      .click();
     await expect(warning).toContainText("Lower compute budget");
     await expect(warning).toContainText(
       "Module swaps mainly change memory, throughput, quality, and reliability in this toy—not heat directly",

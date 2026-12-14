@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   chooseSimulationSpeed,
+  dismissQuickStart,
+  openJobsComparison,
+  openSurfacePage,
   resealSavedRecord,
   STARTER_QUEUE_NAME,
 } from "./helpers";
@@ -70,17 +73,29 @@ test.describe("verifier round 017 settlement feedback", () => {
 
     await page.setViewportSize({ width: 393, height: 850 });
     await page.goto("/");
+    await dismissQuickStart(page);
 
     await removeProcessModules(page);
 
     await openTab(page, "Jobs");
+    await openJobsComparison(page);
     await expect(
-      page.getByText("Selected-work live quote").locator(".."),
+      page
+        .getByRole("region", { name: "Workload comparison details" })
+        .getByText("Selected-work live quote")
+        .locator(".."),
     ).toContainText("Guaranteed failure in this configuration");
+    await page
+      .getByRole("button", { name: "Close Workload comparison details" })
+      .click();
     await chooseSimulationSpeed(page, "64×");
     await page.getByRole("button", { name: STARTER_QUEUE_NAME }).click();
+    await openJobsComparison(page);
 
-    const latestSettlement = page
+    const comparison = page.getByRole("region", {
+      name: "Workload comparison details",
+    });
+    const latestSettlement = comparison
       .getByText("Latest settlement", { exact: true })
       .locator("..");
     await expect(latestSettlement).toContainText("+$0.00 cash change", {
@@ -95,11 +110,12 @@ test.describe("verifier round 017 settlement feedback", () => {
     await expect(accounting).toContainText(
       "$0.000 gross payout − $0.010 configured actual cost = −$0.010 economic net.",
     );
-    await expect(page.getByText(/Run totals:/)).toContainText(
+    await expect(comparison.getByText(/Run totals:/)).toContainText(
       "$0.00 operating costs paid",
     );
 
     await openTab(page, "Inspect");
+    await openSurfacePage(page, "Inspect", 4);
     await expect(
       page.getByText(/remains unpaid because cash cannot go below/),
     ).toBeVisible();
@@ -111,12 +127,17 @@ test.describe("verifier round 017 settlement feedback", () => {
   }) => {
     await page.goto("/");
     await setSavedMoney(page, 0.005);
+    await dismissQuickStart(page);
     await removeProcessModules(page);
     await openTab(page, "Jobs");
     await chooseSimulationSpeed(page, "64×");
     await page.getByRole("button", { name: STARTER_QUEUE_NAME }).click();
+    await openJobsComparison(page);
 
-    const latestSettlement = page
+    const comparison = page.getByRole("region", {
+      name: "Workload comparison details",
+    });
+    const latestSettlement = comparison
       .getByText("Latest settlement", { exact: true })
       .locator("..");
     await expect(latestSettlement).toContainText("−$0.005 cash change", {

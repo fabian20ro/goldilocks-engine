@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { placeLibraryModule, settleStarterJob } from "./helpers";
+import {
+  openJobsComparison,
+  openSurfacePage,
+  dismissQuickStart,
+  placeLibraryModule,
+  settleStarterJob,
+} from "./helpers";
 
 function captureErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -27,40 +33,73 @@ test.describe("verifier round 002 adversarial flows", () => {
       "Robust Evaluation",
       "verify",
     );
-    await page.getByRole("button", { name: /Shadow evaluation/ }).click();
+    await page
+      .getByRole("button", { name: /Toggle shadow evaluation/ })
+      .click();
     await page.getByRole("button", { name: "Jobs" }).click();
+    await openJobsComparison(page);
     await page.getByRole("button", { name: /Long Document/ }).click();
-    await page.getByLabel("Compute budget percentage").fill("45");
-    await page.getByLabel("Memory reserve percentage").fill("25");
+    await page
+      .getByRole("button", { name: "Close Workload comparison details" })
+      .click();
+    await openJobsComparison(page, 3);
+    const policy = page.getByRole("region", {
+      name: "Workload comparison details",
+    });
+    await policy.getByLabel("Compute budget percentage").fill("45");
+    await policy.getByLabel("Memory reserve percentage").fill("25");
+    await page
+      .getByRole("button", { name: "Close Workload comparison details" })
+      .click();
     await page.getByRole("button", { name: "Inspect", exact: true }).click();
+    await openSurfacePage(page, "Inspect", 3);
     await page.getByRole("button", { name: "Save current" }).click();
 
     await page.getByRole("button", { name: "Build" }).click();
     await placeLibraryModule(page, "smoke-check", "Smoke Check", "verify");
-    await page.getByRole("button", { name: /Shadow evaluation/ }).click();
+    await page
+      .getByRole("button", { name: /Toggle shadow evaluation/ })
+      .click();
     await page.getByRole("button", { name: "Jobs" }).click();
+    await openJobsComparison(page);
     await page.getByRole("button", { name: /Interactive Chat/ }).click();
-    await page.getByLabel("Compute budget percentage").fill("100");
-    await page.getByLabel("Memory reserve percentage").fill("0");
+    await page
+      .getByRole("button", { name: "Close Workload comparison details" })
+      .click();
+    await openJobsComparison(page, 3);
+    const changedPolicy = page.getByRole("region", {
+      name: "Workload comparison details",
+    });
+    await changedPolicy.getByLabel("Compute budget percentage").fill("100");
+    await changedPolicy.getByLabel("Memory reserve percentage").fill("0");
+    await page
+      .getByRole("button", { name: "Close Workload comparison details" })
+      .click();
 
     await page.getByRole("button", { name: "Inspect", exact: true }).click();
+    await openSurfacePage(page, "Inspect", 3);
     await page.getByRole("button", { name: "Load Preset 1" }).click();
     await expect(page.getByTestId("slot-verify")).toContainText(
       "Robust Evaluation",
     );
     await expect(
-      page.getByRole("button", { name: /Shadow evaluation/ }),
+      page.getByRole("button", { name: /Toggle shadow evaluation/ }),
     ).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("button", { name: "Jobs" }).click();
+    await openJobsComparison(page);
     await expect(
       page.getByRole("button", { name: /Long Document/ }),
     ).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByLabel("Compute budget percentage")).toHaveValue(
-      "45",
-    );
-    await expect(page.getByLabel("Memory reserve percentage")).toHaveValue(
-      "25",
-    );
+    await openJobsComparison(page, 3);
+    const restoredPolicy = page.getByRole("region", {
+      name: "Workload comparison details",
+    });
+    await expect(
+      restoredPolicy.getByLabel("Compute budget percentage"),
+    ).toHaveValue("45");
+    await expect(
+      restoredPolicy.getByLabel("Memory reserve percentage"),
+    ).toHaveValue("25");
     expect(errors).toEqual([]);
   });
 
@@ -112,7 +151,9 @@ test.describe("verifier round 002 adversarial flows", () => {
       );
     });
     await page.goto("/");
+    await dismissQuickStart(page);
     await page.getByRole("button", { name: "Inspect", exact: true }).click();
+    await openSurfacePage(page, "Inspect", 3);
     await expect(page.getByText(/<img src=x onerror=/)).toBeVisible();
     expect(await page.locator("img").count()).toBe(0);
     expect(

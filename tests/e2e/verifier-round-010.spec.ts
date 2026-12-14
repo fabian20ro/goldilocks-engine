@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { placeLibraryModule, settleStarterJob } from "./helpers";
+import {
+  dismissQuickStart,
+  openJobsComparison,
+  openSimulationContext,
+  placeLibraryModule,
+  settleStarterJob,
+} from "./helpers";
 
 function captureErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -17,6 +23,7 @@ test.describe("verifier round 010 pressure-action boundaries", () => {
     const errors = captureErrors(page);
     await page.setViewportSize({ width: 393, height: 850 });
     await page.goto("/");
+    await dismissQuickStart(page);
 
     await page.getByRole("button", { name: "Jobs" }).click();
     await settleStarterJob(page);
@@ -30,8 +37,19 @@ test.describe("verifier round 010 pressure-action boundaries", () => {
     await page.getByRole("button", { name: "Jobs" }).click();
     const warning = page.getByLabel("Current warning and actions");
 
-    await page.getByLabel("Memory reserve percentage").fill("0");
+    await openJobsComparison(page, 3);
+    const policy = page.getByRole("region", {
+      name: "Workload comparison details",
+    });
+    await policy.getByLabel("Memory reserve percentage").fill("0");
+    await page
+      .getByRole("button", { name: "Close Workload comparison details" })
+      .click();
+    await openJobsComparison(page);
     await page.getByRole("button", { name: /Batch Classification/ }).click();
+    await page
+      .getByRole("button", { name: "Close Workload comparison details" })
+      .click();
     await expect(warning).toContainText("Memory limit exceeded");
     await expect(warning).toContainText("Choose lighter compatible modules");
     await expect(warning).not.toContainText("Lower the reserve");
@@ -51,9 +69,18 @@ test.describe("verifier round 010 pressure-action boundaries", () => {
       "Quantized Model",
     );
     await page.getByRole("button", { name: "Jobs" }).click();
-    const interactive = page.getByRole("button", { name: /Interactive Chat/ });
+    await openJobsComparison(page);
+    const comparisonAfterModule = page.getByRole("region", {
+      name: "Workload comparison details",
+    });
+    const interactive = comparisonAfterModule.getByRole("button", {
+      name: /Interactive Chat/,
+    });
     await interactive.click();
     await expect(interactive).toHaveAttribute("aria-pressed", "true");
+    await page
+      .getByRole("button", { name: "Close Workload comparison details" })
+      .click();
     await expect
       .poll(() =>
         page.evaluate(() => {
@@ -66,18 +93,40 @@ test.describe("verifier round 010 pressure-action boundaries", () => {
       .toBe("interactive-chat");
     await page.reload();
     await page.getByRole("button", { name: "Jobs" }).click();
-    await page.getByLabel("Compute budget percentage").fill("100");
-    await expect(warning).toContainText("Thermal throttling");
-    await expect(warning).toContainText("Lower compute budget");
-    await expect(warning).not.toContainText(
+    await openJobsComparison(page, 3);
+    const policyAfterReload = page.getByRole("region", {
+      name: "Workload comparison details",
+    });
+    await policyAfterReload.getByLabel("Compute budget percentage").fill("100");
+    await page
+      .getByRole("button", { name: "Close Workload comparison details" })
+      .click();
+    const simulationContextAfterReload = await openSimulationContext(page);
+    const warningAfterReload = simulationContextAfterReload.getByLabel(
+      "Current warning and actions",
+    );
+    await expect(warningAfterReload).toContainText("Thermal throttling");
+    await expect(warningAfterReload).toContainText("Lower compute budget");
+    await expect(warningAfterReload).not.toContainText(
       "choose a workload with lower CU demand",
     );
-    await expect(warning).toContainText(
+    await expect(warningAfterReload).toContainText(
       "Animations control changes visuals only; it does not affect heat or simulation time",
     );
+    await simulationContextAfterReload.locator(":scope > summary").click();
 
-    await page.getByLabel("Compute budget percentage").fill("25");
-    await expect(warning).not.toContainText("Thermal throttling");
+    await openJobsComparison(page, 3);
+    const finalPolicy = page.getByRole("region", {
+      name: "Workload comparison details",
+    });
+    await finalPolicy.getByLabel("Compute budget percentage").fill("25");
+    await page
+      .getByRole("button", { name: "Close Workload comparison details" })
+      .click();
+    const finalSimulationContext = await openSimulationContext(page);
+    await expect(
+      finalSimulationContext.getByLabel("Current warning and actions"),
+    ).not.toContainText("Thermal throttling");
     expect(errors).toEqual([]);
   });
 });

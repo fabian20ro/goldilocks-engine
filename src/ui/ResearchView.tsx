@@ -16,7 +16,7 @@ import type {
   SimulationCommand,
   SimulationState,
 } from "../simulation/types";
-import { DecisionSummary, LockedState } from "./commandDeck";
+import { DecisionSummary, LockedState, SurfacePager } from "./commandDeck";
 import { presentResearchDecision } from "./editorial";
 
 interface ResearchViewProps {
@@ -171,7 +171,7 @@ export function ResearchView({ state, command }: ResearchViewProps) {
   };
 
   return (
-    <>
+    <SurfacePager label="Research">
       <section className="panel research-hero" aria-labelledby="research-title">
         <span className="eyebrow">Milestone 4 · evidence before certainty</span>
         <h2 id="research-title">Research console</h2>
@@ -460,6 +460,6 @@ export function ResearchView({ state, command }: ResearchViewProps) {
           </p>
         </section>
       ) : null}
-    </>
+    </SurfacePager>
   );
 }

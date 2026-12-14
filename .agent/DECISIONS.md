@@ -1340,3 +1340,78 @@
 - **Reversal condition:** Revisit the route selector if a later measured run
   loses cash overall, quote forecasts diverge from locked queue records, or
   either route ceases to offer a meaningful recoverable choice.
+
+## D-053 — Portrait command surfaces use drawers and horizontal rails
+
+- **Decision:** Treat every active game destination as a fixed-height command
+  surface at compact portrait sizes. Keep the current objective, live status,
+  and primary action on the deck. Move secondary catalogues and exact detail
+  into contextual drawers or explicit pages. Use horizontal rails for ordered
+  stages, market choices, and compact decision summaries. Vertical page
+  scrolling is disabled on Build, Jobs, Career, Upgrades, Inspect, Research,
+  Laboratory, and World at 320×693 and 393×742. A contextual detail drawer may
+  scroll its own long catalogue; it is not the gameplay viewport and always
+  exposes a labeled close action.
+- **Interaction contract:** Build keeps the active pipeline visible and opens
+  the module catalogue with “Open module drawer”. Jobs keeps the selected offer
+  and guided queue action visible while deferring the market/queue surface until
+  onboarding completes. Later destinations expose their complete top-level
+  sections through numbered page tabs; no section is removed from the route.
+  Onboarding itself is a four-step fixed-height dialog with explicit step
+  controls. Existing buy, equip, queue, quote-lock, placement, pause, clear,
+  and save commands remain unchanged. The drawer never mutates simulation
+  state merely by opening or closing.
+- **Accessibility contract:** Primary and drawer controls retain at least 44px
+  targets, visible focus, Escape/Close behavior where applicable, and readable
+  text at default size. Horizontal rails expose their overflow through native
+  touch interaction without introducing a nested vertical scroll trap.
+- **Compatibility:** No schema, Worker command, ledger, content catalogue, or
+  save boundary changes. The pager is a presentation-only route over the
+  existing destination sections; all commands and save boundaries remain
+  unchanged.
+- **Evidence:** Build and Jobs screenshots plus geometry probes at 320×693 and
+  393×742. Existing gameplay selectors remain reachable through the drawer
+  after the first-session handoff and through the guided primary action.
+- **Reversal condition:** Revisit the surface split if a core action is hidden
+  from the first viewport, a drawer cannot be entered or exited by touch or
+  keyboard, or a rail loses stage identity/quote identity at either portrait
+  width.
+
+## D-054 — Fixed command surfaces supersede deferred drawers
+
+- **Decision:** Supersede the D-053 deferral wording. Every destination keeps
+  its complete top-level route: Research, Laboratory, World, Inspect metrics,
+  presets, and ledger use explicit numbered pages; Jobs keeps settlement,
+  failure recovery, queue provenance, dispatch plans, policy, and current-rig
+  context in a labeled workload-comparison overlay during onboarding. No
+  long secondary surface is hidden behind a token mode or made reachable only
+  by page scroll.
+- **Build interaction:** The module drawer is a fixed viewport surface above
+  the primary navigation. Inventory sections are horizontal named lanes, so
+  normal text never creates a nested vertical drawer. A selected module closes
+  the drawer before placement; Cancel reopens the prior drawer context and
+  restores the module-card focus. Selecting Build from the rail preserves a
+  pending first-session placement; leaving for another destination cancels the
+  transient placement.
+- **Jobs interaction:** The guided starter keeps the live settlement and
+  failure/recovery record inline. “Open workload comparison” exposes all
+  deferred Jobs sections through explicit pages with a labeled close action;
+  the policy page gains only a bounded vertical fallback when large text makes
+  its range controls taller than the overlay.
+- **Onboarding and accessibility:** Quick Start is one fixed four-step dialog
+  with explicit Previous/Next controls and inactive steps removed from the
+  accessibility tree. All compact gameplay targets remain 44px or larger;
+  rails use horizontal touch interaction, while large-text fallback may scroll
+  one contextual page to keep every control reachable.
+- **Compatibility:** Presentation-only. Existing commands, Worker authority,
+  save schema, ledger accounting, catalogue, offline policy, and navigation
+  semantics remain unchanged. Pager selection and drawer open/close never
+  mutate simulation state.
+- **Evidence:** `tests/e2e/compact-surfaces.spec.ts`,
+  `tests/e2e/phase-3-density.spec.ts`, and the retained gameplay suites cover
+  320×693 and 393×742, horizontal inventory touch, fixed drawer geometry,
+  explicit Jobs overlay pages, onboarding steps, large text, placement cancel,
+  reload, and late-game destinations.
+- **Reversal condition:** Revisit only if an explicit page, lane, close action,
+  or large-text fallback makes a required command unreachable, or if a normal
+  text surface regains document/nested vertical overflow.

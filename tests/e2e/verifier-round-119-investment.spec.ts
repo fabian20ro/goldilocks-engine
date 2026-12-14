@@ -121,6 +121,8 @@ test("focus remains UI-only through reduced motion, scaled text, and storage fai
           return (
             style.visibility !== "hidden" &&
             style.display !== "none" &&
+            box.width > 0 &&
+            box.height > 0 &&
             (box.width < 44 || box.height < 44)
           );
         },

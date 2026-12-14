@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { settleStarterJob } from "./helpers";
+import { openJobsComparison, settleStarterJob } from "./helpers";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 
@@ -35,7 +35,11 @@ test("verifier round 047: rapid queue dispatch caps, persists, and resumes witho
   });
   await page.getByRole("button", { name: "Jobs", exact: true }).click();
   await settleStarterJob(page);
+  await openJobsComparison(page);
   await page.getByRole("button", { name: /Long Document/ }).click();
+  await page
+    .getByRole("button", { name: "Close Workload comparison details" })
+    .click();
   await page.getByRole("button", { name: "Pause", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Resume", exact: true }),

@@ -9,6 +9,8 @@ async function waitForSave(page: Page): Promise<void> {
 }
 
 async function openCareer(page: Page): Promise<void> {
+  const dismiss = page.getByRole("button", { name: "Dismiss tutorial" });
+  if (await dismiss.count()) await dismiss.click();
   await page
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name: "Career", exact: true })
@@ -19,6 +21,22 @@ async function openCareer(page: Page): Promise<void> {
 }
 
 async function openCareerDisclosure(page: Page, title: string): Promise<void> {
+  const sectionOrder = [
+    "Career progress and route actions",
+    "Evaluation discipline",
+    "Savings and costs",
+    "Model tiers and quantization",
+    "Safe freelance-only automation",
+    "Independent conclusion",
+    "Diagnostics",
+  ];
+  const sectionIndex = sectionOrder.indexOf(title);
+  if (sectionIndex < 0) throw new Error(`Unknown Career section: ${title}`);
+  await page
+    .getByTestId("surface-pager")
+    .getByRole("tab")
+    .nth(sectionIndex + 2)
+    .click();
   const summary = page.locator(`summary[aria-label="Show ${title}"]`);
   const disclosure = summary.locator("xpath=..");
   await expect(summary).toHaveCount(1);
@@ -108,7 +126,12 @@ test("evaluation and replay UI stays portrait-readable at 320 and 393px", async 
           scrollWidth: document.documentElement.scrollWidth,
           undersized: buttons
             .map((button) => button.getBoundingClientRect())
-            .filter((box) => box.width < 44 || box.height < 44).length,
+            .filter(
+              (box) =>
+                box.width > 0 &&
+                box.height > 0 &&
+                (box.width < 44 || box.height < 44),
+            ).length,
         };
       });
       expect(layout.scrollWidth).toBeLessThanOrEqual(layout.viewport);

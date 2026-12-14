@@ -1,13 +1,18 @@
 import { expect, test, type Page } from "@playwright/test";
-import { resealSavedRecord } from "./helpers";
+import { dismissQuickStart, resealSavedRecord } from "./helpers";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 
 async function openResearch(page: Page) {
+  await dismissQuickStart(page);
   await page.getByRole("button", { name: "Research", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Research console" }),
   ).toBeVisible();
+}
+
+async function selectResearchSection(page: Page, section: number) {
+  await page.getByRole("tab", { name: `Research section ${section}` }).click();
 }
 
 test.describe("Research frontier", () => {
@@ -36,6 +41,7 @@ test.describe("Research frontier", () => {
     page,
   }) => {
     await openResearch(page);
+    await selectResearchSection(page, 2);
     await expect(
       page.getByRole("heading", { name: "Short research goal" }),
     ).toBeVisible();
@@ -46,6 +52,7 @@ test.describe("Research frontier", () => {
     await expect(page.locator(".pending-decision")).toContainText(
       "Inspect the frontier",
     );
+    await selectResearchSection(page, 3);
     await expect(page.getByText("Duration range")).toBeVisible();
     await expect(page.getByText("Usefulness range")).toBeVisible();
     await page
@@ -71,6 +78,7 @@ test.describe("Research frontier", () => {
     await page.setViewportSize({ width: 320, height: 693 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openResearch(page);
+    await selectResearchSection(page, 2);
     await page
       .getByRole("textbox", { name: "Research goal" })
       .fill("Keep a durable evidence trail");
@@ -92,6 +100,7 @@ test.describe("Research frontier", () => {
       document.documentElement.style.fontSize = "200%";
     });
     await expect(page.getByText("Keep a durable evidence trail")).toBeVisible();
+    await selectResearchSection(page, 3);
     await page
       .getByRole("button", {
         name: "Inspect evidence for Context Reconstruction",
@@ -104,10 +113,12 @@ test.describe("Research frontier", () => {
     ).toBeFocused();
     await page.reload();
     await openResearch(page);
+    await selectResearchSection(page, 2);
     await expect(
       page.getByRole("textbox", { name: "Research goal" }),
     ).toHaveValue("Keep a durable evidence trail");
     await page.context().setOffline(true);
+    await selectResearchSection(page, 1);
     await expect(
       page.getByRole("heading", { name: "Research console" }),
     ).toBeVisible();

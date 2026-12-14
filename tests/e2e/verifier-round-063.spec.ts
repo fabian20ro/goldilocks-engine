@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { dismissQuickStart } from "./helpers";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 
@@ -11,6 +12,7 @@ for (const viewport of [
   }) => {
     await page.setViewportSize(viewport);
     await page.goto("/");
+    await dismissQuickStart(page);
     await expect
       .poll(() => page.evaluate((key) => localStorage.getItem(key), SAVE_KEY))
       .not.toBeNull();
@@ -21,6 +23,7 @@ for (const viewport of [
     await page
       .getByRole("button", { name: "Select Input stage", exact: true })
       .click();
+    await page.getByRole("button", { name: "Open module drawer" }).click();
     await page
       .locator(
         '[data-inventory-section="owned"] [data-module-id="stream-intake"]',

@@ -1,5 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { chooseSimulationSpeed, resealSavedRecord } from "./helpers";
+import {
+  chooseSimulationSpeed,
+  dismissQuickStart,
+  resealSavedRecord,
+} from "./helpers";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 const MINIMUM_NAV_CLEARANCE_PX = 8;
@@ -9,6 +13,7 @@ const portraitViewports = [
 ];
 
 async function openJobs(page: Page) {
+  await dismissQuickStart(page);
   await page
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name: "Jobs", exact: true })
@@ -38,6 +43,7 @@ async function setSavedMoney(page: Page, money: number) {
 }
 
 async function removeStarterProcessingModules(page: Page) {
+  await dismissQuickStart(page);
   for (const [slotId, moduleName, stageName] of [
     ["prepare", "Basic Cleaner", "Prepare"],
     ["runtime", "Quantized Model", "Runtime"],
@@ -57,6 +63,7 @@ async function removeStarterProcessingModules(page: Page) {
 }
 
 async function queueAndSettleStarter(page: Page) {
+  await dismissQuickStart(page);
   await page
     .getByRole("button", {
       name: "Queue one safe Interactive Chat job",
@@ -90,12 +97,34 @@ async function assertPortraitIntegrity(page: Page) {
   const shape = await page.evaluate(() => ({
     client: document.documentElement.clientWidth,
     scroll: document.documentElement.scrollWidth,
-    nestedMoneyLoop:
-      document.querySelector<HTMLElement>(".money-loop")?.scrollHeight !==
-      document.querySelector<HTMLElement>(".money-loop")?.clientHeight,
+    money: (() => {
+      const element = document.querySelector<HTMLElement>(".money-loop");
+      return element
+        ? {
+            clientHeight: element.clientHeight,
+            scrollHeight: element.scrollHeight,
+          }
+        : null;
+    })(),
   }));
   expect(shape.scroll).toBeLessThanOrEqual(shape.client);
-  expect(shape.nestedMoneyLoop).toBe(false);
+  const textScale = await page.evaluate(() => ({
+    pixels: getComputedStyle(document.documentElement).fontSize,
+    marker: document.documentElement.dataset.textScale,
+  }));
+  const largeText = textScale.marker === "large";
+  if (largeText) {
+    expect(shape.money?.scrollHeight).toBeGreaterThan(
+      shape.money?.clientHeight ?? 0,
+    );
+    expect(
+      await page
+        .locator(".money-loop")
+        .evaluate((element) => getComputedStyle(element).overflowY),
+    ).toBe("auto");
+  } else {
+    expect(shape.money?.scrollHeight).toBe(shape.money?.clientHeight);
+  }
   const undersized = await page
     .locator("button:visible, summary:visible")
     .evaluateAll((elements) =>
@@ -311,10 +340,16 @@ for (const viewport of portraitViewports) {
     await page.goto("/");
     await openJobs(page);
     await assertInitialJobsReserve(page);
+    await page
+      .getByRole("button", { name: "Open workload comparison" })
+      .click();
     await expect(page.getByTestId("settlement-overview")).toHaveText(
       "No payout yet — queue a job.",
     );
     await expect(page.getByTestId("settlement-accounting")).toHaveCount(0);
+    await page
+      .getByRole("button", { name: "Close Workload comparison details" })
+      .click();
 
     const simulation = page.getByTestId("simulation-context");
     await simulation.locator(":scope > summary").click();
@@ -322,7 +357,7 @@ for (const viewport of portraitViewports) {
     await expect(
       simulation.getByRole("group", { name: "Time speed" }),
     ).toBeVisible();
-    await expect(page.getByTestId("settlement-overview")).toBeVisible();
+    await expect(page.getByTestId("settlement-overview")).toHaveCount(0);
     await assertPortraitIntegrity(page);
   });
 }

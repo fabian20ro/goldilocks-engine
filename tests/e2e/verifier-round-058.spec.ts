@@ -3,6 +3,7 @@ import {
   createInitialState,
   sealSimulationState,
 } from "../../src/simulation/engine";
+import { dismissQuickStart, openSurfacePage } from "./helpers";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 
@@ -85,10 +86,12 @@ test("verifier round 058: later policy and zero-hour responses cannot hide an ea
   await expect
     .poll(() => page.evaluate((key) => localStorage.getItem(key), SAVE_KEY))
     .not.toBeNull();
+  await dismissQuickStart(page);
   await page
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name: "Career", exact: true })
     .click();
+  await openSurfacePage(page, "Career", 7);
 
   const disclosure = page
     .locator('summary[aria-label="Show Safe freelance-only automation"]')
@@ -127,6 +130,7 @@ test("verifier round 058: later policy and zero-hour responses cannot hide an ea
     )
     .toEqual({ completedEvenings: 1, maxHours: 0, offlineHours: 0 });
 
+  await openSurfacePage(page, "Career", 2);
   const result = page.getByRole("status", { name: "Latest evening result" });
   await expect(result).toContainText("Night 1 result");
   await expect(result).toContainText("4.00h used");

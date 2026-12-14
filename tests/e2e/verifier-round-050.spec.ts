@@ -6,7 +6,11 @@ import {
   type Page,
 } from "@playwright/test";
 import { sealSaveRecord } from "../../src/simulation/engine";
-import { chooseSimulationSpeed } from "./helpers";
+import {
+  chooseSimulationSpeed,
+  dismissQuickStart,
+  openSurfacePage,
+} from "./helpers";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 
@@ -38,6 +42,7 @@ async function preparePurchaseStep(page: Page) {
   await page.goto("/");
   await waitForSave(page);
   await waitForGuideStep(page, "step 1 of 3");
+  await dismissQuickStart(page);
   await openTab(page, "Jobs");
   await page
     .getByRole("button", { name: "Queue one safe Interactive Chat job" })
@@ -143,6 +148,7 @@ for (const viewport of [
     observeErrors(page, errors);
     await page.goto("/");
     await waitForSave(page);
+    await dismissQuickStart(page);
     await expectPrebootSeed(page, auditKey, marker, saved);
     expect(
       await page.evaluate((key) => {
@@ -154,6 +160,7 @@ for (const viewport of [
     ).toBe(45);
 
     await openTab(page, "Upgrades");
+    await openSurfacePage(page, "Upgrades", 3);
     await page
       .getByRole("button", {
         name: "Buy Workstation Expansion I for $45.00",

@@ -43,6 +43,8 @@ test("verifier round 054: Career recovers across pre-submit and submitted save o
   await expect
     .poll(() => page.evaluate((key) => localStorage.getItem(key), SAVE_KEY))
     .not.toBeNull();
+  const dismiss = page.getByRole("button", { name: "Dismiss tutorial" });
+  if (await dismiss.count()) await dismiss.click();
 
   const navigation = page.getByRole("navigation", { name: "Primary" });
   await navigation.getByRole("button", { name: "Career", exact: true }).click();
@@ -59,6 +61,10 @@ test("verifier round 054: Career recovers across pre-submit and submitted save o
     state.__verifierRound054Storage.mode = "all";
   });
   await navigation.getByRole("button", { name: "Jobs", exact: true }).click();
+  await page
+    .getByTestId("simulation-context")
+    .locator(":scope > summary")
+    .click();
   await page.getByRole("button", { name: "Pause", exact: true }).click();
   await navigation.getByRole("button", { name: "Career", exact: true }).click();
 
@@ -101,11 +107,12 @@ test("verifier round 054: Career recovers across pre-submit and submitted save o
   });
   await run.focus();
   await run.press("Enter");
-  await expect(page.getByText("Night 2", { exact: true })).toBeVisible();
   await expect(
     page.getByText(/Saving is temporarily unavailable/i),
   ).toBeVisible();
   await expect(run).toBeDisabled();
+  await page.getByTestId("surface-pager").getByRole("tab").nth(0).click();
+  await expect(page.getByText("Night 2", { exact: true })).toBeVisible();
 
   await page.evaluate(() => {
     const state = window as Window & {
@@ -125,6 +132,7 @@ test("verifier round 054: Career recovers across pre-submit and submitted save o
       return saved.career?.schedule?.completedEvenings;
     })
     .toBe(1);
+  await page.getByTestId("surface-pager").getByRole("tab").nth(1).click();
   await expect(run).toBeEnabled();
   await page.waitForTimeout(1_100);
   await expect

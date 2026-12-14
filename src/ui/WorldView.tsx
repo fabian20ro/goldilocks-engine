@@ -13,7 +13,12 @@ import type {
   SimulationCommand,
   SimulationState,
 } from "../simulation/types";
-import { DecisionSummary, LockedState, StatusGauge } from "./commandDeck";
+import {
+  DecisionSummary,
+  LockedState,
+  StatusGauge,
+  SurfacePager,
+} from "./commandDeck";
 import { presentWorldDecision } from "./editorial";
 
 interface WorldViewProps {
@@ -342,7 +347,7 @@ export function WorldView({ state, command }: WorldViewProps) {
       ) ?? null)
     : null;
   return (
-    <>
+    <SurfacePager label="World">
       <section
         className="panel world-hero"
         aria-labelledby="world-title"
@@ -530,6 +535,6 @@ export function WorldView({ state, command }: WorldViewProps) {
           </ol>
         )}
       </section>
-    </>
+    </SurfacePager>
   );
 }

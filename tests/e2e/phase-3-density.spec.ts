@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { sealSaveRecord } from "../../src/simulation/engine";
+import { dismissQuickStart } from "./helpers";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 const SAVE_BOOTSTRAP_KEY = "goldilocks-e2e-phase-3-save-bootstrap-v1";
@@ -92,7 +93,9 @@ async function setSavedMoney(page: Page, money: number): Promise<Page> {
 
 async function buyAndActivateExpansion(page: Page): Promise<Page> {
   page = await setSavedMoney(page, 45);
+  await dismissQuickStart(page);
   await openTab(page, "Upgrades");
+  await page.getByTestId("surface-pager").getByRole("tab").nth(2).click();
   await page
     .getByRole("button", {
       name: "Buy Workstation Expansion I for $45.00",
@@ -106,6 +109,10 @@ async function buyAndActivateExpansion(page: Page): Promise<Page> {
 }
 
 async function revealInventory(page: Page) {
+  await dismissQuickStart(page);
+  const drawer = page.getByRole("dialog", { name: "Build module drawer" });
+  if ((await drawer.count()) === 0 || !(await drawer.isVisible()))
+    await page.getByRole("button", { name: "Open module drawer" }).click();
   await page
     .locator(".library-panel")
     .evaluate((panel) =>
@@ -160,6 +167,7 @@ for (const viewport of [
     await page.setViewportSize(viewport);
     await page.goto("/");
     await waitForSave(page);
+    await revealInventory(page);
 
     const rail = page.getByTestId("pipeline");
     const context = page.getByLabel("Selected stage context");
@@ -175,23 +183,16 @@ for (const viewport of [
     await expect(locked).toContainText("Need $");
     expect(await owned.locator(".module-card").count()).toBeLessThanOrEqual(3);
     expect(await locked.locator(".module-card").count()).toBeLessThanOrEqual(3);
-    const order = await page.locator(".library-panel").evaluate(() => {
-      const rail =
-        document
-          .querySelector("[data-testid=pipeline]")
-          ?.getBoundingClientRect().bottom ?? 0;
-      const context =
-        document
-          .querySelector(".selected-stage-context")
-          ?.getBoundingClientRect().top ?? 0;
-      const inventory =
-        document
-          .querySelector(".module-inventory-sections")
-          ?.getBoundingClientRect().top ?? 0;
-      return { rail, context, inventory };
-    });
-    expect(order.context).toBeGreaterThanOrEqual(order.rail);
-    expect(order.inventory).toBeGreaterThanOrEqual(order.context);
+    const drawerBox = await page
+      .getByRole("dialog", { name: "Build module drawer" })
+      .boundingBox();
+    const navBox = await page
+      .getByRole("navigation", { name: "Primary" })
+      .boundingBox();
+    expect(drawerBox).not.toBeNull();
+    expect(navBox).not.toBeNull();
+    expect(drawerBox!.y).toBeGreaterThanOrEqual(0);
+    expect(drawerBox!.y + drawerBox!.height).toBeLessThanOrEqual(navBox!.y);
 
     await revealInventory(page);
     await assertPortrait(page);
@@ -217,12 +218,12 @@ for (const viewport of [
     await expect(page.locator(".library-panel .module-card")).toHaveCount(17);
 
     page = await setSavedMoney(page, 10);
+    await revealInventory(page);
     const affordableAfterMoney = page.getByRole("region", {
       name: "Affordable / available",
     });
     await expect(affordableAfterMoney).toContainText("Precision Cleaner");
     await expect(affordableAfterMoney).toContainText("Available now for $4.00");
-    await revealInventory(page);
     await assertPortrait(page);
     await page.screenshot({
       path: `test-results/phase-3/${viewport.width}-catalogue-rich-100.png`,
@@ -235,10 +236,10 @@ for (const viewport of [
     await page
       .getByRole("button", { name: "Select Process 4 empty bypassed stage" })
       .click();
+    await revealInventory(page);
     await expect(page.getByLabel("Selected stage context")).toContainText(
       "Process 4 · process",
     );
-    await revealInventory(page);
     await assertPortrait(page);
     await page.screenshot({
       path: `test-results/phase-3/${viewport.width}-expanded-100.png`,
@@ -265,10 +266,10 @@ for (const viewport of [
 
     page = await setSavedMoney(page, 10);
     await setTwoHundredPercentText(page);
+    await revealInventory(page);
     await expect(
       page.getByRole("region", { name: "Affordable / available" }),
     ).toContainText("Precision Cleaner");
-    await revealInventory(page);
     await assertPortrait(page);
     await page.screenshot({
       path: `test-results/phase-3/${viewport.width}-catalogue-rich-200.png`,
@@ -279,10 +280,10 @@ for (const viewport of [
     await page
       .getByRole("button", { name: "Select Process 4 empty bypassed stage" })
       .click();
+    await revealInventory(page);
     await expect(page.getByLabel("Selected stage context")).toContainText(
       "Process 4 · process",
     );
-    await revealInventory(page);
     await assertPortrait(page);
     await page.screenshot({
       path: `test-results/phase-3/${viewport.width}-expanded-200.png`,
@@ -301,10 +302,16 @@ for (const viewport of [
     await page.goto("/");
     await waitForSave(page);
     await setTwoHundredPercentText(page);
+    await revealInventory(page);
+    await page
+      .getByRole("dialog", { name: "Build module drawer" })
+      .getByRole("button", { name: "Close module drawer" })
+      .click();
 
     await page
       .getByRole("button", { name: "Select Input stage", exact: true })
       .click();
+    await page.getByRole("button", { name: "Open module drawer" }).click();
     const alternate = page.locator(
       '[data-inventory-section="owned"] [data-module-id="stream-intake"]',
     );
@@ -363,6 +370,7 @@ test("Phase 3 explicit placement, tab cancellation, keyboard, and touch-drag ret
   await page.setViewportSize({ width: 393, height: 742 });
   await page.goto("/");
   page = await setSavedMoney(page, 4);
+  await dismissQuickStart(page);
   await openTab(page, "Upgrades");
   await page
     .getByRole("button", { name: "Buy Precision Cleaner for $4.00" })

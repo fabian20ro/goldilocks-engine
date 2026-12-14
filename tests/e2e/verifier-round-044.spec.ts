@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { dismissQuickStart } from "./helpers";
 
 const PORTRAITS = [
   { width: 320, height: 693 },
@@ -18,6 +19,7 @@ for (const viewport of PORTRAITS) {
 
     await page.setViewportSize(viewport);
     await page.goto("/");
+    await dismissQuickStart(page);
     await page
       .getByRole("navigation", { name: "Primary" })
       .getByRole("button", { name: "Jobs", exact: true })
@@ -95,6 +97,7 @@ for (const viewport of PORTRAITS) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize(viewport);
     await page.goto("/");
+    await dismissQuickStart(page);
     await page.addStyleTag({
       content: ":root { font-size: 200% !important; }",
     });

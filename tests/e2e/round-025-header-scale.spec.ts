@@ -133,14 +133,14 @@ for (const { width, height, rootFontSize, description, requiresScroll } of [
     height: 640,
     rootFontSize: "32px",
     description: "200 percent text / neighboring short portrait",
-    requiresScroll: true,
+    requiresScroll: false,
   },
   {
     width: 393,
     height: 667,
     rootFontSize: "32px",
     description: "200 percent text / verifier portrait",
-    requiresScroll: true,
+    requiresScroll: false,
   },
   {
     width: 393,

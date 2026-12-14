@@ -10,7 +10,7 @@ import {
 import { laboratoryPipelineReadiness } from "../simulation/laboratory";
 import { findResearcher } from "../simulation/researchCatalog";
 import type { SimulationCommand, SimulationState } from "../simulation/types";
-import { DecisionSummary, LockedState } from "./commandDeck";
+import { DecisionSummary, LockedState, SurfacePager } from "./commandDeck";
 import { presentLaboratoryDecision } from "./editorial";
 
 interface LaboratoryViewProps {
@@ -56,7 +56,7 @@ export function LaboratoryView({ state, command }: LaboratoryViewProps) {
     );
 
   return (
-    <>
+    <SurfacePager label="Laboratory">
       <section
         className="panel laboratory-hero"
         aria-labelledby="laboratory-title"
@@ -572,6 +572,6 @@ export function LaboratoryView({ state, command }: LaboratoryViewProps) {
           </section>
         </>
       ) : null}
-    </>
+    </SurfacePager>
   );
 }

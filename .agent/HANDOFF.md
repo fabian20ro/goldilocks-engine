@@ -1,4 +1,123 @@
-# Candidate handoff — Round 120 fresh-loop and dynamic-plan follow-up
+# Candidate handoff — Round 121 fixed command surfaces
+
+Implementation base: `d412d9b72dfe42b2fa8289e3bb688348c222d7f2`. Candidate SHA
+is recorded after commit. This is a development candidate only; it makes no
+independent-verifier verdict or commercial-release claim.
+
+## Implemented behavior summary
+
+- Converted Build, Career, Upgrades, Inspect, Research, Laboratory, and World
+  secondary surfaces to explicit fixed-height numbered pages. Inspect metrics,
+  presets, and ledger remain complete routes rather than hidden overflow.
+- Kept Jobs' settlement and failure/recovery record inline during onboarding;
+  its complete workload, queue, dispatch-plan, policy, and rig context is now
+  reachable through the labeled Workload comparison overlay pages.
+- Moved the Build module catalogue to a fixed drawer above primary navigation.
+  Inventory groups are horizontal touch lanes with a fixed drawer close action;
+  normal text has no nested vertical catalogue scroll. Module placement closes
+  the drawer, preserves the pending handoff through an explicit Build tab
+  switch, and Cancel restores the prior drawer/module focus.
+- Made Quick Start a fixed four-step dialog with explicit step navigation and
+  no hidden inactive step in the accessibility tree. Reduced-motion and
+  large-text paths retain readable controls; the Jobs policy page has a bounded
+  vertical fallback only when scaled controls exceed its contextual overlay.
+- Preserved existing simulation commands, Worker authority, save schema,
+  queue/quote/accounting behavior, offline recovery, drag placement, and
+  player-authored preferences. Details-close handlers prevent contextual
+  surfaces from intercepting the action they explain.
+- Added compact-surface geometry/interaction coverage and migrated affected
+  navigation tests to explicit drawer/pager/overlay controls.
+
+## Plan requirements covered
+
+- D-053/D-054 fixed command surfaces: no normal-text gameplay page scroll at
+  320×693 or 393×742; all top-level destinations and contextual Jobs/Build
+  surfaces are explicit, labeled, and reachable.
+- First-session handoff remains queue → observe → earn → buy → explicit
+  placement. Build selection preserves the pending placement; leaving to a
+  different destination cancels it, matching the existing transient boundary.
+- Existing horizontal stage/card rails retain stage identity, touch behavior,
+  44px actions, and all catalogue entries. No command, economy, schema, or
+  Worker behavior changed.
+- Large-text/reduced-motion, reload/persistence, drawer close/reopen,
+  settlement failure/recovery, and late-game ending routes remain covered by
+  focused browser checks.
+
+## Verifier findings resolved
+
+- Resolved the current D-053 implementation gap: later destinations are no
+  longer deferred, Jobs secondary content is not hidden behind an onboarding
+  token mode, the Build drawer no longer clips below navigation, and the
+  explicit detail/close/placement seams preserve reachable actions.
+- No verifier report was edited and no acceptance verdict is issued here.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck -- --pretty false
+npm run build
+npm run lint -- --no-warn-ignored
+npm run format:check
+npm run test
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npx playwright install chromium
+E2E_PORT=4357 npm run test:e2e -- \
+  tests/e2e/compact-surfaces.spec.ts --workers=1
+E2E_PORT=4355 npm run test:e2e -- \
+  tests/e2e/verifier-round-004.spec.ts tests/e2e/phase-3-density.spec.ts \
+  tests/e2e/compact-surfaces.spec.ts --workers=1
+./scripts/verify --profile=development
+```
+
+Playwright uses the ignored repository-local `.cache/ms-playwright` browser
+cache. `playwright.config.ts` starts `./scripts/run-e2e` on the deterministic
+`E2E_PORT` loopback address and cleans its preview process after each run.
+
+Focused impacted matrix before the gate: `E2E_PORT=4449 npm run test:e2e --
+[96 impacted specs] --workers=1` reached 95/96 after the command-surface
+migration; the one stale Accepted Queue locator was corrected, then
+`E2E_PORT=4451 npm run test:e2e -- tests/e2e/verifier-round-015.spec.ts
+--workers=1` completed 2/2. The final canonical run used
+`E2E_PORT=4452 ./scripts/verify --profile=development` and recorded
+`verification-catalog`, setup, format, lint, typecheck, unit (81 files/417
+tests), balance, build, production audit, root browser PWA (268 tests), and
+Pages/offline (2 tests) as passed in `.cache/verification/local/summary.txt`.
+The development profile intentionally records the M7B commercial gate as
+blocked/parked under D-044.
+
+## Important architectural decisions
+
+- `SurfacePager` is presentation-only; only the active page mounts, so hidden
+  controls cannot steal focus while numbered tabs preserve route coverage.
+- Build's fixed drawer owns only catalogue presentation. Opening, closing,
+  swiping, and detail comparison do not dispatch simulation commands.
+- Jobs comparison is a fixed `DetailsSurface` with three explicit pages. The
+  policy page is the sole contextual large-text vertical fallback; normal text
+  remains fit without nested vertical overflow.
+- `switchTab` preserves a pending placement only when the target is Build;
+  other destinations use the existing transient cancellation boundary.
+
+## Known limitations and risks
+
+- Commercial M7B WebKit/native/performance evidence remains blocked by the
+  infrastructure and operator artifacts documented under D-044/Round 118.
+- Native VoiceOver/TalkBack speech and physical battery/thermal measurements
+  were not rerun by this development candidate.
+- The large-text Jobs policy fallback is intentionally a bounded contextual
+  scroll; it is not the gameplay viewport and does not change simulation
+  state.
+
+## Checks not run
+
+- Native VoiceOver/TalkBack, physical battery/thermal, and strict WebKit
+  commercial lanes remain skipped for the documented D-044
+  infrastructure/operator reasons.
+
+---
+
+# Retained Round 120 handoff — fresh-loop and dynamic-plan follow-up
 
 Implementation base: `b7f5e0c40cb0bd4e3ff4a73cdad20338cc325321`. Candidate SHA
 is recorded after commit. This handoff contains the approved development

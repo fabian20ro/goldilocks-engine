@@ -1,6 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { formatCompactCurrency } from "../../src/simulation/currency";
-import { settleStarterJob } from "./helpers";
+import {
+  dismissQuickStart,
+  openJobsComparison,
+  settleStarterJob,
+} from "./helpers";
 
 async function openTab(page: Page, name: string) {
   await page
@@ -15,6 +19,7 @@ test.describe("verifier round 016 market feedback", () => {
   }) => {
     await page.setViewportSize({ width: 393, height: 850 });
     await page.goto("/");
+    await dismissQuickStart(page);
 
     for (const [slotId, moduleName, name] of [
       [
@@ -46,10 +51,14 @@ test.describe("verifier round 016 market feedback", () => {
 
     await openTab(page, "Jobs");
     await settleStarterJob(page);
+    await openJobsComparison(page);
     const card = page.getByRole("button", {
       name: /^Interactive Chat\. Current quote/,
     });
-    const moneyLoop = page
+    const comparison = page.getByRole("region", {
+      name: "Workload comparison details",
+    });
+    const moneyLoop = comparison
       .getByText("Selected-work live quote")
       .locator("xpath=..");
 

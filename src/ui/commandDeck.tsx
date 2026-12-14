@@ -1,8 +1,12 @@
 import {
+  Children,
+  Fragment,
+  isValidElement,
   useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
+  useState,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -62,6 +66,99 @@ export function DetailsSurface({
       <div className="details-body">{children}</div>
     </section>
   );
+}
+
+/**
+ * Fixed-height command deck for destinations with several independent
+ * surfaces. Pages are explicit buttons, so a long catalogue never pushes the
+ * active action below the primary navigation. Children remain mounted only
+ * for the active page, preserving all existing command components and making
+ * the current page clear to assistive technology.
+ */
+export function SurfacePager({
+  label,
+  initialPage = 0,
+  children,
+}: {
+  label: string;
+  initialPage?: number;
+  children: ReactNode;
+}) {
+  const pages = flattenSurfacePages(children);
+  const [activePage, setActivePage] = useState(initialPage);
+  const boundedPage = Math.min(activePage, Math.max(0, pages.length - 1));
+  if (pages.length === 0) return null;
+  return (
+    <section
+      className="surface-pager"
+      aria-label={`${label} pages`}
+      data-testid="surface-pager"
+    >
+      <div className="surface-pager-heading">
+        <span className="eyebrow">{label}</span>
+        <span className="surface-pager-count">
+          {boundedPage + 1} / {pages.length}
+        </span>
+      </div>
+      <div
+        className="surface-pager-tabs"
+        role="tablist"
+        aria-label={`${label} sections`}
+      >
+        {pages.map((_, index) => (
+          <button
+            key={index}
+            type="button"
+            role="tab"
+            aria-selected={boundedPage === index}
+            aria-label={`${label} section ${index + 1}`}
+            onClick={() => setActivePage(index)}
+          >
+            {index + 1}
+          </button>
+        ))}
+      </div>
+      <div className="surface-pager-page" role="tabpanel">
+        {pages[boundedPage]}
+      </div>
+      <div className="surface-pager-controls">
+        <button
+          type="button"
+          className="secondary-action"
+          disabled={boundedPage === 0}
+          onClick={() => setActivePage((page) => Math.max(0, page - 1))}
+        >
+          Previous
+        </button>
+        <button
+          type="button"
+          className="secondary-action"
+          disabled={boundedPage === pages.length - 1}
+          onClick={() =>
+            setActivePage((page) => Math.min(pages.length - 1, page + 1))
+          }
+        >
+          Next
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/** Treat conditional fragments as page groups, not as one opaque page. */
+function flattenSurfacePages(children: ReactNode): ReactNode[] {
+  const pages: ReactNode[] = [];
+  Children.forEach(children, (child) => {
+    if (
+      isValidElement<{ children?: ReactNode }>(child) &&
+      child.type === Fragment
+    ) {
+      pages.push(...flattenSurfacePages(child.props.children));
+    } else if (child !== null && child !== undefined && child !== false) {
+      pages.push(child);
+    }
+  });
+  return pages;
 }
 
 export function ItemDetailsDisclosure({
