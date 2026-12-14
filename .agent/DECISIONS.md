@@ -1594,3 +1594,27 @@
 - **Reversal condition:** Revisit if a fresh font/device matrix reports a
   primary-control overlap, loses a retained details/status path, or requires a
   larger portrait information budget.
+
+## D-061 — Reserve fallback-font slack before the text-scale observer
+
+- **Decision:** At the short 320px portrait seam, the Build action band uses a
+  two-pixel negative top margin and normal/pre-observer Upgrades investment
+  cards use 6px gaps and 8px padding. These CSS-pixel adjustments absorb the
+  taller Linux fallback metrics observed before `data-text-scale="large"` is
+  promoted; the observed large-text row budgets remain unchanged.
+- **Interaction contract:** Full investment-card copy remains in flow, all
+  existing controls retain their prior sizes, and the final Build action stays
+  above fixed navigation. No page or nested vertical scroll is introduced.
+- **Accessibility contract:** No text is hidden, clipped, or replaced; only
+  inter-block spacing changes. The independent center-hit probe keeps every
+  existing assertion and per-control trial limit.
+- **Compatibility:** Presentation CSS plus a verifier runtime budget only. No
+  simulation, Worker, command, save schema, ledger, navigation, or persistence
+  behavior changes. The 120s test timeout is bounded to the hosted full sweep.
+- **Evidence:** Hosted Verify run `49264456700` artifacts under the ignored
+  `.cache/hosted-round-128/root` showed 9px Upgrades overflow and 1px compact
+  rounding. Local fallback-font reproduction reaches zero overflow; the
+  affected 41-test browser matrix passes.
+- **Reversal condition:** Revisit if hosted fallback metrics still exceed the
+  reserved budget, a primary target loses clearance, or the long probe needs a
+  broader timeout because of a product/runtime regression.

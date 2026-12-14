@@ -16,6 +16,12 @@ const destinations = [
   "World",
 ] as const;
 
+// Ubuntu's hosted Chromium runs the full eight-destination/pager sweep more
+// slowly than local macOS. Keep the same center-hit assertions and give the
+// hermetic probe a bounded budget rather than letting the runner kill a valid
+// long sweep at its generic 30s default.
+test.describe.configure({ timeout: 120_000 });
+
 async function seed(page: Page) {
   await page.addInitScript(
     ({ key, serialized }) => {

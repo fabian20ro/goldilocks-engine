@@ -1,41 +1,37 @@
-# Candidate handoff — Round 127 large-text overlap repair
+# Candidate handoff — Round 128 hosted fallback-font repair
 
-Implementation base: `d1e41ad9dd7e44f98b29b77554939c32bef20451`. Candidate SHA
+Implementation base: `e372ad4e94869ba227d61cb59aae59d33ee77c0d`. Candidate SHA
 is recorded after commit. Development candidate only; no independent-verifier
 verdict or commercial-release claim.
 
 ## Implemented behavior summary
 
-- Added a narrow large-text Build row budget and grid heading so the branch
-  control, pipeline stage card, and module drawer action remain separate at
-  320×693 with a 32px root.
-- Reflowed large-text Career route cards into bounded summary/detail/hour rows;
-  the tradeoff remains available through the existing Details surface, while
-  the 44px evening input no longer intersects Run scheduled evening at either
-  320×693 or 393×742.
-- Reflowed large-text Upgrades Module Store cards into heading/details/action
-  rows. The disclosure summary and Place-in-Build action retain separate 44px
-  hit areas; placement handoff status remains visible when present.
-- Kept the repair CSS-only: no simulation, command, Worker, save schema,
-  ledger, navigation, or persistence behavior changed.
+- Added fallback-font slack to the narrow Build action band and Upgrades
+  investment-focus cards. Full copy stays in flow; spacing alone absorbs the
+  hosted Ubuntu metrics without shrinking the 44px action.
+- Kept the existing large-text Build/Career/Upgrades hit-target repair intact.
+- Raised only the verifier probe's bounded timeout to 120s for the hosted
+  eight-destination/pager sweep; assertions and per-control trial limits are
+  unchanged.
+- No simulation, command, Worker, save schema, ledger, navigation, or
+  persistence behavior changed.
 
 ## Plan requirements covered
 
 - Preserves the fixed portrait deck and no-page-scroll contract at 320×693 and
-  393×742 for normal and 32px-root text.
-- Retains the 44px interactive target contract and existing horizontal rails;
-  lower-priority explanatory copy remains available through details surfaces.
-- The narrow rules are isolated to the large text-scale attribute and portrait
-  media queries; larger/default layouts retain their existing selectors.
+  393×742 across normal, pre-observer 32px, and observed large-text paths.
+- Retains full investment-card copy and 44px interactive targets; only gaps and
+  padding are tightened in the fallback-font seam.
+- Keeps the existing horizontal rails and large-text card rows unchanged after
+  the text-scale observer promotes the document.
 
 ## Verifier findings resolved
 
-- V-126-001: Build module card no longer sits beneath Open module drawer.
-- V-126-002: Career evening-hours input no longer sits beneath Run scheduled
-  evening.
-- V-126-003: Module Store details summary no longer sits beneath Place in Build.
-- Immutable Round 126 reports were not edited; this handoff does not issue an
-  independent-verifier verdict.
+- Hosted Verify run `49264456700`: Ubuntu 320px Upgrades section-2 overflow
+  and compact 1px rounding are addressed; Round-126 hit-test timeout is given
+  a bounded hosted-runtime budget without changing its assertions.
+- Existing V-126-001/002/003 repairs remain covered and immutable reports were
+  not edited; this handoff does not issue an independent-verifier verdict.
 
 ## Setup, startup, and verification commands
 
@@ -45,42 +41,46 @@ verdict or commercial-release claim.
 npm run typecheck
 npm run lint
 npm run format:check
-E2E_PORT=4534 npm run test:e2e -- \
-  tests/e2e/verifier-round-126-hit-testing.spec.ts
-E2E_PORT=4531 npm run test:e2e -- \
+E2E_PORT=4542 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- \
   tests/e2e/compact-surfaces.spec.ts \
   tests/e2e/round-123-surface-sweep.spec.ts \
-  tests/e2e/verifier-round-122-adversarial.spec.ts
-E2E_PORT=4532 npm run test:e2e -- tests/e2e/game.spec.ts
-./scripts/verify --profile development
+  tests/e2e/verifier-round-121-normal.spec.ts \
+  tests/e2e/verifier-round-122-adversarial.spec.ts \
+  tests/e2e/round-124-global-notices.spec.ts \
+  tests/e2e/verifier-round-126-hit-testing.spec.ts --reporter=line
+VERIFY_EVIDENCE_DIR=.cache/verification/round-128-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" \
+  E2E_PORT=4543 ./scripts/verify --profile=development
 ```
 
-Evidence: focused hit-testing 4/4 after the final CSS deduplication; compact,
-surface-sweep, and adversarial matrix 29/29; game flows 11/11; canonical
-development gate 307/307 root browser/PWA tests, 2/2 Pages/offline tests, 419
-unit tests, all balance lanes, build, format, lint, typecheck, and production
-audit (0 vulnerabilities). The final canonical gate ran immediately before a
-semantics-preserving removal of duplicated CSS rules; the post-gate 4/4 probe
-is the explicit evidence for that delta. An isolated Chromium geometry probe
-also checked the three repaired control pairs at 1024×768 with 16px and 32px
-roots; all six wider-layout overlap checks were false.
+Evidence: fallback-font geometry reproduction reports zero Upgrades overflow
+at 320×693 for normal and pre-observer 32px paths, Build action clearance is
+0.8px above navigation, and the affected browser matrix passes 41/41. The
+final canonical development gate passes 307/307 root browser/PWA tests, 2/2
+Pages/offline tests, 419 unit tests, all balance lanes, build, format, lint,
+typecheck, and production audit (0 vulnerabilities). Hosted artifacts are
+retained only in ignored `.cache/hosted-round-128/root`; the screenshot/trace
+confirms the 9px page overrun is intrinsic investment-card spacing, not a
+clipped target. Canonical logs are in ignored
+`.cache/verification/round-128-final`.
 
 ## Important architectural decisions
 
-- D-059 remains the compact-deck presentation boundary. Large-text rules use
-  bounded rows and existing details/rails rather than changing gameplay state.
+- D-059 remains the compact-deck presentation boundary. D-061 reserves
+  fallback-font spacing before the text-scale observer while retaining the
+  existing large-text rows and gameplay state.
 
 ## Known limitations and risks
 
-- The large-text compact presentation intentionally shortens/hides secondary
-  route/card copy in the bounded card; Details remains the complete route.
+- Linux fallback fonts may consume the reserved spacing; the narrow seam now
+  has explicit slack and remains subject to independent hosted verification.
 - M7B WebKit/native/performance evidence remains blocked by the infrastructure
   and operator artifacts documented under D-044.
 
 ## Checks not run
 
-- No post-dedup full canonical rerun (the canonical gate preceded a
-  semantics-preserving CSS deduplication; focused post-dedup probe passed).
 - Native VoiceOver/TalkBack, physical battery/thermal, and strict WebKit
   commercial lanes remain skipped for the documented D-044 reasons.
 

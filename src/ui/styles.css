@@ -5375,7 +5375,7 @@ h1 {
     gap: 0.2rem;
     /* Keep the final 44px action inside the 320px command deck after
      * fractional header/container rounding. */
-    margin-top: -1px;
+    margin-top: -2px;
     padding: 0;
   }
 
@@ -5394,6 +5394,17 @@ h1 {
 
   .quick-start-host-open > .quick-start {
     max-height: calc(100dvh - 0.7rem);
+  }
+}
+
+/* Linux fallback fonts can add a line to the focus-card copy before the
+ * large-text observer promotes its pixel-budget layout. Tighten only the
+ * normal/pre-observer card spacing; keep every sentence and the 44px action
+ * in flow while leaving the large-text card contract untouched. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  html:not([data-text-scale="large"]) .upgrades-content .investment-focus-card {
+    gap: 6px;
+    padding: 8px;
   }
 }
 
