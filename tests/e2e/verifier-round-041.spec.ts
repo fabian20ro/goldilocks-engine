@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { chooseSimulationSpeed } from "./helpers";
+import { chooseSimulationSpeed, dismissQuickStart } from "./helpers";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 
@@ -116,6 +116,7 @@ test("a damaged save cannot use a forged installed module to skip the first purc
 
   await page.setViewportSize({ width: 393, height: 742 });
   await page.goto("/");
+  await dismissQuickStart(page);
   await page
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name: "Jobs", exact: true })
@@ -191,6 +192,7 @@ test("an invalid post-purchase save resets without reusing the purchase", async 
 }) => {
   await page.setViewportSize({ width: 393, height: 742 });
   await page.goto("/");
+  await dismissQuickStart(page);
   await page
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name: "Jobs", exact: true })

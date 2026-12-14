@@ -72,6 +72,27 @@ gate, and subsequent documentation/tooling commits are not themselves a new
 deployed candidate until independently verified and deployed at their exact
 SHA.
 
+Round 117's accepted M7D documentation candidate was subsequently deployed by
+the release-owner workflow. This is the current durable deployment receipt for
+that candidate; it remains separate from the parked M7B commercial gate:
+
+| Receipt                  | Evidence                                                                                                                           |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Accepted candidate       | `d69cbead46adad106dcd462bc2c5ef6c363f50bc`                                                                                         |
+| Independent verification | Round 117 `.agent/verification/round-117.md`; verifier commit `f673bf3fab1435695c2e73c60b669eb3b8004c00`                           |
+| Hosted Verify            | [run 32632922474](https://github.com/fabian20ro/goldilocks-engine/actions/runs/32632922474), exact candidate head, success         |
+| Pages deployment         | [run 32633272202](https://github.com/fabian20ro/goldilocks-engine/actions/runs/32633272202), `main` exact candidate head, success  |
+| Remote `main`            | `d69cbead46adad106dcd462bc2c5ef6c363f50bc`                                                                                         |
+| Live target              | [GitHub Pages site](https://fabian20ro.github.io/goldilocks-engine/)                                                               |
+| Live identity            | HTTP 200; `build-info.json` version `37445040d5884093739d`, scope `/goldilocks-engine/`, matching cache name and service-worker ID |
+| Live smoke               | 320×693 portrait; no document overflow; Jobs navigation/action reachable; zero console errors/warnings                             |
+| Machine-readable receipt | `.agent/release-receipts/round-117.md`                                                                                             |
+
+M7B WebKit/native/physical-performance evidence remains parked and
+infrastructure-blocked under D-043/D-044. This receipt does not relabel that
+gate, and subsequent evidence/tooling commits are not deployed candidates
+until independently verified and deployed at their exact SHA.
+
 ## Milestone 7 matrix
 
 | Area                       | Required acceptance evidence                                                                                                                                                                                                | Current routing state                                                                                                                                           |

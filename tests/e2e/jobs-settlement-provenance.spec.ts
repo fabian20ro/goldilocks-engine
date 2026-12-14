@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { chooseSimulationSpeed } from "./helpers";
+import { chooseSimulationSpeed, dismissQuickStart } from "./helpers";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 
@@ -16,6 +16,7 @@ type SavedState = {
 };
 
 async function openTab(page: Page, name: "Build" | "Inspect" | "Jobs") {
+  await dismissQuickStart(page);
   await page
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name, exact: true })

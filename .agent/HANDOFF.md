@@ -1,9 +1,609 @@
-# Candidate handoff — Round 117 M7D receipt reconciliation / M7B preflight
+# Candidate handoff — Round 122 portrait command-surface repair
 
-Implementation base: `2012dcddf6a25fc781fbd7efe0b6b133f148ad2b` (immutable
-Round-116 Verifier commit). Candidate SHA is recorded after the final commit;
-this handoff makes no independent-verifier verdict or commercial-release
+Implementation base: `88d8edcd00e86da74120be18ba37f19791b1cc6b`. The complete
+current implementation summary, requirement matrix, commands, risks, and
+pending canonical-gate record are in the detailed Round 122 section at the end
+of this file. This is a development candidate only; it makes no independent
+verifier verdict or commercial-release claim.
+
+---
+
+## Round 125 detailed handoff — bounded persisted recovery copy
+
+Implementation base: 30af5ac17611f1e0a515e45dfdb343ce41cc7d38. Candidate SHA
+is returned with this handoff. This is a development candidate only; it makes
+no independent-verifier verdict or commercial-release claim.
+
+## Implemented behavior summary
+
+- Added a recovery-status presentation boundary for persisted localStorage
+  input. Reason, preserved/reset entries, and next-action copy now collapse
+  pathological whitespace/newlines and receive explicit character/item bounds.
+- Preserved meaningful recovery semantics: disposition, backup flag, generated
+  recovery copy, raw backup behavior, simulation reset/migration, and dismissal
+  storage remain unchanged. Excess detail is represented by a visible omission
+  marker rather than silently making the status disappear.
+- Applied the same normalization on recovery-status persistence and reload, so
+  later sessions cannot reintroduce unbounded copy.
+- Left adjacent latest-upgrade feedback and Quick Start lifecycle unchanged;
+  existing shell-level notice layering remains non-modal and dismissible.
+- Added unit coverage for newline-heavy and overlong fields, detail-count
+  bounds, persisted reload normalization, and the independent adversarial
+  portrait probe for 320×693 and 393×742.
+
+## Plan requirements covered
+
+- V-124-001: structurally valid but tampered recovery status cannot grow the
+  shell notice beyond the viewport or place its dismiss action below fixed
+  navigation.
+- D-057/M7C density: bounded recovery copy remains readable without a nested
+  vertical notice scroller or gameplay-region overflow.
+- D-047/M7D recovery: genuine reset/migration/recovery status, bounded raw
+  backup, reload, dismissal, offline, and adjacent upgrade behavior remain
+  intact.
+- Accessibility: whitespace/newline normalization prevents pathological
+  wrapping while the existing 44px dismissal contract remains unchanged.
+
+## Verifier findings resolved
+
+- V-124-001 is addressed in `src/simulation/saveRecovery.ts`; the immutable
+  verifier report was not edited and no independent-verifier verdict is
+  issued here.
+
+## Setup, startup, and verification commands
+
+./scripts/setup
+./scripts/run
+npm run typecheck
+npm run lint -- --quiet
+npm run build
+npm run test:save-stability
+E2E_PORT=4475 npm run test:e2e -- \
+ tests/e2e/verifier-round-124-status-boundary.spec.ts --reporter=line
+E2E_PORT=4476 npm run test:e2e -- \
+ tests/e2e/round-124-global-notices.spec.ts \
+ tests/e2e/save-stability.spec.ts \
+ tests/e2e/round-012-upgrades.spec.ts \
+ tests/e2e/verifier-round-123-independent.spec.ts --reporter=line
+VERIFY_EVIDENCE_DIR=.cache/verification/round-125-final \
+ npm_config_cache="$PWD/.cache/npm" \
+ PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=4477 \
+ ./scripts/verify --profile=development
+
+The browser lanes use the pinned Playwright package and ignored
+.cache/ms-playwright browser cache. `playwright.config.ts` starts
+`./scripts/run-e2e` on the deterministic E2E_PORT loopback address and cleans
+up the preview process after each run.
+
+Focused evidence: save-stability unit lane 39/39; adversarial status boundary
+2/2; generated recovery, upgrade, reload/offline, and portrait lifecycle suite
+19/19. The canonical development gate then passed 81 unit files / 419 tests,
+all balance lanes, build, production audit (0 vulnerabilities), 303/303 root
+browser/PWA tests, and 2/2 Pages/offline tests.
+
+## Important architectural decisions
+
+- D-058 records normalization at the recovery status trust boundary, including
+  whitespace collapse, copy/item bounds, omission markers, and compatibility
+  guarantees.
+- `normalizeSaveRecoveryStatus` is presentation/status-copy only; it does not
+  reinterpret simulation state or alter raw recovery backup contents.
+- `UpgradeFeedback`, `useSimulation` dismissal, Worker commands, save schema,
+  and bottom navigation remain unchanged.
+
+## Known limitations and risks
+
+- Independent Verifier review remains required; this handoff does not issue
+  PASS or release acceptance.
+- Bounds are intentionally tuned to the frozen compact portrait shell and may
+  need a new decision if future recovery copy requires a larger information
+  budget.
+- M7B WebKit/native/performance evidence remains blocked by the infrastructure
+  and operator artifacts documented under D-044.
+
+## Checks not run
+
+- Native VoiceOver/TalkBack, physical battery/thermal, and strict WebKit
+  commercial lanes remain skipped for the documented D-044 reasons; the
+  development profile records the parked M7B commercial gate as blocked.
+
+## Round 124 detailed handoff — shell-level recovery notice repair
+
+Implementation base: 9c9f265ee86ef0bea20a7e452da69a787f2f1323. Candidate SHA
+is returned with this handoff. This is a development candidate only; it makes
+no independent-verifier verdict or commercial-release claim.
+
+## Implemented behavior summary
+
+- Moved durable save-recovery status into an absolute shell-level notice
+  layer. Persistent recovery status no longer adds to the fixed gameplay
+  region's scroll height or clips the active destination after reload.
+- Kept latest upgrade feedback in its established in-flow destination context;
+  first-session placement context and retained scroll behavior remain intact.
+- Kept recovery semantics unchanged while making the notice compact and
+  readable: reset/backup summary and preserved/reset/next-action copy remain
+  visible, and the labeled dismiss action remains reachable.
+- Kept the notice non-modal so underlying gameplay controls remain reachable.
+  When first-run Quick Start is open, the recovery card parks in the clear
+  band above bottom navigation and its explicit dismiss action takes priority;
+  dismissing either surface leaves the other reachable.
+- Corrected previously unresolved notice tokens (--warning,
+  --surface-raised, and --text) to the project's existing palette, giving
+  the card an opaque, legible surface instead of text painted over gameplay.
+- Added normal and 32px-root Playwright coverage for both portrait widths,
+  every named destination, adjacent recovery/upgrade notices, reload and
+  dismissal lifecycle, Quick Start layering, target geometry, and no
+  gameplay-region overflow.
+
+## Plan requirements covered
+
+- V-123-001: malformed recovery status remains truthful and reachable while
+  the reloaded Research deck and every other fixed destination remain inside
+  the viewport above bottom navigation at 320×693 and 393×742.
+- D-053/D-054/D-055/D-056: persistent recovery feedback no longer participates
+  in the fixed command-deck flow; named pages, horizontal rails, commands,
+  bottom-navigation routing, and upgrade placement context remain unchanged.
+- D-047/M7D recovery: save status persistence, bounded backup, restore
+  disposition, dismissal storage, and Worker/save boundaries are unchanged.
+- Large-text accessibility: the notice dismiss control remains at least 44 CSS
+  pixels and the card remains inside the viewport.
+
+## Verifier findings resolved
+
+- V-123-001 is addressed in src/ui/App.tsx and src/ui/styles.css. The
+  immutable report was not edited and no independent-verifier verdict is
+  issued here.
+
+## Setup, startup, and verification commands
+
+./scripts/setup
+./scripts/run
+npm run typecheck
+npm run lint -- --quiet
+npm run test:save-stability
+E2E_PORT=4472 npm run test:e2e -- \
+ tests/e2e/save-stability.spec.ts \
+ tests/e2e/round-012-upgrades.spec.ts \
+ tests/e2e/verifier-round-033.spec.ts \
+ tests/e2e/round-124-global-notices.spec.ts --reporter=line
+NOTICE_VISUAL_PROBE=1 E2E_PORT=4471 npm run test:e2e -- \
+ tests/e2e/verifier-round-123-independent.spec.ts \
+ tests/e2e/save-stability.spec.ts \
+ tests/e2e/round-124-global-notices.spec.ts --reporter=line
+VERIFY_EVIDENCE_DIR=.cache/verification/round-124-final \
+ npm_config_cache="$PWD/.cache/npm" \
+ PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=4467 \
+ ./scripts/verify --profile=development
+
+The browser lanes use the pinned Playwright package and ignored
+.cache/ms-playwright browser cache. playwright.config.ts starts
+./scripts/run-e2e on the deterministic E2E_PORT loopback address and cleans
+up the preview process after each run.
+
+Focused evidence after the final implementation delta: the recovery/upgrade/
+malformed-history/notice suite passed 15/15; the independent all-page,
+save-stability, and portrait visual suite passed 12/13 before one fixed
+Quick Start stacking adjustment, and the final recovery/upgrade/notice rerun
+passed 15/15. The visual probe captured the 320px and 393px shell screenshots
+under .cache/verification/.
+
+## Important architectural decisions
+
+- D-057 records the recovery notice boundary, non-modal always-visible copy,
+  Quick Start layering, and presentation-only compatibility contract.
+- SaveRecoveryNotice remains a pure presentation of the existing
+  SaveRecoveryStatus; dismissing it still only clears the status key.
+- UpgradeFeedback remains in its existing destination context; no
+  lastUpgradeNotice, engine command, Worker state, save schema, or ledger
+  behavior changed.
+
+## Known limitations and risks
+
+- Independent Verifier review remains required; this handoff does not issue
+  PASS or release acceptance.
+- The shell notice placement is tuned to the frozen 320×693 and 393×742
+  portrait contracts; a materially different viewport/font combination should
+  extend the geometry probe before changing budgets.
+- M7B WebKit/native/performance evidence remains blocked by the infrastructure
+  and operator artifacts documented under D-044.
+
+## Checks not run
+
+- The canonical gate was run once before the final stacking delta. It completed
+  catalog/setup/format/lint/typecheck/unit/balance/build/production-audit and
+  reached 292/299 root browser tests, with seven legacy Quick Start/nav
+  interception failures caused by that now-repaired stacking delta. Per role
+  protocol it was not looped after the repair; focused reruns below cover the
+  delta and the independent Verifier must rerun the canonical gate on the
+  committed candidate.
+- Native VoiceOver/TalkBack, physical battery/thermal, and strict WebKit
+  commercial lanes remain skipped for the documented D-044 reasons.
+
+# Retained Round 121 handoff — fixed command surfaces (superseded)
+
+Implementation base: `d412d9b72dfe42b2fa8289e3bb688348c222d7f2`. Candidate SHA
+is recorded after commit. This is a development candidate only; it makes no
+independent-verifier verdict or commercial-release claim.
+
+## Implemented behavior summary
+
+- Converted Build, Career, Upgrades, Inspect, Research, Laboratory, and World
+  secondary surfaces to explicit fixed-height numbered pages. Inspect metrics,
+  presets, and ledger remain complete routes rather than hidden overflow.
+- Kept Jobs' settlement and failure/recovery record inline during onboarding;
+  its complete workload, queue, dispatch-plan, policy, and rig context is now
+  reachable through the labeled Workload comparison overlay pages.
+- Moved the Build module catalogue to a fixed drawer above primary navigation.
+  Inventory groups are horizontal touch lanes with a fixed drawer close action;
+  normal text has no nested vertical catalogue scroll. Module placement closes
+  the drawer, preserves the pending handoff through an explicit Build tab
+  switch, and Cancel restores the prior drawer/module focus.
+- Made Quick Start a fixed four-step dialog with explicit step navigation and
+  no hidden inactive step in the accessibility tree. Reduced-motion and
+  large-text paths retain readable controls; the Jobs policy page has a bounded
+  vertical fallback only when scaled controls exceed its contextual overlay.
+- Preserved existing simulation commands, Worker authority, save schema,
+  queue/quote/accounting behavior, offline recovery, drag placement, and
+  player-authored preferences. Details-close handlers prevent contextual
+  surfaces from intercepting the action they explain.
+- Added compact-surface geometry/interaction coverage and migrated affected
+  navigation tests to explicit drawer/pager/overlay controls.
+
+## Plan requirements covered
+
+- D-053/D-054 fixed command surfaces: no normal-text gameplay page scroll at
+  320×693 or 393×742; all top-level destinations and contextual Jobs/Build
+  surfaces are explicit, labeled, and reachable.
+- First-session handoff remains queue → observe → earn → buy → explicit
+  placement. Build selection preserves the pending placement; leaving to a
+  different destination cancels it, matching the existing transient boundary.
+- Existing horizontal stage/card rails retain stage identity, touch behavior,
+  44px actions, and all catalogue entries. No command, economy, schema, or
+  Worker behavior changed.
+- Large-text/reduced-motion, reload/persistence, drawer close/reopen,
+  settlement failure/recovery, and late-game ending routes remain covered by
+  focused browser checks.
+
+## Verifier findings resolved
+
+- Resolved the current D-053 implementation gap: later destinations are no
+  longer deferred, Jobs secondary content is not hidden behind an onboarding
+  token mode, the Build drawer no longer clips below navigation, and the
+  explicit detail/close/placement seams preserve reachable actions.
+- No verifier report was edited and no acceptance verdict is issued here.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck -- --pretty false
+npm run build
+npm run lint -- --no-warn-ignored
+npm run format:check
+npm run test
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npx playwright install chromium
+E2E_PORT=4357 npm run test:e2e -- \
+  tests/e2e/compact-surfaces.spec.ts --workers=1
+E2E_PORT=4355 npm run test:e2e -- \
+  tests/e2e/verifier-round-004.spec.ts tests/e2e/phase-3-density.spec.ts \
+  tests/e2e/compact-surfaces.spec.ts --workers=1
+./scripts/verify --profile=development
+```
+
+Playwright uses the ignored repository-local `.cache/ms-playwright` browser
+cache. `playwright.config.ts` starts `./scripts/run-e2e` on the deterministic
+`E2E_PORT` loopback address and cleans its preview process after each run.
+
+Focused impacted matrix before the gate: `E2E_PORT=4449 npm run test:e2e --
+[96 impacted specs] --workers=1` reached 95/96 after the command-surface
+migration; the one stale Accepted Queue locator was corrected, then
+`E2E_PORT=4451 npm run test:e2e -- tests/e2e/verifier-round-015.spec.ts
+--workers=1` completed 2/2. The final canonical run used
+`E2E_PORT=4452 ./scripts/verify --profile=development` and recorded
+`verification-catalog`, setup, format, lint, typecheck, unit (81 files/417
+tests), balance, build, production audit, root browser PWA (268 tests), and
+Pages/offline (2 tests) as passed in `.cache/verification/local/summary.txt`.
+The development profile intentionally records the M7B commercial gate as
+blocked/parked under D-044.
+
+## Important architectural decisions
+
+- `SurfacePager` is presentation-only; only the active page mounts, so hidden
+  controls cannot steal focus while numbered tabs preserve route coverage.
+- Build's fixed drawer owns only catalogue presentation. Opening, closing,
+  swiping, and detail comparison do not dispatch simulation commands.
+- Jobs comparison is a fixed `DetailsSurface` with three explicit pages. The
+  policy page is the sole contextual large-text vertical fallback; normal text
+  remains fit without nested vertical overflow.
+- `switchTab` preserves a pending placement only when the target is Build;
+  other destinations use the existing transient cancellation boundary.
+
+## Known limitations and risks
+
+- Commercial M7B WebKit/native/performance evidence remains blocked by the
+  infrastructure and operator artifacts documented under D-044/Round 118.
+- Native VoiceOver/TalkBack speech and physical battery/thermal measurements
+  were not rerun by this development candidate.
+- The large-text Jobs policy fallback is intentionally a bounded contextual
+  scroll; it is not the gameplay viewport and does not change simulation
+  state.
+
+## Checks not run
+
+- Native VoiceOver/TalkBack, physical battery/thermal, and strict WebKit
+  commercial lanes remain skipped for the documented D-044
+  infrastructure/operator reasons.
+
+---
+
+# Retained Round 120 handoff — fresh-loop and dynamic-plan follow-up
+
+Implementation base: `b7f5e0c40cb0bd4e3ff4a73cdad20338cc325321`. Candidate SHA
+is recorded after commit. This handoff contains the approved development
+revival slice and retains earlier evidence handoffs below for history. It makes
+no independent-verifier verdict or commercial-release claim.
+
+## Implemented behavior summary
+
+- Added two explicit Jobs dispatch plans after onboarding. Cash sprint queues
+  three tasks from the strongest current expected-net route. Market rotation
+  alternates that route with the best distinct unlocked route.
+- Kept both plans on the existing `SET_WORKLOAD` plus `QUEUE_JOBS` command path.
+  Every accepted task retains its workload identity and quote, and the player
+  can pause, inspect, or clear the resulting queue.
+- Added deterministic repeat-versus-rotation balance evidence. Across the seven
+  declared seeds, both routes remain cash-positive, rotation finishes the same
+  twelve-task scenario faster, and rotation preserves value in at least one
+  market after saturation.
+- Added compact portrait UI cards with immediate expected-net, locked-gross,
+  quote-range, tradeoff, and next-action feedback. Unsafe configurations keep
+  the plan visible with a reconfigure action and no automatic queueing.
+- Added a no-seed browser journey covering guided starter, ordinary earnings to
+  the first $4, Precision Cleaner purchase and placement, GPU investment focus,
+  a real three-task Market rotation, deliberate Full Precision Model / Long
+  Document failure, Quantized Model plus Interactive Chat recovery, and reload.
+- Added dynamic measurement that calls the same `dispatchPlanById` selector as
+  Jobs over four alternating three-task rounds, verifies actual queued quotes,
+  and settles the real command batches. On seven seeds, final money was
+  `$9.571–$18.522`, reputation `0.02–0.42`, and simulated time
+  `2.712–2.975` hours versus `3.15` hours for static repeated Batch
+  Classification. Forecast windows were positive; stochastic failures can make
+  an individual actual window negative while every measured run ended
+  cash-positive.
+- Kept simulation state, schema 7, Worker protocol, ledger accounting,
+  purchases, equipment, offline behavior, and the earlier investment-focus
+  preference unchanged.
+- Added a dated playtest record and updated the revival roadmap, D-051, and
+  D-052.
+
+## Plan requirements covered
+
+- Plan §6's observe/modify/run/interpret rhythm is advanced through existing
+  quote-locking and demand mechanics without adding a currency, destination,
+  command, or save field.
+- Plan §20.6 early decision cadence now has a visible post-onboarding route
+  choice. The two plans retain exact accounting and explicit player control.
+- The fresh route proves the intended play loop from no saved payload through
+  first ownership, a capital goal, real dispatch payoff, a visible failure, a
+  recovery action, and persisted return state.
+- Portrait-first density and accessibility remain covered at 320×693 and
+  393×742. Dispatch cards retain 44px controls and no document overflow.
+- D-050 remains the investment-focus boundary. D-051 records the dispatch-plan
+  choice and D-052 records the fresh-loop and dynamic-measurement contract.
+
+## Verifier findings resolved
+
+- No unresolved FAIL findings were present. Round 118 remains an immutable
+  infrastructure BLOCKED report under D-044 and was not relabeled.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck -- --pretty false
+npm run lint -- --no-warn-ignored
+npx prettier --check src/ui/dispatchPlans.test.ts \
+  src/ui/dispatchPlanDynamicBalance.ts tests/e2e/revival-loop.spec.ts \
+  docs/revival-roadmap.md .agent/DECISIONS.md .agent/HANDOFF.md \
+  .agent/playtests/2026-12-13-dispatch-plans.md
+npx vitest run --coverage=false src/ui/dispatchPlans.test.ts \
+  src/simulation/dispatchPlanBalance.test.ts \
+  src/simulation/progressionBalance.test.ts
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/revival-loop.spec.ts tests/e2e/dispatch-plans.spec.ts --workers=1
+./scripts/verify --profile=development
+```
+
+Pinned browser and local server launch required scoped host permission on this
+macOS environment. The focused E2E lane passed: fresh no-seed journey at
+393×742, plan cards at 320×693 and 393×742, and both GPU/Expansion follow-up
+paths.
+
+## Important architectural decisions
+
+- `goldilocks-investment-focus-v1` remains an independent UI preference.
+- `dispatchPlanOptions` is a pure projection over current unlocked workloads,
+  pipeline metrics, demand, and queue reservations. It does not persist or
+  mutate the simulation.
+- Plan activation submits normal existing commands in one explicit batch. No
+  auto-buy, auto-equip, hidden reward, or background policy is introduced.
+- The plan balance harness uses the established scenario fixture and does not
+  add a production command that skips onboarding.
+- The dynamic harness uses the UI selector and command batch directly; it does
+  not invent a second economy or rewrite the save.
+
+## Known limitations and risks
+
+- Dispatch plans are deliberately limited to the currently unlocked workload
+  catalogue. They do not yet add a contract expiry, bonus currency, or capital
+  purchase effect.
+- Dynamic route outcomes remain stochastic: an expected-positive window can
+  settle below zero after random failures. The measured four-window runs stay
+  cash-positive overall, but this is not a guaranteed-profit promise.
+- The fresh browser journey covers GPU focus; the seeded browser lane covers
+  actual GPU and Workstation Expansion purchase/equipment follow-through.
+- Commercial M7B WebKit/native/performance evidence remains blocked by the
+  infrastructure and operator artifacts documented in Round 118.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` was not rerun after this follow-up.
+  A prior candidate attempt stopped at progression balance for seed `-17` on a
+  strict-equality tie; that criterion was repaired and the focused progression
+  balance plus impacted unit/E2E checks passed, but the canonical gate remains
+  for the independent verifier after these new executable measurement/tests.
+- Native VoiceOver/TalkBack, physical battery/thermal, and strict WebKit
+  commercial lanes were not rerun because this is a development candidate and
+  remain parked under D-044.
+- Focused typecheck, lint, formatting, dynamic/ static balance unit tests, and
+  the fresh plus seeded portrait E2E lane passed locally.
+- The first fresh E2E attempt caught a test-only reload assertion that expected
+  a historical success panel to render after reload; the corrected rerun
+  verifies the persisted `lastSettlement` record instead and passed.
+
+---
+
+## Retained Round 118 evidence handoff
+
+Implementation base: `2b85b60ac98802228b388179b8f3f343b9a746aa` (Round-118
+verifier commit). This candidate adds only the reversible Android operator
+session protocol; its exact post-commit SHA is returned with this handoff.
+This document makes no independent-verifier verdict or commercial-release
 claim.
+
+## Round 119 Android TalkBack operator-session protocol
+
+This section is a pre-capture protocol. The candidate is frozen by the commit
+containing this section; before capture, record `git rev-parse HEAD`, require a
+clean tree, and do not modify tracked files afterward. Capture only into the
+new ignored directory `.cache/m7b/native/round-119-android-operator`.
+The generated `operator-submission.json` must retain the exact candidate SHA
+and build ID from that capture. Operator edits belong only in that ignored
+evidence directory; no evidence is copied into Git.
+
+The first small Android batch is four USB Pixel 6a / Chrome + TalkBack rows,
+all for the Build destination:
+
+1. `393×742`, 100% text, normal motion: focus Build and report the exact
+   TalkBack utterance including its selected/page state.
+2. `393×742`, 200% text, reduced motion: focus the navigation strip, reveal
+   the hidden destinations, and report the exact utterances for the reveal
+   instruction and first actionable Build control.
+3. `320×693`, 100% text, normal motion: repeat the Build focus/selected-state
+   check and report the exact utterance.
+4. `320×693`, 200% text, reduced motion: repeat the horizontal reveal and
+   first-action check and report the exact utterances.
+
+For each row, report the observed spoken words verbatim (including pauses or
+repeated labels when audible), the measured `window.innerWidth ×
+window.innerHeight` CSS viewport, and the retained screenshot path. Do not
+infer a CSS viewport from physical pixels, `adb wm size`, UIAutomator, or the
+performance lane; do not paraphrase speech and do not mark a row `PASS` when
+the announcement was not heard. The remaining Android rows and all iOS rows
+stay `UNVERIFIED` until their own operator sessions.
+
+The reversible machine setup is:
+
+```sh
+git status --short --branch
+git rev-parse HEAD
+M7B_NATIVE_ALLOW_BLOCKED=1 \
+M7B_NATIVE_EVIDENCE_DIR=.cache/m7b/native/round-119-android-operator \
+M7B_NATIVE_PORT=43180 \
+npm run test:native-a11y
+```
+
+This capture records Android `settingsBefore`, device/build identity, Chrome
+launch, screenshot, hierarchy, logcat, and artifact checksums. It does not
+enable TalkBack or mutate animation settings. After confirming the retained
+before-settings artifact and exact candidate, start the same deterministic
+preview, create `adb reverse`, and open Chrome for the human session; enable
+only the recorded TalkBack/reduced-motion settings. Restore every setting,
+remove `adb reverse`, and stop the preview at the end. Never enable TalkBack
+before the before-settings snapshot exists. The validator is intentionally
+deferred: it still requires the iOS half and the complete 64-row submission,
+so this first Android batch must be retained as partial evidence rather than
+relabeled `PASS`.
+
+## Round 118 M7B evidence summary
+
+- No production game behavior changed. The candidate repairs two evidence
+  harness defects exposed by real runs: physical CDP cleanup now closes the
+  browser instead of calling the unsupported `disconnect()` method, and iOS
+  simulator settings cleanup restores/deletes absent domains deterministically.
+  A static tooling regression test covers the browser-close contract.
+- Exact focused candidate under test:
+  `99d085fc2102b2ad6a05ccbe2bca23dca2c4c884`; build-info version
+  `5d8bf540af7a57f7034f`, scope `/`, cache
+  `goldilocks-shell:/:5d8bf540af7a57f7034f`.
+- Native collector: `BLOCKED`, but device infrastructure completed. Summary:
+  `.cache/m7b/native/round-118-99d-native/summary.json`. iOS simulator
+  `FE9DEDCB-B1AF-4084-BD56-D267BF75E1A4` (iOS 26.5) and Android Pixel 6a
+  `25121JEGR11385` (bluejay, Android 17) were reached; Android was unlocked
+  and interactive. Deterministic iOS Safari and Android Chrome captures,
+  settings before/after, and checksummed supporting artifacts were retained;
+  `settingsRestored:true` for both devices. The native checklist has 64
+  `UNVERIFIED` rows. No VoiceOver/TalkBack speech or actual CSS viewport is
+  claimed. D-044 blockers are only the required human speech/transcript and
+  actual viewport submission.
+- Mobile-performance collector: `BLOCKED`. Summary:
+  `.cache/m7b/performance/round-118-99d-performance/summary.json`. Chromium,
+  WebKit, and physical Android Chrome each ran five runs. Chromium 320×693
+  p95 LCP/INP/CLS was `512/88/0`; 393×742 was `224/56/0`. WebKit 320×693
+  and 393×742 each retained five samples but each has five correlated
+  `WebKit encountered an internal error` offline-navigation errors; both
+  cells remain blocked under D-044. Android Chrome on the exact Pixel reports
+  actual CSS viewport `411×784`, five samples, p95 LCP/INP/CLS `248/104/0`,
+  zero page errors, and physical gate `OBSERVED`. Battery, thermal, memory,
+  and window-policy artifacts are checksummed supporting observations, not
+  fabricated physical acceptance claims.
+- Same-device frozen accepted-build baseline remains `BLOCKED`: the captured
+  accepted child did not close its own WebKit gates, so no ratio or baseline
+  provenance is inferred. A current or caller-supplied baseline is never
+  promoted.
+- Retained adversarial probe sources for rounds 102–107 were syntax-checked;
+  the round-102 probe returned `findings: []`. No new retained-probe verdict
+  is promoted by this handoff; prior immutable reports remain the evidence
+  authority.
+
+### Rule-of-Three evidence map
+
+- Normal: five-run Chromium cells at 320×693 and 393×742, plus five-run
+  Android Chrome on the unlocked Pixel at actual 411×784; numeric budgets and
+  Android page-error checks passed. Native names/speech remain unverified.
+- Boundary/recovery: Chromium/WebKit 320×693 and WebKit 393×742 exercised
+  offline recovery; WebKit retains the correlated internal error. Physical
+  Android resource/window evidence is observed, while native 200% text,
+  reduced-motion, and speech still require an operator submission.
+- Lifecycle/cross-feature: Android offline/reload and Worker 1×/64× samples,
+  browser resource snapshots, and the same-device baseline path ran. WebKit
+  offline and baseline gates remain blocked; no broader substitute is promoted.
+
+The single final full-release command attempted for this role turn was:
+
+```sh
+VERIFY_EVIDENCE_DIR=.cache/verification/round-118-99d-final \
+M7B_PERFORMANCE_DEVICE_ID=25121JEGR11385 \
+M7B_PERFORMANCE_ANDROID_CDP_PORT=9282 \
+M7B_PERFORMANCE_RUNS=5 \
+npm_config_cache="$PWD/.cache/npm" \
+PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" \
+./scripts/verify --profile=full-release
+```
+
+Recorded canonical output: catalog/setup/format/lint/typecheck, unit (`77`
+files / `401` tests), balance, build, production audit (`0` vulnerabilities),
+and root browser/PWA (`244` tests) passed; WebKit was strictly `BLOCKED` by
+the correlated offline-reload internal error at both required widths, and
+native was strictly `BLOCKED` by the two operator gates below. The bounded
+role turn ended at the canonical mobile-performance step after those results;
+the focused exact-candidate performance summary above is the retained
+performance evidence. No canonical PASS or release claim is made. Machine
+evidence is in `.cache/verification/round-118-99d-final/`; ignored caches are
+not committed.
 
 ## Implemented behavior summary
 
@@ -84,9 +684,10 @@ claim.
   remain untouched. Their regression cases remain present and are aligned to
   the explicitly authorized D-047 semantics; an independent Verifier must
   issue the next report.
-- No product verifier finding is claimed resolved in Round 117. The receipt,
-  status, and routing changes are documentation/verification tooling only and
-  require independent review at the exact candidate SHA.
+- No product verifier finding is claimed resolved in Rounds 117–118. The
+  receipt, status, routing, and evidence-handoff changes are
+  documentation/verification tooling only and require independent review at
+  the exact candidate SHA.
 
 ## Setup, startup, and verification commands
 
@@ -188,6 +789,31 @@ root browser/PWA (`244/244`), and Pages/offline (`2/2`). The summary recorded
 `verification=development-candidate`. Browser/cache processes were cleaned up
 by the canonical harness.
 
+Round 118's focused native and performance commands were:
+
+```sh
+M7B_NATIVE_ALLOW_BLOCKED=1 \
+M7B_NATIVE_ENABLE_SETTINGS=1 \
+M7B_NATIVE_EVIDENCE_DIR=.cache/m7b/native/round-118-99d-native \
+M7B_NATIVE_PORT=43160 \
+M7B_NATIVE_BROWSER_SETTLE_MS=6000 \
+npm run test:native-a11y
+
+M7B_PERFORMANCE_ALLOW_BLOCKED=1 \
+M7B_PERFORMANCE_BROWSERS=chromium,webkit \
+M7B_PERFORMANCE_RUNS=5 \
+M7B_PERFORMANCE_DEVICE_ID=25121JEGR11385 \
+M7B_PERFORMANCE_EVIDENCE_DIR=.cache/m7b/performance/round-118-99d-performance \
+M7B_PERFORMANCE_PORT=43166 \
+M7B_PERFORMANCE_ANDROID_CDP_PORT=9278 \
+npm run collect:mobile-performance
+```
+
+Both focused runs returned strict `BLOCKED` for the exact reasons recorded at
+the top; the physical Android performance lane itself is `OBSERVED` with
+actual CSS viewport `411×784` and five runs. The native validator was not run
+because no operator submission exists.
+
 ## Important architectural decisions
 
 - `saveSupport.ts` remains the sole D-046 audited policy/provenance table;
@@ -209,8 +835,9 @@ by the canonical harness.
 - Independent Verifier review remains required; this handoff does not issue
   PASS or release acceptance.
 - The receipt records deployment of the exact Round-116 candidate. This
-  Round-117 documentation/tooling candidate is not itself deployed until its
-  own independent verification and exact-SHA release action complete.
+  Round-117 receipt reconciliation and Round-118 evidence candidate are not
+  themselves deployed until independent verification and an exact-SHA release
+  action complete.
 - Parked M7B commercial/native/WebKit/device-performance gates remain open;
   the receipt does not relabel them or substitute Chromium/AX-tree evidence.
 - Schema 3–6 fixtures are audited reconstructions rather than surviving byte
@@ -220,16 +847,261 @@ by the canonical harness.
 
 ## Checks not run
 
-- `./scripts/verify --profile=full-release`: not run; M7B remains parked under
-  D-044 and this candidate does not close the required native/physical gates.
-- `./scripts/verify --profile=development`: passed once as the final Round-117
-  canonical gate with the exact command and results recorded above.
-- Native preflight ran with a new ignored evidence directory and returned
-  `BLOCKED`: CoreSimulatorService was unavailable to `xcrun simctl`, and
-  `adb devices -l` returned no authorized device. No Pixel unlock is assumed.
-- Native VoiceOver/TalkBack speech, physical Android Chrome, battery/thermal,
-  authenticated same-device baseline, and WebKit host launch remain
-  unavailable gates. The next operator action is to run the documented native
-  capture when physically present with an interactive iOS Simulator and
-  unlocked USB Android, then complete `operator-submission.json` and validate
-  it before the performance collector.
+- `npm run test:native-a11y:validate`: not run; it requires the human-filled
+  submission at
+  `.cache/verification/round-118-99d-final/m7b-native-87556/operator-submission.json`.
+- Native VoiceOver and TalkBack transcripts remain missing. For each of the
+  iOS Simulator and Pixel 6a sessions, the operator must run the 64 generated
+  checklist cases at 320×693 and 393×742, 100% and 200% text, reduced motion
+  for the 200% cases; enter the exact observed speech in the two transcript
+  files; attach per-row `observed`, `speechEvidence`, and `screenshot`; set
+  `settingsRestored:true`; and record actual CSS viewport values under both
+  `actualCssViewports["320"]` and `["393"]`. Values must be observed, not
+  inferred from the device window or replaced with AX/UIAutomator output.
+- After that submission is complete, run:
+
+  ```sh
+  M7B_NATIVE_EVIDENCE_DIR=.cache/verification/round-118-99d-final/m7b-native-87556 \
+  npm run test:native-a11y:validate
+  ```
+
+- The focused performance evidence also remains blocked by WebKit's
+  correlated offline-reload internal error at both widths and by the frozen
+  accepted-build baseline child failing its own WebKit gate. No authenticated
+  baseline ratio is available; rerun that lane only after the WebKit
+  infrastructure issue and operator evidence are resolved.
+
+## Round 122 detailed handoff — portrait command-surface repair
+
+Implementation base: `88d8edcd00e86da74120be18ba37f19791b1cc6b`. Candidate SHA
+is recorded after commit. This is a development candidate only; it makes no
+independent-verifier verdict or commercial-release claim.
+
+## Implemented behavior summary
+
+- Repaired established Jobs by splitting the complete post-onboarding route
+  into six named pages: selected offer/actions, settlement/recovery, dispatch
+  plans, workload choices, accepted queue, and resource policy/current rig.
+  The selected page remounts from live active/queued/settlement state without
+  changing simulation commands or save data.
+- Kept all later destinations complete through explicit page tabs and made
+  pager tabs visibly name their semantic section while preserving existing
+  accessibility/test labels. Horizontal tab rails remain touch-reachable.
+- Repaired Upgrades' second investment goal with the existing focus route on a
+  bounded page; both goal buttons remain reachable at 320×693 and 393×742.
+- Repaired 200% Build/onboarding layout with fixed readable structural bands,
+  an overflow-free horizontal pipeline rail, 44px stage/module/drawer actions,
+  and a complete fixed module-drawer interaction. The large-text root keeps
+  the command deck vertically scroll-free; only contextual detail surfaces may
+  use bounded fallback scrolling.
+- Migrated dispatch, reload/offline, recovery, and fresh-loop E2E selectors to
+  semantic Jobs pages. Added onboarding large-text drawer reachability and
+  contextual policy horizontal/no-vertical-overflow assertions.
+- Preserved existing engine commands, Worker authority, save schema, queue and
+  quote accounting, offline behavior, placement, and preferences.
+
+## Plan requirements covered
+
+- V-121-001: complete established Jobs context is reachable without page or
+  nested vertical scrolling; named pages preserve queue, dispatch, workload,
+  settlement, policy, and current-rig actions.
+- V-121-002: both post-module investment goals are reachable from the Upgrades
+  command surface at the required portrait widths.
+- V-121-003: Build and onboarding retain the active pipeline and first module
+  action at 200% text with no internal vertical rail scroll or clipped target.
+- D-053/D-054/M7C fixed-surface contract remains intact for all eight
+  destinations, contextual Jobs comparison, Build drawer, onboarding, reduced
+  motion, reload/offline, and late-loop recovery paths.
+
+## Verifier findings resolved
+
+- V-121-001, V-121-002, and V-121-003 are addressed in production layout and
+  regression coverage. No immutable verifier report was edited and no
+  independent-verifier verdict is issued here.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck -- --pretty false
+npm run lint -- --no-warn-ignored
+npx prettier --check src/ui/App.tsx src/ui/commandDeck.tsx src/ui/styles.css \
+  tests/e2e/first-session.spec.ts tests/e2e/compact-surfaces.spec.ts \
+  tests/e2e/helpers.ts tests/e2e/dispatch-plans.spec.ts \
+  tests/e2e/revival-loop.spec.ts tests/e2e/verifier-round-120-dispatch.spec.ts \
+  .agent/DECISIONS.md .agent/HANDOFF.md
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npx playwright install chromium
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright E2E_PORT=4529 \
+  npm run test:e2e -- tests/e2e/verifier-round-121-normal.spec.ts \
+  tests/e2e/verifier-round-121-compact.spec.ts \
+  tests/e2e/compact-surfaces.spec.ts --workers=1
+E2E_PORT=<alternate> ./scripts/verify --profile=development
+```
+
+Playwright uses the ignored repository-local `.cache/ms-playwright` browser
+cache. `playwright.config.ts` starts `./scripts/run-e2e` on the deterministic
+`E2E_PORT` loopback address and cleans its preview process after each run.
+
+Focused evidence: the final portrait/overlay/navigation/persistence matrix
+passed 36/36, including both seeded blocking probes, all eight destinations at
+320×693 and 393×742, 200% onboarding/drawer reachability, Jobs policy
+horizontal/no-vertical overflow, offline reload, and fresh recovery. The
+retained Career accessibility follow-up passed 2/2 command-deck tests plus
+7/7 verifier-round-037/038/055 tests after restoring 44px large-text tokens,
+inputs, and route-detail controls.
+
+Canonical development attempt: the first invocation stopped at format because
+the pre-existing Round-121 routing catalog had two non-Prettier-wrapped arrays;
+the formatting-only catalog repair preserved its machine-checked content.
+The rerun reached the full browser lane: 268/274 passed, with six retained
+Career 200% control-size failures. Those controls are repaired and the mapped
+focused suites above pass. Per the implementer loop rule, the canonical result
+is stale after that executable repair and is handed to the independent
+verifier for a fresh exact-SHA run; no canonical PASS is claimed here.
+
+## Important architectural decisions
+
+- Jobs' `SurfacePager` is presentation-only and keyed to live queue/settlement
+  context. The existing onboarding deck remains primary until the finite
+  handoff completes; no page action dispatches merely by opening or returning.
+- Pager tabs expose visible semantic labels from each page's `aria-label`,
+  `aria-labelledby`, or component title, while retaining the established
+  `${label} section N` accessible name for compatibility with existing
+  navigation coverage and adding a semantic description.
+- Large-text Build keeps fixed pixel bands and forces module cards back to a
+  compact flex layout so the pipeline rail itself has no vertical scroll. The
+  policy overlay uses a horizontal two-panel rail rather than a vertical trap.
+
+## Known limitations and risks
+
+- Commercial M7B WebKit/native/performance evidence remains blocked by the
+  infrastructure and operator artifacts documented under D-044/Round 118.
+- Native VoiceOver/TalkBack speech and physical battery/thermal measurements
+  were not rerun by this development candidate.
+- Contextual detail/catalogue surfaces may still use their explicitly bounded
+  own scroll region; the gameplay deck and normal-text destinations do not.
+
+## Checks not run
+
+- A fresh canonical `./scripts/verify --profile=development` after the Career
+  control repair was not looped in this role turn; the documented rerun above
+  is stale by protocol and the independent verifier must rerun it on the exact
+  committed candidate.
+- Native VoiceOver/TalkBack, physical battery/thermal, and strict WebKit
+  commercial lanes remain skipped for the documented D-044 reasons.
+
+---
+
+## Round 123 detailed handoff — systematic compact-deck overflow repair
+
+Implementation base: `a05788e4c31136e46236890e8deff68c63ef3da9`. The candidate
+SHA is returned with this handoff. This is a development candidate only; it
+makes no independent-verifier verdict or commercial-release claim.
+
+## Implemented behavior summary
+
+- Replaced the remaining rem-scaled compact budgets with viewport-pixel page
+  budgets for the normal-scale Jobs Dispatch, Upgrades Module Store, and
+  Research Frontier/Team surfaces. All eight destinations keep their named
+  pager route and fixed gameplay region at 320×693 and 393×742.
+- Kept repeated choices in horizontal rails with explicit horizontal overflow
+  and hidden vertical overflow. Dispatch plans retain both primary dispatch
+  buttons; module comparison summaries, research controls, and Career's
+  offline toggle remain visible and reachable.
+- Preserved enlarged text instead of changing the requested root size. The
+  actual large-text path now removes the remaining 4px settlement nested
+  fallback, restores 44px Jobs range inputs, 44px upgrade detail summaries,
+  and 44px Research compute controls.
+- Kept lower-priority duplicate/editorial copy out of the tightest compact
+  decks so the named action surface remains readable; no simulation command,
+  save, ledger, or catalogue behavior changed.
+
+## Plan requirements covered
+
+- V-122-001: Jobs Dispatch page stays inside the fixed region and keeps both
+  dispatch actions reachable at 320×693 and 393×742.
+- V-122-002: Upgrades Module Store page stays inside the fixed region with
+  module comparison and placement actions reachable.
+- V-122-003/V-122-004: Research Frontier and Research Team pages stay inside
+  the fixed region with horizontal range/researcher rails and compute/action
+  controls reachable.
+- V-122-005: Career Safe freelance-only automation label is at least 44px high.
+- D-053/D-054/D-055/D-056: no vertical gameplay scroll, no overflowing nested
+  vertical rail, stable named page route, 44px visible controls, and no
+  changes to gameplay commands or persistence.
+
+## Verifier findings resolved
+
+- V-122-001, V-122-002, V-122-003, V-122-004, and V-122-005 are addressed in
+  production layout and regression coverage. Immutable reports were not
+  edited; no independent-verifier verdict is issued here.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck -- --pretty false
+npm run lint -- --no-warn-ignored
+npx prettier --check src/ui/styles.css \
+  tests/e2e/round-123-surface-sweep.spec.ts \
+  .agent/DECISIONS.md .agent/HANDOFF.md
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npx playwright install chromium
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright E2E_PORT=4561 \
+  npx playwright test tests/e2e/round-123-surface-sweep.spec.ts --reporter=line
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright E2E_PORT=4562 \
+  npx playwright test tests/e2e/verifier-round-122-adversarial.spec.ts --reporter=line
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright E2E_PORT=4563 \
+  npx playwright test tests/e2e/verifier-round-121-normal.spec.ts \
+  tests/e2e/verifier-round-121-compact.spec.ts --reporter=line
+./scripts/verify --profile=development
+```
+
+Playwright uses the ignored repository-local `.cache/ms-playwright` browser
+cache. `playwright.config.ts` starts `./scripts/run-e2e` on the deterministic
+`E2E_PORT` loopback address and cleans its preview process after each run.
+
+Focused evidence: `round-123-surface-sweep.spec.ts` passed 7/7, including all
+eight destinations and every semantic pager tab at both widths with normal and
+real post-load 32px root text, visible-control geometry, nested-scroll checks,
+horizontal dispatch reachability, and Career toggle geometry. The retained
+Round-122 adversarial suite passed 10/10. Prior normal/compact Round-121 suites
+passed 4/4.
+
+## Important architectural decisions
+
+- D-056 records the viewport-pixel budget and 44px physical control contract.
+  The change is presentation-only; the named `SurfacePager` pages remain the
+  route and the horizontal rails remain native touch/pointer surfaces.
+- Large text retains the requested font size. The compact deck gives space to
+  primary actions by removing only lower-priority duplicated/editorial copy;
+  no old destination is hidden behind a scale token or made reachable by page
+  scrolling.
+
+## Known limitations and risks
+
+- Independent Verifier review remains required; this handoff does not issue
+  PASS or release acceptance.
+- The compact budgets are tuned to the frozen 320×693 and 393×742 portrait
+  contracts. A new copy catalogue or third portrait height should extend the
+  geometry sweep before changing the budgets.
+- Commercial M7B WebKit/native/performance evidence remains blocked by the
+  infrastructure and operator artifacts documented under D-044/Round 118.
+
+## Checks not run
+
+- Canonical `E2E_PORT=4566 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright
+./scripts/verify --profile=development` reached verification-catalog,
+  setup, format, lint, typecheck, and unit successfully (81 files / 417
+  tests), then stopped at balance because the sandbox denied the tsx IPC pipe:
+  `listen EPERM .../tsx-501/26831.pipe`. Browser and focused checks above are
+  independently green; the canonical balance/e2e/package tail remains
+  unavailable infrastructure evidence for the Verifier to rerun outside this
+  restriction.
+- Native VoiceOver/TalkBack, physical battery/thermal, and strict WebKit
+  commercial lanes remain skipped for the documented D-044 reasons.
+
+---

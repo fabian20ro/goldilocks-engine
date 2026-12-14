@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   chooseSimulationSpeed,
+  dismissQuickStart,
+  openSurfacePage,
   resealSavedRecord,
   settleStarterJob,
 } from "./helpers";
@@ -8,6 +10,7 @@ import {
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 
 async function openTab(page: Page, name: string) {
+  await dismissQuickStart(page);
   await page
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name, exact: true })
@@ -68,6 +71,7 @@ test.describe("verifier round 069 exact and related money disclosures", () => {
     await page.setViewportSize({ width: 393, height: 850 });
     await page.goto("/");
     await openTab(page, "Career");
+    await openSurfacePage(page, "Career", 6);
 
     const tiers = page.locator(".career-model-list");
     await expect(tiers).toContainText(
@@ -129,12 +133,14 @@ test.describe("verifier round 069 exact and related money disclosures", () => {
       .click();
 
     await openTab(page, "Inspect");
+    await openSurfacePage(page, "Inspect", 4);
     const exactPurchase =
       "Precision Cleaner purchased for $4.000 and is now owned.";
     await expect(page.locator(".event-log")).toContainText(exactPurchase);
 
     await page.reload({ waitUntil: "domcontentloaded" });
     await openTab(page, "Inspect");
+    await openSurfacePage(page, "Inspect", 4);
     await expect(page.locator(".event-log")).toContainText(exactPurchase);
     expect(errors).toEqual([]);
   });

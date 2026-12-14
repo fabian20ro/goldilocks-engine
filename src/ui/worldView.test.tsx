@@ -20,16 +20,25 @@ function recognizedState() {
   );
 }
 
+function selectWorldSection(section: number) {
+  fireEvent.click(
+    screen.getByRole("tab", { name: `World section ${section}` }),
+  );
+}
+
 describe("WorldView", () => {
   afterEach(() => cleanup());
 
   it("shows the narrative, uncertainty, audience standing, and doom-feed seam", () => {
     render(<WorldView state={recognizedState()} command={vi.fn()} />);
     expect(screen.getByTestId("world-view")).toBeVisible();
+    selectWorldSection(3);
     expect(screen.getByTestId("narrative-card")).toBeVisible();
     expect(screen.getByTestId("narrative-card")).toHaveTextContent("2.5H");
     expect(screen.getByText(/bounded estimate/i)).toBeVisible();
+    selectWorldSection(4);
     expect(screen.getByTestId("audience-reputation")).toBeVisible();
+    selectWorldSection(6);
     expect(screen.getByTestId("doom-feed")).toHaveTextContent(
       "No fear response",
     );
@@ -45,6 +54,7 @@ describe("WorldView", () => {
       creatorId: narrative.sourceArchetypeId,
     });
     render(<WorldView state={covered} command={command} />);
+    selectWorldSection(3);
     expect(screen.getByText(/Make one explicit prediction/i)).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Predict it lands" }));
     expect(command).toHaveBeenCalledWith({
@@ -104,15 +114,18 @@ describe("WorldView", () => {
       },
     };
     render(<WorldView state={pending} command={vi.fn()} />);
+    selectWorldSection(3);
     expect(screen.getByTestId("pending-narrative-response")).toBeVisible();
     expect(
       screen.getByRole("heading", { name: /deadline has an audience/i }),
     ).toBeVisible();
+    selectWorldSection(6);
     expect(screen.getByTestId("doom-feed")).toBeVisible();
   });
 
   it("locks tool switching until recognition", () => {
     render(<WorldView state={createInitialState(8802)} command={vi.fn()} />);
+    selectWorldSection(4);
     expect(
       screen.getByRole("button", { name: "Fast new runtime" }),
     ).toBeDisabled();

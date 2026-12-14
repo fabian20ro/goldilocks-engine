@@ -666,6 +666,105 @@
         "fixtures/save-fixtures/boundary-unsupported-schema.json"
       ],
       "note": "The documented save-fixture generator rewrites committed provenance strings, so the audited corpus is not reproducible byte-for-byte until the source and fixtures agree."
+    },
+    {
+      "id": "V-121-001",
+      "match": { "exact": ["V-121-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-121-normal.spec.ts",
+        "tests/e2e/verifier-round-121-diagnostic.spec.ts"
+      ],
+      "note": "The seeded post-onboarding Jobs deck overflows below the fixed navigation at both required portrait widths, hiding dispatch plans, workload choices, queue controls, and policy controls."
+    },
+    {
+      "id": "V-121-002",
+      "match": { "exact": ["V-121-002"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": ["tests/e2e/verifier-round-121-diagnostic.spec.ts"],
+      "note": "The seeded post-module Upgrades page overflows below the fixed navigation and hides the second player-directed investment focus action at both required portrait widths."
+    },
+    {
+      "id": "V-121-003",
+      "match": { "exact": ["V-121-003"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": ["tests/e2e/verifier-round-121-compact.spec.ts"],
+      "note": "At 200% text the Build command deck overflows by hundreds of CSS pixels and hides the pipeline and first actionable control despite the fixed-height gameplay viewport."
+    },
+    {
+      "id": "V-122-001",
+      "match": { "exact": ["V-122-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-122-adversarial.spec.ts"
+      ],
+      "note": "At 32px root text the established Jobs Dispatch plans page overflows by 105px at 320x693 and 49px at 393x742, clipping its dispatch actions below the fixed navigation."
+    },
+    {
+      "id": "V-122-002",
+      "match": { "exact": ["V-122-002"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-122-adversarial.spec.ts"
+      ],
+      "note": "At 32px root text the Upgrades Module Store page overflows by 21px at 320x693, violating the fixed command-surface no-scroll contract."
+    },
+    {
+      "id": "V-122-003",
+      "match": { "exact": ["V-122-003"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-122-adversarial.spec.ts"
+      ],
+      "note": "At 32px root text the Research Frontier page overflows by 83px at 320x693 and 86px at 393x742 while the gameplay region remains overflow-hidden."
+    },
+    {
+      "id": "V-122-004",
+      "match": { "exact": ["V-122-004"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-122-adversarial.spec.ts"
+      ],
+      "note": "At 32px root text the Research Team page overflows by 83px at 320x693 and 45px at 393x742 while the gameplay region remains overflow-hidden."
+    },
+    {
+      "id": "V-122-005",
+      "match": { "exact": ["V-122-005"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-122-adversarial.spec.ts"
+      ],
+      "note": "The Career Safe freelance-only automation checkbox is presented inside a 40px-high label at both 320x693 and 393x742, below the required 44 CSS-pixel actionable target."
+    },
+    {
+      "id": "V-123-001",
+      "match": { "exact": ["V-123-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-123-independent.spec.ts",
+        ".agent/verification/round-123.md"
+      ],
+      "note": "After malformed-save recovery, the persistent recovery notice expands the fixed gameplay region beyond the viewport at 320x693 and 393x742, leaving the Research destination with hidden continuation below the bottom navigation after reload."
+    },
+    {
+      "id": "V-124-001",
+      "match": { "exact": ["V-124-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-124-status-boundary.spec.ts",
+        ".agent/verification/round-124.md"
+      ],
+      "note": "A structurally valid but tampered persisted recovery status with long reason/detail text grows the shell notice beyond the viewport at both required portrait widths, violating the durable recovery notice geometry contract."
     }
   ],
   "supersededProbes": [

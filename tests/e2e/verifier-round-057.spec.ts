@@ -27,6 +27,8 @@ function offlineReadySave(maxHours = 4): string {
 }
 
 async function openCareer(page: Page): Promise<void> {
+  const dismiss = page.getByRole("button", { name: "Dismiss tutorial" });
+  if (await dismiss.count()) await dismiss.click();
   await page
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name: "Career", exact: true })
@@ -92,12 +94,6 @@ test("verifier round 057: a later non-completing offline response cannot erase t
   await openCareer(page);
   await page.getByLabel("Freelance delivery evening hours").fill("4");
 
-  const disclosure = page
-    .locator('summary[aria-label="Show Safe freelance-only automation"]')
-    .locator("xpath=..");
-  await disclosure.locator("summary").click();
-  await expect(disclosure).toHaveAttribute("open", "");
-
   // Queue both valid player actions, then deliver their real Worker responses
   // together in one browser task. The second action is intentionally safe but
   // non-completing (0h limit), so it must not consume the first action's
@@ -155,12 +151,6 @@ test("verifier round 057: later durable offline completion recovers a failed pre
     .not.toBeNull();
   await openCareer(page);
   await page.getByLabel("Freelance delivery evening hours").fill("4");
-
-  const disclosure = page
-    .locator('summary[aria-label="Show Safe freelance-only automation"]')
-    .locator("xpath=..");
-  await disclosure.locator("summary").click();
-  await expect(disclosure).toHaveAttribute("open", "");
 
   // Force only the first response's save to fail. The second ordered response
   // contains both commands, so it is the durable acknowledgement boundary for

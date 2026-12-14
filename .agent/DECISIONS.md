@@ -1222,3 +1222,323 @@
   requirement. Re-run the existing native/performance lanes after an
   interactive iOS Simulator session and an unlocked authorized USB Android
   session; update the receipt only with new exact candidate evidence.
+
+## D-049 — Round 117 M7D exact deployment receipt
+
+- **Decision:** Record the completed Round 117 exact-SHA release-owner action
+  as a durable follow-up receipt while keeping M7B evidence-bound. Candidate
+  `d69cbead46adad106dcd462bc2c5ef6c363f50bc` was independently accepted by
+  Round 117 (`.agent/verification/round-117.md`, verifier commit
+  `f673bf3fab1435695c2e73c60b669eb3b8004c00`), passed hosted Verify run
+  `32632922474`, was fast-forwarded to `main`, and passed exact-SHA Pages
+  deployment run `32633272202`. The complete receipt is
+  `.agent/release-receipts/round-117.md`.
+- **Live identity:** The fetched Pages target returned HTTP 200 and
+  `build-info.json` version `37445040d5884093739d`, scope
+  `/goldilocks-engine/`, and cache name
+  `goldilocks-shell:/goldilocks-engine/:37445040d5884093739d`; the generated
+  service worker exposes the same build ID. The recorded 320×693 smoke had no
+  document overflow, Jobs navigation/action reachability, or console errors /
+  warnings. This receipt identifies the deployed M7D candidate; it does not
+  close M7B or the commercial release.
+- **M7B boundary:** Existing WebKit/native/performance tooling remains the
+  canonical next path. The newly authorized Pixel 6a preflight is recorded by
+  the current candidate evidence; CoreSimulatorService remains unavailable.
+  Do not substitute AX/UIAutomator or simulator-only observations for native
+  speech, and do not infer physical battery/thermal or frozen-baseline results
+  without their required artifacts.
+- **Reversal condition:** Do not relabel M7B `BLOCKED` as `PASS`, substitute
+  Chromium/AX-tree evidence for native speech, or alter the physical baseline
+  requirement; update this receipt only with new exact-candidate evidence.
+
+## D-050 — Revival slice uses an explicit UI investment focus
+
+- **Decision:** After the finite first-session module handoff, expose two
+  player-selectable investment goals from the existing catalogue: Workstation
+  Expansion I for more pipeline positions, or the Used 12 GB GPU for more
+  compute and memory. Show live funding progress, the target consequence, and
+  one next action in Upgrades. Reflect the selected goal in the existing Build
+  objective summary.
+- **Compatibility:** The focus is an independent local UI preference under
+  `goldilocks-investment-focus-v1`. It does not enter schema 7, the sealed
+  simulation payload, the Worker command union, the ledger, or the economy.
+  Invalid or unavailable preference values are ignored. Purchases, equipment,
+  time, and simulation outcomes remain explicit existing commands.
+- **Reason:** The 2026-12-13 playtest found a clear first-session handoff but
+  an implied post-module direction. Existing expansion and GPU routes already
+  provide distinct positive tradeoffs, so making that choice visible is the
+  smallest reversible step toward the approved revival direction.
+- **Evidence:** `docs/revival-roadmap.md`,
+  `.agent/playtests/2026-12-13-revival.md`,
+  `src/ui/investmentFocus.test.ts`, and
+  `tests/e2e/investment-focus.spec.ts` cover normal, boundary, and reload
+  behavior at 320px and 393px.
+- **Reversal condition:** Remove or revise this focus only after a later
+  deterministic balance/playtest slice demonstrates that the two routes are
+  not viable, or after an explicit product decision authorizes durable
+  investment goals in the simulation state.
+
+## D-051 — Early dispatch plans expose the existing market rhythm
+
+- **Decision:** After the finite first-session guide, Jobs exposes two explicit
+  queue plans from the currently unlocked workloads. Cash sprint accepts three
+  tasks from the highest expected-net route. Market rotation alternates that
+  route with the best distinct alternative. Both plans submit ordinary
+  `SET_WORKLOAD` plus `QUEUE_JOBS` commands, preserve per-task workload
+  identity and queue-time quotes, and remain fully inspectable, pausable, and
+  clearable by the player.
+- **Tradeoff contract:** Cash sprint is the immediate-cash route and visibly
+  lowers later quotes through same-workload reservations. Market rotation uses
+  the same three-task window, completes the deterministic twelve-task balance
+  scenario faster, earns more reputation, and keeps a second market valuable
+  after the first route saturates. Neither plan auto-buys, equips, or changes
+  simulation policy.
+- **Compatibility:** No schema field, Worker command, ledger shape, content
+  catalogue entry, or save boundary changes. The plan presenter is pure
+  derived state and only dispatches existing commands after explicit button
+  activation. During onboarding the presenter is hidden and the finite guide
+  remains authoritative.
+- **Evidence:** `src/simulation/dispatchPlanBalance.ts` and its test sweep the
+  repeat-versus-rotation route at seven seeds. `src/ui/dispatchPlans.test.ts`
+  and `src/ui/dispatchPlanDynamicBalance.ts` replay the same selector used by
+  Jobs over four alternating three-task rounds, while
+  `tests/e2e/dispatch-plans.spec.ts` cover normal, unsafe, queue identity,
+  settlement, reload setup, 320px, and 393px behavior. The balance sweep is
+  also included in the progression balance result.
+- **Reversal condition:** Revisit the two plans only if deterministic balance
+  or a fresh playtest shows one route universally dominates, the market rhythm
+  becomes opaque, or the queue action cannot retain exact quote/accounting
+  semantics.
+
+## D-052 — Fresh loop and dynamic plan measurement stay candidate-owned
+
+- **Decision:** Treat the no-seed browser journey as the early-loop regression:
+  queue the guided starter, earn the first $4 through ordinary jobs, buy and
+  place Precision Cleaner, select the GPU focus, dispatch a real Market
+  rotation, deliberately fail Long Document with Full Precision Model, recover
+  with Quantized Model plus Interactive Chat, then reload and verify the focus,
+  completed settlement, and onboarding completion. The existing seeded
+  browser lane remains the capital follow-through for both GPU and Workstation
+  Expansion.
+- **Measurement contract:** `measureDynamicDispatchRounds` calls
+  `dispatchPlanById` for four alternating Cash sprint / Market rotation rounds,
+  submits the returned existing commands, checks the queue's actual locked
+  quotes against the forecast, and settles the real tasks. The static
+  `validateDispatchPlanEconomy` repeat route remains a comparator, not a claim
+  that every stochastic three-task window succeeds.
+- **Observed numbers:** On seeds `1`, `7`, `41`, `20260716`, `-17`, `-10000`,
+  and `10000`, dynamic runs ended at `$9.571–$18.522`, `0.02–0.42`
+  reputation, and `2.712–2.975` simulated hours versus `3.15` hours for the
+  static repeat comparator. Every forecast window was positive and every run
+  ended cash-positive, while individual windows could lose money after random
+  delivery failures (for example `-0.195` in the final rotation window on
+  seeds `-17` and `10000`). Dynamic reputation met or exceeded the static
+  repeat route on all seven seeds.
+- **Compatibility:** No schema, Worker command, ledger, content catalogue, or
+  save boundary changes. Browser assertions use local storage only for
+  observation; all gameplay actions remain explicit UI commands.
+- **Reversal condition:** Revisit the route selector if a later measured run
+  loses cash overall, quote forecasts diverge from locked queue records, or
+  either route ceases to offer a meaningful recoverable choice.
+
+## D-053 — Portrait command surfaces use drawers and horizontal rails
+
+- **Decision:** Treat every active game destination as a fixed-height command
+  surface at compact portrait sizes. Keep the current objective, live status,
+  and primary action on the deck. Move secondary catalogues and exact detail
+  into contextual drawers or explicit pages. Use horizontal rails for ordered
+  stages, market choices, and compact decision summaries. Vertical page
+  scrolling is disabled on Build, Jobs, Career, Upgrades, Inspect, Research,
+  Laboratory, and World at 320×693 and 393×742. A contextual detail drawer may
+  scroll its own long catalogue; it is not the gameplay viewport and always
+  exposes a labeled close action.
+- **Interaction contract:** Build keeps the active pipeline visible and opens
+  the module catalogue with “Open module drawer”. Jobs keeps the selected offer
+  and guided queue action visible while deferring the market/queue surface until
+  onboarding completes. Later destinations expose their complete top-level
+  sections through numbered page tabs; no section is removed from the route.
+  Onboarding itself is a four-step fixed-height dialog with explicit step
+  controls. Existing buy, equip, queue, quote-lock, placement, pause, clear,
+  and save commands remain unchanged. The drawer never mutates simulation
+  state merely by opening or closing.
+- **Accessibility contract:** Primary and drawer controls retain at least 44px
+  targets, visible focus, Escape/Close behavior where applicable, and readable
+  text at default size. Horizontal rails expose their overflow through native
+  touch interaction without introducing a nested vertical scroll trap.
+- **Compatibility:** No schema, Worker command, ledger, content catalogue, or
+  save boundary changes. The pager is a presentation-only route over the
+  existing destination sections; all commands and save boundaries remain
+  unchanged.
+- **Evidence:** Build and Jobs screenshots plus geometry probes at 320×693 and
+  393×742. Existing gameplay selectors remain reachable through the drawer
+  after the first-session handoff and through the guided primary action.
+- **Reversal condition:** Revisit the surface split if a core action is hidden
+  from the first viewport, a drawer cannot be entered or exited by touch or
+  keyboard, or a rail loses stage identity/quote identity at either portrait
+  width.
+
+## D-054 — Fixed command surfaces supersede deferred drawers
+
+- **Decision:** Supersede the D-053 deferral wording. Every destination keeps
+  its complete top-level route: Research, Laboratory, World, Inspect metrics,
+  presets, and ledger use explicit numbered pages; Jobs keeps settlement,
+  failure recovery, queue provenance, dispatch plans, policy, and current-rig
+  context in a labeled workload-comparison overlay during onboarding. No
+  long secondary surface is hidden behind a token mode or made reachable only
+  by page scroll.
+- **Build interaction:** The module drawer is a fixed viewport surface above
+  the primary navigation. Inventory sections are horizontal named lanes, so
+  normal text never creates a nested vertical drawer. A selected module closes
+  the drawer before placement; Cancel reopens the prior drawer context and
+  restores the module-card focus. Selecting Build from the rail preserves a
+  pending first-session placement; leaving for another destination cancels the
+  transient placement.
+- **Jobs interaction:** The guided starter keeps the live settlement and
+  failure/recovery record inline. “Open workload comparison” exposes all
+  deferred Jobs sections through explicit pages with a labeled close action;
+  the policy page gains only a bounded vertical fallback when large text makes
+  its range controls taller than the overlay.
+- **Onboarding and accessibility:** Quick Start is one fixed four-step dialog
+  with explicit Previous/Next controls and inactive steps removed from the
+  accessibility tree. All compact gameplay targets remain 44px or larger;
+  rails use horizontal touch interaction, while large-text fallback may scroll
+  one contextual page to keep every control reachable.
+- **Compatibility:** Presentation-only. Existing commands, Worker authority,
+  save schema, ledger accounting, catalogue, offline policy, and navigation
+  semantics remain unchanged. Pager selection and drawer open/close never
+  mutate simulation state.
+- **Evidence:** `tests/e2e/compact-surfaces.spec.ts`,
+  `tests/e2e/phase-3-density.spec.ts`, and the retained gameplay suites cover
+  320×693 and 393×742, horizontal inventory touch, fixed drawer geometry,
+  explicit Jobs overlay pages, onboarding steps, large text, placement cancel,
+  reload, and late-game destinations.
+- **Reversal condition:** Revisit only if an explicit page, lane, close action,
+  or large-text fallback makes a required command unreachable, or if a normal
+  text surface regains document/nested vertical overflow.
+
+## D-055 — Complete Jobs deck uses named pages; large text gets a vertical fallback only where needed
+
+- **Decision:** Supersede D-053's single established Jobs stack and D-054's
+  policy-only vertical fallback wording. After onboarding, Jobs is a six-page
+  `SurfacePager`: primary offer/actions, settlement/recovery, dispatch plans,
+  workload choices, accepted queue, and resource policy/current rig. Each page
+  has a semantic label and an explicit return-to-context pager, so no queue,
+  plan, workload, or policy action is reachable only by page scroll. At large
+  text, the fixed deck remains the default: Build uses compact structural bands
+  plus its horizontal stage rail, while the Jobs policy page remains a
+  horizontal two-panel rail with no nested vertical scroll. Only explicitly
+  contextual detail/catalogue surfaces may use their own bounded fallback.
+- **Interaction contract:** The selected Jobs page is derived from active work,
+  queued work, and the latest settlement, then returns to the preceding named
+  context after a page action. Existing pause, resume, queue, dispatch, clear,
+  policy, and workload commands remain explicit. Large-text Build keeps its
+  module-drawer action in the fixed deck; no drawer or page clips its
+  close/action controls below the bottom navigation.
+- **Compatibility:** Presentation-only. No schema, Worker command, ledger,
+  catalogue, economy, or save boundary changes. Existing onboarding remains the
+  primary Jobs deck until the finite handoff completes; comparison overlay pages
+  remain contextual and dismissible.
+- **Evidence:** `tests/e2e/dispatch-plans.spec.ts`,
+  `tests/e2e/verifier-round-120-dispatch.spec.ts`, and
+  `tests/e2e/revival-loop.spec.ts` use named Jobs pages while preserving queue,
+  reload, and recovery behavior. `tests/e2e/first-session.spec.ts` checks the
+  200% onboarding pipeline has no nested vertical rail scroll at 320, 375, and
+  393px and opens/closes the module drawer after scrolling to its action.
+  `tests/e2e/compact-surfaces.spec.ts` checks that policy large text uses a
+  horizontal rail, no vertical overflow, and a reachable memory control.
+- **Reversal condition:** Revisit only if a named page loses its return context,
+  a state transition selects a page without a reachable primary action, large
+  text clips a required Build control, or normal text regains document/nested
+  vertical overflow.
+
+## D-056 — Compact portrait budgets are viewport-pixel contracts
+
+- **Decision:** Supersede the remaining rem-scaled compact deck budgets with
+  viewport-pixel budgets for the affected named pages. Jobs Dispatch, Upgrades
+  Module Store, and Research Frontier/Team each receive a fixed page slot
+  derived from the viewport and a horizontal rail for repeated cards. Optional
+  explanatory notes yield to the named action, while the page tabs, card
+  details, and primary commands remain in the route. Large text keeps its
+  enlarged copy and receives the same 44px physical control contract; it does
+  not create a vertical gameplay scroller.
+- **Interaction contract:** Horizontal card rails remain native touch/pointer
+  surfaces. Dispatch buttons, module comparison summaries, research compute,
+  and offline policy controls stay reachable in their named page. Settlement
+  content is bounded in-flow at large text; contextual accounting disclosures
+  retain their explicit close/context behavior.
+- **Accessibility contract:** Every visible button, summary, range/input, and
+  labeled toggle is at least 44 CSS pixels in both representative portrait
+  widths. The gameplay region has hidden vertical overflow, no overflowing
+  nested vertical scroller, and no document horizontal overflow. Text remains
+  at the requested root size; only lower-priority duplicate/editorial copy is
+  removed from the compact deck to preserve the primary decision surface.
+- **Compatibility:** Presentation-only CSS and E2E coverage. No command,
+  ledger, save schema, catalogue, offline policy, or simulation behavior
+  changes. Normal and post-load large-text paths share the same page geometry.
+- **Evidence:** `tests/e2e/round-123-surface-sweep.spec.ts` sweeps every
+  destination and semantic pager tab at 320×693 and 393×742 at normal and
+  32px root text, checks visible target geometry and nested scroll state,
+  verifies horizontal dispatch reachability, and checks the offline toggle.
+  Retained `tests/e2e/verifier-round-122-adversarial.spec.ts` passes all ten
+  tests on the candidate.
+- **Reversal condition:** Revisit only if future content makes a primary action
+  unreachable, a secondary route loses its named page/context, or a new
+  viewport/font combination requires vertical gameplay scrolling.
+
+## D-057 — Durable recovery notices stay outside fixed gameplay flow
+
+- **Decision:** Durable save-recovery status is a shell-level notice, not
+  destination content. Render it in an absolute shell notice layer so its
+  persistence across reload cannot increase the gameplay region's scroll
+  height or clip a named destination below the fixed bottom navigation. Keep
+  the existing in-flow latest-upgrade feedback presentation unchanged because
+  its first-session placement context and scroll behavior are retained
+  contracts.
+- **Interaction contract:** Recovery retains visible reset/backup summary,
+  preserved/reset/next-action details, and a labeled dismiss action. The
+  notice layer is non-modal: only its explicit dismiss button captures input,
+  so unrelated shell controls remain reachable. If first-run Quick Start is
+  open, the recovery card parks in the clear band above primary navigation and
+  its dismiss action takes priority; dismissing either surface leaves the other
+  reachable without a deadlock. The adjacent upgrade result remains
+  presentation-only and retains its existing destination context.
+- **Accessibility contract:** Notice copy remains readable at normal and
+  32px-root text, the dismissal control retains at least 44 CSS pixels, and
+  the notice card stays inside the viewport above navigation. The gameplay
+  region remains overflow-y hidden with no nested vertical notice scroller.
+- **Compatibility:** Presentation-only. Save status persistence, backup,
+  restore semantics, upgrade state, Worker commands, ledger, navigation, and
+  save schema remain unchanged.
+- **Evidence:** tests/e2e/round-124-global-notices.spec.ts,
+  tests/e2e/verifier-round-123-independent.spec.ts,
+  tests/e2e/save-stability.spec.ts, and the retained upgrade/first-session
+  suites cover normal, malformed/reload, adjacent notices, Quick Start
+  layering, both portrait widths, and large text.
+- **Reversal condition:** Revisit only if a fresh portrait/large-text probe
+  clips the recovery action/copy, blocks an adjacent contextual control, or
+  reintroduces gameplay-region overflow.
+
+## D-058 — Bound persisted recovery copy at the trust boundary
+
+- **Decision:** Structurally valid recovery status remains recoverable, but
+  persisted reason, preserved/reset details, and next-action copy are treated
+  as untrusted presentation input. Normalize all whitespace (including line
+  separators), cap each text field, cap detail entries, and append an omission
+  marker when entries exceed the visible budget. Apply the same normalization
+  before writing a status and after reading one; keep raw-save backup,
+  disposition, backup flag, generated recovery meaning, and dismissal storage
+  semantics unchanged.
+- **Interaction contract:** Genuine recovery copy and adjacent upgrade
+  feedback remain visible and independently dismissible. A pathological status
+  cannot create a nested scroller, document overflow, or push the recovery
+  action below the fixed navigation.
+- **Compatibility:** Presentation and status-copy boundary only. No save
+  schema, migration, simulation command, Worker, upgrade, ledger, or navigation
+  behavior changes.
+- **Evidence:** `src/simulation/saveRecovery.test.ts`,
+  `tests/e2e/verifier-round-124-status-boundary.spec.ts`,
+  `tests/e2e/round-124-global-notices.spec.ts`, and the retained
+  `tests/e2e/save-stability.spec.ts` / upgrade suites.
+- **Reversal condition:** Revisit only if a future status requires more visible
+  detail than the bounded portrait budget or a new probe finds wrapping,
+  lifecycle, or dismissal regressions.

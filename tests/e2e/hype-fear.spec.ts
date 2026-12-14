@@ -1,13 +1,18 @@
 import { expect, test, type Page } from "@playwright/test";
-import { resealSavedRecord } from "./helpers";
+import { dismissQuickStart, resealSavedRecord } from "./helpers";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 
 async function openWorld(page: Page) {
+  await dismissQuickStart(page);
   await page.getByRole("button", { name: "World", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Hype & Fear" }),
   ).toBeVisible();
+}
+
+async function selectWorldSection(page: Page, section: number) {
+  await page.getByRole("tab", { name: `World section ${section}` }).click();
 }
 
 test.describe("Hype and Fear narratives", () => {
@@ -35,6 +40,7 @@ test.describe("Hype and Fear narratives", () => {
     page,
   }) => {
     await openWorld(page);
+    await selectWorldSection(page, 3);
     await expect(page.getByTestId("narrative-card")).toContainText(
       "A small local tool",
     );
@@ -70,10 +76,12 @@ test.describe("Hype and Fear narratives", () => {
     await page.setViewportSize({ width: 320, height: 693 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openWorld(page);
+    await selectWorldSection(page, 2);
     await expect(page.getByText(/Attention cannot exceed 100/)).toBeVisible();
     await page.evaluate(() => {
       document.documentElement.style.fontSize = "200%";
     });
+    await selectWorldSection(page, 3);
     const cover = page.getByRole("button", { name: "Cover with Rhea Sol" });
     await cover.focus();
     await expect(cover).toBeFocused();
@@ -81,8 +89,10 @@ test.describe("Hype and Fear narratives", () => {
     await expect(page.getByText(/Make one explicit prediction/)).toBeVisible();
     await page.reload();
     await openWorld(page);
+    await selectWorldSection(page, 3);
     await expect(page.getByText(/A small local tool/)).toBeVisible();
     await page.context().setOffline(true);
+    await selectWorldSection(page, 1);
     await expect(
       page.getByRole("heading", { name: "Hype & Fear" }),
     ).toBeVisible();
@@ -95,6 +105,7 @@ test.describe("Hype and Fear narratives", () => {
     await page.evaluate((key) => localStorage.removeItem(key), SAVE_KEY);
     await page.reload();
     await openWorld(page);
+    await selectWorldSection(page, 4);
     const tool = page.getByRole("button", { name: "Fast new runtime" });
     await expect(tool).toBeDisabled();
     const before = await page.evaluate(

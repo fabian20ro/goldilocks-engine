@@ -3,7 +3,11 @@ import {
   createInitialState,
   sealSimulationState,
 } from "../../src/simulation/engine";
-import { chooseSimulationSpeed, resealSavedRecord } from "./helpers";
+import {
+  chooseSimulationSpeed,
+  openSimulationContext,
+  resealSavedRecord,
+} from "./helpers";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 
@@ -14,6 +18,8 @@ async function waitForSavedState(page: Page): Promise<void> {
 }
 
 async function openCareer(page: Page): Promise<void> {
+  const dismiss = page.getByRole("button", { name: "Dismiss tutorial" });
+  if (await dismiss.count()) await dismiss.click();
   await page
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name: "Career", exact: true })
@@ -24,6 +30,22 @@ async function openCareer(page: Page): Promise<void> {
 }
 
 async function openCareerDisclosure(page: Page, title: string): Promise<void> {
+  const sectionOrder = [
+    "Career progress and route actions",
+    "Evaluation discipline",
+    "Savings and costs",
+    "Model tiers and quantization",
+    "Safe freelance-only automation",
+    "Independent conclusion",
+    "Diagnostics",
+  ];
+  const sectionIndex = sectionOrder.indexOf(title);
+  if (sectionIndex < 0) throw new Error(`Unknown Career section: ${title}`);
+  await page
+    .getByTestId("surface-pager")
+    .getByRole("tab")
+    .nth(sectionIndex + 2)
+    .click();
   const summary = page.locator(`summary[aria-label="Show ${title}"]`);
   const disclosure = summary.locator("xpath=..");
   await expect(summary).toHaveCount(1);
@@ -273,6 +295,7 @@ test.describe("Bedroom Developer career acceptance", () => {
             (await savedCareer(page)).career?.schedule?.completedEvenings,
         )
         .toBe(1);
+      await page.getByTestId("surface-pager").getByRole("tab").nth(0).click();
       await expect(page.getByText("Night 2", { exact: true })).toBeVisible();
       await assertPortraitControls(page);
     });
@@ -301,6 +324,7 @@ test.describe("Bedroom Developer career acceptance", () => {
     await resealSavedRecord(page, SAVE_KEY);
     await page.reload();
     await openCareer(page);
+    await page.getByTestId("surface-pager").getByRole("tab").nth(0).click();
     await expect(page.getByLabel("Tonight's Career resources")).toContainText(
       "Savings",
     );
@@ -316,6 +340,7 @@ test.describe("Bedroom Developer career acceptance", () => {
       })
       .toEqual({ schemaVersion: 7, migrated: true });
 
+    await page.getByTestId("surface-pager").getByRole("tab").nth(1).click();
     await page.getByLabel("Freelance delivery evening hours").fill("4");
     await page.getByRole("button", { name: "Run scheduled evening" }).click();
     await expect
@@ -417,6 +442,7 @@ test.describe("Bedroom Developer career acceptance", () => {
       })
       .toEqual({ completedEvenings: 1, offlineHours: 4 });
 
+    await page.getByTestId("surface-pager").getByRole("tab").nth(1).click();
     const result = page.getByRole("status", { name: "Latest evening result" });
     await expect(result).toContainText("4.00h used");
     await expect(result).not.toContainText("0.00h used");
@@ -437,7 +463,6 @@ test.describe("Bedroom Developer career acceptance", () => {
     await waitForSavedState(page);
     await openCareer(page);
     await page.getByLabel("Freelance delivery evening hours").fill("4");
-    await openCareerDisclosure(page, "Safe freelance-only automation");
 
     // Browser events can enqueue both valid commands before either response
     // renders. The latest recap must use the offline command's own boundary.
@@ -466,6 +491,7 @@ test.describe("Bedroom Developer career acceptance", () => {
       })
       .toEqual({ completedEvenings: 2, offlineHours: 4 });
 
+    await page.getByTestId("surface-pager").getByRole("tab").nth(1).click();
     const result = page.getByRole("status", { name: "Latest evening result" });
     await expect(result).toContainText("Night 2 result");
     await expect(result).toContainText("4.00h used");
@@ -487,7 +513,6 @@ test.describe("Bedroom Developer career acceptance", () => {
     await waitForSavedState(page);
     await openCareer(page);
     await page.getByLabel("Freelance delivery evening hours").fill("4");
-    await openCareerDisclosure(page, "Safe freelance-only automation");
 
     // Release both real Worker responses in one browser task. The second
     // policy response is valid but cannot complete an evening, so it must not
@@ -517,6 +542,7 @@ test.describe("Bedroom Developer career acceptance", () => {
       })
       .toEqual({ completedEvenings: 1, offlineHours: 0 });
 
+    await page.getByTestId("surface-pager").getByRole("tab").nth(1).click();
     const result = page.getByRole("status", { name: "Latest evening result" });
     await expect(result).toContainText("Night 1 result");
     await expect(result).toContainText("4.00h used");
@@ -569,6 +595,7 @@ test.describe("Bedroom Developer career acceptance", () => {
       })
       .toEqual({ completedEvenings: 1, maxHours: 0, offlineHours: 0 });
 
+    await page.getByTestId("surface-pager").getByRole("tab").nth(1).click();
     const result = page.getByRole("status", { name: "Latest evening result" });
     await expect(result).toContainText("Night 1 result");
     await expect(result).toContainText("4.00h used");
@@ -625,12 +652,15 @@ test.describe("Bedroom Developer career acceptance", () => {
       await waitForHumanPacedWorkerTicks(page);
       await expectFreelanceDraft(page, 3);
 
+      await openTab(page, "Jobs");
       await chooseSimulationSpeed(page, "64×");
       await waitForHumanPacedWorkerTicks(page);
       await chooseSimulationSpeed(page, "1×");
+      await openCareer(page);
       await expectFreelanceDraft(page, 3);
 
       await openTab(page, "Jobs");
+      await openSimulationContext(page);
       await page.getByRole("button", { name: "Pause" }).click();
       await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
       await waitForHumanPacedWorkerTicks(page);
@@ -795,11 +825,12 @@ test.describe("Bedroom Developer career acceptance", () => {
 
     const run = page.getByRole("button", { name: "Run scheduled evening" });
     await run.click();
-    await expect(page.getByText("Night 2", { exact: true })).toBeVisible();
     await expect(run).toBeDisabled();
     await expect(
       page.getByText(/Saving is temporarily unavailable/i),
     ).toBeVisible();
+    await page.getByTestId("surface-pager").getByRole("tab").nth(0).click();
+    await expect(page.getByText("Night 2", { exact: true })).toBeVisible();
     await waitForHumanPacedWorkerTicks(page);
     expect((await savedCareer(page)).career?.schedule?.completedEvenings).toBe(
       0,
@@ -819,6 +850,7 @@ test.describe("Bedroom Developer career acceptance", () => {
           (await savedCareer(page)).career?.schedule?.completedEvenings,
       )
       .toBe(1);
+    await page.getByTestId("surface-pager").getByRole("tab").nth(1).click();
     await expect(run).toBeEnabled();
     await expect(
       page.getByText(/Saving is temporarily unavailable/i),
@@ -870,6 +902,7 @@ test.describe("Bedroom Developer career acceptance", () => {
     });
 
     await openTab(page, "Jobs");
+    await openSimulationContext(page);
     await page.getByRole("button", { name: "Pause", exact: true }).click();
     await openCareer(page);
 

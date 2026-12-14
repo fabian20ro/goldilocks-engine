@@ -23,6 +23,9 @@ for (let seed = FIRST_SEED; seed <= LAST_SEED; seed += 1) {
     !result.noIdleMoney && "idle-money",
     !result.singleWorkloadEventuallyNonpositive && "single-workload-farming",
     !result.rotationRestoresProfit && "rotation-unprofitable",
+    !result.dispatchRotationFaster && "dispatch-rotation-not-faster",
+    !result.dispatchRotationPreservesMarketValue &&
+      "dispatch-rotation-loses-market-value",
     result.firstModuleSuccess > 5 && "module-after-five-successes",
     result.firstRigSuccess > 15 && "rig-after-fifteen-successes",
     (result.expansionHour < 8 || result.expansionHour > 16) &&

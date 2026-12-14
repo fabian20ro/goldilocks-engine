@@ -1408,33 +1408,53 @@ try {
 } finally {
   for (const device of result.devices) {
     if (device.platform === "ios-simulator" && device.id) {
+      let restoreFailed = false;
       for (const [key, value] of Object.entries(device.settings)) {
-        if (value === "<unavailable>") continue;
-        const restore = command("xcrun", [
-          "simctl",
-          "spawn",
-          device.id,
-          "defaults",
-          "write",
-          "com.apple.Accessibility",
-          key,
-          "-bool",
-          /^(1|true)$/i.test(value) ? "true" : "false",
-        ]);
+        const restore =
+          value === "<unavailable>"
+            ? command("xcrun", [
+                "simctl",
+                "spawn",
+                device.id,
+                "defaults",
+                "delete",
+                "com.apple.Accessibility",
+                key,
+              ])
+            : command("xcrun", [
+                "simctl",
+                "spawn",
+                device.id,
+                "defaults",
+                "write",
+                "com.apple.Accessibility",
+                key,
+                "-bool",
+                /^(1|true)$/i.test(value) ? "true" : "false",
+              ]);
+        const alreadyAbsent =
+          value === "<unavailable>" &&
+          /does not exist|not found/i.test(
+            `${restore.stdout}\n${restore.stderr}`,
+          );
+        const restoreSucceeded = restore.status === 0 || alreadyAbsent;
         result.commands.push({
-          command: `xcrun simctl spawn ${device.id} defaults write com.apple.Accessibility ${key} -bool ...`,
+          command: `xcrun simctl spawn ${device.id} defaults ${value === "<unavailable>" ? "delete" : "write"} com.apple.Accessibility ${key} ...`,
           label: `restore ${key}`,
           status: restore.status,
           stderr: restore.stderr,
         });
-        if (restore.status !== 0)
+        if (!restoreSucceeded) {
+          restoreFailed = true;
           result.blockers.push({
             gate: "ios-settings-restore",
             key,
             reason: "captured iOS accessibility setting could not be restored",
             stderr: restore.stderr,
           });
+        }
       }
+      device.settingsRestored = !restoreFailed;
       if (device.bootedByHarness) {
         const shutdown = command("xcrun", ["simctl", "shutdown", device.id]);
         result.commands.push({
@@ -1453,6 +1473,7 @@ try {
       }
     }
     if (device.platform === "android-usb" && device.id) {
+      let restoreFailed = false;
       for (const [key, value] of Object.entries(device.settings)) {
         const [namespace, setting] = key.split(".", 2);
         const restore =
@@ -1482,14 +1503,17 @@ try {
           status: restore.status,
           stderr: restore.stderr,
         });
-        if (restore.status !== 0)
+        if (restore.status !== 0) {
+          restoreFailed = true;
           result.blockers.push({
             gate: "android-settings-restore",
             key,
             reason: "captured Android setting could not be restored",
             stderr: restore.stderr,
           });
+        }
       }
+      device.settingsRestored = !restoreFailed;
     }
   }
   if (androidId && androidReverseCreated) {

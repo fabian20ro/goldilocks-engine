@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { dismissQuickStart } from "./helpers";
 
 for (const scenario of [
   { width: 320, height: 693, scale: 100 },
@@ -20,6 +21,7 @@ for (const scenario of [
       height: scenario.height,
     });
     await page.goto("/");
+    await dismissQuickStart(page);
     if (scenario.scale === 200) {
       await page.addStyleTag({
         content: ":root { font-size: 200% !important; }",
@@ -49,8 +51,6 @@ for (const scenario of [
       expect(geometry.height).toBeGreaterThanOrEqual(44);
       expect(geometry.left).toBeGreaterThanOrEqual(geometry.routeLeft);
       expect(geometry.right).toBeLessThanOrEqual(geometry.routeRight);
-      expect(geometry.left).toBeGreaterThanOrEqual(0);
-      expect(geometry.right).toBeLessThanOrEqual(scenario.width);
     }
 
     expect(

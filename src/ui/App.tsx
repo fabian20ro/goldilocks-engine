@@ -61,6 +61,7 @@ import {
   DetailsSurface,
   ItemDetailsDisclosure,
   StatusGauge,
+  SurfacePager,
 } from "./commandDeck";
 import {
   presentBuildDecision,
@@ -83,6 +84,14 @@ import {
   selectSettlementPresentation,
   settlementFailureCauseText,
 } from "./settlementPresentation";
+import {
+  investmentFocusOptions,
+  loadInvestmentFocus,
+  persistInvestmentFocus,
+  type InvestmentFocusId,
+  type InvestmentFocusOption,
+} from "./investmentFocus";
+import { dispatchPlanOptions, type DispatchPlanOption } from "./dispatchPlans";
 import {
   latestCareerScheduleWorkerRejection,
   type CareerScheduleDraft,
@@ -461,6 +470,9 @@ function TimeSpeedControl({
 }
 
 function QuickStart({ onDismiss }: { onDismiss: () => void }) {
+  const [step, setStep] = useState(0);
+  const stepCount = 4;
+
   return (
     <section
       className="quick-start"
@@ -481,8 +493,26 @@ function QuickStart({ onDismiss }: { onDismiss: () => void }) {
           Dismiss tutorial
         </button>
       </div>
+      <div
+        className="tutorial-progress"
+        role="tablist"
+        aria-label="Quick start steps"
+      >
+        {Array.from({ length: stepCount }, (_, index) => (
+          <button
+            key={index}
+            type="button"
+            role="tab"
+            aria-selected={step === index}
+            aria-label={`Quick start step ${index + 1}`}
+            onClick={() => setStep(index)}
+          >
+            {index + 1}
+          </button>
+        ))}
+      </div>
       <ol className="tutorial-steps">
-        <li>
+        <li hidden={step !== 0} aria-hidden={step !== 0}>
           <strong>Earn money through completed work.</strong>
           <p>
             Use the bottom Jobs tab, choose an unlocked workload, then queue it.
@@ -499,7 +529,7 @@ function QuickStart({ onDismiss }: { onDismiss: () => void }) {
             recovers with simulated time.
           </p>
         </li>
-        <li>
+        <li hidden={step !== 1} aria-hidden={step !== 1}>
           <strong>
             Read CU, memory, and pressure before changing equipment.
           </strong>
@@ -514,7 +544,7 @@ function QuickStart({ onDismiss }: { onDismiss: () => void }) {
             or simulation time.
           </p>
         </li>
-        <li>
+        <li hidden={step !== 2} aria-hidden={step !== 2}>
           <strong>Earn, compare, buy, then equip or add.</strong>
           <p>
             Open Upgrades to compare price, CU, memory, power, reliability,
@@ -533,7 +563,7 @@ function QuickStart({ onDismiss }: { onDismiss: () => void }) {
             positions. It never auto-buys or auto-fills modules.
           </p>
         </li>
-        <li>
+        <li hidden={step !== 3} aria-hidden={step !== 3}>
           <strong>Separate time, animation, pause, and presets.</strong>
           <p>
             Simulation time 1×/4×/16×/64× changes how quickly work advances.
@@ -547,6 +577,29 @@ function QuickStart({ onDismiss }: { onDismiss: () => void }) {
           </p>
         </li>
       </ol>
+      <div className="tutorial-step-nav">
+        <button
+          type="button"
+          className="secondary-action"
+          disabled={step === 0}
+          onClick={() => setStep((current) => Math.max(0, current - 1))}
+        >
+          Previous step
+        </button>
+        <span aria-live="polite">
+          Step {step + 1} of {stepCount}
+        </span>
+        <button
+          type="button"
+          className="secondary-action"
+          disabled={step === stepCount - 1}
+          onClick={() =>
+            setStep((current) => Math.min(stepCount - 1, current + 1))
+          }
+        >
+          Next step
+        </button>
+      </div>
     </section>
   );
 }
@@ -756,20 +809,35 @@ function SaveRecoveryNotice({
       role="status"
       aria-label="Save recovery status"
     >
-      <strong>Save recovery · {status.reason.replaceAll("-", " ")}</strong>
-      <p>
-        Preserved: {status.preserved.join("; ") || "nothing from the saved run"}
-        . Reset: {status.reset.join("; ") || "none"}.
-      </p>
-      <p>
-        Next action: {status.nextAction}
+      <div className="save-recovery-heading">
+        <strong>Save recovery · {status.reason.replaceAll("-", " ")}</strong>
+        <button
+          type="button"
+          aria-label="Dismiss recovery note"
+          onClick={onDismiss}
+        >
+          Dismiss
+        </button>
+      </div>
+      <p className="save-recovery-summary">
+        Reset: {status.reset.join("; ") || "none"}.{" "}
         {status.backupCreated
-          ? " One bounded raw recovery backup was preserved."
-          : " No raw backup was available."}
+          ? "Backup preserved."
+          : "No raw backup available."}
       </p>
-      <button type="button" onClick={onDismiss}>
-        Dismiss recovery note
-      </button>
+      <div className="save-recovery-details" aria-label="Recovery details">
+        <p>
+          Preserved:{" "}
+          {status.preserved.join("; ") || "nothing from the saved run"}. Reset:{" "}
+          {status.reset.join("; ") || "none"}.
+        </p>
+        <p>
+          Next action: {status.nextAction}
+          {status.backupCreated
+            ? " One bounded raw recovery backup was preserved."
+            : " No raw backup was available."}
+        </p>
+      </div>
     </aside>
   );
 }
@@ -889,6 +957,16 @@ function Pipeline({
         >
           {state.jobs.paused ? "Ⅱ Paused" : "● Live"}
         </span>
+        <button
+          type="button"
+          className={`compact-branch-control ${state.branchEnabled ? "enabled" : ""}`}
+          aria-label="Toggle shadow evaluation"
+          aria-pressed={state.branchEnabled}
+          onClick={() => command({ type: "TOGGLE_BRANCH" })}
+          title="Toggle shadow evaluation"
+        >
+          <span aria-hidden="true">⑂</span>
+        </button>
       </div>
 
       <div className="dispatch-strip" aria-label="Live dispatch">
@@ -1313,6 +1391,7 @@ function BuildView({
   state,
   command,
   onboarding,
+  investmentFocus,
   selected,
   selectedStageId,
   detail,
@@ -1329,6 +1408,7 @@ function BuildView({
   state: SimulationState;
   command: (command: SimulationCommand) => void;
   onboarding: FirstSessionPresentation;
+  investmentFocus: InvestmentFocusId | null;
   selected: PendingPlacement | null;
   selectedStageId: string;
   detail: ModuleDetail | null;
@@ -1347,35 +1427,76 @@ function BuildView({
   secondaryControls: ReactNode;
 }) {
   const [presentation, setPresentation] = useState<"build" | "run">("build");
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [placementSource, setPlacementSource] = useState<"library" | null>(
+    null,
+  );
   const expansion = pipelineExpansions[0];
   const expansionOwned = expansion
     ? state.ownedExpansionIds.includes(expansion.id)
     : false;
+  const focus = investmentFocusOptions(state).find(
+    (option) => option.id === investmentFocus,
+  );
   const objective = onboarding.active
     ? onboarding.title
-    : !expansionOwned
-      ? `Fund ${expansion?.name ?? "pipeline expansion"}`
-      : state.activeExpansionId
-        ? "Configure six process positions"
-        : "Activate the owned expansion";
+    : focus
+      ? focus.achieved
+        ? focus.id === "expand-pipeline"
+          ? "Configure six process positions"
+          : "Inspect the equipped compute ceiling"
+        : focus.title
+      : !expansionOwned
+        ? `Fund ${expansion?.name ?? "pipeline expansion"}`
+        : state.activeExpansionId
+          ? "Configure six process positions"
+          : "Activate the owned expansion";
   const objectiveProgress = onboarding.active
     ? onboarding.progressPercent
-    : !expansionOwned
-      ? Math.min(
-          100,
-          (state.resources.money / (expansion?.purchaseCost ?? 1)) * 100,
-        )
-      : state.activeExpansionId
+    : focus
+      ? focus.fundedPercent
+      : !expansionOwned
         ? Math.min(
             100,
-            (state.slots.filter(
-              (slot) =>
-                getSlot(slot.slotId).type === "process" && slot.moduleId,
-            ).length /
-              6) *
-              100,
+            (state.resources.money / (expansion?.purchaseCost ?? 1)) * 100,
           )
-        : 0;
+        : state.activeExpansionId
+          ? Math.min(
+              100,
+              (state.slots.filter(
+                (slot) =>
+                  getSlot(slot.slotId).type === "process" && slot.moduleId,
+              ).length /
+                6) *
+                100,
+            )
+          : 0;
+  const beginPlacementFromLibrary = (moduleId: string, fromSlotId?: string) => {
+    setPlacementSource("library");
+    setLibraryOpen(false);
+    onBeginPlacement(moduleId, fromSlotId);
+  };
+  const cancelPlacement = () => {
+    const shouldReopenLibrary = placementSource === "library";
+    const moduleId = selected?.moduleId;
+    setPlacementSource(null);
+    onCancelPlacement();
+    if (shouldReopenLibrary) {
+      setLibraryOpen(true);
+      requestAnimationFrame(() => {
+        if (!moduleId) return;
+        document
+          .querySelector<HTMLElement>(
+            `.build-library-drawer [data-module-id="${moduleId}"]`,
+          )
+          ?.focus();
+      });
+    }
+  };
+  const installPlacement = (slotId: string) => {
+    setPlacementSource(null);
+    onInstall(slotId);
+  };
   return (
     <>
       <section
@@ -1460,7 +1581,9 @@ function BuildView({
           presentation === "build" ? onBeginPlacement : () => undefined
         }
         onDragStart={presentation === "build" ? onDragStart : () => undefined}
-        onInstall={presentation === "build" ? onInstall : () => undefined}
+        onInstall={
+          presentation === "build" ? installPlacement : () => undefined
+        }
         reducedMotion={reducedMotion}
       />
       <DecisionSummary
@@ -1470,27 +1593,66 @@ function BuildView({
           requiredTabLabel: onboarding.requiredTabLabel ?? undefined,
         })}
       />
+      <div className="build-actions" role="group" aria-label="Build tools">
+        <button
+          type="button"
+          className="secondary-action build-library-trigger"
+          aria-haspopup="dialog"
+          aria-expanded={libraryOpen}
+          onClick={() => setLibraryOpen(true)}
+        >
+          <DecorativeGlyph>{glyphs.equipment.module}</DecorativeGlyph> Open
+          module drawer
+        </button>
+        <small>
+          Choose a stage above, then inspect compatible owned modules in the
+          drawer. The active rig stays visible while you compare.
+        </small>
+      </div>
       {secondaryControls}
       {presentation === "build" ? (
         <>
           <PlacementTray
             state={state}
             placement={selected}
-            onCancel={onCancelPlacement}
+            onCancel={cancelPlacement}
           />
-          <ModuleLibrary
-            state={state}
-            selected={selected}
-            selectedStageId={selectedStageId}
-            detail={detail}
-            onOpenDetails={onOpenDetails}
-            onCloseDetails={onCloseDetails}
-            onBeginPlacement={onBeginPlacement}
-            onDragStart={onDragStart}
-          />
+          {libraryOpen ? (
+            <div
+              className="build-library-drawer"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Build module drawer"
+            >
+              <div className="build-library-drawer-heading">
+                <strong>
+                  <DecorativeGlyph>{glyphs.equipment.module}</DecorativeGlyph>{" "}
+                  Module drawer
+                </strong>
+                <button
+                  type="button"
+                  className="secondary-action"
+                  onClick={() => setLibraryOpen(false)}
+                  aria-label="Close module drawer"
+                >
+                  Close
+                </button>
+              </div>
+              <ModuleLibrary
+                state={state}
+                selected={selected}
+                selectedStageId={selectedStageId}
+                detail={detail}
+                onOpenDetails={onOpenDetails}
+                onCloseDetails={onCloseDetails}
+                onBeginPlacement={beginPlacementFromLibrary}
+                onDragStart={onDragStart}
+              />
+            </div>
+          ) : null}
         </>
       ) : (
-        <p className="observation-note">
+        <p className="observation-note is-observing">
           <DecorativeGlyph>{glyphs.resource.evidence}</DecorativeGlyph>{" "}
           Observation presentation: worker progress, queue, stage state, and
           settlement feedback remain live. Return to Build to edit the rail.
@@ -1547,7 +1709,10 @@ function MoneyLoop({
     showNextCue: !onboardingActive,
   });
   return (
-    <section className="money-loop" aria-labelledby="money-loop-title">
+    <section
+      className={`money-loop ${settlement?.failed ? "has-failure" : ""}`}
+      aria-labelledby="money-loop-title"
+    >
       <div className="money-loop-route" aria-label="Money loop">
         <span>1 Choose</span>
         <span aria-hidden="true">→</span>
@@ -1851,7 +2016,10 @@ function RigUpgradeCard({
           className="purchase-action"
           disabled={!affordable}
           aria-describedby={reasonId}
-          onClick={() => command({ type: "BUY_HARDWARE", hardwareId: item.id })}
+          onClick={() => {
+            onCloseDetails();
+            command({ type: "BUY_HARDWARE", hardwareId: item.id });
+          }}
         >
           Buy {item.name} for {formatCompactCurrency(item.purchaseCost)}
         </button>
@@ -1863,9 +2031,10 @@ function RigUpgradeCard({
         <button
           type="button"
           className="equip-action"
-          onClick={() =>
-            command({ type: "EQUIP_HARDWARE", hardwareId: item.id })
-          }
+          onClick={() => {
+            onCloseDetails();
+            command({ type: "EQUIP_HARDWARE", hardwareId: item.id });
+          }}
         >
           Equip {item.name}
         </button>
@@ -2039,7 +2208,10 @@ function ModuleUpgradeCard({
           className={`${recommended ? "primary-action " : ""}purchase-action`}
           disabled={!affordable}
           aria-describedby={reasonId}
-          onClick={() => command({ type: "BUY_MODULE", moduleId: item.id })}
+          onClick={() => {
+            onCloseDetails();
+            command({ type: "BUY_MODULE", moduleId: item.id });
+          }}
           data-testid={recommended ? "onboarding-primary-action" : undefined}
         >
           Buy {item.name} for {formatCompactCurrency(item.purchaseCost)}
@@ -2057,7 +2229,10 @@ function ModuleUpgradeCard({
         <button
           type="button"
           className={`${recommended ? "primary-action " : ""}equip-action`}
-          onClick={() => onChoose(item.id)}
+          onClick={() => {
+            onCloseDetails();
+            onChoose(item.id);
+          }}
           data-testid={recommended ? "onboarding-primary-action" : undefined}
         >
           Place {item.name} in Build
@@ -2150,9 +2325,10 @@ function PipelineExpansionCard({
           type="button"
           className="purchase-action"
           disabled={!affordable}
-          onClick={() =>
-            command({ type: "BUY_EXPANSION", expansionId: spec.id })
-          }
+          onClick={() => {
+            onCloseDetails();
+            command({ type: "BUY_EXPANSION", expansionId: spec.id });
+          }}
         >
           Buy {spec.name} for {formatCompactCurrency(spec.purchaseCost)}
         </button>
@@ -2160,9 +2336,10 @@ function PipelineExpansionCard({
         <button
           type="button"
           className="equip-action"
-          onClick={() =>
-            command({ type: "SET_EXPANSION_ACTIVE", active: true })
-          }
+          onClick={() => {
+            onCloseDetails();
+            command({ type: "SET_EXPANSION_ACTIVE", active: true });
+          }}
         >
           Activate six-position pipeline
         </button>
@@ -2171,9 +2348,10 @@ function PipelineExpansionCard({
           type="button"
           className="owned-action"
           disabled={occupiedExtra}
-          onClick={() =>
-            command({ type: "SET_EXPANSION_ACTIVE", active: false })
-          }
+          onClick={() => {
+            onCloseDetails();
+            command({ type: "SET_EXPANSION_ACTIVE", active: false });
+          }}
         >
           {occupiedExtra
             ? "Empty Process 4–6 to deactivate"
@@ -2196,18 +2374,109 @@ function PipelineExpansionCard({
   );
 }
 
+function InvestmentFocusPanel({
+  state,
+  selected,
+  onSelect,
+}: {
+  state: SimulationState;
+  selected: InvestmentFocusId | null;
+  onSelect: (focus: InvestmentFocusId) => void;
+}) {
+  const options = investmentFocusOptions(state);
+  return (
+    <section
+      className="panel investment-focus-panel"
+      aria-labelledby="investment-focus-title"
+      data-testid="investment-focus"
+    >
+      <div className="section-heading compact">
+        <div>
+          <span className="eyebrow">Player-directed goal</span>
+          <h2 id="investment-focus-title">Choose what your next $ buys</h2>
+          <p className="section-note">
+            The first paid module is installed. Pick one larger investment and
+            keep its real tradeoff in view while you earn toward it.
+          </p>
+        </div>
+      </div>
+      <div className="investment-focus-options">
+        {options.map((option: InvestmentFocusOption) => {
+          const focused = option.id === selected;
+          return (
+            <article
+              key={option.id}
+              className={`investment-focus-card ${focused ? "focused" : ""} ${option.achieved ? "achieved" : ""}`}
+              data-testid={`investment-focus-${option.id}`}
+            >
+              <div className="investment-focus-heading">
+                <div>
+                  <span className="equipment-state">{option.status}</span>
+                  <h3>{option.title}</h3>
+                  <strong>{option.targetName}</strong>
+                </div>
+                <span className="investment-focus-cost">
+                  {formatCompactCurrency(option.targetCost)}
+                </span>
+              </div>
+              <p>{option.summary}</p>
+              <div
+                className="progress-track investment-focus-progress"
+                role="meter"
+                aria-label={`${option.targetName} funding progress`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(option.fundedPercent)}
+              >
+                <span style={{ width: `${option.fundedPercent}%` }} />
+              </div>
+              <p className="investment-focus-funding">
+                {option.achieved
+                  ? "Completed for this run."
+                  : `${Math.round(option.fundedPercent)}% funded · ${formatCompactCurrency(option.remainingCost)} remaining`}
+              </p>
+              <p className="investment-focus-consequence">
+                <strong>Tradeoff</strong> {option.consequence}
+              </p>
+              <p className="investment-focus-next">
+                <strong>Next action</strong> {option.nextAction}
+              </p>
+              <button
+                type="button"
+                className={focused ? "primary-action" : "secondary-action"}
+                aria-pressed={focused}
+                onClick={() => onSelect(option.id)}
+              >
+                {focused ? "Focused goal" : "Focus this goal"}
+              </button>
+            </article>
+          );
+        })}
+      </div>
+      <p className="investment-focus-note">
+        Focus changes the objective summary only. Purchases, equipment, and
+        simulation time remain explicit actions in their existing cards.
+      </p>
+    </section>
+  );
+}
+
 function UpgradesView({
   state,
   command,
   onChooseModule,
   onboarding,
   pendingPlacementModuleId,
+  investmentFocus,
+  onInvestmentFocusChange,
 }: {
   state: SimulationState;
   command: (command: SimulationCommand) => void;
   onChooseModule: (moduleId: string) => void;
   onboarding: FirstSessionPresentation;
   pendingPlacementModuleId: string | null;
+  investmentFocus: InvestmentFocusId | null;
+  onInvestmentFocusChange: (focus: InvestmentFocusId) => void;
 }) {
   const moduleInventory = selectModuleInventory(state);
   const recommendedEntry = onboarding.recommendedModuleId
@@ -2215,11 +2484,10 @@ function UpgradesView({
         .flatMap((section) => section.entries)
         .find((entry) => entry.module.id === onboarding.recommendedModuleId)
     : null;
-  const [selectedDetailId, setSelectedDetailId] = useState<string | null>(() =>
-    onboarding.active && recommendedEntry
-      ? `module:${recommendedEntry.module.id}`
-      : `rig:${state.hardwareId}`,
-  );
+  // Details are an explicit comparison choice. Keeping the surface closed on
+  // entry leaves the current purchase/equip action reachable on compact decks
+  // instead of opening a fixed detail layer over it.
+  const [selectedDetailId, setSelectedDetailId] = useState<string | null>(null);
   const [showEveryModule, setShowEveryModule] = useState(false);
   const catalogueInventory =
     onboarding.active && recommendedEntry
@@ -2236,7 +2504,16 @@ function UpgradesView({
     onCloseDetails: () => setSelectedDetailId(null),
   });
   return (
-    <>
+    <SurfacePager
+      label="Upgrades"
+      initialPage={
+        onboarding.active && recommendedEntry
+          ? 1
+          : state.firstSession.step === "complete"
+            ? 1
+            : 0
+      }
+    >
       <section className="panel store-intro" aria-labelledby="upgrades-title">
         <div className="section-heading">
           <div>
@@ -2263,6 +2540,13 @@ function UpgradesView({
           )}
         />
       </section>
+      {state.firstSession.step === "complete" ? (
+        <InvestmentFocusPanel
+          state={state}
+          selected={investmentFocus}
+          onSelect={onInvestmentFocusChange}
+        />
+      ) : null}
       {onboarding.active && recommendedEntry ? (
         <section
           className="panel onboarding-recommendation"
@@ -2357,6 +2641,23 @@ function UpgradesView({
             </p>
           </div>
         </div>
+        {!showEveryModule ? (
+          <button
+            type="button"
+            className="catalogue-toggle"
+            onClick={() => setShowEveryModule(true)}
+          >
+            Show every module ({modules.length})
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="catalogue-toggle"
+            onClick={() => setShowEveryModule(false)}
+          >
+            Show compact next choices
+          </button>
+        )}
         <div className="upgrade-inventory-sections">
           {catalogueInventory.map((section) => {
             const entries = showEveryModule
@@ -2396,25 +2697,102 @@ function UpgradesView({
             );
           })}
         </div>
-        {!showEveryModule ? (
-          <button
-            type="button"
-            className="catalogue-toggle"
-            onClick={() => setShowEveryModule(true)}
-          >
-            Show every module ({modules.length})
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="catalogue-toggle"
-            onClick={() => setShowEveryModule(false)}
-          >
-            Show compact next choices
-          </button>
-        )}
       </section>
-    </>
+    </SurfacePager>
+  );
+}
+
+function DispatchPlans({
+  plans,
+  onDispatch,
+  disabled,
+}: {
+  plans: readonly DispatchPlanOption[];
+  onDispatch: (plan: DispatchPlanOption) => void;
+  disabled: boolean;
+}) {
+  return (
+    <section
+      className="panel dispatch-plans"
+      aria-labelledby="dispatch-plans-title"
+      data-testid="dispatch-plans"
+    >
+      <div className="section-heading compact">
+        <div>
+          <span className="eyebrow">Player-directed market rhythm</span>
+          <h2 id="dispatch-plans-title">Choose a dispatch plan</h2>
+          <p className="section-note">
+            The next three accepted tasks keep their own workload and quote.
+            Pick the rhythm that fits your current bottleneck.
+          </p>
+        </div>
+      </div>
+      <div className="dispatch-plan-list">
+        {plans.map((plan) => (
+          <article
+            className={`dispatch-plan-card ${plan.guaranteedFailure || plan.expectedNet <= 0 ? "risk" : ""}`}
+            key={plan.id}
+            data-testid={`dispatch-plan-${plan.id}`}
+          >
+            <div className="dispatch-plan-heading">
+              <div>
+                <span className="eyebrow">
+                  {plan.workloadNames.join(" → ")}
+                </span>
+                <h3>{plan.title}</h3>
+              </div>
+              <strong className={plan.expectedNet >= 0 ? "good" : "bad"}>
+                {plan.expectedNet >= 0 ? "+" : ""}
+                {formatCompactCurrency(plan.expectedNet)} expected net
+              </strong>
+            </div>
+            <p>{plan.summary}</p>
+            <p className="dispatch-plan-tradeoff">{plan.tradeoff}</p>
+            <dl className="dispatch-plan-metrics">
+              <div>
+                <dt>Accepted work</dt>
+                <dd>{plan.taskCount} tasks</dd>
+              </div>
+              <div>
+                <dt>Locked gross</dt>
+                <dd>{formatCompactCurrency(plan.grossQuote)}</dd>
+              </div>
+              <div>
+                <dt>Quote range</dt>
+                <dd>
+                  {formatCompactCurrency(plan.firstQuote)} →{" "}
+                  {formatCompactCurrency(plan.lastQuote)}
+                </dd>
+              </div>
+            </dl>
+            <p className="dispatch-plan-next">
+              <strong>Next action:</strong> {plan.nextAction}
+            </p>
+            <button
+              type="button"
+              className={
+                plan.id === "market-rotation"
+                  ? "primary-action"
+                  : "secondary-action"
+              }
+              disabled={
+                disabled || plan.guaranteedFailure || plan.expectedNet <= 0
+              }
+              onClick={() => onDispatch(plan)}
+            >
+              {plan.guaranteedFailure || plan.expectedNet <= 0
+                ? "Reconfigure before dispatch"
+                : `Dispatch ${plan.title.toLowerCase()}`}
+            </button>
+          </article>
+        ))}
+      </div>
+      <p className="dispatch-plan-note">
+        This is a queue action, not an auto-policy. You can inspect each locked
+        task, pause processing, or clear waiting work without refund or demand
+        change.
+      </p>
+    </section>
   );
 }
 
@@ -2436,6 +2814,7 @@ export function JobsView({
   onboarding: FirstSessionPresentation;
 }) {
   const [confirmClear, setConfirmClear] = useState(false);
+  const [comparisonOpen, setComparisonOpen] = useState(false);
   const waitingCount = state.jobs.waitingTasks.length;
   const selectedWorkload = getWorkload(state.workloadId);
   const guidingStarter = state.firstSession.step === "queue-starter";
@@ -2453,6 +2832,7 @@ export function JobsView({
     workloadId: displayedWorkload.id,
   });
   const selectedOffer = estimateWorkloadOffer(selectedMetrics, selectedQuote);
+  const dispatchPlans = dispatchPlanOptions(state);
   // Queue 10 is a non-additive range. Its visible endpoints are independent
   // compact summaries, so undisplayed intervening reservations cannot promote
   // either label to mills.
@@ -2464,7 +2844,218 @@ export function JobsView({
       { type: "QUEUE_JOBS", count: 1 },
     ]);
   };
-  return (
+  const moneyLoop = (
+    <MoneyLoop
+      state={state}
+      reducedMotion={reducedMotion}
+      targetId={usefulTarget}
+      onTargetChange={onUsefulTargetChange}
+      onboardingActive={onboarding.active}
+    />
+  );
+  const dispatchContent = (
+    <>
+      <p className="concept-note">
+        <strong>CU = normalized Compute Units.</strong> Use CU to compare this
+        rig's capacity with workload demand; CU is not a physical FLOPS
+        measurement.
+      </p>
+      {dispatchPlans.length ? (
+        <DispatchPlans
+          plans={dispatchPlans}
+          onDispatch={(plan) => commandBatch(plan.commands)}
+          disabled={state.jobs.queued >= 96}
+        />
+      ) : null}
+    </>
+  );
+  const workloadChoices = (
+    <div className="choice-list">
+      {workloads.map((workload) => {
+        const unlock = workloadUnlockProgress(state, workload.id);
+        const heldForStarter = queueControlsLocked;
+        const quote = getWorkloadQuote(state, workload.id);
+        const metrics = calculateMetrics({
+          ...state,
+          workloadId: workload.id,
+        });
+        const offer = estimateWorkloadOffer(metrics, quote);
+        const estimatedNet = offer.expectedNet;
+        const risky = estimatedNet <= Math.max(0.05, quote.grossQuote * 0.15);
+        return (
+          <button
+            type="button"
+            key={workload.id}
+            className={`${state.workloadId === workload.id ? "choice-card selected" : "choice-card"} ${unlock.unlocked ? "" : "locked"} ${risky ? "margin-warning" : ""}`}
+            aria-pressed={state.workloadId === workload.id}
+            disabled={!unlock.unlocked || heldForStarter}
+            aria-label={
+              heldForStarter
+                ? `${workload.name} is available to compare, but the first-session route queues one Interactive Chat job before workload selection.`
+                : unlock.unlocked
+                  ? `${workload.name}. Current quote ${formatCompactCurrency(quote.grossQuote)}. Estimated cost ${formatCompactCurrency(metrics.operatingCost, [quote.grossQuote, metrics.operatingCost, estimatedNet])}. ${offer.guaranteedFailure ? `Guaranteed failure; expected gross is ${formatCompactCurrency(0)}.` : `Expected net ${estimatedNet >= 0 ? "plus" : "minus"} ${formatCompactCurrency(estimatedNet)} at ${Math.round(metrics.reliability * 100)} percent modeled delivery.`} Demand ${quote.demandPercent} percent, ${quote.trend}.`
+                  : `${workload.name} locked. ${unlock.requirements.join("; ")}`
+            }
+            onClick={() =>
+              command({ type: "SET_WORKLOAD", workloadId: workload.id })
+            }
+          >
+            <span>
+              <strong>
+                <DecorativeGlyph>{workloadGlyph(workload.id)}</DecorativeGlyph>{" "}
+                {workload.name} ·{" "}
+                {unlock.unlocked
+                  ? `${formatCompactCurrency(quote.grossQuote)} quote`
+                  : "LOCKED"}
+              </strong>
+              <small>
+                {unlock.unlocked
+                  ? offer.guaranteedFailure
+                    ? `Not safe in this configuration: delivery pays ${formatCompactCurrency(0)} gross.`
+                    : `${Math.round(metrics.reliability * 100)}% modeled delivery · ${estimatedNet >= 0 ? "+" : ""}${formatCompactCurrency(estimatedNet)} expected after cost.`
+                  : `Requires ${unlock.requirements.join(" · ")}.`}
+              </small>
+              {unlock.unlocked && risky ? (
+                <small className="cost-warning">
+                  COST WARNING: estimated cost approaches or exceeds this quote.
+                  Queueing remains your explicit choice.
+                </small>
+              ) : null}
+            </span>
+            <span className="choice-stat">
+              {workload.computeDemand} CU · {workload.memoryDemand} GB
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+  const secondaryContent = (
+    <>
+      {dispatchContent}
+      {workloadChoices}
+    </>
+  );
+  const taskQueue = (
+    <div className="task-queue" aria-label="Accepted task queue">
+      <div>
+        <span className="eyebrow">Active task</span>
+        {state.jobs.activeTask ? (
+          <strong>
+            {getWorkload(state.jobs.activeTask.workloadId).name} ·{" "}
+            {formatCompactCurrency(state.jobs.activeTask.lockedGrossQuote)}{" "}
+            locked · {Math.round(state.jobs.activeTask.progress * 100)}%
+          </strong>
+        ) : (
+          <strong>None processing</strong>
+        )}
+      </div>
+      <details>
+        <summary>
+          {waitingCount} waiting · inspect locked identities and quotes
+        </summary>
+        {state.jobs.waitingTasks.length ? (
+          <ol>
+            {state.jobs.waitingTasks.slice(0, 12).map((task) => (
+              <li key={task.id}>
+                {getWorkload(task.workloadId).name} · {task.id} ·{" "}
+                {formatCompactCurrency(task.lockedGrossQuote)} locked
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p>No waiting tasks.</p>
+        )}
+      </details>
+      <small>Changing the selected workload affects new tasks only.</small>
+    </div>
+  );
+  const policyPanel = (
+    <section
+      className="panel jobs-policy-panel"
+      aria-labelledby="allocation-title"
+    >
+      <div className="section-heading compact">
+        <div>
+          <span className="eyebrow">Bounded policy</span>
+          <h2 id="allocation-title">Resource allocation</h2>
+        </div>
+      </div>
+      <label className="range-control">
+        <span>
+          Compute budget <strong>{state.computeAllocation}%</strong>
+        </span>
+        <input
+          type="range"
+          min="25"
+          max="100"
+          step="5"
+          value={state.computeAllocation}
+          aria-label="Compute budget percentage"
+          onChange={(event) =>
+            command({
+              type: "SET_COMPUTE_ALLOCATION",
+              percent: event.currentTarget.valueAsNumber,
+            })
+          }
+        />
+      </label>
+      <label className="range-control">
+        <span>
+          Memory reserve (held back) <strong>{state.memoryReserve}%</strong>
+        </span>
+        <input
+          type="range"
+          min="0"
+          max="30"
+          step="5"
+          value={state.memoryReserve}
+          aria-label="Memory reserve percentage"
+          onChange={(event) =>
+            command({
+              type: "SET_MEMORY_RESERVE",
+              percent: event.currentTarget.valueAsNumber,
+            })
+          }
+        />
+      </label>
+      <p className="memory-accounting">
+        Current memory: {formatNumber(state.metrics.memoryUsed, 1)} GB used /{" "}
+        {formatNumber(getHardware(state.hardwareId).memory, 1)} GB rig capacity.{" "}
+        {formatNumber(
+          getHardware(state.hardwareId).memory - state.metrics.memoryAvailable,
+          1,
+        )}{" "}
+        GB is reserved, leaving {formatNumber(state.metrics.memoryAvailable, 1)}{" "}
+        GB usable by the pipeline.
+      </p>
+    </section>
+  );
+  const rigPanel = (
+    <section className="panel jobs-rig-panel" aria-labelledby="hardware-title">
+      <div className="section-heading compact">
+        <div>
+          <span className="eyebrow">Equipped capacity</span>
+          <h2 id="hardware-title">Current rig</h2>
+        </div>
+      </div>
+      <div className="current-rig">
+        <span className="equipment-state">EQUIPPED</span>
+        <strong>{getHardware(state.hardwareId).name}</strong>
+        <p>
+          {getHardware(state.hardwareId).compute} normalized CU ·{" "}
+          {getHardware(state.hardwareId).memory} GB total memory ·{" "}
+          {getHardware(state.hardwareId).watts} W modelled draw.
+        </p>
+        <p>
+          Compare and buy alternate rigs in Upgrades via the bottom tab. Higher
+          CU and memory also change power, heat, reliability, maintenance, and
+          per-attempt cost; purchases do not automatically equip.
+        </p>
+      </div>
+    </section>
+  );
+  const primaryDeck = (
     <>
       <section
         className="panel workload-panel"
@@ -2553,80 +3144,20 @@ export function JobsView({
             requiredTabLabel: onboarding.requiredTabLabel ?? undefined,
           })}
         />
-        <MoneyLoop
-          state={state}
-          reducedMotion={reducedMotion}
-          targetId={usefulTarget}
-          onTargetChange={onUsefulTargetChange}
-          onboardingActive={onboarding.active}
-        />
-        <p className="concept-note">
-          <strong>CU = normalized Compute Units.</strong> Use CU to compare this
-          rig's capacity with workload demand; CU is not a physical FLOPS
-          measurement.
-        </p>
-        <div className="choice-list">
-          {workloads.map((workload) => {
-            const unlock = workloadUnlockProgress(state, workload.id);
-            const heldForStarter = queueControlsLocked;
-            const quote = getWorkloadQuote(state, workload.id);
-            const metrics = calculateMetrics({
-              ...state,
-              workloadId: workload.id,
-            });
-            const offer = estimateWorkloadOffer(metrics, quote);
-            const estimatedNet = offer.expectedNet;
-            const risky =
-              estimatedNet <= Math.max(0.05, quote.grossQuote * 0.15);
-            return (
-              <button
-                type="button"
-                key={workload.id}
-                className={`${state.workloadId === workload.id ? "choice-card selected" : "choice-card"} ${unlock.unlocked ? "" : "locked"} ${risky ? "margin-warning" : ""}`}
-                aria-pressed={state.workloadId === workload.id}
-                disabled={!unlock.unlocked || heldForStarter}
-                aria-label={
-                  heldForStarter
-                    ? `${workload.name} is available to compare, but the first-session route queues one Interactive Chat job before workload selection.`
-                    : unlock.unlocked
-                      ? `${workload.name}. Current quote ${formatCompactCurrency(quote.grossQuote)}. Estimated cost ${formatCompactCurrency(metrics.operatingCost, [quote.grossQuote, metrics.operatingCost, estimatedNet])}. ${offer.guaranteedFailure ? `Guaranteed failure; expected gross is ${formatCompactCurrency(0)}.` : `Expected net ${estimatedNet >= 0 ? "plus" : "minus"} ${formatCompactCurrency(estimatedNet)} at ${Math.round(metrics.reliability * 100)} percent modeled delivery.`} Demand ${quote.demandPercent} percent, ${quote.trend}.`
-                      : `${workload.name} locked. ${unlock.requirements.join("; ")}`
-                }
-                onClick={() =>
-                  command({ type: "SET_WORKLOAD", workloadId: workload.id })
-                }
-              >
-                <span>
-                  <strong>
-                    <DecorativeGlyph>
-                      {workloadGlyph(workload.id)}
-                    </DecorativeGlyph>{" "}
-                    {workload.name} ·{" "}
-                    {unlock.unlocked
-                      ? `${formatCompactCurrency(quote.grossQuote)} quote`
-                      : "LOCKED"}
-                  </strong>
-                  <small>
-                    {unlock.unlocked
-                      ? offer.guaranteedFailure
-                        ? `Not safe in this configuration: delivery pays ${formatCompactCurrency(0)} gross.`
-                        : `${Math.round(metrics.reliability * 100)}% modeled delivery · ${estimatedNet >= 0 ? "+" : ""}${formatCompactCurrency(estimatedNet)} expected after cost.`
-                      : `Requires ${unlock.requirements.join(" · ")}.`}
-                  </small>
-                  {unlock.unlocked && risky ? (
-                    <small className="cost-warning">
-                      COST WARNING: estimated cost approaches or exceeds this
-                      quote. Queueing remains your explicit choice.
-                    </small>
-                  ) : null}
-                </span>
-                <span className="choice-stat">
-                  {workload.computeDemand} CU · {workload.memoryDemand} GB
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        {onboarding.active ? (
+          <>
+            {!guidingStarter ? (
+              <div className="jobs-onboarding-settlement">{moneyLoop}</div>
+            ) : null}
+            <button
+              type="button"
+              className="secondary-action jobs-comparison-trigger"
+              onClick={() => setComparisonOpen(true)}
+            >
+              Open workload comparison
+            </button>
+          </>
+        ) : null}
         <div className="job-actions">
           {!queueControlsLocked ? (
             <button
@@ -2686,124 +3217,92 @@ export function JobsView({
             </button>
           </div>
         ) : null}
-        <div className="task-queue" aria-label="Accepted task queue">
-          <div>
-            <span className="eyebrow">Active task</span>
-            {state.jobs.activeTask ? (
-              <strong>
-                {getWorkload(state.jobs.activeTask.workloadId).name} ·{" "}
-                {formatCompactCurrency(state.jobs.activeTask.lockedGrossQuote)}{" "}
-                locked · {Math.round(state.jobs.activeTask.progress * 100)}%
-              </strong>
-            ) : (
-              <strong>None processing</strong>
-            )}
+        {comparisonOpen ? (
+          <div className="jobs-comparison-overlay">
+            <DetailsSurface
+              title="Workload comparison"
+              glyph={glyphs.navigation.jobs}
+              onClose={() => setComparisonOpen(false)}
+            >
+              <SurfacePager label="Jobs comparison">
+                <section
+                  className="jobs-comparison-page"
+                  aria-label="Workload comparison and dispatch"
+                >
+                  {onboarding.active ? moneyLoop : null}
+                  {secondaryContent}
+                </section>
+                <section
+                  className="jobs-comparison-page"
+                  aria-label="Accepted task queue"
+                >
+                  {taskQueue}
+                </section>
+                <section
+                  className="jobs-comparison-page jobs-policy-page"
+                  aria-label="Resource policy and current rig"
+                >
+                  {policyPanel}
+                  {rigPanel}
+                </section>
+              </SurfacePager>
+            </DetailsSurface>
           </div>
-          <details>
-            <summary>
-              {waitingCount} waiting · inspect locked identities and quotes
-            </summary>
-            {state.jobs.waitingTasks.length ? (
-              <ol>
-                {state.jobs.waitingTasks.slice(0, 12).map((task) => (
-                  <li key={task.id}>
-                    {getWorkload(task.workloadId).name} · {task.id} ·{" "}
-                    {formatCompactCurrency(task.lockedGrossQuote)} locked
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p>No waiting tasks.</p>
-            )}
-          </details>
-          <small>Changing the selected workload affects new tasks only.</small>
-        </div>
-      </section>
-
-      <section className="panel" aria-labelledby="allocation-title">
-        <div className="section-heading compact">
-          <div>
-            <span className="eyebrow">Bounded policy</span>
-            <h2 id="allocation-title">Resource allocation</h2>
-          </div>
-        </div>
-        <label className="range-control">
-          <span>
-            Compute budget <strong>{state.computeAllocation}%</strong>
-          </span>
-          <input
-            type="range"
-            min="25"
-            max="100"
-            step="5"
-            value={state.computeAllocation}
-            aria-label="Compute budget percentage"
-            onChange={(event) =>
-              command({
-                type: "SET_COMPUTE_ALLOCATION",
-                percent: event.currentTarget.valueAsNumber,
-              })
-            }
-          />
-        </label>
-        <label className="range-control">
-          <span>
-            Memory reserve (held back) <strong>{state.memoryReserve}%</strong>
-          </span>
-          <input
-            type="range"
-            min="0"
-            max="30"
-            step="5"
-            value={state.memoryReserve}
-            aria-label="Memory reserve percentage"
-            onChange={(event) =>
-              command({
-                type: "SET_MEMORY_RESERVE",
-                percent: event.currentTarget.valueAsNumber,
-              })
-            }
-          />
-        </label>
-        <p className="memory-accounting">
-          Current memory: {formatNumber(state.metrics.memoryUsed, 1)} GB used /{" "}
-          {formatNumber(getHardware(state.hardwareId).memory, 1)} GB rig
-          capacity.{" "}
-          {formatNumber(
-            getHardware(state.hardwareId).memory -
-              state.metrics.memoryAvailable,
-            1,
-          )}{" "}
-          GB is reserved, leaving{" "}
-          {formatNumber(state.metrics.memoryAvailable, 1)} GB usable by the
-          pipeline.
-        </p>
-      </section>
-
-      <section className="panel" aria-labelledby="hardware-title">
-        <div className="section-heading compact">
-          <div>
-            <span className="eyebrow">Equipped capacity</span>
-            <h2 id="hardware-title">Current rig</h2>
-          </div>
-        </div>
-        <div className="current-rig">
-          <span className="equipment-state">EQUIPPED</span>
-          <strong>{getHardware(state.hardwareId).name}</strong>
-          <p>
-            {getHardware(state.hardwareId).compute} normalized CU ·{" "}
-            {getHardware(state.hardwareId).memory} GB total memory ·{" "}
-            {getHardware(state.hardwareId).watts} W modelled draw.
-          </p>
-          <p>
-            Compare and buy alternate rigs in Upgrades via the bottom tab.
-            Higher CU and memory also change power, heat, reliability,
-            maintenance, and per-attempt cost; purchases do not automatically
-            equip.
-          </p>
-        </div>
+        ) : null}
       </section>
     </>
+  );
+  if (onboarding.active) return primaryDeck;
+  return (
+    <SurfacePager
+      key={`${state.lastSettlement?.taskId ?? "no-settlement"}:${state.jobs.activeTask?.id ?? "no-active"}:${waitingCount > 0 ? "queued" : "empty"}`}
+      label="Jobs"
+      initialPage={
+        state.jobs.activeTask || waitingCount > 0
+          ? 4
+          : state.lastSettlement
+            ? 1
+            : 0
+      }
+    >
+      <section
+        className="jobs-surface-page jobs-primary-page"
+        aria-label="Selected workload and queue actions"
+      >
+        {primaryDeck}
+      </section>
+      <section
+        className="jobs-surface-page jobs-settlement-page"
+        aria-label="Settlement and recovery"
+      >
+        {moneyLoop}
+      </section>
+      <section
+        className="jobs-surface-page jobs-dispatch-page"
+        aria-label="Dispatch plans"
+      >
+        {dispatchContent}
+      </section>
+      <section
+        className="jobs-surface-page jobs-workload-page"
+        aria-label="Workload choices"
+      >
+        {workloadChoices}
+      </section>
+      <section
+        className="jobs-surface-page jobs-queue-page"
+        aria-label="Accepted task queue"
+      >
+        {taskQueue}
+      </section>
+      <section
+        className="jobs-surface-page jobs-policy-page"
+        aria-label="Resource policy and current rig"
+      >
+        {policyPanel}
+        {rigPanel}
+      </section>
+    </SurfacePager>
   );
 }
 
@@ -2949,7 +3448,7 @@ function RunEndingView({
           </button>
         </div>
       </section>
-      <CausalPostmortem state={state} />
+      {state.career.runEnding ? <CausalPostmortem state={state} /> : null}
       <DiagnosticMemory state={state} />
     </>
   );
@@ -3155,7 +3654,7 @@ export function CareerView({
     : visibleConstraint;
 
   return (
-    <div className="career-deck">
+    <SurfacePager label="Career" initialPage={1}>
       <section className="panel career-overview" aria-labelledby="career-title">
         <div className="section-heading">
           <div>
@@ -3211,7 +3710,8 @@ export function CareerView({
         <div className="section-heading">
           <div>
             <span className="eyebrow">Player-authored schedule</span>
-            <h2 id="evening-title">Tonight's four hours</h2>
+            <h2 id="evening-title">Career loop</h2>
+            <p className="section-note">Tonight's four hours</p>
           </div>
           <strong className="store-money" data-testid="career-unallocated">
             {Math.max(0, 4 - scheduledDraftHours).toFixed(2)}h open
@@ -3376,6 +3876,13 @@ export function CareerView({
           >
             Run scheduled evening
           </button>
+          <button
+            type="button"
+            className="secondary-action career-offline-action"
+            onClick={onApplySafeOfflinePolicyNow}
+          >
+            Apply safe offline policy now
+          </button>
           <p className="career-run-status" data-testid="career-run-status">
             <strong>
               Scheduled: {scheduledDraftHours.toFixed(2)}h / 4.00h.
@@ -3401,59 +3908,60 @@ export function CareerView({
             {workerScheduleRejection}
           </p>
         ) : null}
+        {completionFeedback ? (
+          <section
+            className="career-completion-feedback"
+            aria-label="Latest evening result"
+            role="status"
+          >
+            <div className="section-heading compact">
+              <div>
+                <span className="eyebrow">Completed locally</span>
+                <h2>Night {completionFeedback.evening} result</h2>
+              </div>
+              <span className="equipment-state">READY</span>
+            </div>
+            <dl>
+              <div>
+                <dt>Hours</dt>
+                <dd>{completionFeedback.projection.hours.toFixed(2)}h used</dd>
+              </div>
+              <div>
+                <dt>Money / progress</dt>
+                <dd>
+                  {completionFeedback.projection.cashChange >= 0 ? "+" : ""}
+                  {completionMoney(
+                    completionFeedback.projection.cashChange,
+                  )} ·{" "}
+                  {careerProgressSummary(
+                    completionFeedback.projection,
+                    completionMoney,
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>Electricity / operating</dt>
+                <dd>
+                  {completionMoney(
+                    completionFeedback.projection.electricityCost,
+                  )}{" "}
+                  electricity ·{" "}
+                  {completionMoney(completionFeedback.projection.operatingCost)}{" "}
+                  operating
+                </dd>
+              </div>
+              <div>
+                <dt>Constraint</dt>
+                <dd>{completionConstraint}</dd>
+              </div>
+              <div>
+                <dt>Next decision</dt>
+                <dd>{completionFeedback.nextDecision}</dd>
+              </div>
+            </dl>
+          </section>
+        ) : null}
       </section>
-
-      {completionFeedback ? (
-        <section
-          className="career-completion-feedback"
-          aria-label="Latest evening result"
-          role="status"
-        >
-          <div className="section-heading compact">
-            <div>
-              <span className="eyebrow">Completed locally</span>
-              <h2>Night {completionFeedback.evening} result</h2>
-            </div>
-            <span className="equipment-state">READY</span>
-          </div>
-          <dl>
-            <div>
-              <dt>Hours</dt>
-              <dd>{completionFeedback.projection.hours.toFixed(2)}h used</dd>
-            </div>
-            <div>
-              <dt>Money / progress</dt>
-              <dd>
-                {completionFeedback.projection.cashChange >= 0 ? "+" : ""}
-                {completionMoney(
-                  completionFeedback.projection.cashChange,
-                )} ·{" "}
-                {careerProgressSummary(
-                  completionFeedback.projection,
-                  completionMoney,
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt>Electricity / operating</dt>
-              <dd>
-                {completionMoney(completionFeedback.projection.electricityCost)}{" "}
-                electricity ·{" "}
-                {completionMoney(completionFeedback.projection.operatingCost)}{" "}
-                operating
-              </dd>
-            </div>
-            <div>
-              <dt>Constraint</dt>
-              <dd>{completionConstraint}</dd>
-            </div>
-            <div>
-              <dt>Next decision</dt>
-              <dd>{completionFeedback.nextDecision}</dd>
-            </div>
-          </dl>
-        </section>
-      ) : null}
 
       <CareerDisclosure
         eyebrow="Current progress and lifetime totals"
@@ -3948,7 +4456,7 @@ export function CareerView({
       >
         <DiagnosticMemory state={state} />
       </CareerDisclosure>
-    </div>
+    </SurfacePager>
   );
 }
 
@@ -4152,8 +4660,8 @@ function InspectView({
   supplemental?: ReactNode;
 }) {
   return (
-    <>
-      <CausalPostmortem state={state} />
+    <SurfacePager label="Inspect">
+      {state.career.runEnding ? <CausalPostmortem state={state} /> : null}
       <section className="panel" aria-labelledby="inspector-title">
         <div className="section-heading">
           <div>
@@ -4208,14 +4716,20 @@ function InspectView({
             tone="evidence"
           />
         </div>
-        <details className="metrics-disclosure" open>
-          <summary>Exact values and complete baseline comparison</summary>
-          <Comparison
-            metrics={state.metrics}
-            baseline={state.baselineMetrics}
-            label={state.baselineLabel}
-          />
-        </details>
+      </section>
+
+      <section className="panel metrics-panel" aria-labelledby="metrics-title">
+        <div className="section-heading compact">
+          <div>
+            <span className="eyebrow">Exact accounting</span>
+            <h2 id="metrics-title">Baseline comparison</h2>
+          </div>
+        </div>
+        <Comparison
+          metrics={state.metrics}
+          baseline={state.baselineMetrics}
+          label={state.baselineLabel}
+        />
       </section>
 
       <section className="panel" aria-labelledby="preset-title">
@@ -4339,7 +4853,7 @@ function InspectView({
             ))}
         </ol>
       </section>
-    </>
+    </SurfacePager>
   );
 }
 
@@ -4377,12 +4891,46 @@ export function App() {
     null,
   );
   const [showTutorial, setShowTutorial] = useState(shouldShowTutorial);
+  const [tutorialOpened, setTutorialOpened] = useState(shouldShowTutorial);
   const [usefulTarget, setUsefulTarget] = useState<string | null>(
     loadUsefulTarget,
   );
+  const [investmentFocus, setInvestmentFocus] =
+    useState<InvestmentFocusId | null>(loadInvestmentFocus);
   const [reducedMotion, setReducedMotion] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
+
+  // Keep a small layout hint for browser text zoom. Compact command decks stay
+  // fixed at normal text; enlarged text gets an explicit bounded fallback for
+  // dense contextual surfaces instead of clipping their last control.
+  useEffect(() => {
+    const root = document.documentElement;
+    const updateTextScale = () => {
+      const pixels = Number.parseFloat(getComputedStyle(root).fontSize);
+      root.dataset.textScale = pixels > 16 ? "large" : "normal";
+    };
+    updateTextScale();
+    const rootObserver = new MutationObserver(updateTextScale);
+    rootObserver.observe(root, {
+      attributes: true,
+      attributeFilter: ["style"],
+    });
+    const documentObserver = new MutationObserver(updateTextScale);
+    documentObserver.observe(document, { childList: true, subtree: true });
+    let frame = 0;
+    const watchComputedScale = () => {
+      updateTextScale();
+      frame = window.requestAnimationFrame(watchComputedScale);
+    };
+    frame = window.requestAnimationFrame(watchComputedScale);
+    return () => {
+      rootObserver.disconnect();
+      documentObserver.disconnect();
+      window.cancelAnimationFrame(frame);
+      delete root.dataset.textScale;
+    };
+  }, []);
   const scrollRegionRef = useRef<HTMLDivElement>(null);
   const bottomNavRef = useRef<HTMLElement>(null);
   const bottomNavButtonRefs = useRef<
@@ -4643,6 +5191,10 @@ export function App() {
   }, [usefulTarget]);
 
   useEffect(() => {
+    persistInvestmentFocus(investmentFocus);
+  }, [investmentFocus]);
+
+  useEffect(() => {
     if (!usefulTarget || !state.ownedModuleIds.includes(usefulTarget)) return;
     const next = modules
       .filter(
@@ -4699,7 +5251,10 @@ export function App() {
     const region = scrollRegionRef.current;
     if (region) tabScrollPositions.current[tab] = region.scrollTop;
     closeDetails();
-    if (next !== "build" || !preservePlacement) {
+    // A first-session handoff deliberately stays on Upgrades. Keep its
+    // pending placement when the player chooses Build from the primary rail;
+    // leaving for any other destination still cancels the transient mode.
+    if (next !== "build" || (!preservePlacement && selected === null)) {
       clearPlacement();
     }
     setTab(next);
@@ -4885,6 +5440,7 @@ export function App() {
       // The tutorial still closes for this session when storage is unavailable.
     }
     setShowTutorial(false);
+    setTutorialOpened(false);
     const origin = helpOriginRef.current;
     helpOriginRef.current = null;
     if (origin)
@@ -4897,6 +5453,7 @@ export function App() {
     helpOriginRef.current =
       headerSettingsRef.current?.querySelector<HTMLElement>("summary") ?? null;
     headerSettingsRef.current?.removeAttribute("open");
+    setTutorialOpened(true);
     setShowTutorial(true);
   };
 
@@ -5004,6 +5561,14 @@ export function App() {
       <a className="skip-link" href="#main-content">
         Skip to controls
       </a>
+      {saveRecoveryStatus ? (
+        <div className="global-notice-layer" aria-label="Game notices">
+          <SaveRecoveryNotice
+            status={saveRecoveryStatus}
+            onDismiss={dismissSaveRecoveryStatus}
+          />
+        </div>
+      ) : null}
       <div className="app-scroll-region" ref={scrollRegionRef}>
         <header className="app-header">
           <div className="brand-row">
@@ -5046,13 +5611,6 @@ export function App() {
           <ResourceStrip state={state} />
         </header>
 
-        {saveRecoveryStatus ? (
-          <SaveRecoveryNotice
-            status={saveRecoveryStatus}
-            onDismiss={dismissSaveRecoveryStatus}
-          />
-        ) : null}
-
         <main id="main-content" className={`main-content ${tab}-content`}>
           {tab !== "build" && tab !== "inspect" ? secondaryControls : null}
           {tab !== "inspect" ? (
@@ -5065,6 +5623,7 @@ export function App() {
               state={state}
               command={command}
               onboarding={onboarding}
+              investmentFocus={investmentFocus}
               selected={selected}
               selectedStageId={selectedStageId}
               detail={moduleDetail}
@@ -5107,6 +5666,8 @@ export function App() {
               command={command}
               onboarding={onboarding}
               pendingPlacementModuleId={selected?.moduleId ?? null}
+              investmentFocus={investmentFocus}
+              onInvestmentFocusChange={setInvestmentFocus}
               onChooseModule={(moduleId) => {
                 const equippedSlot = state.slots.find(
                   (slot) => slot.moduleId === moduleId,
@@ -5145,7 +5706,13 @@ export function App() {
               supplemental={inspectSupplemental}
             />
           )}
-          {showTutorial ? <QuickStart onDismiss={dismissTutorial} /> : null}
+          {showTutorial ? (
+            <div
+              className={`quick-start-host ${tutorialOpened ? "quick-start-host-open" : "quick-start-host-deferred"}`}
+            >
+              <QuickStart onDismiss={dismissTutorial} />
+            </div>
+          ) : null}
         </main>
       </div>
 

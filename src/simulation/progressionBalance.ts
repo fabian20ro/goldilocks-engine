@@ -11,6 +11,7 @@ import {
   tick,
   workloadUnlockProgress,
 } from "./engine";
+import { validateDispatchPlanEconomy } from "./dispatchPlanBalance";
 import type { SimulationState } from "./types";
 
 export interface ProgressionBalanceResult {
@@ -21,6 +22,8 @@ export interface ProgressionBalanceResult {
   firstRigSuccess: number;
   singleWorkloadEventuallyNonpositive: boolean;
   rotationRestoresProfit: boolean;
+  dispatchRotationFaster: boolean;
+  dispatchRotationPreservesMarketValue: boolean;
   noIdleMoney: boolean;
   valid: boolean;
 }
@@ -189,6 +192,7 @@ export function validateProgressionEconomy(
         expectedMargin(farm, workload.id) > 0,
     );
   const idle = tick(createInitialState(seed), 60);
+  const dispatch = validateDispatchPlanEconomy(seed);
 
   return {
     seed: state.seed,
@@ -198,6 +202,8 @@ export function validateProgressionEconomy(
     firstRigSuccess,
     singleWorkloadEventuallyNonpositive,
     rotationRestoresProfit,
+    dispatchRotationFaster: dispatch.rotationFinishesFaster,
+    dispatchRotationPreservesMarketValue: dispatch.rotationPreservesMarketValue,
     noIdleMoney: idle.resources.money === 0,
     valid: isStateValid(state) && isStateValid(farm) && isStateValid(idle),
   };

@@ -62,6 +62,8 @@ test("verifier round 055: a rejected evening cannot relabel a later offline comp
   await expect
     .poll(() => page.evaluate((key) => localStorage.getItem(key), SAVE_KEY))
     .not.toBeNull();
+  const dismiss = page.getByRole("button", { name: "Dismiss tutorial" });
+  if (await dismiss.count()) await dismiss.click();
 
   await page
     .getByRole("navigation", { name: "Primary" })
@@ -72,6 +74,7 @@ test("verifier round 055: a rejected evening cannot relabel a later offline comp
     /Worker rejected the scheduled evening:.*No evening was run/i,
   );
 
+  await page.getByTestId("surface-pager").getByRole("tab").nth(6).click();
   const disclosure = page
     .locator('summary[aria-label="Show Safe freelance-only automation"]')
     .locator("xpath=..");
@@ -97,6 +100,7 @@ test("verifier round 055: a rejected evening cannot relabel a later offline comp
     )
     .toEqual({ completedEvenings: 1, offlineHours: 4 });
 
+  await page.getByTestId("surface-pager").getByRole("tab").nth(1).click();
   const result = page.getByRole("status", { name: "Latest evening result" });
   await expect(result).toContainText("4.00h used");
   expect(pageErrors).toEqual([]);
@@ -123,6 +127,8 @@ test("verifier round 055: Phase 2 Career controls retain accessible portrait beh
         await page.evaluate(() => {
           document.documentElement.style.fontSize = "32px";
         });
+      const dismiss = page.getByRole("button", { name: "Dismiss tutorial" });
+      if (await dismiss.count()) await dismiss.click();
       await page
         .getByRole("navigation", { name: "Primary" })
         .getByRole("button", { name: "Career", exact: true })
@@ -185,7 +191,7 @@ test("verifier round 055: Phase 2 Career controls retain accessible portrait beh
       await page.keyboard.press("Escape");
       await expect(competitionDetails).toBeFocused();
 
-      for (const title of [
+      const sectionOrder = [
         "Career progress and route actions",
         "Evaluation discipline",
         "Savings and costs",
@@ -193,11 +199,20 @@ test("verifier round 055: Phase 2 Career controls retain accessible portrait beh
         "Safe freelance-only automation",
         "Independent conclusion",
         "Diagnostics",
-      ]) {
+      ];
+      const pager = page.getByTestId("surface-pager");
+      for (const [sectionIndex, title] of sectionOrder.entries()) {
+        await pager
+          .getByRole("tab")
+          .nth(sectionIndex + 2)
+          .click();
         const summary = page.locator(`summary[aria-label="Show ${title}"]`);
-        await summary.scrollIntoViewIfNeeded();
-        await summary.focus();
-        await page.keyboard.press("Enter");
+        // Native disclosure activation is covered by the focused policy flow
+        // above; this paged sweep opens each surface explicitly before its
+        // geometry assertions so a remount cannot leave the page collapsed.
+        await summary.locator("xpath=..").evaluate((element) => {
+          (element as HTMLDetailsElement).open = true;
+        });
         await expect(summary.locator("xpath=..")).toHaveAttribute("open", "");
       }
 

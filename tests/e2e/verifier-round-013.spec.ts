@@ -1,5 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { resealSavedRecord, STARTER_QUEUE_NAME } from "./helpers";
+import {
+  dismissQuickStart,
+  openSurfacePage,
+  resealSavedRecord,
+  STARTER_QUEUE_NAME,
+} from "./helpers";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 
@@ -10,6 +15,7 @@ async function waitForSavedState(page: Page) {
 }
 
 async function openPrimary(page: Page, name: string) {
+  await dismissQuickStart(page);
   await page
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name, exact: true })
@@ -43,16 +49,20 @@ test.describe("verifier round 013 persistence and configuration recovery", () =>
     await page.reload();
 
     await openPrimary(page, "Upgrades");
+    await openSurfacePage(page, "Upgrades", 4);
     await page
       .getByRole("button", { name: "Buy Used 12 GB GPU for $14.00" })
       .click();
     await page.getByRole("button", { name: "Equip Used 12 GB GPU" }).click();
     await openPrimary(page, "Inspect");
+    await openSurfacePage(page, "Inspect", 3);
     await page.getByRole("button", { name: "Save current" }).click();
 
     await openPrimary(page, "Upgrades");
+    await openSurfacePage(page, "Upgrades", 4);
     await page.getByRole("button", { name: "Equip Bedroom CPU" }).click();
     await openPrimary(page, "Inspect");
+    await openSurfacePage(page, "Inspect", 3);
     await page.getByRole("button", { name: "Load Preset 1" }).click();
 
     await expect
@@ -66,6 +76,7 @@ test.describe("verifier round 013 persistence and configuration recovery", () =>
       )
       .toBe("used-gpu");
     await openPrimary(page, "Upgrades");
+    await openSurfacePage(page, "Upgrades", 4);
     await expect(
       page.getByRole("button", { name: "Equipped now" }),
     ).toBeVisible();

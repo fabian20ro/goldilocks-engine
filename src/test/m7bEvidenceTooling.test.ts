@@ -135,6 +135,12 @@ describe("M7B evidence tooling contract", () => {
       '"localabstract:chrome_devtools_remote"',
     );
     expect(read("scripts/collect-mobile-performance.mjs")).toContain(
+      "await browser.close()",
+    );
+    expect(read("scripts/collect-mobile-performance.mjs")).not.toContain(
+      "browser?.disconnect()",
+    );
+    expect(read("scripts/collect-mobile-performance.mjs")).toContain(
       "worker64xMs",
     );
     expect(read("docs/m7b-native-accessibility.md")).toContain(

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { chooseSimulationSpeed } from "./helpers";
+import { chooseSimulationSpeed, dismissQuickStart } from "./helpers";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 
@@ -45,6 +45,7 @@ test("an unsealed settled starter cannot fabricate an uninstalled purchase", asy
 }) => {
   await page.setViewportSize({ width: 393, height: 742 });
   await page.goto("/");
+  await dismissQuickStart(page);
   await page
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name: "Jobs", exact: true })
@@ -127,6 +128,7 @@ test("clearing a paused starter resets its rail after reload at 320px", async ({
 }) => {
   await page.setViewportSize({ width: 320, height: 693 });
   await page.goto("/");
+  await dismissQuickStart(page);
   await page
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name: "Jobs", exact: true })
@@ -168,6 +170,7 @@ test("Escape cancels Build Details placement with focus and no overflow at 320px
 
   await page.setViewportSize({ width: 320, height: 693 });
   await page.goto("/");
+  await dismissQuickStart(page);
   await page.addStyleTag({
     content: ":root { font-size: 200% !important; }",
   });

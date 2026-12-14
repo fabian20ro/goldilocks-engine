@@ -14,6 +14,8 @@ describe("Workstation Expansion I progression balance", () => {
       expect(result.fullCatalogueHour).toBeLessThanOrEqual(72);
       expect(result.singleWorkloadEventuallyNonpositive).toBe(true);
       expect(result.rotationRestoresProfit).toBe(true);
+      expect(result.dispatchRotationFaster).toBe(true);
+      expect(result.dispatchRotationPreservesMarketValue).toBe(true);
       expect(result.noIdleMoney).toBe(true);
       expect(result.valid).toBe(true);
     },

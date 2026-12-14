@@ -36,6 +36,8 @@ async function savedState(page: Page): Promise<ReplaySnapshot> {
 }
 
 async function openCareer(page: Page): Promise<void> {
+  const dismiss = page.getByRole("button", { name: "Dismiss tutorial" });
+  if (await dismiss.count()) await dismiss.click();
   await page
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name: "Career", exact: true })
@@ -46,6 +48,22 @@ async function openCareer(page: Page): Promise<void> {
 }
 
 async function openCareerDisclosure(page: Page, title: string): Promise<void> {
+  const sectionOrder = [
+    "Career progress and route actions",
+    "Evaluation discipline",
+    "Savings and costs",
+    "Model tiers and quantization",
+    "Safe freelance-only automation",
+    "Independent conclusion",
+    "Diagnostics",
+  ];
+  const sectionIndex = sectionOrder.indexOf(title);
+  if (sectionIndex < 0) throw new Error(`Unknown Career section: ${title}`);
+  await page
+    .getByTestId("surface-pager")
+    .getByRole("tab")
+    .nth(sectionIndex + 2)
+    .click();
   const summary = page.locator(`summary[aria-label="Show ${title}"]`);
   const disclosure = summary.locator("xpath=..");
   await expect(summary).toHaveCount(1);
@@ -74,7 +92,12 @@ async function assertPortraitControls(page: Page): Promise<void> {
             height: box.height,
           };
         })
-        .filter((button) => button.width < 44 || button.height < 44),
+        .filter(
+          (button) =>
+            button.width > 0 &&
+            button.height > 0 &&
+            (button.width < 44 || button.height < 44),
+        ),
     };
   });
   expect(layout.scrollWidth).toBeLessThanOrEqual(layout.viewport);
@@ -147,6 +170,7 @@ test.describe("evaluation, failure, and replay acceptance", () => {
       .poll(async () => (await savedState(page)).resources?.money ?? 0)
       .toBe(1);
 
+    await openCareerDisclosure(page, "Evaluation discipline");
     await privateEvaluation.click();
     await expect
       .poll(async () => (await savedState(page)).career?.evaluation)

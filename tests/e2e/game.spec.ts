@@ -1,7 +1,19 @@
 import { expect, test, type Page } from "@playwright/test";
-import { chooseSimulationSpeed, openHelpAndMotionSettings } from "./helpers";
+import {
+  chooseSimulationSpeed,
+  dismissQuickStart,
+  openHelpAndMotionSettings,
+} from "./helpers";
+
+async function openGame(page: Page) {
+  await page.goto("/");
+  await dismissQuickStart(page);
+}
 
 async function placeModule(page: Page, moduleName: string, slotId: string) {
+  const drawer = page.getByRole("dialog", { name: "Build module drawer" });
+  if ((await drawer.count()) === 0 || !(await drawer.isVisible()))
+    await page.getByRole("button", { name: "Open module drawer" }).click();
   const module = page.getByRole("button", {
     name: new RegExp(`^${moduleName}\\.`),
   });
@@ -57,7 +69,7 @@ test.describe("portrait pipeline acceptance", () => {
   for (const width of [320, 393]) {
     test(`renders and remains reachable at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 742 });
-      await page.goto("/");
+      await openGame(page);
       await expect(
         page.getByRole("heading", { name: "Goldilocks Engine" }),
       ).toBeVisible();
@@ -75,22 +87,25 @@ test.describe("portrait pipeline acceptance", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 393, height: 742 });
-    await page.goto("/");
+    await openGame(page);
     await observeStarterSettlement(page);
     await page.getByRole("button", { name: "Build" }).click();
     await placeModule(page, "Robust Evaluation", "verify");
     await expect(page.getByTestId("slot-verify")).toContainText(
       "Robust Evaluation",
     );
-    await page.getByRole("button", { name: /Shadow evaluation/ }).click();
+    await page
+      .getByRole("button", { name: /Toggle shadow evaluation/ })
+      .click();
     await expect(
-      page.getByRole("button", { name: /Shadow evaluation/ }),
+      page.getByRole("button", { name: /Toggle shadow evaluation/ }),
     ).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("button", { name: "Jobs" }).click();
     await page.getByRole("button", { name: "Queue 10" }).click();
     await page.getByRole("button", { name: "Build" }).click();
     await expect(page.getByLabel(/jobs queued at bottleneck/)).toBeVisible();
     await page.getByRole("button", { name: "Inspect", exact: true }).click();
+    await page.getByTestId("surface-pager").getByRole("tab").nth(1).click();
     await expect(page.getByRole("table")).toContainText("Evaluation coverage");
     await expect(page.getByRole("table")).toContainText("Before branch change");
   });
@@ -99,7 +114,7 @@ test.describe("portrait pipeline acceptance", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 393, height: 742 });
-    await page.goto("/");
+    await openGame(page);
     await observeStarterSettlement(page);
     await page.getByRole("button", { name: "Build" }).click();
     await placeModule(page, "Robust Evaluation", "verify");
@@ -117,7 +132,7 @@ test.describe("portrait pipeline acceptance", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 393, height: 900 });
-    await page.goto("/");
+    await openGame(page);
     const source = page
       .getByTestId("slot-prepare")
       .locator('[data-module-id="basic-cleaner"]');
@@ -152,7 +167,7 @@ test.describe("portrait pipeline acceptance", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 393, height: 900 });
-    await page.goto("/");
+    await openGame(page);
     const source = page
       .getByTestId("slot-prepare")
       .locator('[data-module-id="basic-cleaner"]');
@@ -203,12 +218,18 @@ test.describe("portrait pipeline acceptance", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 393, height: 742 });
-    await page.goto("/");
+    await openGame(page);
     await observeStarterSettlement(page);
     await page.getByRole("button", { name: "Build" }).click();
     await placeModule(page, "Full Precision Model", "runtime");
     await page.getByRole("button", { name: "Jobs" }).click();
+    await page
+      .getByRole("button", { name: "Open workload comparison" })
+      .click();
     await page.getByRole("button", { name: /Long Document/ }).click();
+    await page
+      .getByRole("button", { name: /Close Workload comparison details/ })
+      .click();
     await chooseSimulationSpeed(page, "16×");
     await page.getByRole("button", { name: "Queue 1", exact: true }).click();
     await page.getByRole("button", { name: "Build" }).click();
@@ -225,14 +246,16 @@ test.describe("portrait pipeline acceptance", () => {
 
   test("persists player-authored presets across reload", async ({ page }) => {
     await page.setViewportSize({ width: 393, height: 742 });
-    await page.goto("/");
+    await openGame(page);
     await page.getByRole("button", { name: "Inspect", exact: true }).click();
+    await page.getByTestId("surface-pager").getByRole("tab").nth(2).click();
     await page.getByRole("button", { name: "Save current" }).click();
     await expect(
       page.getByRole("button", { name: "Load Preset 1" }),
     ).toBeVisible();
     await page.reload();
     await page.getByRole("button", { name: "Inspect", exact: true }).click();
+    await page.getByTestId("surface-pager").getByRole("tab").nth(2).click();
     await expect(
       page.getByRole("button", { name: "Load Preset 1" }),
     ).toBeVisible();
@@ -259,7 +282,7 @@ test.describe("portrait pipeline acceptance", () => {
         ]),
       );
     });
-    await page.goto("/");
+    await openGame(page);
     await page.getByRole("button", { name: "Inspect", exact: true }).click();
     const corruptPreset = page.getByRole("button", {
       name: /Corrupt preset/,
@@ -278,7 +301,7 @@ test.describe("portrait pipeline acceptance", () => {
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 320, height: 742 });
-    await page.goto("/");
+    await openGame(page);
     await openHelpAndMotionSettings(page);
     await expect(
       page.getByRole("button", { name: "Animations off" }),
@@ -300,7 +323,7 @@ test.describe("portrait pipeline acceptance", () => {
     context,
   }) => {
     await page.setViewportSize({ width: 393, height: 742 });
-    await page.goto("/");
+    await openGame(page);
     await page
       .locator("html[data-offline-ready='true']")
       .waitFor({ timeout: 15_000 });

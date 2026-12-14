@@ -1,9 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
-import { chooseSimulationSpeed, settleStarterJob } from "./helpers";
+import {
+  chooseSimulationSpeed,
+  dismissQuickStart,
+  openJobsComparison,
+  openSimulationContext,
+  settleStarterJob,
+} from "./helpers";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 
 async function openJobs(page: Page) {
+  await dismissQuickStart(page);
   await page
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name: "Jobs", exact: true })
@@ -72,8 +79,12 @@ test.describe("verifier round 015 task-market legibility", () => {
     await openJobs(page);
     await settleStarterJob(page);
     await chooseSimulationSpeed(page, "1×");
+    await openJobsComparison(page);
     await page
       .getByRole("button", { name: /^Long Document\. Current quote/ })
+      .click();
+    await page
+      .getByRole("button", { name: "Close Workload comparison details" })
       .click();
     await page.getByRole("button", { name: "Queue 1", exact: true }).click();
     await expect
@@ -85,17 +96,28 @@ test.describe("verifier round 015 task-market legibility", () => {
       })
       .toBe("long-document");
     await page.getByRole("button", { name: "Pause" }).click();
+    await openJobsComparison(page);
     const futureWork = page.getByRole("button", {
       name: /^Interactive Chat\. Current quote/,
     });
     await futureWork.click();
     await expect(futureWork).toHaveAttribute("aria-pressed", "true");
+    await page
+      .getByRole("button", { name: "Close Workload comparison details" })
+      .click();
 
-    await expect(page.getByLabel("Accepted task queue")).toContainText(
-      "Long Document",
-    );
-    await expect(page.getByLabel("Current warning and actions")).toContainText(
-      "Memory limit exceeded",
-    );
+    await openJobsComparison(page, 2);
+    await expect(
+      page
+        .getByRole("region", { name: "Workload comparison details" })
+        .getByRole("region", { name: "Accepted task queue" }),
+    ).toContainText("Long Document");
+    await page
+      .getByRole("button", { name: "Close Workload comparison details" })
+      .click();
+    const simulationContext = await openSimulationContext(page);
+    await expect(
+      simulationContext.getByLabel("Current warning and actions"),
+    ).toContainText("Memory limit exceeded");
   });
 });

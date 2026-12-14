@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { sealSaveRecord } from "../../src/simulation/engine";
-import { chooseSimulationSpeed } from "./helpers";
+import { chooseSimulationSpeed, dismissQuickStart } from "./helpers";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 
@@ -21,6 +21,7 @@ async function waitForSave(page: Page) {
   await expect
     .poll(() => page.evaluate((key) => localStorage.getItem(key), SAVE_KEY))
     .not.toBeNull();
+  await dismissQuickStart(page);
 }
 
 async function setSavedMoney(page: Page, money: number): Promise<Page> {
@@ -79,9 +80,13 @@ test("first-session rail survives reload and placement requires an explicit hand
 
   await openTab(page, "Jobs");
   await expect(page.getByRole("button", { name: "Queue 10" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Open workload comparison" }).click();
   await expect(
     page.getByRole("button", { name: /^Batch Classification is available/ }),
   ).toBeDisabled();
+  await page
+    .getByRole("button", { name: /Close Workload comparison details/ })
+    .click();
   await page.getByRole("button", { name: "Pause" }).click();
   await page
     .getByRole("button", { name: "Queue one safe Interactive Chat job" })
@@ -133,27 +138,25 @@ test("first-session rail survives reload and placement requires an explicit hand
   const recommendedModule = page.getByTestId("recommended-first-module");
   await expect(recommendedModule).toContainText("Precision Cleaner");
   const openUpgradeDetails = page.locator("article.upgrade-card details[open]");
+  await recommendedModule
+    .getByText("Compare module details and tradeoffs", { exact: true })
+    .click();
   await expect(openUpgradeDetails).toHaveCount(1);
   await expect(recommendedModule.locator("details[open]")).toHaveCount(1);
-  expect(
-    await page.evaluate(() => {
-      const recommended = document.querySelector(
-        "[data-testid='recommended-first-module']",
-      );
-      const expansion = document.querySelector("#pipeline-store-title");
-      return Boolean(
-        recommended &&
-          expansion &&
-          recommended.compareDocumentPosition(expansion) &
-            Node.DOCUMENT_POSITION_FOLLOWING,
-      );
+  const upgradesPager = page.getByTestId("surface-pager");
+  await upgradesPager.getByRole("tab").nth(2).click();
+  await expect(
+    page.getByRole("button", {
+      name: "Buy Workstation Expansion I for $45.00",
     }),
-  ).toBe(true);
+  ).toBeVisible();
   await expect(
     page.getByRole("button", {
       name: "Buy Workstation Expansion I for $45.00",
     }),
   ).not.toHaveClass(/primary-action/);
+  await upgradesPager.getByRole("tab").nth(1).click();
+  await page.getByRole("button", { name: /^Close .* details$/ }).click();
   const buyPrecisionCleaner = page.getByRole("button", {
     name: "Buy Precision Cleaner for $4.00",
   });
@@ -179,7 +182,7 @@ test("first-session rail survives reload and placement requires an explicit hand
   expect(scrollBeforePlacement).toBeGreaterThan(0);
   await page
     .getByRole("button", { name: "Place Precision Cleaner in Build" })
-    .evaluate((button: HTMLButtonElement) => button.click());
+    .click();
   await expect(page.getByTestId("first-session-guide")).toHaveAttribute(
     "data-onboarding-action",
     "place-module",
@@ -238,6 +241,10 @@ test("first-session rail survives reload and placement requires an explicit hand
 
   await openTab(page, "Upgrades");
   await page
+    .getByText("Compare module details and tradeoffs", { exact: true })
+    .click();
+  await page.getByRole("button", { name: /^Close .* details$/ }).click();
+  await page
     .getByRole("button", { name: "Place Precision Cleaner in Build" })
     .click();
   await openTab(page, "Build");
@@ -254,6 +261,12 @@ test("first-session rail survives reload and placement requires an explicit hand
   await expect(page.getByTestId("first-session-guide")).toHaveCount(0);
 
   await openTab(page, "Upgrades");
+  const completedUpgradesPager = page.getByTestId("surface-pager");
+  await completedUpgradesPager.getByRole("tab").nth(3).click();
+  await page
+    .locator("article.upgrade-card:has(#rig-title-bedroom-cpu)")
+    .getByText("Compare rig details and tradeoffs", { exact: true })
+    .click();
   await expect(openUpgradeDetails).toHaveCount(1);
   await expect(
     page.locator(
@@ -262,7 +275,7 @@ test("first-session rail survives reload and placement requires an explicit hand
   ).toHaveCount(1);
 });
 
-test("first-session handoff preserves a Career draft and scroll until the player changes tabs", async ({
+test("first-session handoff preserves a Career draft without page scrolling", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 393, height: 742 });
@@ -280,7 +293,7 @@ test("first-session handoff preserves a Career draft and scroll until the player
   const careerScroll = await scrollRegion.evaluate(
     (region) => region.scrollTop,
   );
-  expect(careerScroll).toBeGreaterThan(0);
+  expect(careerScroll).toBe(0);
 
   await expect(page.getByTestId("onboarding-handoff")).toContainText(
     "Use the bottom Jobs tab",
@@ -297,7 +310,7 @@ test("first-session handoff preserves a Career draft and scroll until the player
   await expect(freelance).toHaveValue("1");
   await expect
     .poll(() => scrollRegion.evaluate((region) => region.scrollTop))
-    .toBeGreaterThan(0);
+    .toBe(0);
 });
 
 test("short portrait keeps the complete guide reason and first Jobs action clear of navigation", async ({
@@ -362,7 +375,9 @@ test("short portrait keeps the complete guide reason and first Jobs action clear
       })
       .flatMap((button) => {
         const bounds = button.getBoundingClientRect();
-        return bounds.width < 44 || bounds.height < 44
+        return bounds.width > 0 &&
+          bounds.height > 0 &&
+          (bounds.width < 44 || bounds.height < 44)
           ? [button.getAttribute("aria-label") ?? button.textContent?.trim()]
           : [];
       });
@@ -408,7 +423,9 @@ for (const viewport of [
         })
         .flatMap((button) => {
           const bounds = button.getBoundingClientRect();
-          return bounds.width < 44 || bounds.height < 44
+          return bounds.width > 0 &&
+            bounds.height > 0 &&
+            (bounds.width < 44 || bounds.height < 44)
             ? [button.getAttribute("aria-label") ?? button.textContent?.trim()]
             : [];
         });
@@ -425,6 +442,19 @@ for (const viewport of [
     expect(initialGeometry.noHorizontalOverflow).toBe(true);
     expect(initialGeometry.noNestedRailScroll).toBe(true);
     expect(initialGeometry.undersizedControls).toEqual([]);
+    const buildDrawerTrigger = page.getByRole("button", {
+      name: "Open module drawer",
+    });
+    await buildDrawerTrigger.scrollIntoViewIfNeeded();
+    await expect(buildDrawerTrigger).toBeVisible();
+    await buildDrawerTrigger.click();
+    const buildDrawer = page.getByRole("dialog", {
+      name: "Build module drawer",
+    });
+    await expect(buildDrawer).toBeVisible();
+    await buildDrawer
+      .getByRole("button", { name: "Close module drawer" })
+      .click();
     await openTab(page, "Jobs");
     await expect(
       page.getByRole("button", { name: "Queue one safe Interactive Chat job" }),
@@ -504,6 +534,7 @@ test("a failed starter keeps its visible reason and surviving work through manua
 
   await page.getByRole("button", { name: "Pause" }).click();
   await openTab(page, "Build");
+  await page.getByRole("button", { name: "Open module drawer" }).click();
   let runtimeCard = page
     .locator('.module-library [data-module-id="quantized-model"]')
     .first();
@@ -554,6 +585,7 @@ test("touch-drag starts placement only after movement and cancellation changes n
     };
     return JSON.stringify(state.slots);
   }, SAVE_KEY);
+  await page.getByRole("button", { name: "Open module drawer" }).click();
   const libraryCleaner = page
     .locator('.module-library [data-module-id="basic-cleaner"]')
     .first();

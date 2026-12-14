@@ -3,6 +3,7 @@ import {
   createInitialState,
   sealSimulationState,
 } from "../../src/simulation/engine";
+import { dismissQuickStart, openSurfacePage } from "./helpers";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 
@@ -33,6 +34,7 @@ async function waitForSave(page: Page): Promise<void> {
 }
 
 async function openCareer(page: Page): Promise<void> {
+  await dismissQuickStart(page);
   await page
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name: "Career", exact: true })
@@ -43,6 +45,7 @@ async function openCareer(page: Page): Promise<void> {
 }
 
 async function openDisclosure(page: Page, title: string): Promise<void> {
+  await openSurfacePage(page, "Career", 7);
   const summary = page.locator(`summary[aria-label="Show ${title}"]`);
   const disclosure = summary.locator("xpath=..");
   if (!(await disclosure.evaluate((element) => element.hasAttribute("open"))))
@@ -138,7 +141,10 @@ test("verifier round 059: four batched responses retain the latest completed rec
   // Four real Worker replies are released in one browser task: scheduled Run,
   // completing offline apply, policy save, then zero-hour apply. The final
   // non-completion may not erase either independently claimed completion.
+  await openSurfacePage(page, "Career", 2);
   await page.getByRole("button", { name: "Run scheduled evening" }).click();
+  await openSurfacePage(page, "Career", 7);
+  await openDisclosure(page, "Safe freelance-only automation");
   await page
     .getByRole("button", { name: "Apply safe offline policy now" })
     .click();
@@ -155,6 +161,7 @@ test("verifier round 059: four batched responses retain the latest completed rec
       maxHours: 0,
       offlineHours: 0,
     });
+  await openSurfacePage(page, "Career", 2);
   const result = page.getByRole("status", { name: "Latest evening result" });
   await expect(result).toContainText("Night 2 result");
   await expect(result).toContainText("4.00h used");
@@ -234,6 +241,7 @@ test("verifier round 059: direct offline completion waits for durable recovery b
   await expect
     .poll(() => savedCareer(page).then((saved) => saved.completedEvenings))
     .toBe(1);
+  await openSurfacePage(page, "Career", 2);
   const result = page.getByRole("status", { name: "Latest evening result" });
   await expect(result).toContainText("Night 1 result");
   await expect(result).toContainText("4.00h used");

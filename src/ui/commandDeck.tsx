@@ -1,8 +1,12 @@
 import {
+  Children,
+  Fragment,
+  isValidElement,
   useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
+  useState,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -62,6 +66,144 @@ export function DetailsSurface({
       <div className="details-body">{children}</div>
     </section>
   );
+}
+
+/**
+ * Fixed-height command deck for destinations with several independent
+ * surfaces. Pages are explicit buttons, so a long catalogue never pushes the
+ * active action below the primary navigation. Children remain mounted only
+ * for the active page, preserving all existing command components and making
+ * the current page clear to assistive technology.
+ */
+export function SurfacePager({
+  label,
+  initialPage = 0,
+  children,
+}: {
+  label: string;
+  initialPage?: number;
+  children: ReactNode;
+}) {
+  const pages = flattenSurfacePages(children);
+  const [activePage, setActivePage] = useState(initialPage);
+  const boundedPage = Math.min(activePage, Math.max(0, pages.length - 1));
+  if (pages.length === 0) return null;
+  return (
+    <section
+      className="surface-pager"
+      aria-label={`${label} pages`}
+      data-testid="surface-pager"
+    >
+      <div className="surface-pager-heading">
+        <span className="eyebrow">{label}</span>
+        <span className="surface-pager-count">
+          {boundedPage + 1} / {pages.length}
+        </span>
+      </div>
+      <div
+        className="surface-pager-tabs"
+        role="tablist"
+        aria-label={`${label} sections`}
+      >
+        {pages.map((page, index) => {
+          const pageLabel = getSurfacePageLabel(page, index, label);
+          const pageDescriptionId = `${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-page-description-${index}`;
+          return (
+            <button
+              key={index}
+              type="button"
+              role="tab"
+              aria-selected={boundedPage === index}
+              aria-label={`${label} section ${index + 1}`}
+              aria-describedby={pageDescriptionId}
+              title={pageLabel}
+              data-surface-label={pageLabel}
+              onClick={() => setActivePage(index)}
+            >
+              <span className="surface-pager-tab-index" aria-hidden="true">
+                {index + 1}
+              </span>
+              <span className="surface-pager-tab-label">{pageLabel}</span>
+              <span id={pageDescriptionId} className="visually-hidden">
+                {pageLabel}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="surface-pager-page" role="tabpanel">
+        {pages[boundedPage]}
+      </div>
+      <div className="surface-pager-controls">
+        <button
+          type="button"
+          className="secondary-action"
+          disabled={boundedPage === 0}
+          onClick={() => setActivePage((page) => Math.max(0, page - 1))}
+        >
+          Previous
+        </button>
+        <button
+          type="button"
+          className="secondary-action"
+          disabled={boundedPage === pages.length - 1}
+          onClick={() =>
+            setActivePage((page) => Math.min(pages.length - 1, page + 1))
+          }
+        >
+          Next
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function getSurfacePageLabel(
+  page: ReactNode,
+  index: number,
+  label: string,
+): string {
+  if (
+    isValidElement<{
+      "aria-label"?: unknown;
+      "aria-labelledby"?: unknown;
+      label?: unknown;
+      title?: unknown;
+    }>(page)
+  ) {
+    const ariaLabel = page.props["aria-label"];
+    if (typeof ariaLabel === "string" && ariaLabel.trim()) return ariaLabel;
+    const title = page.props.title;
+    if (typeof title === "string" && title.trim()) return title;
+    const pageLabel = page.props.label;
+    if (typeof pageLabel === "string" && pageLabel.trim()) return pageLabel;
+    const labelledBy = page.props["aria-labelledby"];
+    if (typeof labelledBy === "string" && labelledBy.trim()) {
+      const readable = labelledBy
+        .replace(/-title$/i, "")
+        .replace(/[-_]+/g, " ")
+        .trim()
+        .replace(/\b\w/g, (letter) => letter.toUpperCase());
+      if (readable) return readable;
+    }
+  }
+  return `${label} section ${index + 1}`;
+}
+
+/** Treat conditional fragments as page groups, not as one opaque page. */
+function flattenSurfacePages(children: ReactNode): ReactNode[] {
+  const pages: ReactNode[] = [];
+  Children.forEach(children, (child) => {
+    if (
+      isValidElement<{ children?: ReactNode }>(child) &&
+      child.type === Fragment
+    ) {
+      pages.push(...flattenSurfacePages(child.props.children));
+    } else if (child !== null && child !== undefined && child !== false) {
+      pages.push(child);
+    }
+  });
+  return pages;
 }
 
 export function ItemDetailsDisclosure({

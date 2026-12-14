@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { openHelpAndMotionSettings, settleStarterJob } from "./helpers";
+import {
+  dismissQuickStart,
+  openHelpAndMotionSettings,
+  settleStarterJob,
+} from "./helpers";
 
 test.describe("verifier round 004 adversarial mobile behavior", () => {
   test("the touch module drawer exposes modules beyond the first screen", async ({
@@ -7,6 +11,8 @@ test.describe("verifier round 004 adversarial mobile behavior", () => {
   }) => {
     await page.setViewportSize({ width: 393, height: 742 });
     await page.goto("/");
+    await dismissQuickStart(page);
+    await page.getByRole("button", { name: "Open module drawer" }).click();
 
     const drawer = page.locator('[data-inventory-section="owned"]');
     const firstCard = drawer.locator(".module-card").first();

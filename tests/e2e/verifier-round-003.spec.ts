@@ -1,5 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { settleStarterJob } from "./helpers";
+import {
+  dismissQuickStart,
+  openJobsComparison,
+  settleStarterJob,
+} from "./helpers";
 import { openHelpAndMotionSettings } from "./helpers";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
@@ -78,6 +82,7 @@ test.describe("verifier round 003 adversarial accessibility", () => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.setViewportSize({ width: 393, height: 742 });
     await page.goto("/");
+    await dismissQuickStart(page);
     await page.getByRole("button", { name: "Jobs" }).click();
     await settleStarterJob(page);
     await page.getByRole("button", { name: "Queue 10" }).click();
@@ -108,13 +113,18 @@ test.describe("verifier round 003 adversarial accessibility", () => {
     const errors = captureErrors(page);
     await page.setViewportSize({ width: 320, height: 742 });
     await page.goto("/");
+    await dismissQuickStart(page);
     await page.evaluate(() => {
       document.documentElement.style.fontSize = "32px";
     });
 
     await page.getByRole("button", { name: "Jobs" }).click();
     await settleStarterJob(page);
+    await openJobsComparison(page);
     await page.getByRole("button", { name: /Long Document/ }).click();
+    await page
+      .getByRole("button", { name: "Close Workload comparison details" })
+      .click();
     // settleStarterJob intentionally leaves 64× selected. Freeze it before
     // constructing this exact stress backlog so real time cannot consume work.
     await page.getByRole("button", { name: "Pause" }).click();
