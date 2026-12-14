@@ -1569,3 +1569,28 @@
 - **Reversal condition:** Revisit these budgets only if a new device/font
   matrix clips a primary action, makes a secondary route unreachable, or
   requires a new content-specific presentation decision.
+
+## D-060 — Large-text narrow cards keep actions in separate rows
+
+- **Decision:** When the host/browser text override promotes the document to
+  `data-text-scale="large"` in a portrait deck, Build's heading, Career's
+  route summary/hour controls, and Upgrades' module details/action controls use
+  explicit bounded rows. The narrow CSS contract applies at both 320px and
+  393px; the larger/default layout is unchanged.
+- **Interaction contract:** The Build module drawer, Career evening input and
+  Run action, and Module Store details disclosure and Place-in-Build action
+  never occupy the same hit area. Every retained command target remains at
+  least 44 CSS pixels. Secondary Career tradeoff text remains available from
+  the existing Details surface.
+- **Accessibility contract:** Text remains in the DOM; only lower-priority
+  duplicate card copy is compacted inside an already bounded card. Summary
+  labels and placement handoff status remain visible and keyboard/touch
+  reachable.
+- **Compatibility:** Presentation-only CSS. No simulation, command, Worker,
+  save schema, ledger, navigation, or persistence behavior changes.
+- **Evidence:** `tests/e2e/verifier-round-126-hit-testing.spec.ts`, the
+  compact/surface-sweep/adversarial suites, and the canonical development
+  browser lane cover normal and 32px-root text at 320×693 and 393×742.
+- **Reversal condition:** Revisit if a fresh font/device matrix reports a
+  primary-control overlap, loses a retained details/status path, or requires a
+  larger portrait information budget.
