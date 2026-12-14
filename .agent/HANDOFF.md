@@ -782,3 +782,115 @@ verifier for a fresh exact-SHA run; no canonical PASS is claimed here.
   commercial lanes remain skipped for the documented D-044 reasons.
 
 ---
+
+## Round 123 detailed handoff — systematic compact-deck overflow repair
+
+Implementation base: `a05788e4c31136e46236890e8deff68c63ef3da9`. The candidate
+SHA is returned with this handoff. This is a development candidate only; it
+makes no independent-verifier verdict or commercial-release claim.
+
+## Implemented behavior summary
+
+- Replaced the remaining rem-scaled compact budgets with viewport-pixel page
+  budgets for the normal-scale Jobs Dispatch, Upgrades Module Store, and
+  Research Frontier/Team surfaces. All eight destinations keep their named
+  pager route and fixed gameplay region at 320×693 and 393×742.
+- Kept repeated choices in horizontal rails with explicit horizontal overflow
+  and hidden vertical overflow. Dispatch plans retain both primary dispatch
+  buttons; module comparison summaries, research controls, and Career's
+  offline toggle remain visible and reachable.
+- Preserved enlarged text instead of changing the requested root size. The
+  actual large-text path now removes the remaining 4px settlement nested
+  fallback, restores 44px Jobs range inputs, 44px upgrade detail summaries,
+  and 44px Research compute controls.
+- Kept lower-priority duplicate/editorial copy out of the tightest compact
+  decks so the named action surface remains readable; no simulation command,
+  save, ledger, or catalogue behavior changed.
+
+## Plan requirements covered
+
+- V-122-001: Jobs Dispatch page stays inside the fixed region and keeps both
+  dispatch actions reachable at 320×693 and 393×742.
+- V-122-002: Upgrades Module Store page stays inside the fixed region with
+  module comparison and placement actions reachable.
+- V-122-003/V-122-004: Research Frontier and Research Team pages stay inside
+  the fixed region with horizontal range/researcher rails and compute/action
+  controls reachable.
+- V-122-005: Career Safe freelance-only automation label is at least 44px high.
+- D-053/D-054/D-055/D-056: no vertical gameplay scroll, no overflowing nested
+  vertical rail, stable named page route, 44px visible controls, and no
+  changes to gameplay commands or persistence.
+
+## Verifier findings resolved
+
+- V-122-001, V-122-002, V-122-003, V-122-004, and V-122-005 are addressed in
+  production layout and regression coverage. Immutable reports were not
+  edited; no independent-verifier verdict is issued here.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck -- --pretty false
+npm run lint -- --no-warn-ignored
+npx prettier --check src/ui/styles.css \
+  tests/e2e/round-123-surface-sweep.spec.ts \
+  .agent/DECISIONS.md .agent/HANDOFF.md
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npx playwright install chromium
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright E2E_PORT=4561 \
+  npx playwright test tests/e2e/round-123-surface-sweep.spec.ts --reporter=line
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright E2E_PORT=4562 \
+  npx playwright test tests/e2e/verifier-round-122-adversarial.spec.ts --reporter=line
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright E2E_PORT=4563 \
+  npx playwright test tests/e2e/verifier-round-121-normal.spec.ts \
+  tests/e2e/verifier-round-121-compact.spec.ts --reporter=line
+./scripts/verify --profile=development
+```
+
+Playwright uses the ignored repository-local `.cache/ms-playwright` browser
+cache. `playwright.config.ts` starts `./scripts/run-e2e` on the deterministic
+`E2E_PORT` loopback address and cleans its preview process after each run.
+
+Focused evidence: `round-123-surface-sweep.spec.ts` passed 7/7, including all
+eight destinations and every semantic pager tab at both widths with normal and
+real post-load 32px root text, visible-control geometry, nested-scroll checks,
+horizontal dispatch reachability, and Career toggle geometry. The retained
+Round-122 adversarial suite passed 10/10. Prior normal/compact Round-121 suites
+passed 4/4.
+
+## Important architectural decisions
+
+- D-056 records the viewport-pixel budget and 44px physical control contract.
+  The change is presentation-only; the named `SurfacePager` pages remain the
+  route and the horizontal rails remain native touch/pointer surfaces.
+- Large text retains the requested font size. The compact deck gives space to
+  primary actions by removing only lower-priority duplicated/editorial copy;
+  no old destination is hidden behind a scale token or made reachable by page
+  scrolling.
+
+## Known limitations and risks
+
+- Independent Verifier review remains required; this handoff does not issue
+  PASS or release acceptance.
+- The compact budgets are tuned to the frozen 320×693 and 393×742 portrait
+  contracts. A new copy catalogue or third portrait height should extend the
+  geometry sweep before changing the budgets.
+- Commercial M7B WebKit/native/performance evidence remains blocked by the
+  infrastructure and operator artifacts documented under D-044/Round 118.
+
+## Checks not run
+
+- Canonical `E2E_PORT=4566 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright
+./scripts/verify --profile=development` reached verification-catalog,
+  setup, format, lint, typecheck, and unit successfully (81 files / 417
+  tests), then stopped at balance because the sandbox denied the tsx IPC pipe:
+  `listen EPERM .../tsx-501/26831.pipe`. Browser and focused checks above are
+  independently green; the canonical balance/e2e/package tail remains
+  unavailable infrastructure evidence for the Verifier to rerun outside this
+  restriction.
+- Native VoiceOver/TalkBack, physical battery/thermal, and strict WebKit
+  commercial lanes remain skipped for the documented D-044 reasons.
+
+---

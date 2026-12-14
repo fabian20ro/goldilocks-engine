@@ -8723,6 +8723,269 @@ h1 {
   }
 }
 
+/* Compact deck budgets are expressed in viewport pixels, not rems. A browser
+ * root-size override must enlarge copy without multiplying the navigation and
+ * page chrome. The normal-scale selectors below also keep the early browser
+ * layout (before the scale observer settles) inside the same physical deck. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .career-content .offline-policy-form .policy-toggle {
+    min-height: 44px;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content
+    > .surface-pager
+    > .surface-pager-page:has(.jobs-dispatch-page) {
+    height: calc(100dvh - 313px);
+    max-height: calc(100dvh - 313px);
+  }
+
+  html:not([data-text-scale="large"]) .jobs-content .jobs-dispatch-page {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content
+    .jobs-dispatch-page
+    .dispatch-plans {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: calc(100% - 8px);
+    min-height: 0;
+    max-height: none;
+    margin: 4px;
+    gap: 4px;
+    padding: 6px;
+    overflow: hidden;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content
+    .jobs-dispatch-page
+    .dispatch-plans
+    .section-note,
+  html:not([data-text-scale="large"])
+    .jobs-content
+    .jobs-dispatch-page
+    .dispatch-plan-tradeoff,
+  html:not([data-text-scale="large"])
+    .jobs-content
+    .jobs-dispatch-page
+    .dispatch-plan-next,
+  html:not([data-text-scale="large"])
+    .jobs-content
+    .jobs-dispatch-page
+    .dispatch-plan-note {
+    display: none;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content
+    .jobs-dispatch-page
+    .dispatch-plan-list {
+    min-height: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    align-items: stretch;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content
+    .jobs-dispatch-page
+    .dispatch-plan-card {
+    min-height: 0;
+    align-content: start;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    overflow: hidden;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content
+    .jobs-dispatch-page
+    .dispatch-plan-card
+    > p:not(.dispatch-plan-tradeoff):not(.dispatch-plan-next) {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content
+    .jobs-dispatch-page
+    .dispatch-plan-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    min-height: 0;
+  }
+
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    > .surface-pager
+    > .surface-pager-page:has(.upgrade-inventory-sections) {
+    height: calc(100dvh - 263px);
+    max-height: calc(100dvh - 263px);
+  }
+
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    > .surface-pager
+    > .surface-pager-page:has(.upgrade-inventory-sections)
+    > .panel {
+    height: 100%;
+    max-height: 100%;
+    overflow: hidden;
+  }
+
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    .upgrade-inventory-sections {
+    min-height: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 0;
+  }
+
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-list,
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    .upgrade-inventory-sections {
+    scrollbar-width: thin;
+  }
+
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-list {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  html:not([data-text-scale="large"])
+    .research-content
+    > .surface-pager
+    > .surface-pager-page:has(.research-project-list),
+  html:not([data-text-scale="large"])
+    .research-content
+    > .surface-pager
+    > .surface-pager-page:has(.researcher-list) {
+    height: calc(100dvh - 271px);
+    max-height: calc(100dvh - 271px);
+  }
+
+  html:not([data-text-scale="large"])
+    .research-content
+    > .surface-pager
+    > .surface-pager-page:has(.research-project-list)
+    > .panel,
+  html:not([data-text-scale="large"])
+    .research-content
+    > .surface-pager
+    > .surface-pager-page:has(.researcher-list)
+    > .panel {
+    height: 100%;
+    max-height: 100%;
+    overflow: hidden;
+  }
+
+  html:not([data-text-scale="large"]) .research-content .research-project-list,
+  html:not([data-text-scale="large"]) .research-content .researcher-list {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+  }
+
+  html:not([data-text-scale="large"]) .research-content .research-project-list {
+    height: 360px;
+    max-height: 360px;
+  }
+
+  html:not([data-text-scale="large"]) .research-content .research-project-card {
+    height: 350px;
+    max-height: 350px;
+  }
+
+  html:not([data-text-scale="large"])
+    .research-content
+    .research-project-card
+    .research-range-grid {
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    height: 64px;
+    max-height: 64px;
+    gap: 4px;
+    margin: 4px 0;
+    padding: 3px;
+    scrollbar-width: thin;
+    touch-action: pan-x;
+  }
+
+  html:not([data-text-scale="large"])
+    .research-content
+    .research-project-card
+    .research-range-grid
+    > div {
+    flex: 0 0 78%;
+  }
+
+  html:not([data-text-scale="large"]) .research-content .research-frontier-note,
+  html:not([data-text-scale="large"]) .research-content .research-knowledge,
+  html:not([data-text-scale="large"]) .research-content .research-team-summary {
+    display: none;
+  }
+
+  html:not([data-text-scale="large"])
+    .research-content
+    .researcher-list
+    + .empty-state {
+    display: none;
+  }
+
+  html:not([data-text-scale="large"]) .research-content .researcher-card {
+    max-height: 210px;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"] .jobs-content .money-loop {
+    max-height: calc(100dvh - 13rem + 4px);
+    overflow-y: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-policy-page
+    .range-control
+    input {
+    min-height: 44px;
+  }
+
+  html[data-text-scale="large"] .upgrades-content .upgrade-details summary {
+    min-height: 44px;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .surface-pager-page
+    > .panel
+    > .upgrade-card
+    .upgrade-details
+    summary {
+    min-height: 44px;
+  }
+
+  html[data-text-scale="large"]
+    .research-content
+    .research-compute-control
+    input {
+    min-height: 44px;
+  }
+}
+
 @media (min-width: 50rem) {
   .app-shell::before {
     position: fixed;

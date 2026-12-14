@@ -1450,3 +1450,37 @@
   a state transition selects a page without a reachable primary action, large
   text clips a required Build control, or normal text regains document/nested
   vertical overflow.
+
+## D-056 — Compact portrait budgets are viewport-pixel contracts
+
+- **Decision:** Supersede the remaining rem-scaled compact deck budgets with
+  viewport-pixel budgets for the affected named pages. Jobs Dispatch, Upgrades
+  Module Store, and Research Frontier/Team each receive a fixed page slot
+  derived from the viewport and a horizontal rail for repeated cards. Optional
+  explanatory notes yield to the named action, while the page tabs, card
+  details, and primary commands remain in the route. Large text keeps its
+  enlarged copy and receives the same 44px physical control contract; it does
+  not create a vertical gameplay scroller.
+- **Interaction contract:** Horizontal card rails remain native touch/pointer
+  surfaces. Dispatch buttons, module comparison summaries, research compute,
+  and offline policy controls stay reachable in their named page. Settlement
+  content is bounded in-flow at large text; contextual accounting disclosures
+  retain their explicit close/context behavior.
+- **Accessibility contract:** Every visible button, summary, range/input, and
+  labeled toggle is at least 44 CSS pixels in both representative portrait
+  widths. The gameplay region has hidden vertical overflow, no overflowing
+  nested vertical scroller, and no document horizontal overflow. Text remains
+  at the requested root size; only lower-priority duplicate/editorial copy is
+  removed from the compact deck to preserve the primary decision surface.
+- **Compatibility:** Presentation-only CSS and E2E coverage. No command,
+  ledger, save schema, catalogue, offline policy, or simulation behavior
+  changes. Normal and post-load large-text paths share the same page geometry.
+- **Evidence:** `tests/e2e/round-123-surface-sweep.spec.ts` sweeps every
+  destination and semantic pager tab at 320×693 and 393×742 at normal and
+  32px root text, checks visible target geometry and nested scroll state,
+  verifies horizontal dispatch reachability, and checks the offline toggle.
+  Retained `tests/e2e/verifier-round-122-adversarial.spec.ts` passes all ten
+  tests on the candidate.
+- **Reversal condition:** Revisit only if future content makes a primary action
+  unreachable, a secondary route loses its named page/context, or a new
+  viewport/font combination requires vertical gameplay scrolling.
