@@ -809,20 +809,35 @@ function SaveRecoveryNotice({
       role="status"
       aria-label="Save recovery status"
     >
-      <strong>Save recovery · {status.reason.replaceAll("-", " ")}</strong>
-      <p>
-        Preserved: {status.preserved.join("; ") || "nothing from the saved run"}
-        . Reset: {status.reset.join("; ") || "none"}.
-      </p>
-      <p>
-        Next action: {status.nextAction}
+      <div className="save-recovery-heading">
+        <strong>Save recovery · {status.reason.replaceAll("-", " ")}</strong>
+        <button
+          type="button"
+          aria-label="Dismiss recovery note"
+          onClick={onDismiss}
+        >
+          Dismiss
+        </button>
+      </div>
+      <p className="save-recovery-summary">
+        Reset: {status.reset.join("; ") || "none"}.{" "}
         {status.backupCreated
-          ? " One bounded raw recovery backup was preserved."
-          : " No raw backup was available."}
+          ? "Backup preserved."
+          : "No raw backup available."}
       </p>
-      <button type="button" onClick={onDismiss}>
-        Dismiss recovery note
-      </button>
+      <div className="save-recovery-details" aria-label="Recovery details">
+        <p>
+          Preserved:{" "}
+          {status.preserved.join("; ") || "nothing from the saved run"}. Reset:{" "}
+          {status.reset.join("; ") || "none"}.
+        </p>
+        <p>
+          Next action: {status.nextAction}
+          {status.backupCreated
+            ? " One bounded raw recovery backup was preserved."
+            : " No raw backup was available."}
+        </p>
+      </div>
     </aside>
   );
 }
@@ -5546,6 +5561,14 @@ export function App() {
       <a className="skip-link" href="#main-content">
         Skip to controls
       </a>
+      {saveRecoveryStatus ? (
+        <div className="global-notice-layer" aria-label="Game notices">
+          <SaveRecoveryNotice
+            status={saveRecoveryStatus}
+            onDismiss={dismissSaveRecoveryStatus}
+          />
+        </div>
+      ) : null}
       <div className="app-scroll-region" ref={scrollRegionRef}>
         <header className="app-header">
           <div className="brand-row">
@@ -5587,13 +5610,6 @@ export function App() {
           </div>
           <ResourceStrip state={state} />
         </header>
-
-        {saveRecoveryStatus ? (
-          <SaveRecoveryNotice
-            status={saveRecoveryStatus}
-            onDismiss={dismissSaveRecoveryStatus}
-          />
-        ) : null}
 
         <main id="main-content" className={`main-content ${tab}-content`}>
           {tab !== "build" && tab !== "inspect" ? secondaryControls : null}

@@ -92,6 +92,38 @@ button,
   isolation: isolate;
 }
 
+/* Durable recovery is a shell-level notice, not gameplay content. Keep it out
+ * of the fixed command-deck flow so a persistent status cannot enlarge and
+ * clip the active destination after reload. The notice is non-modal; only its
+ * explicit dismiss control opts back into pointer input. */
+.global-notice-layer {
+  position: absolute;
+  /* Stay below the primary rail so navigation always remains usable while a
+   * persistent status is present. */
+  z-index: 15;
+  top: max(0.65rem, env(safe-area-inset-top));
+  right: 0.65rem;
+  left: 0.65rem;
+  display: grid;
+  gap: 0.45rem;
+  pointer-events: none;
+}
+
+.global-notice-layer > * {
+  /* A durable toast must not become a transparent modal over gameplay. Its
+   * own explicit controls opt back in below. */
+  pointer-events: none;
+}
+
+/* Recovery can arrive on the first boot while the help surface is open. Park
+ * the status in the navigation clear band and give its one explicit control
+ * priority; either surface can then be dismissed without a deadlock. */
+.app-shell:has(.quick-start-host-open) .global-notice-layer {
+  z-index: 30;
+  top: auto;
+  bottom: calc(4.65rem + env(safe-area-inset-bottom) + 0.35rem);
+}
+
 .app-scroll-region {
   min-width: 0;
   min-height: 0;
@@ -379,10 +411,47 @@ h2 {
   gap: 0.35rem;
   margin: 0.75rem 0.9rem;
   padding: 0.75rem;
-  border: 1px solid var(--warning);
+  border: 1px solid var(--amber);
   border-radius: 0.65rem;
-  background: var(--surface-raised);
-  color: var(--text);
+  background: var(--panel-raised);
+  color: #e8f0ea;
+}
+
+.global-notice-layer .save-recovery-notice {
+  margin: 0;
+}
+
+.save-recovery-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.save-recovery-heading strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.save-recovery-heading button {
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+.save-recovery-summary {
+  color: #ffdca7;
+  font-size: 0.76rem;
+  line-height: 1.35;
+}
+
+.save-recovery-details {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.save-recovery-details p {
+  color: #e6cda8;
 }
 
 .save-recovery-notice p {
@@ -392,6 +461,7 @@ h2 {
 .save-recovery-notice button {
   justify-self: start;
   min-height: 44px;
+  pointer-events: auto;
 }
 
 .main-content > * {
@@ -5138,7 +5208,9 @@ h1 {
 
 .quick-start-host-open {
   inset: auto;
-  z-index: 10;
+  /* Contextual help owns pointer access while open. Durable recovery remains
+   * mounted underneath and becomes immediately reachable when help closes. */
+  z-index: 20;
   top: 0.5rem;
   right: 0.5rem;
   left: 0.5rem;
@@ -8728,6 +8800,49 @@ h1 {
  * page chrome. The normal-scale selectors below also keep the early browser
  * layout (before the scale observer settles) inside the same physical deck. */
 @media (max-width: 31rem) and (max-height: 48rem) {
+  html[data-text-scale="large"] .global-notice-layer {
+    top: 6px;
+    right: 8px;
+    left: 8px;
+    gap: 4px;
+  }
+
+  html[data-text-scale="large"]
+    .app-shell:has(.quick-start-host-open)
+    .global-notice-layer {
+    top: auto;
+    bottom: calc(4.65rem + env(safe-area-inset-bottom) + 0.35rem);
+  }
+
+  html[data-text-scale="large"] .save-recovery-notice {
+    gap: 4px;
+    padding: 6px;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 1.25;
+  }
+
+  html[data-text-scale="large"] .save-recovery-heading {
+    gap: 6px;
+  }
+
+  html[data-text-scale="large"] .save-recovery-heading strong {
+    font-size: 16px;
+    line-height: 1.1;
+  }
+
+  html[data-text-scale="large"] .save-recovery-heading button {
+    min-height: 48px;
+    padding: 6px 8px;
+    font-size: 14px;
+  }
+
+  html[data-text-scale="large"] .save-recovery-summary,
+  html[data-text-scale="large"] .save-recovery-details p {
+    font-size: 14px;
+    line-height: 1.25;
+  }
+
   .career-content .offline-policy-form .policy-toggle {
     min-height: 44px;
   }

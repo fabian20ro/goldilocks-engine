@@ -1484,3 +1484,36 @@
 - **Reversal condition:** Revisit only if future content makes a primary action
   unreachable, a secondary route loses its named page/context, or a new
   viewport/font combination requires vertical gameplay scrolling.
+
+## D-057 — Durable recovery notices stay outside fixed gameplay flow
+
+- **Decision:** Durable save-recovery status is a shell-level notice, not
+  destination content. Render it in an absolute shell notice layer so its
+  persistence across reload cannot increase the gameplay region's scroll
+  height or clip a named destination below the fixed bottom navigation. Keep
+  the existing in-flow latest-upgrade feedback presentation unchanged because
+  its first-session placement context and scroll behavior are retained
+  contracts.
+- **Interaction contract:** Recovery retains visible reset/backup summary,
+  preserved/reset/next-action details, and a labeled dismiss action. The
+  notice layer is non-modal: only its explicit dismiss button captures input,
+  so unrelated shell controls remain reachable. If first-run Quick Start is
+  open, the recovery card parks in the clear band above primary navigation and
+  its dismiss action takes priority; dismissing either surface leaves the other
+  reachable without a deadlock. The adjacent upgrade result remains
+  presentation-only and retains its existing destination context.
+- **Accessibility contract:** Notice copy remains readable at normal and
+  32px-root text, the dismissal control retains at least 44 CSS pixels, and
+  the notice card stays inside the viewport above navigation. The gameplay
+  region remains overflow-y hidden with no nested vertical notice scroller.
+- **Compatibility:** Presentation-only. Save status persistence, backup,
+  restore semantics, upgrade state, Worker commands, ledger, navigation, and
+  save schema remain unchanged.
+- **Evidence:** tests/e2e/round-124-global-notices.spec.ts,
+  tests/e2e/verifier-round-123-independent.spec.ts,
+  tests/e2e/save-stability.spec.ts, and the retained upgrade/first-session
+  suites cover normal, malformed/reload, adjacent notices, Quick Start
+  layering, both portrait widths, and large text.
+- **Reversal condition:** Revisit only if a fresh portrait/large-text probe
+  clips the recovery action/copy, blocks an adjacent contextual control, or
+  reintroduces gameplay-region overflow.

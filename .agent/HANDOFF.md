@@ -8,6 +8,118 @@ verifier verdict or commercial-release claim.
 
 ---
 
+## Round 124 detailed handoff — shell-level recovery notice repair
+
+Implementation base: 9c9f265ee86ef0bea20a7e452da69a787f2f1323. Candidate SHA
+is returned with this handoff. This is a development candidate only; it makes
+no independent-verifier verdict or commercial-release claim.
+
+## Implemented behavior summary
+
+- Moved durable save-recovery status into an absolute shell-level notice
+  layer. Persistent recovery status no longer adds to the fixed gameplay
+  region's scroll height or clips the active destination after reload.
+- Kept latest upgrade feedback in its established in-flow destination context;
+  first-session placement context and retained scroll behavior remain intact.
+- Kept recovery semantics unchanged while making the notice compact and
+  readable: reset/backup summary and preserved/reset/next-action copy remain
+  visible, and the labeled dismiss action remains reachable.
+- Kept the notice non-modal so underlying gameplay controls remain reachable.
+  When first-run Quick Start is open, the recovery card parks in the clear
+  band above bottom navigation and its explicit dismiss action takes priority;
+  dismissing either surface leaves the other reachable.
+- Corrected previously unresolved notice tokens (--warning,
+  --surface-raised, and --text) to the project's existing palette, giving
+  the card an opaque, legible surface instead of text painted over gameplay.
+- Added normal and 32px-root Playwright coverage for both portrait widths,
+  every named destination, adjacent recovery/upgrade notices, reload and
+  dismissal lifecycle, Quick Start layering, target geometry, and no
+  gameplay-region overflow.
+
+## Plan requirements covered
+
+- V-123-001: malformed recovery status remains truthful and reachable while
+  the reloaded Research deck and every other fixed destination remain inside
+  the viewport above bottom navigation at 320×693 and 393×742.
+- D-053/D-054/D-055/D-056: persistent recovery feedback no longer participates
+  in the fixed command-deck flow; named pages, horizontal rails, commands,
+  bottom-navigation routing, and upgrade placement context remain unchanged.
+- D-047/M7D recovery: save status persistence, bounded backup, restore
+  disposition, dismissal storage, and Worker/save boundaries are unchanged.
+- Large-text accessibility: the notice dismiss control remains at least 44 CSS
+  pixels and the card remains inside the viewport.
+
+## Verifier findings resolved
+
+- V-123-001 is addressed in src/ui/App.tsx and src/ui/styles.css. The
+  immutable report was not edited and no independent-verifier verdict is
+  issued here.
+
+## Setup, startup, and verification commands
+
+./scripts/setup
+./scripts/run
+npm run typecheck
+npm run lint -- --quiet
+npm run test:save-stability
+E2E_PORT=4472 npm run test:e2e -- \
+ tests/e2e/save-stability.spec.ts \
+ tests/e2e/round-012-upgrades.spec.ts \
+ tests/e2e/verifier-round-033.spec.ts \
+ tests/e2e/round-124-global-notices.spec.ts --reporter=line
+NOTICE_VISUAL_PROBE=1 E2E_PORT=4471 npm run test:e2e -- \
+ tests/e2e/verifier-round-123-independent.spec.ts \
+ tests/e2e/save-stability.spec.ts \
+ tests/e2e/round-124-global-notices.spec.ts --reporter=line
+VERIFY_EVIDENCE_DIR=.cache/verification/round-124-final \
+ npm_config_cache="$PWD/.cache/npm" \
+ PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=4467 \
+ ./scripts/verify --profile=development
+
+The browser lanes use the pinned Playwright package and ignored
+.cache/ms-playwright browser cache. playwright.config.ts starts
+./scripts/run-e2e on the deterministic E2E_PORT loopback address and cleans
+up the preview process after each run.
+
+Focused evidence after the final implementation delta: the recovery/upgrade/
+malformed-history/notice suite passed 15/15; the independent all-page,
+save-stability, and portrait visual suite passed 12/13 before one fixed
+Quick Start stacking adjustment, and the final recovery/upgrade/notice rerun
+passed 15/15. The visual probe captured the 320px and 393px shell screenshots
+under .cache/verification/.
+
+## Important architectural decisions
+
+- D-057 records the recovery notice boundary, non-modal always-visible copy,
+  Quick Start layering, and presentation-only compatibility contract.
+- SaveRecoveryNotice remains a pure presentation of the existing
+  SaveRecoveryStatus; dismissing it still only clears the status key.
+- UpgradeFeedback remains in its existing destination context; no
+  lastUpgradeNotice, engine command, Worker state, save schema, or ledger
+  behavior changed.
+
+## Known limitations and risks
+
+- Independent Verifier review remains required; this handoff does not issue
+  PASS or release acceptance.
+- The shell notice placement is tuned to the frozen 320×693 and 393×742
+  portrait contracts; a materially different viewport/font combination should
+  extend the geometry probe before changing budgets.
+- M7B WebKit/native/performance evidence remains blocked by the infrastructure
+  and operator artifacts documented under D-044.
+
+## Checks not run
+
+- The canonical gate was run once before the final stacking delta. It completed
+  catalog/setup/format/lint/typecheck/unit/balance/build/production-audit and
+  reached 292/299 root browser tests, with seven legacy Quick Start/nav
+  interception failures caused by that now-repaired stacking delta. Per role
+  protocol it was not looped after the repair; focused reruns below cover the
+  delta and the independent Verifier must rerun the canonical gate on the
+  committed candidate.
+- Native VoiceOver/TalkBack, physical battery/thermal, and strict WebKit
+  commercial lanes remain skipped for the documented D-044 reasons.
+
 # Retained Round 121 handoff — fixed command surfaces (superseded)
 
 Implementation base: `d412d9b72dfe42b2fa8289e3bb688348c222d7f2`. Candidate SHA
