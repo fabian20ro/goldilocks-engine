@@ -1,4 +1,14 @@
-# Candidate handoff — Round 121 fixed command surfaces
+# Candidate handoff — Round 122 portrait command-surface repair
+
+Implementation base: `88d8edcd00e86da74120be18ba37f19791b1cc6b`. The complete
+current implementation summary, requirement matrix, commands, risks, and
+pending canonical-gate record are in the detailed Round 122 section at the end
+of this file. This is a development candidate only; it makes no independent
+verifier verdict or commercial-release claim.
+
+---
+
+# Retained Round 121 handoff — fixed command surfaces (superseded)
 
 Implementation base: `d412d9b72dfe42b2fa8289e3bb688348c222d7f2`. Candidate SHA
 is recorded after commit. This is a development candidate only; it makes no
@@ -649,3 +659,126 @@ because no operator submission exists.
   accepted-build baseline child failing its own WebKit gate. No authenticated
   baseline ratio is available; rerun that lane only after the WebKit
   infrastructure issue and operator evidence are resolved.
+
+## Round 122 detailed handoff — portrait command-surface repair
+
+Implementation base: `88d8edcd00e86da74120be18ba37f19791b1cc6b`. Candidate SHA
+is recorded after commit. This is a development candidate only; it makes no
+independent-verifier verdict or commercial-release claim.
+
+## Implemented behavior summary
+
+- Repaired established Jobs by splitting the complete post-onboarding route
+  into six named pages: selected offer/actions, settlement/recovery, dispatch
+  plans, workload choices, accepted queue, and resource policy/current rig.
+  The selected page remounts from live active/queued/settlement state without
+  changing simulation commands or save data.
+- Kept all later destinations complete through explicit page tabs and made
+  pager tabs visibly name their semantic section while preserving existing
+  accessibility/test labels. Horizontal tab rails remain touch-reachable.
+- Repaired Upgrades' second investment goal with the existing focus route on a
+  bounded page; both goal buttons remain reachable at 320×693 and 393×742.
+- Repaired 200% Build/onboarding layout with fixed readable structural bands,
+  an overflow-free horizontal pipeline rail, 44px stage/module/drawer actions,
+  and a complete fixed module-drawer interaction. The large-text root keeps
+  the command deck vertically scroll-free; only contextual detail surfaces may
+  use bounded fallback scrolling.
+- Migrated dispatch, reload/offline, recovery, and fresh-loop E2E selectors to
+  semantic Jobs pages. Added onboarding large-text drawer reachability and
+  contextual policy horizontal/no-vertical-overflow assertions.
+- Preserved existing engine commands, Worker authority, save schema, queue and
+  quote accounting, offline behavior, placement, and preferences.
+
+## Plan requirements covered
+
+- V-121-001: complete established Jobs context is reachable without page or
+  nested vertical scrolling; named pages preserve queue, dispatch, workload,
+  settlement, policy, and current-rig actions.
+- V-121-002: both post-module investment goals are reachable from the Upgrades
+  command surface at the required portrait widths.
+- V-121-003: Build and onboarding retain the active pipeline and first module
+  action at 200% text with no internal vertical rail scroll or clipped target.
+- D-053/D-054/M7C fixed-surface contract remains intact for all eight
+  destinations, contextual Jobs comparison, Build drawer, onboarding, reduced
+  motion, reload/offline, and late-loop recovery paths.
+
+## Verifier findings resolved
+
+- V-121-001, V-121-002, and V-121-003 are addressed in production layout and
+  regression coverage. No immutable verifier report was edited and no
+  independent-verifier verdict is issued here.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck -- --pretty false
+npm run lint -- --no-warn-ignored
+npx prettier --check src/ui/App.tsx src/ui/commandDeck.tsx src/ui/styles.css \
+  tests/e2e/first-session.spec.ts tests/e2e/compact-surfaces.spec.ts \
+  tests/e2e/helpers.ts tests/e2e/dispatch-plans.spec.ts \
+  tests/e2e/revival-loop.spec.ts tests/e2e/verifier-round-120-dispatch.spec.ts \
+  .agent/DECISIONS.md .agent/HANDOFF.md
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npx playwright install chromium
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright E2E_PORT=4529 \
+  npm run test:e2e -- tests/e2e/verifier-round-121-normal.spec.ts \
+  tests/e2e/verifier-round-121-compact.spec.ts \
+  tests/e2e/compact-surfaces.spec.ts --workers=1
+E2E_PORT=<alternate> ./scripts/verify --profile=development
+```
+
+Playwright uses the ignored repository-local `.cache/ms-playwright` browser
+cache. `playwright.config.ts` starts `./scripts/run-e2e` on the deterministic
+`E2E_PORT` loopback address and cleans its preview process after each run.
+
+Focused evidence: the final portrait/overlay/navigation/persistence matrix
+passed 36/36, including both seeded blocking probes, all eight destinations at
+320×693 and 393×742, 200% onboarding/drawer reachability, Jobs policy
+horizontal/no-vertical overflow, offline reload, and fresh recovery. The
+retained Career accessibility follow-up passed 2/2 command-deck tests plus
+7/7 verifier-round-037/038/055 tests after restoring 44px large-text tokens,
+inputs, and route-detail controls.
+
+Canonical development attempt: the first invocation stopped at format because
+the pre-existing Round-121 routing catalog had two non-Prettier-wrapped arrays;
+the formatting-only catalog repair preserved its machine-checked content.
+The rerun reached the full browser lane: 268/274 passed, with six retained
+Career 200% control-size failures. Those controls are repaired and the mapped
+focused suites above pass. Per the implementer loop rule, the canonical result
+is stale after that executable repair and is handed to the independent
+verifier for a fresh exact-SHA run; no canonical PASS is claimed here.
+
+## Important architectural decisions
+
+- Jobs' `SurfacePager` is presentation-only and keyed to live queue/settlement
+  context. The existing onboarding deck remains primary until the finite
+  handoff completes; no page action dispatches merely by opening or returning.
+- Pager tabs expose visible semantic labels from each page's `aria-label`,
+  `aria-labelledby`, or component title, while retaining the established
+  `${label} section N` accessible name for compatibility with existing
+  navigation coverage and adding a semantic description.
+- Large-text Build keeps fixed pixel bands and forces module cards back to a
+  compact flex layout so the pipeline rail itself has no vertical scroll. The
+  policy overlay uses a horizontal two-panel rail rather than a vertical trap.
+
+## Known limitations and risks
+
+- Commercial M7B WebKit/native/performance evidence remains blocked by the
+  infrastructure and operator artifacts documented under D-044/Round 118.
+- Native VoiceOver/TalkBack speech and physical battery/thermal measurements
+  were not rerun by this development candidate.
+- Contextual detail/catalogue surfaces may still use their explicitly bounded
+  own scroll region; the gameplay deck and normal-text destinations do not.
+
+## Checks not run
+
+- A fresh canonical `./scripts/verify --profile=development` after the Career
+  control repair was not looped in this role turn; the documented rerun above
+  is stale by protocol and the independent verifier must rerun it on the exact
+  committed candidate.
+- Native VoiceOver/TalkBack, physical battery/thermal, and strict WebKit
+  commercial lanes remain skipped for the documented D-044 reasons.
+
+---

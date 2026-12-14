@@ -65,6 +65,22 @@ export async function openSurfacePage(
     .click();
 }
 
+const jobsSurfaceSections = {
+  primary: 1,
+  settlement: 2,
+  dispatch: 3,
+  workloads: 4,
+  queue: 5,
+  policy: 6,
+} as const;
+
+export async function openJobsSurface(
+  page: Page,
+  surface: keyof typeof jobsSurfaceSections,
+) {
+  await openSurfacePage(page, "Jobs", jobsSurfaceSections[surface]);
+}
+
 export async function openJobsComparison(page: Page, section = 1) {
   const overlay = page.getByRole("region", {
     name: "Workload comparison details",

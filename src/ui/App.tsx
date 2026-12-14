@@ -2838,7 +2838,7 @@ export function JobsView({
       onboardingActive={onboarding.active}
     />
   );
-  const secondaryContent = (
+  const dispatchContent = (
     <>
       <p className="concept-note">
         <strong>CU = normalized Compute Units.</strong> Use CU to compare this
@@ -2852,67 +2852,73 @@ export function JobsView({
           disabled={state.jobs.queued >= 96}
         />
       ) : null}
-      <div className="choice-list">
-        {workloads.map((workload) => {
-          const unlock = workloadUnlockProgress(state, workload.id);
-          const heldForStarter = queueControlsLocked;
-          const quote = getWorkloadQuote(state, workload.id);
-          const metrics = calculateMetrics({
-            ...state,
-            workloadId: workload.id,
-          });
-          const offer = estimateWorkloadOffer(metrics, quote);
-          const estimatedNet = offer.expectedNet;
-          const risky = estimatedNet <= Math.max(0.05, quote.grossQuote * 0.15);
-          return (
-            <button
-              type="button"
-              key={workload.id}
-              className={`${state.workloadId === workload.id ? "choice-card selected" : "choice-card"} ${unlock.unlocked ? "" : "locked"} ${risky ? "margin-warning" : ""}`}
-              aria-pressed={state.workloadId === workload.id}
-              disabled={!unlock.unlocked || heldForStarter}
-              aria-label={
-                heldForStarter
-                  ? `${workload.name} is available to compare, but the first-session route queues one Interactive Chat job before workload selection.`
-                  : unlock.unlocked
-                    ? `${workload.name}. Current quote ${formatCompactCurrency(quote.grossQuote)}. Estimated cost ${formatCompactCurrency(metrics.operatingCost, [quote.grossQuote, metrics.operatingCost, estimatedNet])}. ${offer.guaranteedFailure ? `Guaranteed failure; expected gross is ${formatCompactCurrency(0)}.` : `Expected net ${estimatedNet >= 0 ? "plus" : "minus"} ${formatCompactCurrency(estimatedNet)} at ${Math.round(metrics.reliability * 100)} percent modeled delivery.`} Demand ${quote.demandPercent} percent, ${quote.trend}.`
-                    : `${workload.name} locked. ${unlock.requirements.join("; ")}`
-              }
-              onClick={() =>
-                command({ type: "SET_WORKLOAD", workloadId: workload.id })
-              }
-            >
-              <span>
-                <strong>
-                  <DecorativeGlyph>
-                    {workloadGlyph(workload.id)}
-                  </DecorativeGlyph>{" "}
-                  {workload.name} ·{" "}
-                  {unlock.unlocked
-                    ? `${formatCompactCurrency(quote.grossQuote)} quote`
-                    : "LOCKED"}
-                </strong>
-                <small>
-                  {unlock.unlocked
-                    ? offer.guaranteedFailure
-                      ? `Not safe in this configuration: delivery pays ${formatCompactCurrency(0)} gross.`
-                      : `${Math.round(metrics.reliability * 100)}% modeled delivery · ${estimatedNet >= 0 ? "+" : ""}${formatCompactCurrency(estimatedNet)} expected after cost.`
-                    : `Requires ${unlock.requirements.join(" · ")}.`}
+    </>
+  );
+  const workloadChoices = (
+    <div className="choice-list">
+      {workloads.map((workload) => {
+        const unlock = workloadUnlockProgress(state, workload.id);
+        const heldForStarter = queueControlsLocked;
+        const quote = getWorkloadQuote(state, workload.id);
+        const metrics = calculateMetrics({
+          ...state,
+          workloadId: workload.id,
+        });
+        const offer = estimateWorkloadOffer(metrics, quote);
+        const estimatedNet = offer.expectedNet;
+        const risky = estimatedNet <= Math.max(0.05, quote.grossQuote * 0.15);
+        return (
+          <button
+            type="button"
+            key={workload.id}
+            className={`${state.workloadId === workload.id ? "choice-card selected" : "choice-card"} ${unlock.unlocked ? "" : "locked"} ${risky ? "margin-warning" : ""}`}
+            aria-pressed={state.workloadId === workload.id}
+            disabled={!unlock.unlocked || heldForStarter}
+            aria-label={
+              heldForStarter
+                ? `${workload.name} is available to compare, but the first-session route queues one Interactive Chat job before workload selection.`
+                : unlock.unlocked
+                  ? `${workload.name}. Current quote ${formatCompactCurrency(quote.grossQuote)}. Estimated cost ${formatCompactCurrency(metrics.operatingCost, [quote.grossQuote, metrics.operatingCost, estimatedNet])}. ${offer.guaranteedFailure ? `Guaranteed failure; expected gross is ${formatCompactCurrency(0)}.` : `Expected net ${estimatedNet >= 0 ? "plus" : "minus"} ${formatCompactCurrency(estimatedNet)} at ${Math.round(metrics.reliability * 100)} percent modeled delivery.`} Demand ${quote.demandPercent} percent, ${quote.trend}.`
+                  : `${workload.name} locked. ${unlock.requirements.join("; ")}`
+            }
+            onClick={() =>
+              command({ type: "SET_WORKLOAD", workloadId: workload.id })
+            }
+          >
+            <span>
+              <strong>
+                <DecorativeGlyph>{workloadGlyph(workload.id)}</DecorativeGlyph>{" "}
+                {workload.name} ·{" "}
+                {unlock.unlocked
+                  ? `${formatCompactCurrency(quote.grossQuote)} quote`
+                  : "LOCKED"}
+              </strong>
+              <small>
+                {unlock.unlocked
+                  ? offer.guaranteedFailure
+                    ? `Not safe in this configuration: delivery pays ${formatCompactCurrency(0)} gross.`
+                    : `${Math.round(metrics.reliability * 100)}% modeled delivery · ${estimatedNet >= 0 ? "+" : ""}${formatCompactCurrency(estimatedNet)} expected after cost.`
+                  : `Requires ${unlock.requirements.join(" · ")}.`}
+              </small>
+              {unlock.unlocked && risky ? (
+                <small className="cost-warning">
+                  COST WARNING: estimated cost approaches or exceeds this quote.
+                  Queueing remains your explicit choice.
                 </small>
-                {unlock.unlocked && risky ? (
-                  <small className="cost-warning">
-                    COST WARNING: estimated cost approaches or exceeds this
-                    quote. Queueing remains your explicit choice.
-                  </small>
-                ) : null}
-              </span>
-              <span className="choice-stat">
-                {workload.computeDemand} CU · {workload.memoryDemand} GB
-              </span>
-            </button>
-          );
-        })}
-      </div>
+              ) : null}
+            </span>
+            <span className="choice-stat">
+              {workload.computeDemand} CU · {workload.memoryDemand} GB
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+  const secondaryContent = (
+    <>
+      {dispatchContent}
+      {workloadChoices}
     </>
   );
   const taskQueue = (
@@ -3034,7 +3040,7 @@ export function JobsView({
       </div>
     </section>
   );
-  return (
+  const primaryDeck = (
     <>
       <section
         className="panel workload-panel"
@@ -3123,12 +3129,7 @@ export function JobsView({
             requiredTabLabel: onboarding.requiredTabLabel ?? undefined,
           })}
         />
-        {!onboarding.active ? (
-          <div className="jobs-secondary-surface">
-            {moneyLoop}
-            {secondaryContent}
-          </div>
-        ) : (
+        {onboarding.active ? (
           <>
             {!guidingStarter ? (
               <div className="jobs-onboarding-settlement">{moneyLoop}</div>
@@ -3141,7 +3142,7 @@ export function JobsView({
               Open workload comparison
             </button>
           </>
-        )}
+        ) : null}
         <div className="job-actions">
           {!queueControlsLocked ? (
             <button
@@ -3201,9 +3202,6 @@ export function JobsView({
             </button>
           </div>
         ) : null}
-        {!onboarding.active ? (
-          <div className="jobs-secondary-surface">{taskQueue}</div>
-        ) : null}
         {comparisonOpen ? (
           <div className="jobs-comparison-overlay">
             <DetailsSurface
@@ -3237,13 +3235,59 @@ export function JobsView({
           </div>
         ) : null}
       </section>
-      {!onboarding.active ? (
-        <>
-          {policyPanel}
-          {rigPanel}
-        </>
-      ) : null}
     </>
+  );
+  if (onboarding.active) return primaryDeck;
+  return (
+    <SurfacePager
+      key={`${state.lastSettlement?.taskId ?? "no-settlement"}:${state.jobs.activeTask?.id ?? "no-active"}:${waitingCount > 0 ? "queued" : "empty"}`}
+      label="Jobs"
+      initialPage={
+        state.jobs.activeTask || waitingCount > 0
+          ? 4
+          : state.lastSettlement
+            ? 1
+            : 0
+      }
+    >
+      <section
+        className="jobs-surface-page jobs-primary-page"
+        aria-label="Selected workload and queue actions"
+      >
+        {primaryDeck}
+      </section>
+      <section
+        className="jobs-surface-page jobs-settlement-page"
+        aria-label="Settlement and recovery"
+      >
+        {moneyLoop}
+      </section>
+      <section
+        className="jobs-surface-page jobs-dispatch-page"
+        aria-label="Dispatch plans"
+      >
+        {dispatchContent}
+      </section>
+      <section
+        className="jobs-surface-page jobs-workload-page"
+        aria-label="Workload choices"
+      >
+        {workloadChoices}
+      </section>
+      <section
+        className="jobs-surface-page jobs-queue-page"
+        aria-label="Accepted task queue"
+      >
+        {taskQueue}
+      </section>
+      <section
+        className="jobs-surface-page jobs-policy-page"
+        aria-label="Resource policy and current rig"
+      >
+        {policyPanel}
+        {rigPanel}
+      </section>
+    </SurfacePager>
   );
 }
 

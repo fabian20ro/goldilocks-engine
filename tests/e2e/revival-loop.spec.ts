@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   chooseSimulationSpeed,
   dismissQuickStart,
+  openJobsSurface,
   placeLibraryModule,
 } from "./helpers";
 
@@ -139,7 +140,9 @@ test("fresh run reaches a paid module, plan payoff, failure, recovery, and reloa
 
     // Dispatch a real three-task plan, then let its queue and settlements run.
     await openTab(page, "Jobs");
+    await openJobsSurface(page, "primary");
     await ensurePaused(page);
+    await openJobsSurface(page, "dispatch");
     const beforePlan = await savedState(page);
     if (!beforePlan)
       throw new Error("Expected saved state before dispatch plan");
@@ -148,6 +151,7 @@ test("fresh run reaches a paid module, plan payoff, failure, recovery, and reloa
     await plan
       .getByRole("button", { name: "Dispatch market rotation" })
       .click();
+    await openJobsSurface(page, "primary");
     await expect
       .poll(async () => (await savedState(page))?.jobs.queued ?? 0)
       .toBeGreaterThanOrEqual(3);
@@ -177,12 +181,16 @@ test("fresh run reaches a paid module, plan payoff, failure, recovery, and reloa
       "runtime",
     );
     await openTab(page, "Jobs");
+    await openJobsSurface(page, "primary");
     await ensurePaused(page);
+    await openJobsSurface(page, "workloads");
     await page.getByRole("button", { name: /^Long Document\./ }).click();
+    await openJobsSurface(page, "primary");
     const beforeFailure = await savedState(page);
     if (!beforeFailure) throw new Error("Expected saved state before failure");
     await chooseSimulationSpeed(page, "16×");
     await page.getByRole("button", { name: "Queue 1", exact: true }).click();
+    await openJobsSurface(page, "primary");
     await ensureResumed(page);
     await expect
       .poll(async () => (await savedState(page))?.jobs.failed ?? 0, {
@@ -194,6 +202,7 @@ test("fresh run reaches a paid module, plan payoff, failure, recovery, and reloa
     );
 
     // Reconfigure to the lighter owned runtime, then recover with safe work.
+    await openJobsSurface(page, "primary");
     await ensurePaused(page);
     await openTab(page, "Build");
     await placeLibraryModule(
@@ -203,12 +212,15 @@ test("fresh run reaches a paid module, plan payoff, failure, recovery, and reloa
       "runtime",
     );
     await openTab(page, "Jobs");
+    await openJobsSurface(page, "workloads");
     await page.getByRole("button", { name: /^Interactive Chat\./ }).click();
+    await openJobsSurface(page, "primary");
     const beforeRecovery = await savedState(page);
     if (!beforeRecovery)
       throw new Error("Expected saved state before recovery");
     await chooseSimulationSpeed(page, "64×");
     await page.getByRole("button", { name: "Queue 1", exact: true }).click();
+    await openJobsSurface(page, "primary");
     await ensureResumed(page);
     await expect
       .poll(async () => (await savedState(page))?.jobs.queued ?? 0, {

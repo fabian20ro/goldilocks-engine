@@ -105,18 +105,31 @@ export function SurfacePager({
         role="tablist"
         aria-label={`${label} sections`}
       >
-        {pages.map((_, index) => (
-          <button
-            key={index}
-            type="button"
-            role="tab"
-            aria-selected={boundedPage === index}
-            aria-label={`${label} section ${index + 1}`}
-            onClick={() => setActivePage(index)}
-          >
-            {index + 1}
-          </button>
-        ))}
+        {pages.map((page, index) => {
+          const pageLabel = getSurfacePageLabel(page, index, label);
+          const pageDescriptionId = `${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-page-description-${index}`;
+          return (
+            <button
+              key={index}
+              type="button"
+              role="tab"
+              aria-selected={boundedPage === index}
+              aria-label={`${label} section ${index + 1}`}
+              aria-describedby={pageDescriptionId}
+              title={pageLabel}
+              data-surface-label={pageLabel}
+              onClick={() => setActivePage(index)}
+            >
+              <span className="surface-pager-tab-index" aria-hidden="true">
+                {index + 1}
+              </span>
+              <span className="surface-pager-tab-label">{pageLabel}</span>
+              <span id={pageDescriptionId} className="visually-hidden">
+                {pageLabel}
+              </span>
+            </button>
+          );
+        })}
       </div>
       <div className="surface-pager-page" role="tabpanel">
         {pages[boundedPage]}
@@ -143,6 +156,38 @@ export function SurfacePager({
       </div>
     </section>
   );
+}
+
+function getSurfacePageLabel(
+  page: ReactNode,
+  index: number,
+  label: string,
+): string {
+  if (
+    isValidElement<{
+      "aria-label"?: unknown;
+      "aria-labelledby"?: unknown;
+      label?: unknown;
+      title?: unknown;
+    }>(page)
+  ) {
+    const ariaLabel = page.props["aria-label"];
+    if (typeof ariaLabel === "string" && ariaLabel.trim()) return ariaLabel;
+    const title = page.props.title;
+    if (typeof title === "string" && title.trim()) return title;
+    const pageLabel = page.props.label;
+    if (typeof pageLabel === "string" && pageLabel.trim()) return pageLabel;
+    const labelledBy = page.props["aria-labelledby"];
+    if (typeof labelledBy === "string" && labelledBy.trim()) {
+      const readable = labelledBy
+        .replace(/-title$/i, "")
+        .replace(/[-_]+/g, " ")
+        .trim()
+        .replace(/\b\w/g, (letter) => letter.toUpperCase());
+      if (readable) return readable;
+    }
+  }
+  return `${label} section ${index + 1}`;
 }
 
 /** Treat conditional fragments as page groups, not as one opaque page. */

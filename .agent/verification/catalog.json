@@ -683,9 +683,7 @@
       "match": { "exact": ["V-121-002"] },
       "status": "active",
       "requirementId": "M7C-DENSITY-001",
-      "regressionEvidence": [
-        "tests/e2e/verifier-round-121-diagnostic.spec.ts"
-      ],
+      "regressionEvidence": ["tests/e2e/verifier-round-121-diagnostic.spec.ts"],
       "note": "The seeded post-module Upgrades page overflows below the fixed navigation and hides the second player-directed investment focus action at both required portrait widths."
     },
     {
@@ -693,9 +691,7 @@
       "match": { "exact": ["V-121-003"] },
       "status": "active",
       "requirementId": "M7C-DENSITY-001",
-      "regressionEvidence": [
-        "tests/e2e/verifier-round-121-compact.spec.ts"
-      ],
+      "regressionEvidence": ["tests/e2e/verifier-round-121-compact.spec.ts"],
       "note": "At 200% text the Build command deck overflows by hundreds of CSS pixels and hides the pipeline and first actionable control despite the fixed-height gameplay viewport."
     }
   ],

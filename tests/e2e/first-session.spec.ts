@@ -442,6 +442,19 @@ for (const viewport of [
     expect(initialGeometry.noHorizontalOverflow).toBe(true);
     expect(initialGeometry.noNestedRailScroll).toBe(true);
     expect(initialGeometry.undersizedControls).toEqual([]);
+    const buildDrawerTrigger = page.getByRole("button", {
+      name: "Open module drawer",
+    });
+    await buildDrawerTrigger.scrollIntoViewIfNeeded();
+    await expect(buildDrawerTrigger).toBeVisible();
+    await buildDrawerTrigger.click();
+    const buildDrawer = page.getByRole("dialog", {
+      name: "Build module drawer",
+    });
+    await expect(buildDrawer).toBeVisible();
+    await buildDrawer
+      .getByRole("button", { name: "Close module drawer" })
+      .click();
     await openTab(page, "Jobs");
     await expect(
       page.getByRole("button", { name: "Queue one safe Interactive Chat job" }),

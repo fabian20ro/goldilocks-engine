@@ -3,6 +3,7 @@ import {
   createEstablishedScenarioState,
   sealSaveRecord,
 } from "../../src/simulation/engine";
+import { openJobsSurface } from "./helpers";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 
@@ -35,6 +36,7 @@ for (const viewport of [
     try {
       await page.goto("/");
       await page.getByRole("button", { name: "Jobs", exact: true }).click();
+      await openJobsSurface(page, "dispatch");
       const panel = page.getByTestId("dispatch-plans");
       await expect(panel).toBeVisible();
       await page.addStyleTag({
@@ -93,7 +95,9 @@ test("dispatching a plan retains its queue through an offline reload", async ({
       },
     );
     await page.getByRole("button", { name: "Jobs", exact: true }).click();
+    await openJobsSurface(page, "primary");
     await page.getByRole("button", { name: "Pause" }).click();
+    await openJobsSurface(page, "dispatch");
     await page
       .getByTestId("dispatch-plan-market-rotation")
       .getByRole("button", { name: "Dispatch market rotation" })
@@ -109,8 +113,10 @@ test("dispatching a plan retains its queue through an offline reload", async ({
     await context.setOffline(true);
     await page.reload();
     await page.getByRole("button", { name: "Jobs", exact: true }).click();
+    await openJobsSurface(page, "dispatch");
     await expect(page.getByTestId("dispatch-plans")).toBeVisible();
-    await expect(page.getByLabel("Accepted task queue")).toContainText(
+    await openJobsSurface(page, "queue");
+    await expect(page.locator(".jobs-queue-page > .task-queue")).toContainText(
       "3 waiting",
     );
     await expect(page.locator("body")).not.toContainText("Application error");

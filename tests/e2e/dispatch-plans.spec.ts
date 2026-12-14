@@ -3,6 +3,7 @@ import {
   createEstablishedScenarioState,
   sealSaveRecord,
 } from "../../src/simulation/engine";
+import { openJobsSurface } from "./helpers";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 
@@ -27,6 +28,7 @@ for (const viewport of [
     try {
       await page.goto("/");
       await page.getByRole("button", { name: "Jobs", exact: true }).click();
+      await openJobsSurface(page, "dispatch");
       const panel = page.getByTestId("dispatch-plans");
       await expect(panel).toBeVisible();
       await expect(
@@ -36,11 +38,14 @@ for (const viewport of [
         panel.getByTestId("dispatch-plan-market-rotation"),
       ).toContainText("Market rotation");
 
+      await openJobsSurface(page, "primary");
       await page.getByRole("button", { name: "Pause" }).click();
+      await openJobsSurface(page, "dispatch");
       await panel
         .getByRole("button", { name: "Dispatch market rotation" })
         .click();
-      const queue = page.getByLabel("Accepted task queue");
+      await openJobsSurface(page, "queue");
+      const queue = page.locator(".jobs-queue-page > .task-queue");
       const queueDetails = queue.getByText(
         /waiting · inspect locked identities and quotes/i,
       );
@@ -101,7 +106,9 @@ test("dispatch plans hand off to either the GPU or expansion investment", async 
     try {
       await page.goto("/");
       await page.getByRole("button", { name: "Jobs", exact: true }).click();
+      await openJobsSurface(page, "primary");
       await page.getByRole("button", { name: "Pause" }).click();
+      await openJobsSurface(page, "dispatch");
       await page
         .getByTestId("dispatch-plan-market-rotation")
         .getByRole("button", { name: "Dispatch market rotation" })

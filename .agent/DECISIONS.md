@@ -1415,3 +1415,38 @@
 - **Reversal condition:** Revisit only if an explicit page, lane, close action,
   or large-text fallback makes a required command unreachable, or if a normal
   text surface regains document/nested vertical overflow.
+
+## D-055 — Complete Jobs deck uses named pages; large text gets a vertical fallback only where needed
+
+- **Decision:** Supersede D-053's single established Jobs stack and D-054's
+  policy-only vertical fallback wording. After onboarding, Jobs is a six-page
+  `SurfacePager`: primary offer/actions, settlement/recovery, dispatch plans,
+  workload choices, accepted queue, and resource policy/current rig. Each page
+  has a semantic label and an explicit return-to-context pager, so no queue,
+  plan, workload, or policy action is reachable only by page scroll. At large
+  text, the fixed deck remains the default: Build uses compact structural bands
+  plus its horizontal stage rail, while the Jobs policy page remains a
+  horizontal two-panel rail with no nested vertical scroll. Only explicitly
+  contextual detail/catalogue surfaces may use their own bounded fallback.
+- **Interaction contract:** The selected Jobs page is derived from active work,
+  queued work, and the latest settlement, then returns to the preceding named
+  context after a page action. Existing pause, resume, queue, dispatch, clear,
+  policy, and workload commands remain explicit. Large-text Build keeps its
+  module-drawer action in the fixed deck; no drawer or page clips its
+  close/action controls below the bottom navigation.
+- **Compatibility:** Presentation-only. No schema, Worker command, ledger,
+  catalogue, economy, or save boundary changes. Existing onboarding remains the
+  primary Jobs deck until the finite handoff completes; comparison overlay pages
+  remain contextual and dismissible.
+- **Evidence:** `tests/e2e/dispatch-plans.spec.ts`,
+  `tests/e2e/verifier-round-120-dispatch.spec.ts`, and
+  `tests/e2e/revival-loop.spec.ts` use named Jobs pages while preserving queue,
+  reload, and recovery behavior. `tests/e2e/first-session.spec.ts` checks the
+  200% onboarding pipeline has no nested vertical rail scroll at 320, 375, and
+  393px and opens/closes the module drawer after scrolling to its action.
+  `tests/e2e/compact-surfaces.spec.ts` checks that policy large text uses a
+  horizontal rail, no vertical overflow, and a reachable memory control.
+- **Reversal condition:** Revisit only if a named page loses its return context,
+  a state transition selects a page without a reachable primary action, large
+  text clips a required Build control, or normal text regains document/nested
+  vertical overflow.

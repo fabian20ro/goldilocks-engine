@@ -166,8 +166,12 @@ for (const viewport of [
     const before = await policyPage.evaluate((element) => ({
       scroll: element.scrollHeight,
       client: element.clientHeight,
+      horizontalScroll: element.scrollWidth,
+      horizontalClient: element.clientWidth,
     }));
-    expect(before.scroll).toBeGreaterThanOrEqual(before.client);
+    await expect(policyPage).toHaveCSS("overflow-y", "hidden");
+    expect(before.scroll).toBeLessThanOrEqual(before.client);
+    expect(before.horizontalScroll).toBeGreaterThan(before.horizontalClient);
     const memory = overlay.getByLabel("Memory reserve percentage");
     await memory.scrollIntoViewIfNeeded();
     const geometry = await memory.evaluate((element) => {
@@ -267,6 +271,13 @@ for (const viewport of [
       const pager = page.getByTestId("surface-pager");
       if (await pager.count()) {
         const pageTabs = pager.getByRole("tab");
+        const tabLabels = await pageTabs.evaluateAll((tabs) =>
+          tabs.map((tab) => tab.getAttribute("data-surface-label")),
+        );
+        expect(tabLabels.length).toBeGreaterThan(0);
+        expect(
+          tabLabels.every((label) => label && !/section \d+$/.test(label)),
+        ).toBe(true);
         for (let index = 0; index < (await pageTabs.count()); index++) {
           await pageTabs.nth(index).click();
           await expect
