@@ -1672,3 +1672,36 @@
 - **Reversal condition:** Revisit the composition only if independent review
   finds the focal scene obscures a primary control, a state variant becomes
   misleading, or a fresh viewport/font matrix reopens overflow.
+
+## D-064 — Room-scale Build scene and surfaced desktop module access
+
+- **Decision:** Complete the Round 130 visual pass as a composition change,
+  not a header skin. Build owns a full-width bedroom/workbench scene with a
+  night window, skyline/stars, shelf, lamp, plant, desk surface, stand,
+  screen, tower, shadows, LEDs, and state-driven lighting. Jobs and Upgrades
+  receive their own workload/module artwork within the shared terminal palette;
+  Quick Start receives a focused visual welcome layer.
+- **Navigation contract:** Use concise visible rail labels (`Career`, `Upg`,
+  `Info`, `R&D`) with full accessible names. Remove the competing header
+  workstation thumbnail from non-Build destinations. On desktop, surface the
+  existing module drawer action in the pipeline heading and hide the below-fold
+  duplicate so all five starter slots and module access are visible together.
+- **Compact-deck contract:** Keep the existing 44px controls and no-document-
+  scroll behavior. Analytical Inspect/Research decks use a bounded mobile
+  height and hidden internal grid overflow; module-card artwork/headings never
+  intercept the details summary. A fractional 393px/200% speed-row seam gets
+  physical-pixel clearance without changing simulation semantics.
+- **Compatibility:** Presentation and layout only. No Worker, command, save
+  schema, ledger, simulation, persistence, or external-art changes. Existing
+  tutorial cancellation remains non-modal beneath its visual veil so legacy
+  keyboard/touch recovery flows stay valid.
+- **Evidence:** `tests/e2e/round-130-visual.spec.ts`,
+  `tests/e2e/first-session.spec.ts`, `tests/e2e/compact-surfaces.spec.ts`,
+  `tests/e2e/round-123-surface-sweep.spec.ts`,
+  `tests/e2e/verifier-round-122-adversarial.spec.ts`,
+  `tests/e2e/verifier-round-126-hit-testing.spec.ts`, and the final captures
+  under ignored `output/playwright/round-130/` cover normal, large-text,
+  onboarding, hit-testing, desktop, and representative mobile layouts.
+- **Reversal condition:** Revisit only if independent review finds the room
+  scene or artwork obscures a primary action, desktop module access disappears,
+  or a new font/device matrix reopens fixed-deck overflow or hit overlap.

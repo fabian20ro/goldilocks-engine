@@ -183,6 +183,13 @@ function WorkstationHero({
   const expanded = Boolean(state.activeExpansionId);
   const running = state.jobs.activeTask !== null || state.jobs.queued > 0;
   const stressed = state.metrics.dominantBottleneck !== "None";
+  const phase = expanded
+    ? "EXPANDED"
+    : running
+      ? "RUNNING"
+      : stressed
+        ? "TUNING"
+        : "BASELINE";
   return (
     <section
       className={`workstation-hero workstation-${variant} ${expanded ? "is-expanded" : ""} ${running ? "is-running" : ""} ${stressed ? "is-stressed" : ""}`}
@@ -190,10 +197,34 @@ function WorkstationHero({
       data-testid="workstation-hero"
       data-workstation-variant={variant}
       data-workstation-state={expanded ? "expanded" : "bedroom"}
+      data-workstation-phase={phase.toLowerCase()}
     >
+      <div className="bedroom-scene" aria-hidden="true">
+        <span className="bedroom-window">
+          <span className="window-stars" />
+          <span className="window-skyline" />
+        </span>
+        <span className="bedroom-shelf">
+          <span className="shelf-book shelf-book-one" />
+          <span className="shelf-book shelf-book-two" />
+          <span className="shelf-plant" />
+        </span>
+        <span className="bedroom-lamp">
+          <span className="lamp-glow" />
+          <span className="lamp-shade" />
+          <span className="lamp-stem" />
+        </span>
+        <span className="bedroom-plant">
+          <span className="plant-leaf plant-leaf-one" />
+          <span className="plant-leaf plant-leaf-two" />
+          <span className="plant-leaf plant-leaf-three" />
+          <span className="plant-pot" />
+        </span>
+        <span className="bedroom-desk" />
+      </div>
       <div className="workstation-copy">
-        <span className="workstation-kicker">LOCAL NODE / LIVE</span>
-        <strong>{expanded ? "LAB WORKSTATION" : "BEDROOM NODE"}</strong>
+        <span className="workstation-kicker">HOME LAB / {phase}</span>
+        <strong>{expanded ? "LAB WORKSTATION" : "GOLDILOCKS NODE"}</strong>
         <span>
           {filled}/{processSlots.length} stages online · {hardwareSpec.name}
         </span>
@@ -219,6 +250,7 @@ function WorkstationHero({
             <span className="screen-pulse" />
             <span className="screen-cursor" />
           </span>
+          <span className="workstation-stand" />
           <span className="workstation-bezel" />
           <span className="workstation-case">
             <span className="case-drive" />
@@ -1046,6 +1078,7 @@ function Pipeline({
   onBeginPlacement,
   onDragStart,
   onInstall,
+  onOpenLibrary,
   command,
   reducedMotion,
 }: {
@@ -1063,6 +1096,7 @@ function Pipeline({
     fromSlotId?: string,
   ) => void;
   onInstall: (slotId: string) => void;
+  onOpenLibrary: () => void;
   command: (command: SimulationCommand) => void;
   reducedMotion: boolean;
 }) {
@@ -1082,6 +1116,16 @@ function Pipeline({
         >
           {state.jobs.paused ? "Ⅱ Paused" : "● Live"}
         </span>
+        <button
+          type="button"
+          className="pipeline-drawer-trigger secondary-action"
+          aria-haspopup="dialog"
+          aria-label="Open module drawer"
+          onClick={onOpenLibrary}
+        >
+          <DecorativeGlyph>{glyphs.equipment.module}</DecorativeGlyph>
+          <span aria-hidden="true">Modules</span>
+        </button>
         <button
           type="button"
           className={`compact-branch-control ${state.branchEnabled ? "enabled" : ""}`}
@@ -1218,6 +1262,7 @@ function Pipeline({
                 >
                   <button
                     type="button"
+                    aria-label="Toggle shadow evaluation"
                     onClick={() => command({ type: "TOGGLE_BRANCH" })}
                     aria-pressed={state.branchEnabled}
                   >
@@ -1629,6 +1674,7 @@ function BuildView({
         objective={onboarding.active ? undefined : (objective ?? undefined)}
         onInspect={() => onSelectStage(selectedStageId)}
       />
+      <FirstSessionGuide presentation={onboarding} currentTab="build" />
       <section
         className={`mission-card ${onboarding.active ? "onboarding-mission" : ""}`}
         aria-label="Current objective and bottleneck"
@@ -1714,6 +1760,7 @@ function BuildView({
         onInstall={
           presentation === "build" ? installPlacement : () => undefined
         }
+        onOpenLibrary={() => setLibraryOpen(true)}
         reducedMotion={reducedMotion}
       />
       <DecisionSummary
@@ -2057,6 +2104,13 @@ function RigUpgradeCard({
     >
       <div className="upgrade-card-heading">
         <div>
+          <span
+            className={`upgrade-art upgrade-art-rig-${item.id}`}
+            aria-hidden="true"
+          >
+            <span className="upgrade-art-core" />
+            <span className="upgrade-art-bars" />
+          </span>
           <span className="equipment-state">
             {equipped
               ? "EQUIPPED"
@@ -2219,6 +2273,13 @@ function ModuleUpgradeCard({
     >
       <div className="upgrade-card-heading">
         <div>
+          <span
+            className={`upgrade-art upgrade-art-module-${item.role}`}
+            aria-hidden="true"
+          >
+            <span className="upgrade-art-core" />
+            <span className="upgrade-art-bars" />
+          </span>
           {recommended ? (
             <span className="onboarding-recommendation-label">
               Recommended next module
@@ -3206,9 +3267,16 @@ export function JobsView({
           aria-label="Selected playable workload"
         >
           <div>
-            <DecorativeGlyph>
-              {workloadGlyph(displayedWorkload.id)}
-            </DecorativeGlyph>
+            <span
+              className={`workload-art workload-art-${displayedWorkload.id}`}
+              aria-hidden="true"
+            >
+              <DecorativeGlyph>
+                {workloadGlyph(displayedWorkload.id)}
+              </DecorativeGlyph>
+              <span className="workload-art-signal" />
+              <span className="workload-art-grid" />
+            </span>
             <span>
               <small>
                 {guidingStarter
@@ -5703,13 +5771,11 @@ export function App() {
         <header className="app-header">
           <div className="brand-row">
             <div>
-              <span className="brand-kicker">BEDROOM NODE / 01</span>
+              <span className="brand-kicker">GOLDILOCKS // HOME LAB</span>
               <h1>Goldilocks Engine</h1>
             </div>
             <details className="header-settings" ref={headerSettingsRef}>
-              <summary aria-label="Help and motion settings">
-                Help &amp; motion
-              </summary>
+              <summary aria-label="Help and motion settings">Help</summary>
               <div className="header-settings-panel">
                 <button
                   type="button"
@@ -5739,18 +5805,11 @@ export function App() {
             </details>
           </div>
           <ResourceStrip state={state} />
-          {tab === "build" ? null : (
-            <WorkstationHero
-              state={state}
-              variant="header"
-              onInspect={() => switchTab("build")}
-            />
-          )}
         </header>
 
         <main id="main-content" className={`main-content ${tab}-content`}>
           {tab !== "build" && tab !== "inspect" ? secondaryControls : null}
-          {tab !== "inspect" ? (
+          {tab !== "build" && tab !== "inspect" ? (
             <FirstSessionGuide presentation={onboarding} currentTab={tab} />
           ) : null}
           {tab !== "inspect" ? <UpgradeFeedback state={state} /> : null}
@@ -5847,6 +5906,9 @@ export function App() {
             <div
               className={`quick-start-host ${tutorialOpened ? "quick-start-host-open" : "quick-start-host-deferred"}`}
             >
+              {tutorialOpened ? (
+                <div className="quick-start-backdrop" aria-hidden="true" />
+              ) : null}
               <QuickStart onDismiss={dismissTutorial} />
             </div>
           ) : null}

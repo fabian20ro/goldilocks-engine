@@ -112,13 +112,13 @@ export function presentJobsDecision(
   const offer = estimateWorkloadOffer(metrics, quote);
   const active = state.jobs.activeTask
     ? `${getWorkload(state.jobs.activeTask.workloadId).name} is active at ${Math.round(state.jobs.activeTask.progress * 100)}%.`
-    : "One workload is selected; its current quote is held for comparison.";
+    : "Quote held for comparison.";
   return decision("Jobs", {
     currentState: active,
-    consequence: `A completed task locks this quote; modeled outcome is ${offer.expectedNet >= 0 ? "positive" : "negative"} net after configured cost.`,
+    consequence: `Completed task locks the quote; net is ${offer.expectedNet >= 0 ? "positive" : "negative"} after cost.`,
     costOrRisk: offer.guaranteedFailure
       ? "Risk: this configuration guarantees failure and pays $0.00 gross."
-      : `Cost / risk: ${money(metrics.operatingCost)} configured cost at ${Math.round(metrics.reliability * 100)}% modeled delivery.`,
+      : `Cost ${money(metrics.operatingCost)} · ${Math.round(metrics.reliability * 100)}% modeled delivery.`,
     nextAction: onboardingNext(
       onboarding,
       state.jobs.activeTask

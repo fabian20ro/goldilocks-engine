@@ -1324,76 +1324,6 @@ body {
   }
 }
 
-/* The workstation is a persistent room object. In the header it remains
-   interactive across every destination without stealing command-deck height. */
-.app-header > .workstation-hero {
-  position: absolute;
-  top: 0.3rem;
-  right: 6.9rem;
-  display: block;
-  width: 5.3rem;
-  min-height: 3.25rem;
-  margin: 0;
-  padding: 0;
-  overflow: visible;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.app-header > .workstation-hero::before,
-.app-header > .workstation-hero::after,
-.app-header > .workstation-hero .workstation-copy,
-.app-header > .workstation-hero .workstation-readout {
-  display: none;
-}
-
-.app-header > .workstation-hero .workstation-visual-button {
-  width: 5.3rem;
-  min-width: 5.3rem;
-  min-height: 3.25rem;
-}
-
-.app-header > .workstation-hero .workstation-visual {
-  transform: scale(0.55);
-  transform-origin: center;
-}
-
-.app-header
-  > .workstation-hero
-  .workstation-visual-button:hover
-  .workstation-visual,
-.app-header
-  > .workstation-hero
-  .workstation-visual-button:focus-visible
-  .workstation-visual {
-  transform: scale(0.59) translateY(-2px);
-}
-
-@media (max-width: 350px) {
-  .app-header > .workstation-hero {
-    right: 5.95rem;
-    width: 3.8rem;
-  }
-
-  .app-header > .workstation-hero .workstation-visual-button {
-    width: 3.8rem;
-    min-width: 3.8rem;
-  }
-
-  .app-header > .workstation-hero .workstation-visual {
-    transform: scale(0.43);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .workstation-visual-button:hover .workstation-visual,
-  .workstation-visual-button:focus-visible .workstation-visual {
-    transform: none;
-  }
-}
-
 * {
   box-sizing: border-box;
 }
@@ -5582,6 +5512,7 @@ h2 {
   display: flex;
   gap: 0.25rem;
   overflow-x: auto;
+  overflow-y: hidden;
   padding: 0.1rem 0.2rem;
   scrollbar-width: none;
   touch-action: pan-x;
@@ -7136,6 +7067,21 @@ h1 {
     gap: 0.25rem;
     margin-top: 0;
     padding: 0.45rem;
+  }
+}
+
+/* Inspect and Research still share the compact command deck but their
+ * analytical panels can report a few pixels of intrinsic grid overflow at
+ * the narrow rail. Clip that internal bookkeeping and reclaim the same
+ * 12px reserve already owned by the fixed navigation. Pager pages remain the
+ * intentional horizontal/detail surfaces; the document itself never scrolls. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .inspect-content,
+  .research-content {
+    height: calc(100dvh - 205px);
+    max-height: calc(100dvh - 205px);
+    margin-bottom: -12px;
+    overflow: hidden;
   }
 }
 
@@ -12347,8 +12293,1210 @@ h1 {
 /* A fractional rem remainder at the 393px tall portrait edge can make the
  * expanded 200% speed row kiss the fixed nav by a quarter pixel. Trim only
  * the nav's optical padding; its button targets stay comfortably above 44px. */
-@media (min-width: 24rem) and (max-width: 31rem) and (min-height: 50rem) {
+@media (min-width: 380px) and (max-width: 500px) and (min-height: 800px) {
   .bottom-nav {
-    padding-block: 0.39rem;
+    padding-block: 0.38rem;
+  }
+
+  .main-content .speed-options button {
+    box-sizing: border-box;
+    height: 44px;
+    max-height: 44px;
+    min-height: 44px;
+  }
+}
+
+/* -------------------------------------------------------------------------
+   Round 130 pre-verifier scene pass
+   The command deck is a bedroom workstation, not a stack of generic panels.
+   Keep the existing semantic controls and rails; give them a clear room,
+   stronger hierarchy, and state-driven visual anchors.
+   ------------------------------------------------------------------------- */
+
+.app-header {
+  padding: 0.72rem 0.8rem 0.62rem;
+  background: linear-gradient(180deg, #16251a, #0d1711 72%), var(--bg);
+}
+
+.brand-row {
+  gap: 0.6rem;
+}
+
+.brand-kicker {
+  color: var(--cyan);
+  font-size: 0.5rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+h1 {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(1.08rem, 5vw, 1.42rem);
+  font-weight: 850;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+.header-settings > summary {
+  min-width: 3.8rem;
+  min-height: 44px;
+  border: 1px solid var(--acid);
+  border-radius: 0.55rem;
+  background: var(--acid);
+  color: #0b110e;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.62rem;
+  font-weight: 850;
+  letter-spacing: 0.01em;
+}
+
+.header-settings[open] > summary,
+.header-settings > summary:hover {
+  background: #d3ff98;
+  color: #0b110e;
+}
+
+.resource-strip {
+  gap: 0;
+  margin-top: 0.58rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid #385440;
+  border-bottom: 1px solid #25392c;
+  background: #0c1510;
+  border-radius: 0.45rem;
+}
+
+.resource-strip > div,
+.resource-strip > div:last-child {
+  padding: 0 0.45rem;
+  border: 0;
+  border-left: 1px solid #2c4233;
+}
+
+.resource-strip > div:first-child {
+  border-left: 0;
+}
+
+.resource-strip dt {
+  color: #a4b9aa;
+  font-size: 0.46rem;
+  letter-spacing: 0.08em;
+}
+
+.resource-strip dd {
+  margin-top: 0.1rem;
+  color: var(--acid);
+  font-size: clamp(0.76rem, 3.2vw, 0.92rem);
+  font-weight: 850;
+  letter-spacing: -0.02em;
+}
+
+.resource-strip > div:nth-child(2) dd {
+  color: var(--cyan);
+}
+
+.resource-strip > div:nth-child(5) dd {
+  color: #e7cf91;
+}
+
+.main-content > .panel,
+.main-content > .mission-card,
+.main-content > .first-session-guide {
+  box-shadow: none;
+}
+
+.primary-action,
+.presentation-toggle button[aria-pressed="true"],
+.dispatch-card .queue-one,
+.recommended-upgrade .purchase-action,
+.recommended-upgrade .equip-action {
+  border-color: var(--acid);
+  background: var(--acid);
+  color: #0b110e;
+  box-shadow: 0 0.25rem 0 #5e8a34;
+  font-weight: 850;
+}
+
+.build-content
+  > .mission-card.onboarding-mission
+  .presentation-toggle
+  button[aria-pressed="true"] {
+  border-color: var(--acid);
+  background: var(--acid);
+  color: #0b110e;
+}
+
+.primary-action:hover,
+.presentation-toggle button[aria-pressed="true"]:hover,
+.dispatch-card .queue-one:hover {
+  background: #d3ff98;
+}
+
+.secondary-action {
+  border-color: #3e5a47;
+  background: #101914;
+  color: #a8b8ac;
+  box-shadow: none;
+}
+
+.secondary-action:hover {
+  border-color: #6a8f70;
+  color: #d7e5d9;
+}
+
+.bottom-nav button > .tab-label {
+  max-width: 44px;
+  font-size: clamp(0.45rem, 1.9vw, 0.59rem);
+  letter-spacing: -0.045em;
+  text-overflow: clip;
+}
+
+/* The room behind the computer: window, shelf, warm lamp, plant, and desk
+ * remain decorative; the workstation button stays the sole interactive scene
+ * object. */
+.workstation-hero {
+  isolation: isolate;
+  min-height: 9.2rem;
+  border-color: #6b955d;
+  background: #0c1710;
+}
+
+.bedroom-scene {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(circle at 76% 34%, #f0ad4e24, transparent 7rem),
+    linear-gradient(180deg, #182d24 0%, #0c1913 68%, #09100c 100%);
+}
+
+.bedroom-scene::before {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #b7f36b08 1px, transparent 1px),
+    linear-gradient(0deg, #b7f36b05 1px, transparent 1px);
+  background-size: 0.75rem 0.75rem;
+  content: "";
+  opacity: 0.48;
+}
+
+.bedroom-window {
+  position: absolute;
+  top: 0.65rem;
+  right: 1.2rem;
+  width: min(31%, 12rem);
+  height: 4.7rem;
+  overflow: hidden;
+  border: 0.16rem solid #344f46;
+  border-radius: 0.18rem;
+  background: linear-gradient(180deg, #0e2330, #12253a 65%, #0b1518);
+  box-shadow:
+    inset 0 0 0 1px #75d5dc4c,
+    0.35rem 0.35rem 0 #07100b;
+}
+
+.bedroom-window::before,
+.bedroom-window::after {
+  position: absolute;
+  background: #416258;
+  content: "";
+}
+
+.bedroom-window::before {
+  top: 0;
+  bottom: 0;
+  left: 52%;
+  width: 1px;
+}
+
+.bedroom-window::after {
+  top: 52%;
+  right: 0;
+  left: 0;
+  height: 1px;
+}
+
+.window-stars {
+  position: absolute;
+  top: 0.48rem;
+  left: 0.5rem;
+  width: 0.18rem;
+  height: 0.18rem;
+  border-radius: 50%;
+  background: #f5d26c;
+  box-shadow:
+    1.8rem 0.65rem 0 #75d5dc,
+    4rem -0.1rem 0 #f5d26c,
+    5.2rem 1.25rem 0 #75d5dc,
+    7.5rem 0.3rem 0 #f5d26c,
+    9rem 1.2rem 0 #75d5dc;
+}
+
+.window-skyline {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1.35rem;
+  background: linear-gradient(
+      90deg,
+      transparent 0 7%,
+      #142d2a 7% 18%,
+      transparent 18% 24%,
+      #173b37 24% 43%,
+      transparent 43% 51%,
+      #1c3c39 51% 66%,
+      transparent 66% 72%,
+      #16302f 72% 91%,
+      transparent 91%
+    ),
+    linear-gradient(180deg, transparent, #0b1717);
+  box-shadow: 0 -0.22rem 0 #75d5dc22;
+}
+
+.bedroom-shelf {
+  position: absolute;
+  top: 0.75rem;
+  left: 1.1rem;
+  width: 7rem;
+  height: 0.3rem;
+  border-radius: 0.15rem;
+  background: #7d6a4b;
+  box-shadow: 0 0.35rem 0 #3f3426;
+}
+
+.shelf-book,
+.shelf-plant {
+  position: absolute;
+  bottom: 0.28rem;
+  display: block;
+}
+
+.shelf-book {
+  width: 0.65rem;
+  height: 1.15rem;
+  border: 1px solid #75d5dc88;
+  background: #1d3b3b;
+}
+
+.shelf-book-one {
+  left: 1.4rem;
+}
+
+.shelf-book-two {
+  left: 2.2rem;
+  height: 0.9rem;
+  border-color: #b7f36b88;
+  background: #263d22;
+}
+
+.shelf-plant {
+  left: 4rem;
+  width: 1.1rem;
+  height: 0.8rem;
+  border-radius: 55% 45% 45% 55%;
+  background: #4b7f50;
+  box-shadow: 0.6rem -0.35rem 0 #5f975d;
+}
+
+.bedroom-lamp {
+  position: absolute;
+  top: 0.55rem;
+  left: 45%;
+  width: 3.4rem;
+  height: 4rem;
+}
+
+.lamp-glow {
+  position: absolute;
+  top: -1.2rem;
+  left: -1rem;
+  width: 5rem;
+  height: 5rem;
+  border-radius: 50%;
+  background: #f0ad4e16;
+  filter: blur(0.25rem);
+}
+
+.lamp-shade {
+  position: absolute;
+  top: 0.15rem;
+  left: 0.55rem;
+  width: 2.3rem;
+  height: 1.3rem;
+  border: 1px solid #e0b15f;
+  border-radius: 50% 50% 25% 25%;
+  background: linear-gradient(180deg, #f3c878, #a8702d);
+  box-shadow: 0 0 1.5rem #f0ad4e66;
+}
+
+.lamp-stem {
+  position: absolute;
+  top: 1.4rem;
+  left: 1.65rem;
+  width: 0.18rem;
+  height: 2.2rem;
+  background: #9b7540;
+  box-shadow: 0 2.1rem 0 0.25rem #6d5533;
+}
+
+.bedroom-plant {
+  position: absolute;
+  right: 1.8rem;
+  bottom: 2.1rem;
+  width: 2.2rem;
+  height: 3rem;
+}
+
+.plant-pot {
+  position: absolute;
+  right: 0.2rem;
+  bottom: 0;
+  width: 1.8rem;
+  height: 1.15rem;
+  border: 1px solid #9c7150;
+  border-radius: 0.12rem 0.12rem 0.35rem 0.35rem;
+  background: linear-gradient(90deg, #754b36, #ab7048, #65422f);
+}
+
+.plant-leaf {
+  position: absolute;
+  bottom: 0.8rem;
+  width: 0.6rem;
+  height: 2rem;
+  border: 1px solid #6fa36e;
+  border-radius: 100% 0 100% 0;
+  background: linear-gradient(135deg, #4e8a59, #1d452f);
+  transform-origin: bottom;
+}
+
+.plant-leaf-one {
+  right: 1rem;
+  transform: rotate(-24deg);
+}
+
+.plant-leaf-two {
+  right: 0.35rem;
+  height: 1.7rem;
+  transform: rotate(28deg);
+}
+
+.plant-leaf-three {
+  right: 0.75rem;
+  height: 2.35rem;
+  transform: rotate(3deg);
+}
+
+.bedroom-desk {
+  position: absolute;
+  right: -1rem;
+  bottom: 0;
+  left: -1rem;
+  height: 2.65rem;
+  border-top: 0.2rem solid #8e6e4a;
+  background: linear-gradient(180deg, #624936, #3f2d24 58%, #241b18), #4c3427;
+  box-shadow:
+    0 -0.35rem 0 #c18b4d22,
+    inset 0 0.35rem 0 #c18b4d1f,
+    0 0.45rem 0 #050806;
+}
+
+.bedroom-desk::before,
+.bedroom-desk::after {
+  position: absolute;
+  bottom: -1rem;
+  width: 0.35rem;
+  height: 1.4rem;
+  background: #32241d;
+  content: "";
+}
+
+.bedroom-desk::before {
+  left: 13%;
+}
+
+.bedroom-desk::after {
+  right: 13%;
+}
+
+.workstation-copy,
+.workstation-visual-button,
+.workstation-readout {
+  z-index: 3;
+}
+
+.workstation-copy strong {
+  font-size: clamp(0.95rem, 3.6vw, 1.28rem);
+  font-weight: 850;
+  letter-spacing: -0.02em;
+}
+
+.workstation-kicker {
+  color: var(--cyan);
+  font-size: 0.49rem;
+  letter-spacing: 0.1em;
+}
+
+.workstation-visual-button {
+  min-height: 6.2rem;
+}
+
+.workstation-visual {
+  filter: drop-shadow(0 0.32rem 0 #050806);
+}
+
+.workstation-stand {
+  position: absolute;
+  top: 3.06rem;
+  left: 2.47rem;
+  width: 0.95rem;
+  height: 1.08rem;
+  border: 0.16rem solid #2e4635;
+  border-top: 0;
+  background: #1c2d22;
+  clip-path: polygon(20% 0, 80% 0, 100% 100%, 0 100%);
+}
+
+.workstation-base {
+  bottom: 0.18rem;
+  height: 0.3rem;
+  background: #926b49;
+  box-shadow: 0 0.2rem 0 #241a15;
+}
+
+.workstation-case {
+  border-color: #35523d;
+  background: linear-gradient(90deg, #182a1e, #31523a 50%, #15251b);
+}
+
+.workstation-hero.is-expanded .bedroom-window {
+  border-color: #75d5dc;
+  box-shadow:
+    inset 0 0 0 1px #75d5dca0,
+    0.35rem 0.35rem 0 #07100b,
+    0 0 1rem #75d5dc22;
+}
+
+.workstation-hero.is-running .bedroom-desk {
+  box-shadow:
+    0 -0.35rem 0 #c18b4d22,
+    inset 0 0.35rem 0 #c18b4d1f,
+    0 0.45rem 0 #050806,
+    0 -0.2rem 1.5rem #b7f36b19;
+}
+
+/* Jobs gets a workload card that reads like a tangible terminal artifact. */
+.jobs-content .workload-panel {
+  border-color: #5e8b63;
+  background: linear-gradient(145deg, #142319, #0f1913 70%);
+}
+
+.jobs-content .selected-dispatch {
+  border-color: var(--acid);
+  background: radial-gradient(circle at 9% 25%, #75d5dc18, transparent 5rem),
+    linear-gradient(145deg, #1b3020, #111b15);
+}
+
+.dispatch-card > div {
+  grid-template-columns: 3.55rem minmax(0, 1fr) auto;
+  gap: 0.7rem;
+}
+
+.dispatch-card > div > .workload-art {
+  position: relative;
+  display: grid;
+  width: 3.25rem;
+  height: 3.25rem;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid #759b5f;
+  border-radius: 0.55rem;
+  background: #0b1510;
+  box-shadow: 0.2rem 0.2rem 0 #050806;
+}
+
+.workload-art::before,
+.workload-art::after {
+  position: absolute;
+  content: "";
+  pointer-events: none;
+}
+
+.workload-art::before {
+  inset: 0.35rem;
+  border: 1px solid #75d5dc38;
+  border-radius: 50%;
+}
+
+.workload-art::after {
+  right: 0.35rem;
+  bottom: 0.35rem;
+  left: 0.35rem;
+  height: 0.22rem;
+  background: #b7f36b66;
+  box-shadow: 0 -0.65rem 0 #75d5dc44;
+}
+
+.workload-art > .semantic-glyph {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 1.65rem;
+  height: 1.65rem;
+  place-items: center;
+  border: 1px solid var(--acid);
+  border-radius: 0.3rem;
+  background: #20351f;
+  font-size: 1rem;
+}
+
+.workload-art-signal {
+  position: absolute;
+  top: 0.58rem;
+  right: 0.55rem;
+  width: 0.32rem;
+  height: 0.32rem;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 0.5rem var(--cyan);
+}
+
+.workload-art-grid {
+  position: absolute;
+  right: 0.48rem;
+  bottom: 0.65rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  border: 1px solid #75d5dc66;
+  background: linear-gradient(
+      90deg,
+      transparent 45%,
+      #75d5dc66 46% 54%,
+      transparent 55%
+    ),
+    linear-gradient(0deg, transparent 45%, #75d5dc66 46% 54%, transparent 55%);
+}
+
+.dispatch-card > div > span:not(.workload-art) {
+  min-width: 0;
+}
+
+.dispatch-card > div > span:not(.workload-art) strong {
+  font-size: 0.85rem;
+  line-height: 1.1;
+}
+
+.dispatch-card > div > b {
+  color: var(--acid);
+  font-size: 1.05rem;
+}
+
+/* Upgrades gets a bench-like module silhouette, with the action kept as the
+ * single high-signal control on each card. */
+.upgrades-content .store-intro,
+.upgrades-content .onboarding-recommendation,
+.upgrades-content .upgrade-inventory-section,
+.upgrades-content > .surface-pager > .panel:not(.store-intro) {
+  border-color: #4f7356;
+  background: linear-gradient(145deg, #142218, #0f1913 76%);
+}
+
+.upgrades-content .store-intro > p {
+  max-width: 50rem;
+  color: #b9cbbd;
+}
+
+.upgrades-content .upgrade-card {
+  position: relative;
+  border-color: #3e5c46;
+  background: linear-gradient(145deg, #182a1d, #0f1813);
+}
+
+.upgrades-content .upgrade-card.recommended-upgrade,
+.upgrades-content .upgrade-card.equipped {
+  border-color: var(--acid);
+  box-shadow: inset 0 0 0 1px #b7f36b22;
+}
+
+.upgrade-card-heading > div:first-child {
+  position: relative;
+  min-height: 3.05rem;
+  padding-left: 3.35rem;
+}
+
+.upgrade-art {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  width: 2.72rem;
+  height: 2.72rem;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid #759b5f;
+  border-radius: 0.45rem;
+  background: #0b1510;
+  box-shadow: 0.2rem 0.2rem 0 #050806;
+}
+
+.upgrade-art::before,
+.upgrade-art::after {
+  position: absolute;
+  content: "";
+}
+
+.upgrade-art::before {
+  inset: 0.36rem;
+  border: 1px solid #75d5dc66;
+  border-radius: 0.22rem;
+  transform: skewY(-9deg);
+}
+
+.upgrade-art::after {
+  right: 0.42rem;
+  bottom: 0.4rem;
+  width: 1rem;
+  height: 0.25rem;
+  background: var(--acid);
+  box-shadow: 0 -0.48rem 0 #75d5dc99;
+}
+
+.upgrade-art-core {
+  position: relative;
+  z-index: 1;
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 2px solid var(--acid);
+  border-radius: 50%;
+  background: #1b321e;
+  box-shadow: 0 0 0.7rem #b7f36b38;
+}
+
+.upgrade-art-bars {
+  position: absolute;
+  top: 0.45rem;
+  left: 0.48rem;
+  width: 0.45rem;
+  height: 0.22rem;
+  border: 1px solid #75d5dc;
+  box-shadow:
+    0 0.4rem 0 #75d5dc,
+    0 0.8rem 0 #75d5dc;
+}
+
+.upgrade-art-module-preparation .upgrade-art-core,
+.upgrade-art-module-cleaning .upgrade-art-core {
+  border-radius: 0.15rem;
+}
+
+.upgrade-art-module-model .upgrade-art-core,
+.upgrade-art-module-runtime .upgrade-art-core {
+  border-color: var(--cyan);
+  background: #17323a;
+}
+
+.upgrade-art-module-evaluation .upgrade-art-core {
+  border-color: var(--amber);
+  background: #382919;
+}
+
+.upgrade-card-heading h3 {
+  font-size: 0.86rem;
+}
+
+.upgrade-card .purchase-action,
+.upgrade-card .equip-action,
+.upgrade-card .owned-action {
+  width: 100%;
+  min-height: 44px;
+}
+
+.pipeline-drawer-trigger {
+  display: none;
+}
+
+/* A dimmed, focused tutorial layer makes the first visual read intentional;
+ * the live destination remains present for context but no longer competes for
+ * focus or pointer input. */
+.quick-start-host-open {
+  isolation: isolate;
+  top: 0.65rem;
+  right: 0.65rem;
+  left: 0.65rem;
+  max-height: calc(100dvh - 1.3rem);
+}
+
+.quick-start-backdrop {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  /* Visual veil only. Existing keyboard/touch flows may still reach the
+   * destination beneath the guide until the player dismisses it. */
+  pointer-events: none;
+  background: #020604c7;
+  backdrop-filter: blur(2px);
+}
+
+.quick-start-host-open > .quick-start {
+  position: relative;
+  z-index: 1;
+  border-color: var(--acid);
+  background: linear-gradient(145deg, #1a2e1d, #0e1912 72%);
+  box-shadow:
+    0 0 0 1px #b7f36b18,
+    0 1.4rem 3.5rem #000d;
+  pointer-events: none;
+}
+
+.quick-start-host-open > .quick-start button,
+.quick-start-host-open > .quick-start summary,
+.quick-start-host-open > .quick-start [role="button"] {
+  pointer-events: auto;
+}
+
+.tutorial-welcome {
+  min-height: 5.6rem;
+  margin: 0.55rem 0.85rem;
+  border-color: #648d5b;
+  background: linear-gradient(90deg, #b7f36b09 1px, transparent 1px),
+    linear-gradient(0deg, #b7f36b07 1px, transparent 1px), #0d1b13;
+  background-size: 0.65rem 0.65rem;
+}
+
+/* Wide desktop is a room-sized command deck. Keep the primary pipeline in one
+ * viewport so the full starter rail and drawer are visible without a clipped
+ * second row or a phone-sized island. */
+@media (min-width: 60rem) {
+  .app-shell {
+    width: min(100%, 72rem);
+  }
+
+  .app-header {
+    padding: 1rem 2rem 0.75rem;
+  }
+
+  .main-content {
+    gap: 0.7rem;
+    padding: 0.8rem 2rem 1rem;
+  }
+
+  .build-content > .workstation-stage {
+    min-height: 11.5rem;
+    grid-template-columns: minmax(16rem, 0.8fr) minmax(24rem, 1.25fr) minmax(
+        9rem,
+        0.4fr
+      );
+    padding: 0.9rem 1.1rem 0.75rem;
+  }
+
+  .build-content > .workstation-stage .workstation-visual {
+    transform: scale(1.42);
+  }
+
+  .build-content
+    > .workstation-stage
+    .workstation-visual-button:hover
+    .workstation-visual,
+  .build-content
+    > .workstation-stage
+    .workstation-visual-button:focus-visible
+    .workstation-visual {
+    transform: translateY(-2px) scale(1.48);
+  }
+
+  .build-content > .pipeline-panel {
+    overflow: visible;
+  }
+
+  .build-content > .pipeline-panel .pipeline {
+    display: grid;
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 12.5rem;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .build-content > .pipeline-panel .pipeline-stage-group {
+    min-width: 0;
+  }
+
+  /* Keep the shadow toggle inside the runtime slot on wide screens. The
+   * original branch card hung below the rail and was clipped by the fixed
+   * navigation. The icon remains a full 44px target with its accessible name
+   * intact; the explanatory copy is available from the live control title in
+   * the header and the pressed state. */
+  .build-content > .pipeline-panel .pipeline-stage-group .branch-junction {
+    top: 3.15rem;
+    right: 0.3rem;
+    bottom: auto;
+    left: auto;
+    width: 2.2rem;
+    margin: 0;
+    transform: none;
+  }
+
+  .build-content
+    > .pipeline-panel
+    .pipeline-stage-group
+    .branch-junction::before {
+    display: none;
+  }
+
+  .build-content
+    > .pipeline-panel
+    .pipeline-stage-group
+    .branch-junction
+    button {
+    width: 2.2rem;
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border-style: solid;
+    border-radius: 0.45rem;
+  }
+
+  .build-content
+    > .pipeline-panel
+    .pipeline-stage-group
+    .branch-junction
+    button
+    > span:last-child {
+    display: none;
+  }
+
+  .build-content > .pipeline-panel .pipeline-slot {
+    min-height: 10.1rem;
+    height: 100%;
+    padding: 0.42rem;
+  }
+
+  .build-content > .pipeline-panel .pipeline-slot .module-card {
+    min-height: 5rem;
+  }
+
+  .build-content > .pipeline-panel .module-copy strong,
+  .build-content > .pipeline-panel .module-copy small {
+    white-space: normal;
+  }
+
+  .build-content > .first-session-guide {
+    padding: 0.55rem 0.8rem;
+  }
+
+  .build-content > .first-session-guide .onboarding-explanation {
+    max-width: 52rem;
+  }
+
+  .build-content .build-actions {
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 1fr);
+    display: none;
+  }
+
+  .build-content > .pipeline-panel .pipeline-drawer-trigger {
+    display: inline-flex;
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    padding: 0.35rem 0.55rem;
+    border-color: #52735a;
+    color: #c7d7c6;
+    white-space: nowrap;
+  }
+
+  .build-content .build-library-drawer {
+    inset: 0.8rem 2rem;
+  }
+
+  .bottom-nav {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    padding-inline: 2rem;
+    overflow: hidden;
+  }
+
+  .bottom-nav button > .tab-label {
+    max-width: none;
+    font-size: 0.66rem;
+    letter-spacing: 0;
+  }
+
+  .workload-art {
+    width: 4rem;
+    height: 4rem;
+  }
+
+  .dispatch-card > div {
+    grid-template-columns: 4.25rem minmax(0, 1fr) auto;
+  }
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .workstation-hero {
+    min-height: 8.2rem;
+  }
+
+  .bedroom-window {
+    top: 0.45rem;
+    right: 0.7rem;
+    width: 28%;
+    height: 3.7rem;
+  }
+
+  .bedroom-shelf {
+    top: 0.5rem;
+    left: 0.55rem;
+    width: 4.8rem;
+    transform: scale(0.78);
+    transform-origin: left top;
+  }
+
+  .bedroom-lamp {
+    top: 0.4rem;
+    left: 45%;
+    transform: scale(0.72);
+    transform-origin: top left;
+  }
+
+  .bedroom-plant {
+    right: 0.75rem;
+    bottom: 1.7rem;
+    transform: scale(0.72);
+    transform-origin: bottom right;
+  }
+
+  .bedroom-desk {
+    height: 2rem;
+  }
+
+  .workstation-visual {
+    transform: scale(0.92);
+  }
+
+  .workstation-copy strong {
+    font-size: 0.86rem;
+  }
+
+  .workstation-readout {
+    font-size: 0.45rem;
+  }
+
+  .workstation-readout b {
+    font-size: 0.62rem;
+  }
+
+  .dispatch-card > div {
+    grid-template-columns: 3rem minmax(0, 1fr) auto;
+    gap: 0.42rem;
+  }
+
+  .dispatch-card > div > .workload-art {
+    width: 2.72rem;
+    height: 2.72rem;
+  }
+
+  .dispatch-card > div > span:not(.workload-art) strong {
+    font-size: 0.76rem;
+  }
+
+  .dispatch-card > div > b {
+    font-size: 0.86rem;
+  }
+
+  .upgrade-card-heading > div:first-child {
+    padding-left: 3rem;
+  }
+
+  .upgrade-art {
+    width: 2.45rem;
+    height: 2.45rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lamp-glow,
+  .workstation-hero.is-running .screen-pulse {
+    animation: none;
+  }
+}
+
+/* The fixed navigation owns the last 44px of the portrait viewport. Keep the
+ * pipeline bay a few pixels tighter so its quiet drawer action never becomes
+ * a hidden fifth scroll target at 320/393px. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .build-content > .pipeline-panel {
+    height: 13.375rem;
+    max-height: 13.375rem;
+  }
+}
+
+@media (max-width: 350px) and (max-height: 44rem) {
+  .build-content > .pipeline-panel {
+    height: 11.95rem;
+    max-height: 11.95rem;
+  }
+}
+
+/* Final compact-surface budget. These rules keep the visual rail expressive
+ * while reserving the fixed navigation band for every destination and pager. */
+.upgrade-art,
+.upgrade-art * {
+  pointer-events: none;
+}
+
+.upgrade-card-heading,
+.upgrade-card-heading * {
+  pointer-events: none;
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) {
+  html:not([data-text-scale="large"])
+    .jobs-content
+    > .surface-pager
+    > .surface-pager-page:has(.jobs-dispatch-page) {
+    height: calc(100dvh - 344px);
+    max-height: calc(100dvh - 344px);
+  }
+
+  html:not([data-text-scale="large"]) .jobs-content {
+    margin-top: -0.5rem;
+    margin-bottom: -0.5rem;
+  }
+
+  html:not([data-text-scale="large"]) .career-content {
+    margin-top: -0.2rem;
+  }
+
+  html:not([data-text-scale="large"]) .upgrades-content > .surface-pager {
+    height: calc(100dvh - 13.375rem);
+    max-height: calc(100dvh - 13.375rem);
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  html:not([data-text-scale="large"]) .career-content {
+    margin-bottom: -0.2rem;
+  }
+}
+
+@media (max-width: 350px) and (max-height: 48rem) {
+  html:not([data-text-scale="large"]) .resource-strip dd {
+    font-size: 0.66rem;
+    letter-spacing: -0.04em;
+  }
+}
+
+@media (max-width: 350px) and (max-height: 44rem) {
+  html[data-text-scale="normal"]
+    .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-list
+    > .upgrade-card {
+    grid-template-rows: 72px 44px;
+    gap: 2px;
+  }
+
+  html[data-text-scale="normal"]
+    .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-card-heading {
+    height: 72px;
+    max-height: 72px;
+    overflow: hidden;
+  }
+
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-card
+    > p:not(.placement-handoff) {
+    display: none;
+  }
+
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-list {
+    height: 195px;
+    max-height: 195px;
+  }
+
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-card {
+    height: 185px;
+    max-height: 185px;
+    overflow: hidden;
+  }
+
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-card
+    > .upgrade-details {
+    height: 44px;
+    max-height: 44px;
+    min-height: 44px;
+    overflow: hidden;
+  }
+
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-card
+    > .upgrade-details
+    summary {
+    height: 44px;
+    min-height: 44px;
+    padding: 4px;
+  }
+
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-card
+    > button.purchase-action,
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-card
+    > button.equip-action,
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-card
+    > button.owned-action {
+    position: absolute;
+    right: 0.35rem;
+    bottom: 0.35rem;
+    left: 0.35rem;
+    width: auto;
+    min-height: 44px;
+  }
+}
+
+/* The workload illustration is a direct grid item. Keep the existing
+ * two-row quote reflow authoritative when its container crosses the 200%
+ * text threshold, despite the broader three-column artwork rule above. */
+@container selected-workload (max-width: 12em) {
+  .selected-dispatch > div {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .selected-dispatch > div > .workload-art {
+    grid-area: glyph;
+  }
+
+  .selected-dispatch > div > span:not(.workload-art) {
+    grid-area: summary;
   }
 }

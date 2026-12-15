@@ -108,7 +108,7 @@ export function selectFirstSessionPresentation(
       action: "queue-starter",
       requiredTab: "jobs",
       title: "Queue one safe Interactive Chat job",
-      body: "Interactive Chat is the reliable first route. Its live quote and configured cost remain visible before you accept it; nothing is queued for you.",
+      body: "Interactive Chat is the reliable first route. Quote stays visible.",
       actionLabel: "Queue one safe Interactive Chat job",
       progressPercent: 0,
       recommendedModuleId: recommendedModule.id,
