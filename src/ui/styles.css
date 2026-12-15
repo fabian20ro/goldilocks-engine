@@ -1,22 +1,22 @@
 :root {
   color-scheme: dark;
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
-  background: #080d0b;
-  color: #e8f0ea;
+  background: #080e1a;
+  color: #f5efe5;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  --bg: #0b110e;
-  --panel: #111a16;
-  --panel-raised: #17221c;
-  --line: #2b3b32;
-  --line-bright: #4c6656;
-  --muted: #8fa097;
-  --acid: #b7f36b;
-  --acid-dim: #7fa94c;
-  --amber: #f0ad4e;
-  --red: #ff786d;
-  --cyan: #75d5dc;
-  --focus: #f5d26c;
+  --bg: #080e1a;
+  --panel: #121b2a;
+  --panel-raised: #1d293b;
+  --line: #334258;
+  --line-bright: #5e728e;
+  --muted: #9aa8bb;
+  --acid: #e7b45b;
+  --acid-dim: #ae7f3e;
+  --amber: #e8a65a;
+  --red: #f27b73;
+  --cyan: #8bc9d9;
+  --focus: #f6d58b;
 }
 
 /* Final cascade guard (early): the legacy shell rules above still style the compact
@@ -1268,7 +1268,7 @@ body {
   border-color: #4a7680;
 }
 .laboratory-content .panel {
-  border-color: #6b5486;
+  border-color: #4c657d;
 }
 .world-content .panel {
   border-color: #79624d;
@@ -13499,4 +13499,875 @@ h1 {
   .selected-dispatch > div > span:not(.workload-art) {
     grid-area: summary;
   }
+}
+
+/* -------------------------------------------------------------------------
+   Round 131 night workshop palette
+   Source-level visual contract for the command deck. Keep the existing
+   structure, hit areas, state classes, and compact rail; only presentation
+   changes here. Colors stay intentionally quiet so honey, powder blue, and
+   coral retain their meaning instead of becoming ambient glow.
+   ------------------------------------------------------------------------- */
+html,
+body {
+  background: #080e1a;
+  color: #f5efe5;
+}
+
+html {
+  background: #080e1a;
+}
+
+body {
+  background: radial-gradient(
+      circle at 50% -10%,
+      rgb(38 57 82 / 42%),
+      transparent 32rem
+    ),
+    linear-gradient(135deg, #080e1a 0%, #0c1422 58%, #070b13 100%);
+}
+
+.app-shell {
+  background: linear-gradient(
+      90deg,
+      transparent 0 49.5%,
+      rgb(139 201 217 / 4%) 49.6% 50%,
+      transparent 50.1%
+    ),
+    linear-gradient(rgb(139 201 217 / 2%) 1px, transparent 1px),
+    radial-gradient(circle at 20% 5%, rgb(44 66 94 / 36%), transparent 26rem),
+    var(--bg);
+}
+
+.app-header {
+  border-bottom-color: #3e526d;
+  background:
+    linear-gradient(90deg, rgb(139 201 217 / 7%) 1px, transparent 1px) 0 0 /
+      18px 100%,
+    linear-gradient(180deg, #1a2638 0%, #0d1625 100%);
+  box-shadow:
+    0 5px 0 #050912,
+    0 13px 22px rgb(0 0 0 / 42%);
+}
+
+.brand-row h1,
+.brand-row .brand-kicker,
+.resource-strip dd,
+.panel h1,
+.panel h2,
+.panel h3,
+.panel strong,
+.mission-card strong,
+.pipeline-heading strong,
+.workstation-copy strong {
+  color: #f5efe5;
+  text-shadow: none;
+}
+
+.brand-kicker,
+.eyebrow,
+.workstation-kicker,
+.section-heading,
+.module-inventory-heading,
+.dispatch-plan-heading,
+.tutorial-step-label {
+  color: #8bc9d9;
+}
+
+.resource-strip {
+  border-color: #334258;
+  background: #0e1726;
+}
+
+.resource-strip > div {
+  border-color: #3a4b64;
+  background: rgb(8 14 26 / 84%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 5%);
+}
+
+.resource-strip dt {
+  color: #9aa8bb;
+}
+
+.resource-strip dd {
+  color: #f5efe5;
+}
+
+.resource-strip > div:nth-child(2) dd {
+  color: #8bc9d9;
+}
+
+.resource-strip > div:nth-child(5) dd {
+  color: #f0c77b;
+}
+
+.main-content {
+  background: radial-gradient(
+      circle at 12% 4%,
+      rgb(139 201 217 / 5%),
+      transparent 10rem
+    ),
+    radial-gradient(circle at 92% 70%, rgb(231 180 91 / 5%), transparent 13rem);
+}
+
+.main-content > .mission-card,
+.main-content > .pipeline,
+.main-content > .panel,
+.main-content > .money-loop,
+.main-content > .decision-summary,
+.panel,
+.surface-pager,
+.surface-pager-page,
+.first-session-guide,
+.mission-card,
+.pipeline-panel,
+.workload-panel,
+.jobs-comparison-page,
+.jobs-surface-page,
+.details-surface,
+.quick-start,
+.tutorial-detail,
+.upgrade-route,
+.module-library,
+.build-library-drawer,
+.research-project-card,
+.research-hero,
+.laboratory-hero,
+.world-hero,
+.career-overview,
+.career-route,
+.career-completion-feedback,
+.choice-card,
+.dispatch-card,
+.dispatch-plan,
+.laboratory-card,
+.researcher-card,
+.metrics-panel,
+.evaluation-panel,
+.event-log,
+.simulation-context-panel,
+.settlement-overview,
+.settlement-accounting,
+.save-recovery-notice {
+  border-color: #334258;
+  background: linear-gradient(145deg, #182335 0%, #111a2a 62%, #0e1624 100%);
+  box-shadow:
+    0 4px 0 #050912,
+    0 9px 22px rgb(0 0 0 / 26%);
+}
+
+.panel,
+.surface-pager,
+.first-session-guide,
+.mission-card,
+.pipeline-panel,
+.pipeline,
+.details-surface {
+  color: #c4ccd7;
+}
+
+.section-note,
+.panel small,
+.panel p,
+.module-copy,
+.comparison-copy,
+.destination-details-hint,
+.workstation-copy > span:last-child {
+  color: #c4ccd7;
+}
+
+.build-content > .mission-card.onboarding-mission,
+.build-content
+  > .mission-card.onboarding-mission
+  .presentation-toggle
+  button[aria-pressed="false"] {
+  border-color: #40536d;
+  background: linear-gradient(145deg, #1b293d, #101a2a);
+}
+
+.presentation-toggle button[aria-pressed="true"],
+.primary-action,
+.dispatch-card .queue-one,
+.recommended-upgrade .purchase-action,
+.recommended-upgrade .equip-action {
+  border-color: #f4cb7a;
+  background: #e7b45b;
+  color: #101725;
+  box-shadow: 0 3px 0 #956c34;
+  text-shadow: none;
+}
+
+.presentation-toggle button[aria-pressed="false"],
+.secondary-action,
+.quiet-action,
+.text-action,
+.owned-action,
+.stage-empty-action,
+.snap-action,
+.pipeline-drawer-trigger {
+  border-color: #4a607d;
+  background: #182436;
+  color: #c4ccd7;
+  box-shadow: 0 2px 0 #080d17;
+}
+
+.presentation-toggle button[aria-pressed="false"]:hover,
+.secondary-action:hover,
+.quiet-action:hover,
+.text-action:hover,
+.owned-action:hover,
+.stage-empty-action:hover,
+.snap-action:hover {
+  border-color: #8bc9d9;
+  background: #24354b;
+  color: #f5efe5;
+}
+
+.pipeline,
+.pipeline-slot,
+.pipeline-stage-group,
+.module-card,
+.stage-select,
+.empty-module {
+  border-color: #40536d;
+  background: linear-gradient(145deg, #1c293a, #101a2a);
+}
+
+.pipeline-stage-group::before {
+  border-color: #5e728e;
+  background: #1a2a40;
+}
+
+.pipeline-slot.selected-stage,
+.pipeline-slot.compatible,
+.surface-pager-tabs button[aria-selected="true"],
+.bottom-nav button.active {
+  border-color: #e7b45b;
+  color: #f6d58b;
+  background: linear-gradient(145deg, #493920, #242437);
+  box-shadow: inset 0 2px 0 #e7b45b;
+}
+
+.pipeline-slot.failed,
+.failure-label,
+.postmortem-outcome.failure,
+.settlement-recovery {
+  border-color: #a85b56;
+  background: linear-gradient(145deg, #321e28, #171722);
+  color: #ffaaa1;
+}
+
+.build-content .pipeline-slot .module-card,
+.build-content .pipeline-slot .module-card.locked,
+.build-content .pipeline-slot .module-card.incompatible {
+  border-color: #40536d;
+  background: linear-gradient(145deg, #1c293a, #101a2a);
+  color: #c4ccd7;
+}
+
+.build-content .pipeline-slot .module-code {
+  border-color: #5e728e;
+  background: #24324a;
+  color: #f6d58b;
+}
+
+.build-content .pipeline-slot .module-card.locked .module-code {
+  border-color: #806542;
+  background: #29251d;
+  color: #f0c77b;
+}
+
+.workstation-stage,
+.workstation-hero {
+  border-color: #536b86;
+  background: linear-gradient(
+      90deg,
+      rgb(139 201 217 / 5%) 1px,
+      transparent 1px
+    ),
+    radial-gradient(
+      circle at 54% 36%,
+      rgb(139 201 217 / 12%),
+      transparent 9rem
+    ),
+    linear-gradient(145deg, #24354a, #0d1727 66%, #111d31);
+  box-shadow:
+    0 7px 0 #050812,
+    0 12px 30px rgb(0 0 0 / 52%);
+}
+
+.build-content > .workstation-stage {
+  border-color: #536b86;
+  background: linear-gradient(
+      90deg,
+      rgb(139 201 217 / 5%) 1px,
+      transparent 1px
+    ),
+    radial-gradient(
+      circle at 54% 36%,
+      rgb(139 201 217 / 12%),
+      transparent 9rem
+    ),
+    linear-gradient(145deg, #24354a, #0d1727 66%, #111d31);
+}
+
+.build-content > .first-session-guide {
+  border-color: #40536d;
+  background: linear-gradient(145deg, #1b293d, #101a2a);
+}
+
+.workstation-stage::before,
+.workstation-hero::before {
+  background: repeating-linear-gradient(
+    0deg,
+    rgb(139 201 217 / 3%) 0 1px,
+    transparent 1px 4px
+  );
+}
+
+.workstation-stage::after,
+.workstation-hero::after {
+  z-index: 0;
+  background: rgb(231 180 91 / 70%);
+  box-shadow:
+    -5.3rem 0 0 rgb(139 201 217 / 42%),
+    -10.2rem 0 0 rgb(232 166 90 / 48%);
+}
+
+.workstation-copy,
+.workstation-visual-button,
+.workstation-readout {
+  z-index: 1;
+}
+
+.workstation-screen {
+  border-color: #334c64;
+  background: linear-gradient(180deg, #122941 0 18%, transparent 18%), #07111f;
+  box-shadow:
+    inset 0 0 0 1px rgb(139 201 217 / 70%),
+    inset 0 -0.32rem 0 #101b2b,
+    4px 4px 0 #050812;
+}
+
+.workstation-stage .workstation-screen {
+  border-color: #334c64;
+  background: linear-gradient(180deg, #122941 0 18%, transparent 18%), #07111f;
+}
+
+.screen-line {
+  background: rgb(139 201 217 / 72%);
+}
+
+.screen-line-long,
+.screen-pulse,
+.screen-cursor,
+.case-led {
+  background: #e7b45b;
+}
+
+.screen-pulse,
+.screen-cursor,
+.case-led {
+  box-shadow: 0 0 0.35rem rgb(231 180 91 / 55%);
+}
+
+.workstation-stand {
+  border-color: #506681;
+  background: #1b283a;
+}
+
+.workstation-stage .workstation-stand {
+  border-color: #506681;
+  background: #1b283a;
+}
+
+.workstation-bezel {
+  background: #303e52;
+}
+
+.workstation-stage .workstation-bezel {
+  background: #303e52;
+}
+
+.workstation-case {
+  border-color: #3d5069;
+  background: linear-gradient(90deg, #1a2638, #35455a 50%, #131e30);
+  box-shadow:
+    3px 3px 0 #050812,
+    inset 0 0 0 1px #6c7f98;
+}
+
+.case-drive,
+.case-vent,
+.workstation-cable {
+  border-color: #71859d;
+}
+
+.workstation-stage .case-drive,
+.workstation-stage .case-vent,
+.workstation-stage .workstation-cable {
+  border-color: #71859d;
+}
+
+.case-fan {
+  border-color: #5e728e;
+  background: radial-gradient(circle, #e7b45b 0 0.1rem, transparent 0.13rem),
+    conic-gradient(
+      from 25deg,
+      rgb(139 201 217 / 52%) 0 12%,
+      transparent 12% 25%,
+      rgb(139 201 217 / 32%) 25% 36%,
+      transparent 36% 50%,
+      rgb(139 201 217 / 32%) 50% 62%,
+      transparent 62% 76%,
+      rgb(139 201 217 / 32%) 76% 88%,
+      transparent 88%
+    );
+  box-shadow: inset 0 0 0 2px #172438;
+}
+
+.workstation-stage .case-fan {
+  border-color: #5e728e;
+  background: radial-gradient(circle, #e7b45b 0 0.1rem, transparent 0.13rem),
+    conic-gradient(
+      from 25deg,
+      rgb(139 201 217 / 52%) 0 12%,
+      transparent 12% 25%,
+      rgb(139 201 217 / 32%) 25% 36%,
+      transparent 36% 50%,
+      rgb(139 201 217 / 32%) 50% 62%,
+      transparent 62% 76%,
+      rgb(139 201 217 / 32%) 76% 88%,
+      transparent 88%
+    );
+  box-shadow: inset 0 0 0 2px #172438;
+}
+
+.workstation-keyboard {
+  border-color: #506681;
+  background: #172436;
+}
+
+.workstation-stage .workstation-keyboard {
+  border-color: #506681;
+  background: #172436;
+}
+
+.workstation-keyboard span {
+  background: rgb(139 201 217 / 62%);
+}
+
+.workstation-keyboard span:nth-child(2) {
+  background: #e7b45b;
+}
+
+.workstation-base {
+  background: #8f6845;
+  box-shadow: 0 3px 0 #2a1e19;
+}
+
+.workstation-stage .workstation-base {
+  background: #8f6845;
+  box-shadow: 0 3px 0 #2a1e19;
+}
+
+.workstation-readout {
+  color: #c4ccd7;
+  border-color: #526b87;
+}
+
+.workstation-readout b {
+  background: transparent;
+  color: #e7b45b;
+  box-shadow: none;
+}
+
+.bedroom-scene {
+  background: radial-gradient(
+      circle at 76% 34%,
+      rgb(232 166 90 / 15%),
+      transparent 7rem
+    ),
+    linear-gradient(180deg, #1a2b43 0%, #0c1728 68%, #09101c 100%);
+}
+
+.bedroom-scene::before {
+  background: linear-gradient(
+      90deg,
+      rgb(139 201 217 / 6%) 1px,
+      transparent 1px
+    ),
+    linear-gradient(0deg, rgb(139 201 217 / 4%) 1px, transparent 1px);
+}
+
+.bedroom-window {
+  border-color: #506681;
+  background: linear-gradient(180deg, #112b46, #172c45 65%, #0a1728);
+}
+
+.window-skyline {
+  background: linear-gradient(
+      90deg,
+      transparent 0 7%,
+      #172b42 7% 18%,
+      transparent 18% 24%,
+      #1c3b55 24% 43%,
+      transparent 43% 51%,
+      #203e59 51% 66%,
+      transparent 66% 72%,
+      #19334d 72% 91%,
+      transparent 91%
+    ),
+    linear-gradient(180deg, transparent, #0b1728);
+}
+
+.bedroom-shelf {
+  background: #8d6a47;
+  box-shadow: 0 0.35rem 0 #4e3b2b;
+}
+
+.shelf-book,
+.shelf-book-two {
+  border-color: rgb(139 201 217 / 55%);
+  background: #243650;
+}
+
+.shelf-plant {
+  background: #527b7e;
+  box-shadow: 0.6rem -0.35rem 0 #6c999a;
+}
+
+.plant-leaf {
+  border-color: #668f99;
+  background: linear-gradient(135deg, #456c79, #243e52);
+}
+
+.bedroom-desk {
+  border-top-color: #a17b52;
+  background: linear-gradient(180deg, #6d4e38, #3e3632 58%, #25272b), #483a31;
+  box-shadow:
+    0 -0.35rem 0 rgb(232 166 90 / 14%),
+    inset 0 0.35rem 0 rgb(232 166 90 / 12%),
+    0 0.45rem 0 #050812;
+}
+
+.bedroom-desk::before,
+.bedroom-desk::after {
+  background: #302a2a;
+}
+
+.jobs-content .workload-panel,
+.jobs-content .selected-dispatch {
+  border-color: #4a607d;
+  background: radial-gradient(
+      circle at 9% 25%,
+      rgb(139 201 217 / 8%),
+      transparent 5rem
+    ),
+    linear-gradient(145deg, #1b293d, #101a2a 72%);
+}
+
+.jobs-content .dispatch-card > div > .workload-art {
+  border-color: #5e728e;
+  background: #0e1726;
+  box-shadow: 0.2rem 0.2rem 0 #050812;
+}
+
+.jobs-content .workload-art::before {
+  border-color: rgb(139 201 217 / 48%);
+}
+
+.jobs-content .workload-art::after {
+  background: rgb(231 180 91 / 58%);
+  box-shadow: 0 -0.65rem 0 rgb(139 201 217 / 34%);
+}
+
+.jobs-content .workload-art > .semantic-glyph {
+  border-color: #8bc9d9;
+  background: #1f3146;
+}
+
+.jobs-content .workload-art-grid {
+  border-color: rgb(139 201 217 / 58%);
+  background: linear-gradient(
+      90deg,
+      transparent 45%,
+      rgb(139 201 217 / 58%) 46% 54%,
+      transparent 55%
+    ),
+    linear-gradient(
+      0deg,
+      transparent 45%,
+      rgb(139 201 217 / 58%) 46% 54%,
+      transparent 55%
+    );
+}
+
+.jobs-content .destination-decision,
+.jobs-content .stat-grid,
+.jobs-content .stat-grid > div,
+.jobs-comparison-page .destination-decision {
+  border-color: #40536d;
+  background: #111d2d;
+}
+
+.jobs-content .destination-decision > div,
+.jobs-comparison-page .destination-decision > div {
+  background: #162438;
+}
+
+.jobs-content .destination-decision strong,
+.jobs-comparison-page .destination-decision strong {
+  color: #f0efe8;
+}
+
+.destination-decision,
+.destination-decision > div {
+  border-color: #40536d;
+  background: #111d2d;
+}
+
+.destination-decision > div {
+  background: #162438;
+}
+
+.destination-decision strong {
+  color: #f0efe8;
+}
+
+.decision-summary,
+.decision-summary > div,
+.current-rig,
+.memory-accounting {
+  border-color: #40536d;
+  background: #111d2d;
+}
+
+.surface-pager-tabs button {
+  border-color: #4a607d;
+  background: #182436;
+  color: #a8b5c5;
+}
+
+.surface-pager-tabs button[aria-selected="true"] {
+  border-color: #e7b45b;
+  background: linear-gradient(145deg, #493920, #242437);
+  color: #f6d58b;
+}
+
+.build-library-drawer .selected-stage-context {
+  border-color: #4c7284;
+  background: #142735;
+}
+
+.build-library-drawer .module-inventory-section .module-card,
+.build-library-drawer .module-inventory-section .module-card.locked,
+.build-library-drawer .module-inventory-section .module-card.incompatible {
+  border-color: #40536d;
+  background: linear-gradient(145deg, #1c293a, #101a2a);
+}
+
+.build-library-drawer .module-inventory-section .module-code {
+  border-color: #5e728e;
+  background: #24324a;
+  color: #f6d58b;
+}
+
+.build-library-drawer .catalogue-toggle {
+  border-color: #4a607d;
+  background: #182436;
+  color: #8bc9d9;
+}
+
+.jobs-comparison-page .money-loop,
+.jobs-comparison-page .jobs-secondary-surface,
+.jobs-comparison-page .selected-dispatch,
+.jobs-comparison-page .dispatch-card,
+.jobs-comparison-page .dispatch-plan-card,
+.jobs-comparison-page .task-queue,
+.jobs-comparison-page .settlement,
+.jobs-comparison-page .settlement-accounting {
+  border-color: #40536d;
+  background: linear-gradient(145deg, #18283c, #101a2a);
+}
+
+.jobs-comparison-page .money-loop-route {
+  border-color: #40536d;
+  background: #111d2d;
+}
+
+.jobs-comparison-page .settlement-accounting-body p,
+.jobs-comparison-page .dispatch-plan-metrics div {
+  background: #162438;
+}
+
+.jobs-comparison-page .choice-card {
+  border-color: #40536d;
+  background: linear-gradient(145deg, #1b293d, #101a2a);
+}
+
+.jobs-comparison-page .choice-card.selected {
+  border-color: #e7b45b;
+  background: linear-gradient(145deg, #29364a, #172438);
+}
+
+.upgrades-content .store-intro,
+.upgrades-content .onboarding-recommendation,
+.upgrades-content .upgrade-inventory-section,
+.upgrades-content .upgrade-card,
+.upgrades-content .upgrade-card.recommended-upgrade,
+.upgrades-content .upgrade-card.equipped,
+.upgrades-content .investment-focus-card {
+  border-color: #4a607d;
+  background: linear-gradient(145deg, #1b293d, #101a2a 76%);
+}
+
+.upgrades-content .upgrade-card.recommended-upgrade,
+.upgrades-content .upgrade-card.equipped {
+  border-color: #e7b45b;
+  box-shadow: inset 0 0 0 1px rgb(231 180 91 / 22%);
+}
+
+.upgrades-content .upgrade-card-heading .upgrade-art {
+  border-color: #5e728e;
+  background: #0e1726;
+  box-shadow: 0.2rem 0.2rem 0 #050812;
+}
+
+.upgrades-content .upgrade-art::before {
+  border-color: rgb(139 201 217 / 52%);
+}
+
+.upgrades-content .upgrade-art-core {
+  border-color: #e7b45b;
+  background: #1f3146;
+  box-shadow: 0 0 0.7rem rgb(139 201 217 / 20%);
+}
+
+.upgrades-content .upgrade-art-bars {
+  border-color: #8bc9d9;
+  box-shadow:
+    0 0.4rem 0 #8bc9d9,
+    0 0.8rem 0 #8bc9d9;
+}
+
+.purchase-action:disabled,
+.owned-action:disabled {
+  border-color: #566177;
+  background: #1a202b;
+  color: #7f8a9b;
+  opacity: 1;
+}
+
+.upgrades-content .upgrade-details {
+  border-color: #40536d;
+  background: #101a2a;
+}
+
+.upgrades-content .upgrade-details summary {
+  color: #c4ccd7;
+  background: linear-gradient(90deg, #19283c, #293d57 50%, #172438);
+}
+
+.bottom-nav {
+  border-top-color: #4a607d;
+  background: linear-gradient(180deg, #19263a, #0c1422);
+  box-shadow: 0 -7px 18px rgb(0 0 0 / 56%);
+}
+
+.bottom-nav button {
+  color: #a8b5c5;
+}
+
+.bottom-nav button.active {
+  color: #f6d58b;
+  background: linear-gradient(180deg, #493920, #252536);
+}
+
+.header-settings > summary,
+.help-toggle {
+  border-color: #f4cb7a;
+  background: #e7b45b;
+  color: #101725;
+}
+
+.header-settings[open] > summary,
+.header-settings > summary:hover {
+  border-color: #f4cb7a;
+  background: #e7b45b;
+  color: #101725;
+}
+
+.header-settings-panel,
+.jobs-comparison-overlay,
+.build-library-drawer,
+.quick-start-backdrop {
+  border-color: #4a607d;
+}
+
+.header-settings-panel,
+.jobs-comparison-overlay,
+.build-library-drawer,
+.quick-start,
+.tutorial-welcome,
+.tutorial-detail {
+  background: linear-gradient(145deg, #1b2a40, #101a2b 68%, #0c1422);
+}
+
+.quick-start-backdrop {
+  background: rgb(3 7 14 / 82%);
+}
+
+.quick-start-host-open > .quick-start {
+  border-color: #e7b45b;
+  background: linear-gradient(145deg, #1b293d, #101a2a 72%);
+  box-shadow:
+    0 0 0 1px rgb(231 180 91 / 18%),
+    0 1.4rem 3.5rem rgb(0 0 0 / 82%);
+}
+
+.quick-start-host-open > .quick-start .tutorial-welcome,
+.quick-start-host-open > .quick-start .tutorial-detail {
+  border-color: #4a607d;
+  background: #142438;
+}
+
+.quick-start-host-open > .quick-start .tutorial-progress button {
+  border-color: #4a607d;
+  background: #182436;
+  color: #a8b5c5;
+}
+
+.quick-start-host-open
+  > .quick-start
+  .tutorial-progress
+  button[aria-selected="true"] {
+  border-color: #e7b45b;
+  background: #493920;
+  color: #f6d58b;
+}
+
+.research-active,
+.research-fit,
+.research-evidence,
+.info,
+.observation-note,
+.concept-note {
+  border-color: #4c7284;
+  background: #142735;
+  color: #b6dce4;
+}
+
+input,
+select,
+textarea,
+input[type="range"] {
+  border-color: #4a607d;
+  background: #0e1726;
+  color: #f5efe5;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  background: #e7b45b;
+  border-color: #f4cb7a;
 }

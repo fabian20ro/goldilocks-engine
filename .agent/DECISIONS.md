@@ -1705,3 +1705,28 @@
 - **Reversal condition:** Revisit only if independent review finds the room
   scene or artwork obscures a primary action, desktop module access disappears,
   or a new font/device matrix reopens fixed-deck overflow or hit overlap.
+
+## D-065 — Night workshop visual theme
+
+- **Decision:** Replace the forest/acid-green presentation with an after-hours
+  workshop palette. Use deep ink/navy backgrounds, graphite/slate surfaces,
+  warm ivory text, restrained honey for primary actions, powder blue for
+  selection/evidence, amber for warnings, and coral for failure. Purple and
+  neon green are excluded from the visual system.
+- **Interaction contract:** This is a presentation-only theme layer. Existing
+  commands, labels, accessible names, navigation order, save behavior, scene
+  states, 44px targets, text scaling, and no-scroll geometry remain unchanged.
+- **Compatibility:** The source stylesheet preserves the existing destination
+  layout and interaction rules while applying the palette to Build, Jobs,
+  Career, Upgrades, Inspect, Research, Laboratory, World, tutorial, drawers,
+  notices, and PWA shell chrome. CSS/text/emoji art remains local and
+  generated-art/network-asset boundaries stay unchanged.
+- **Reason:** The owner explicitly rejected the dominant neon-green look and
+  purple as a replacement. A dark workshop identity preserves the technical
+  atmosphere while giving actions and evidence clear, non-green hierarchy.
+- **Evidence:** `src/ui/styles.css`, the retained command-deck and visual
+  suites, and Round 131 mobile/desktop captures under the ignored
+  `output/playwright/round-131/` directory.
+- **Reversal condition:** Revisit only after an independent visual review finds
+  a contrast, semantic-color, or destination-specific regression. Do not revive
+  the old green palette without an explicit product decision.

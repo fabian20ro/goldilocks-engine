@@ -1,3 +1,115 @@
+# Candidate handoff — Round 131 night workshop theme
+
+Implementation base: `a4547fde5e545c67b9289737cfba1e4a9968fb85`. Candidate SHA
+is returned after commit. Development candidate only; no independent verifier
+verdict or commercial-release claim.
+
+## Implemented behavior summary
+
+- Reworked the presentation palette at the source CSS level in
+  `src/ui/styles.css`: deep ink/navy shell, charcoal/slate surfaces, warm
+  ivory copy, restrained honey primary actions, powder-blue selection/evidence,
+  amber warnings, and coral failure states.
+- Updated workstation art, monitor telemetry, desk, CPU case, fan, keyboard,
+  bedroom scene, pipeline badges, Jobs workload art, Upgrades module art,
+  comparison cards, decision summaries, drawers, tutorial, Help, tabs, and
+  analytical destinations. Removed green/purple visual casts and kept
+  telemetry text unobscured.
+- Made insufficient-funds purchase controls visibly disabled while preserving
+  their existing labels and semantics. Kept all controls, hit areas,
+  accessible names, navigation order, save behavior, and no-scroll geometry.
+- Updated the PWA shell theme metadata and icon to match the night workshop
+  palette: `index.html`, `public/manifest.webmanifest`, `public/icon.svg`.
+- Captured final representative previews under ignored
+  `output/playwright/round-131/` for mobile (320/393), desktop (1440), Build,
+  Jobs, Upgrades, drawer, comparison, tutorial, Help, and other destinations.
+
+## Plan requirements covered
+
+- Explicit owner direction supersedes the historical green/purple presentation
+  choice without editing `plan.md`; D-065 records the decision.
+- Presentation-only change. Existing simulation, Worker, command, save schema,
+  persistence, offline, accessible semantics, and fixed-deck/no-scroll
+  contracts remain unchanged.
+- Source-level component selectors cover all tabs/popovers and retain warning,
+  failure, disabled, selected, and primary-action hierarchy.
+
+## Verifier findings resolved
+
+- No unresolved verifier finding was present after Round 130 PASS. Round 131
+  resolves the explicit visual direction and the review seams found during
+  implementation: green Observe/resource/badge/comparison surfaces, green
+  drawer/decision cards, overbroad monitor/telemetry bars, cyan desk base,
+  tutorial/Help green states, and indistinct disabled purchase styling.
+- Immutable verifier reports were not edited; this handoff does not issue an
+  independent-verifier verdict.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck -- --pretty false
+npm run lint -- --no-warn-ignored
+npm run format:check
+npm run build
+E2E_PORT=4719 npm run test:e2e -- \
+  tests/e2e/round-130-visual.spec.ts \
+  tests/e2e/navigation-affordance.spec.ts \
+  tests/e2e/compact-surfaces.spec.ts --config=playwright.config.ts --reporter=line
+VERIFY_EVIDENCE_DIR=/Users/fabian/git/goldlocks-engine/.cache/verification/round-131-final \
+  npm_config_cache=/Users/fabian/git/goldlocks-engine/.cache/npm \
+  PLAYWRIGHT_BROWSERS_PATH=/Users/fabian/git/goldlocks-engine/.cache/ms-playwright \
+  E2E_PORT=4723 ./scripts/verify --profile=development
+```
+
+Focused matrix: 20 passed. Final development gate: 328 root browser/PWA
+tests passed, 2 Pages/offline tests passed, 419 unit tests passed, all balance
+lanes passed, build passed, format/lint/typecheck passed, production audit
+reported 0 vulnerabilities. Browser and npm caches stayed repository-local
+and ignored.
+
+## Important architectural decisions
+
+- D-065 records the night workshop palette, the explicit exclusion of purple
+  and neon green, and the presentation-only compatibility boundary.
+- The palette lives in the existing source stylesheet rather than a separate
+  blanket override file. Component-specific selectors preserve the established
+  layout and state classes while resolving higher-specificity legacy art rules.
+- PWA shell metadata and icon use the same ink/slate/ivory/honey identity; no
+  external or network art was introduced.
+
+## Known limitations and risks
+
+- CSS/emoji pixel art remains intentionally local and stylized; screenshots
+  are representative evidence, not a substitute for independent visual review.
+- Historical rules remain in the stylesheet for existing layout/state coverage;
+  the final source section owns the current palette and was checked at mobile
+  and desktop representative widths.
+- M7B WebKit/native/performance evidence remains blocked/parked under D-044;
+  the final development gate reports that lane as blocked by scope.
+
+## Checks not run
+
+- Full-release commercial/WebKit/native lanes were not run because D-044 keeps
+  them parked and the requested candidate is development-only.
+- No independent Verifier verdict exists yet; the fresh Verifier must evaluate
+  this exact committed SHA.
+
+## Final evidence
+
+- Mobile: `output/playwright/round-131/build-final-source.png`,
+  `compact-320-build.png`, `tab-build-final2.png`, `tab-jobs-final2.png`,
+  `tab-upgrades-final2.png`, `tutorial-final.png`, and
+  `help-popover-final.png`.
+- Desktop: `desktop-build.png`, `desktop-jobs.png`, and
+  `desktop-upgrades.png`.
+- Secondary surfaces: `build-drawer-fresh2.png`,
+  `jobs-comparison-final4.png`, `inspect-fresh2.png`, plus the Research/Lab/
+  World and Career final tab captures.
+
+---
+
 # Candidate handoff — Round 130 visual redesign
 
 Implementation base: `b1d247cc5bfee05cdc6697144322f3d162e20722`. Candidate SHA
