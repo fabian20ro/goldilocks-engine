@@ -1,3 +1,95 @@
+# Candidate handoff — Round 132 source palette repair
+
+Implementation base: `1a7f494a8f9051a8044c973046eede9f44304064`. Candidate SHA
+is returned after commit. Development candidate only; no independent verifier
+verdict or commercial-release claim.
+
+## Implemented behavior summary
+
+- Replaced the retired forest/acid literals at their original declarations in
+  `src/ui/styles.css`, including alpha hex, RGB values, gradients, shadows,
+  pseudo-state fills, workstation art, resource strip, stage badges, Jobs
+  comparison, and Upgrades cards. No additional palette override layer was
+  added.
+- Kept the Round 131 night-workshop hierarchy: deep ink/navy shell,
+  charcoal/slate surfaces, warm ivory copy, honey primary actions, powder-blue
+  selection/info, warm warnings, and coral failures. Removed residual green
+  casts and the legacy lime-glow identifier; purple remains absent.
+- Preserved controls, semantics, state classes, no-scroll geometry, PWA shell,
+  and existing simulation/persistence behavior.
+
+## Plan requirements covered
+
+- Explicit owner direction supersedes the historical green/purple presentation
+  choice without editing `plan.md`; D-065 and D-066 record the decision.
+- Presentation-only source CSS repair; no simulation, Worker, command, save
+  schema, navigation, persistence, or accessibility contract changes.
+- Normal, boundary, and lifecycle/cross-feature seams covered by the focused
+  theme probe, compact 320/393 suites, and canonical development gate.
+
+## Verifier findings resolved
+
+- `V-131-001`: removed every retired neon-green source value from
+  `src/ui/styles.css`, including the Build monitor/Configure shadow path that
+  remained visible through computed styles.
+- Immutable verifier reports were not edited; this handoff does not issue an
+  independent-verifier verdict.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck -- --pretty false
+npm run lint -- --no-warn-ignored
+npm run format:check
+npm run build
+E2E_PORT=4731 npm run test:e2e -- \
+  tests/e2e/verifier-round-131-theme.spec.ts \
+  tests/e2e/round-130-visual.spec.ts \
+  tests/e2e/navigation-affordance.spec.ts \
+  tests/e2e/compact-surfaces.spec.ts --config=playwright.config.ts --reporter=line
+VERIFY_EVIDENCE_DIR=/Users/fabian/git/goldlocks-engine/.cache/verification/round-132-final \
+  npm_config_cache=/Users/fabian/git/goldlocks-engine/.cache/npm \
+  PLAYWRIGHT_BROWSERS_PATH=/Users/fabian/git/goldlocks-engine/.cache/ms-playwright \
+  E2E_PORT=4732 ./scripts/verify --profile=development
+```
+
+Focused matrix: 22 passed. Final development gate: verification catalog valid
+(131 immutable reports, 142 findings), 81 unit files/419 tests passed, all
+balance lanes passed, build passed, production audit reported 0 vulnerabilities,
+330 root browser/PWA tests passed, and 2 Pages/offline tests passed. The M7B
+commercial gate remains blocked/parked under D-044 by profile design.
+
+## Important architectural decisions
+
+- D-066 records source-level replacement of retired palette values rather than
+  another cascade guard/blanket override. Shared variables and component
+  selectors continue to own meaning and state.
+- Decorative CSS art remains local and pointer-inert; semantic controls and
+  existing hit areas remain unchanged.
+
+## Known limitations and risks
+
+- CSS/emoji pixel art remains intentionally local and stylized; screenshots
+  are representative evidence, not a substitute for independent visual review.
+- M7B WebKit/native/performance evidence remains blocked/parked under D-044;
+  the development gate reports that lane as blocked by scope.
+
+## Checks not run
+
+- Full-release commercial/WebKit/native lanes were not run because D-044 keeps
+  them parked and the requested candidate is development-only.
+- No independent Verifier verdict exists yet; the fresh Verifier must evaluate
+  this exact committed SHA.
+
+## Final evidence
+
+- Ignored Round 132 previews: `output/playwright/round-132/build.png`,
+  `tutorial.png`, `jobs.png`, and `upgrades.png`.
+
+---
+
 # Candidate handoff — Round 131 night workshop theme
 
 Implementation base: `a4547fde5e545c67b9289737cfba1e4a9968fb85`. Candidate SHA

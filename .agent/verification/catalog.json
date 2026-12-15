@@ -803,6 +803,17 @@
         ".agent/verification/round-125.md"
       ],
       "note": "Resolved in Round 125. Persisted recovery copy is normalized and bounded at the save-recovery trust boundary, and the adversarial 320/393 portrait probe keeps the shell notice above navigation."
+    },
+    {
+      "id": "V-131-001",
+      "match": { "exact": ["V-131-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-131-theme.spec.ts",
+        ".agent/verification/round-131.md"
+      ],
+      "note": "Round 132 repairs the source-level palette seam identified by the Round 131 verifier; retain this finding as active until an independent verifier evaluates the candidate."
     }
   ],
   "supersededProbes": [

@@ -1730,3 +1730,22 @@
 - **Reversal condition:** Revisit only after an independent visual review finds
   a contrast, semantic-color, or destination-specific regression. Do not revive
   the old green palette without an explicit product decision.
+
+## D-066 — Source-level palette replacement
+
+- **Decision:** Replace the retired forest/acid literals at their original
+  declarations in `src/ui/styles.css`, including alpha hex, RGB, gradients,
+  shadows, pseudo states, and formerly green background fills. Do not add a
+  second blanket override layer to hide stale source colors.
+- **Compatibility:** Presentation-only repair. Existing component selectors,
+  state classes, controls, hit areas, simulation, persistence, PWA behavior,
+  and no-scroll geometry remain unchanged.
+- **Reason:** `V-131-001` found old neon-green computed shadows still visible on
+  Build/Configure despite the Round 131 theme section. Source replacement makes
+  the palette contract true for every tab and state, not only the current
+  cascade winner.
+- **Evidence:** Focused Round 131 theme probe, Round 132 Build/tutorial/Jobs/
+  Upgrades captures, and the final development verification lane.
+- **Reversal condition:** Revisit only with an explicit product theme change or
+  evidence of a contrast/semantic regression; do not restore the retired green
+  literals as a compatibility shortcut.
