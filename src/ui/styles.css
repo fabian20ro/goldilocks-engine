@@ -19,6 +19,1381 @@
   --focus: #f5d26c;
 }
 
+/* Final cascade guard (early): the legacy shell rules above still style the compact
+ * header object, while this more-specific stage owns the Build focal area. */
+.build-content > .workstation-stage {
+  grid-template-columns: minmax(7rem, 0.78fr) minmax(10rem, 1.18fr) auto;
+  min-height: 10.1rem;
+  margin: 0;
+  padding: 0.68rem 0.78rem 0.58rem;
+  border-color: #698f5c;
+  background: linear-gradient(90deg, #b7f36b08 1px, transparent 1px),
+    radial-gradient(circle at 54% 36%, #75d5dc1c, transparent 9rem),
+    linear-gradient(145deg, #1d3122, #0b1510 66%, #111f15);
+}
+
+.build-content > .workstation-stage::after {
+  right: 0.7rem;
+  bottom: 0.45rem;
+  width: 4.5rem;
+  height: 0.22rem;
+  background: var(--acid);
+  box-shadow:
+    -5.3rem 0 0 #75d5dc8c,
+    -10.2rem 0 0 #f0ad4e8c;
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .build-content > .workstation-stage {
+    grid-template-columns: minmax(5.8rem, 0.7fr) minmax(8.7rem, 1.15fr) auto;
+    min-height: 7.9rem;
+    padding: 0.42rem 0.5rem 0.38rem;
+    gap: 0.28rem;
+  }
+}
+
+@media (max-width: 350px) and (max-height: 48rem) {
+  .build-content > .workstation-stage {
+    grid-template-columns: minmax(5.2rem, 0.67fr) minmax(7.7rem, 1.12fr) auto;
+    min-height: 6.9rem;
+  }
+}
+
+/* Focal-scene polish after the legacy compact recipes. */
+.build-content > .workstation-stage .workstation-copy strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.build-content > .workstation-stage .workstation-visual {
+  transform: scale(1.18);
+}
+
+.build-content > .mission-card.onboarding-mission > div:first-child > .eyebrow {
+  display: none;
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .build-content > .mission-card.onboarding-mission {
+    height: 5.55rem;
+    min-height: 5.55rem;
+  }
+
+  .build-content > .pipeline-panel {
+    height: 13.3rem;
+    max-height: 13.3rem;
+  }
+
+  .build-content > .pipeline-panel .pipeline {
+    min-height: 9.55rem;
+    max-height: 9.55rem;
+  }
+
+  .build-content > .pipeline-panel .pipeline-stage-group,
+  .build-content > .pipeline-panel .pipeline-slot {
+    min-height: 8.5rem;
+  }
+
+  .build-content > .pipeline-panel .pipeline-slot .module-card {
+    min-height: 4.1rem;
+  }
+
+  .build-content > .workstation-stage .workstation-visual {
+    transform: scale(0.78);
+  }
+}
+
+@media (max-width: 350px) and (max-height: 48rem) {
+  .build-content > .mission-card.onboarding-mission {
+    height: 5.05rem;
+    min-height: 5.05rem;
+  }
+
+  .build-content > .pipeline-panel {
+    height: 11.6rem;
+    max-height: 11.6rem;
+  }
+
+  .build-content > .pipeline-panel .pipeline {
+    min-height: 8.1rem;
+    max-height: 8.1rem;
+  }
+
+  .build-content > .pipeline-panel .pipeline-stage-group,
+  .build-content > .pipeline-panel .pipeline-slot {
+    min-height: 7.3rem;
+  }
+
+  .build-content > .workstation-stage .workstation-visual {
+    transform: scale(0.67);
+  }
+}
+
+/* -------------------------------------------------------------------------
+   Round 130 final composition pass
+   The build deck is a room with a machine in it. The compact header glyph is
+   only a persistent locator; the stage workstation owns the visual focus.
+   ------------------------------------------------------------------------- */
+.workstation-stage {
+  grid-template-columns: minmax(7rem, 0.78fr) minmax(10rem, 1.18fr) auto;
+  min-height: 10.1rem;
+  margin: 0;
+  padding: 0.68rem 0.78rem 0.58rem;
+  border-color: #698f5c;
+  background: linear-gradient(90deg, #b7f36b08 1px, transparent 1px),
+    radial-gradient(circle at 54% 36%, #75d5dc1c, transparent 9rem),
+    linear-gradient(145deg, #1d3122, #0b1510 66%, #111f15);
+  background-size:
+    0.5rem 0.5rem,
+    auto,
+    auto;
+  box-shadow:
+    0 0 0 1px #0a110c,
+    0 0.8rem 1.7rem #0008,
+    inset 0 0 2rem #b7f36b0b;
+}
+
+.workstation-stage::after {
+  right: 0.7rem;
+  bottom: 0.45rem;
+  width: 4.5rem;
+  height: 0.22rem;
+  background: var(--acid);
+  box-shadow:
+    -5.3rem 0 0 #75d5dc8c,
+    -10.2rem 0 0 #f0ad4e8c;
+}
+
+.workstation-stage .workstation-copy {
+  gap: 0.3rem;
+}
+
+.workstation-stage .workstation-copy strong {
+  color: #f0f8e9;
+  font-size: clamp(0.94rem, 4vw, 1.3rem);
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.workstation-stage .workstation-copy > span:last-of-type {
+  color: #c7d7c6;
+  font-size: 0.62rem;
+}
+
+.workstation-stage .workstation-objective {
+  display: block;
+  max-width: 10rem;
+  overflow: hidden;
+  color: var(--acid) !important;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.58rem !important;
+  font-weight: 700;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workstation-stage .workstation-visual-button {
+  min-width: 11rem;
+  min-height: 8.3rem;
+}
+
+.workstation-stage .workstation-visual {
+  width: 10.8rem;
+  height: 7.9rem;
+  transform: scale(1.02);
+}
+
+.workstation-stage .workstation-screen {
+  top: 0.18rem;
+  left: 0.18rem;
+  width: 6rem;
+  height: 3.65rem;
+  border-width: 0.32rem;
+  background: linear-gradient(180deg, #0c2118 0 18%, transparent 18%), #07130d;
+  box-shadow:
+    inset 0 0 0 1px #75d5dcaa,
+    inset 0 -0.32rem 0 #0e2416,
+    4px 4px 0 #050806,
+    0 0 1.1rem #75d5dc18;
+}
+
+.screen-window-bar {
+  position: absolute;
+  top: 0.16rem;
+  right: 0.32rem;
+  left: 0.32rem;
+  display: flex;
+  gap: 0.16rem;
+}
+
+.screen-window-bar span {
+  display: block;
+  width: 0.27rem;
+  height: 0.27rem;
+  border-radius: 50%;
+  background: #75d5dc;
+  opacity: 0.8;
+}
+
+.screen-window-bar span:first-child {
+  background: var(--acid);
+}
+
+.screen-window-bar span:last-child {
+  background: var(--amber);
+}
+
+.screen-cursor {
+  display: block;
+  width: 0.22rem;
+  height: 0.42rem;
+  background: var(--acid);
+  box-shadow: 0 0 0.4rem #b7f36b;
+}
+
+.workstation-stage .workstation-bezel {
+  top: 3.92rem;
+  left: 2.8rem;
+  width: 1.7rem;
+  height: 0.74rem;
+}
+
+.workstation-stage .workstation-case {
+  right: 0.08rem;
+  bottom: 0.68rem;
+  width: 2.72rem;
+  height: 5.3rem;
+  border-width: 0.24rem;
+  box-shadow:
+    4px 4px 0 #050806,
+    inset 0 0 0 1px #8cae83,
+    inset 0 0 1.2rem #75d5dc14;
+}
+
+.case-fan {
+  position: absolute;
+  top: 1.68rem;
+  right: 0.38rem;
+  width: 1.3rem;
+  height: 1.3rem;
+  border: 1px solid #6f9866;
+  border-radius: 50%;
+  background: radial-gradient(circle, #b7f36b 0 0.1rem, transparent 0.13rem),
+    conic-gradient(
+      from 25deg,
+      #75d5dcaa 0 12%,
+      transparent 12% 25%,
+      #75d5dc66 25% 36%,
+      transparent 36% 50%,
+      #75d5dc66 50% 62%,
+      transparent 62% 76%,
+      #75d5dc66 76% 88%,
+      transparent 88%
+    );
+  box-shadow: inset 0 0 0 2px #14281a;
+}
+
+.workstation-stage .workstation-keyboard {
+  position: absolute;
+  right: 3.05rem;
+  bottom: 0.82rem;
+  display: grid;
+  grid-template-columns: repeat(4, 0.42rem);
+  gap: 0.14rem;
+  width: 2.35rem;
+  height: 0.72rem;
+  padding: 0.12rem;
+  border: 1px solid #567760;
+  background: #142319;
+  transform: skewX(-20deg);
+}
+
+.workstation-stage .workstation-keyboard span {
+  display: block;
+  height: 0.12rem;
+  background: #75d5dc99;
+}
+
+.workstation-stage .workstation-keyboard span:nth-child(2) {
+  background: var(--acid);
+}
+
+.workstation-stage .workstation-cable {
+  bottom: 0.22rem;
+}
+
+.workstation-stage .workstation-base {
+  bottom: 0.34rem;
+}
+
+.workstation-stage .workstation-readout {
+  gap: 0.42rem;
+  min-width: 4.1rem;
+  padding-left: 0.28rem;
+  border-left: 1px solid #52735a;
+  text-align: left;
+}
+
+.workstation-stage .workstation-readout span {
+  display: grid;
+  gap: 0.05rem;
+  white-space: normal;
+}
+
+.workstation-stage .workstation-readout b {
+  font-size: 0.78rem;
+}
+
+.workstation-stage.is-running .case-fan {
+  animation: workstation-fan 1.1s steps(4, end) infinite;
+}
+
+.workstation-stage.is-expanded .workstation-screen {
+  box-shadow:
+    inset 0 0 0 1px #b7f36baa,
+    inset 0 -0.32rem 0 #0e2416,
+    4px 4px 0 #050806,
+    0 0 1.4rem #b7f36b2a;
+}
+
+@keyframes workstation-fan {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* The guide and objective are one onboarding bay. Keep the semantic regions
+ * and their testable copy, but stop presenting the same instruction as two
+ * unrelated cards. */
+.build-content > .first-session-guide {
+  position: relative;
+  z-index: 2;
+  margin-bottom: -0.7rem;
+  border-bottom-color: #46623d;
+  border-radius: 0.7rem 0.7rem 0.42rem 0.42rem;
+  background: linear-gradient(135deg, #1b2d19, #101b13);
+}
+
+.build-content > .first-session-guide .onboarding-handoff,
+.build-content > .mission-card.onboarding-mission .objective-handoff {
+  display: none;
+}
+
+.build-content > .mission-card.onboarding-mission {
+  position: relative;
+  z-index: 1;
+  margin-top: 0;
+  padding-top: 0.72rem;
+  border-top-color: #46623d;
+  border-radius: 0.42rem 0.42rem 0.7rem 0.7rem;
+  background: linear-gradient(135deg, #111e15, #0e1712);
+}
+
+.build-content > .mission-card.onboarding-mission > div:first-child strong {
+  height: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 0;
+  line-height: 0;
+}
+
+.build-content > .mission-card.onboarding-mission > div:first-child::before {
+  display: block;
+  margin-bottom: 0.22rem;
+  color: var(--acid);
+  content: "MISSION CONTROL";
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.build-content > .mission-card.onboarding-mission .presentation-toggle button {
+  border-color: #55744b;
+  background: #101a13;
+}
+
+.build-content
+  > .mission-card.onboarding-mission
+  .presentation-toggle
+  button[aria-pressed="true"] {
+  box-shadow:
+    inset 0 -2px 0 var(--acid),
+    0 0 0.7rem #b7f36b16;
+}
+
+.tutorial-welcome {
+  position: relative;
+  display: grid;
+  min-height: 3.35rem;
+  margin: 0 0.85rem;
+  overflow: hidden;
+  align-items: center;
+  padding: 0.55rem 0.8rem 0.55rem 5.7rem;
+  border: 1px solid #42644b;
+  border-radius: 0.48rem;
+  background: linear-gradient(90deg, #b7f36b08 1px, transparent 1px),
+    radial-gradient(circle at 15% 50%, #75d5dc20, transparent 4rem), #0d1911;
+  background-size:
+    0.45rem 0.45rem,
+    auto,
+    auto;
+}
+
+.tutorial-welcome-copy {
+  position: relative;
+  z-index: 1;
+  color: var(--acid);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+}
+
+.tutorial-welcome-screen {
+  position: absolute;
+  top: 0.55rem;
+  left: 1rem;
+  width: 3.15rem;
+  height: 1.9rem;
+  border: 0.22rem solid #293d2d;
+  background: #06120b;
+  box-shadow:
+    inset 0 0 0 1px var(--cyan),
+    3px 3px 0 #050806;
+  transform: skewY(-3deg);
+}
+
+.tutorial-welcome-screen::after {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  left: 0.35rem;
+  height: 0.2rem;
+  background: var(--acid);
+  box-shadow:
+    0 0.46rem 0 #75d5dcaa,
+    0 0.92rem 0 #b7f36b66;
+  content: "";
+}
+
+.tutorial-welcome-light {
+  position: absolute;
+  top: 0.83rem;
+  left: 4.34rem;
+  width: 0.32rem;
+  height: 0.32rem;
+  border-radius: 50%;
+  background: var(--acid);
+  box-shadow: 0 0 0.55rem var(--acid);
+}
+
+.tutorial-welcome-cable {
+  position: absolute;
+  bottom: 0.38rem;
+  left: 0.72rem;
+  width: 5rem;
+  height: 1.1rem;
+  border-bottom: 2px solid #6f9866;
+  border-radius: 50%;
+  transform: rotate(-4deg);
+}
+
+.quick-start .tutorial-mechanics {
+  border-top: 1px solid #ffffff17;
+}
+
+.quick-start .tutorial-mechanics summary {
+  width: fit-content;
+  padding: 0.18rem 0;
+  color: var(--cyan);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.6rem;
+  cursor: pointer;
+}
+
+.quick-start .tutorial-mechanics summary::marker {
+  color: var(--acid);
+}
+
+.quick-start .tutorial-mechanics p {
+  padding: 0.25rem 0 0.08rem;
+}
+
+/* Short visible labels keep the rail legible; aria-label retains the full
+ * destination names used by keyboard and assistive technology. */
+.bottom-nav button > .tab-label {
+  color: inherit;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.bottom-nav button.active {
+  box-shadow:
+    inset 0 2px 0 var(--acid),
+    0 0 0.8rem #b7f36b12;
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .workstation-stage {
+    grid-template-columns: minmax(5.8rem, 0.7fr) minmax(8.7rem, 1.15fr) auto;
+    min-height: 7.9rem;
+    padding: 0.42rem 0.5rem 0.38rem;
+    gap: 0.28rem;
+  }
+
+  .workstation-stage .workstation-copy {
+    gap: 0.16rem;
+  }
+
+  .workstation-stage .workstation-copy strong {
+    font-size: 0.84rem;
+  }
+
+  .workstation-stage .workstation-copy > span:last-of-type {
+    font-size: 0.52rem;
+  }
+
+  .workstation-stage .workstation-objective {
+    max-width: 7rem;
+    font-size: 0.48rem !important;
+  }
+
+  .workstation-stage .workstation-visual-button {
+    min-width: 8.8rem;
+    min-height: 6.7rem;
+  }
+
+  .workstation-stage .workstation-visual {
+    transform: scale(0.82);
+  }
+
+  .workstation-stage .workstation-readout {
+    gap: 0.2rem;
+    min-width: 3.05rem;
+    font-size: 0.44rem;
+  }
+
+  .workstation-stage .workstation-readout b {
+    font-size: 0.58rem;
+  }
+
+  .build-content > .first-session-guide {
+    gap: 0.1rem;
+    margin-bottom: -0.56rem;
+    padding: 0.3rem 0.5rem 0.34rem;
+  }
+
+  .build-content > .first-session-guide .onboarding-guide-heading {
+    flex-wrap: nowrap;
+    gap: 0.24rem;
+  }
+
+  .build-content > .first-session-guide .onboarding-guide-heading .eyebrow {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.48rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .build-content > .first-session-guide .onboarding-required-tab {
+    flex: 0 0 auto;
+    padding: 0.13rem 0.24rem;
+    font-size: 0.4rem;
+    white-space: nowrap;
+  }
+
+  .build-content > .first-session-guide h2 {
+    overflow: hidden;
+    font-size: 0.72rem;
+    line-height: 1.08;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .build-content > .first-session-guide .onboarding-explanation {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 0.55rem;
+    line-height: 1.12;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .build-content > .mission-card.onboarding-mission {
+    grid-template-rows: minmax(0, 1fr) 44px;
+    min-height: 5.05rem;
+    height: 5.05rem;
+    padding: 0.34rem;
+  }
+
+  .build-content > .mission-card.onboarding-mission > div:first-child::before {
+    margin-bottom: 0.12rem;
+    font-size: 0.48rem;
+  }
+
+  .build-content > .mission-card.onboarding-mission .eyebrow {
+    font-size: 0.47rem;
+  }
+
+  .build-content > .mission-card.onboarding-mission .bottleneck {
+    font-size: 0.62rem;
+  }
+
+  .build-content
+    > .mission-card.onboarding-mission
+    .presentation-toggle
+    button {
+    min-height: 44px;
+    font-size: 0.67rem;
+  }
+
+  .build-content .pipeline-panel {
+    height: 9.55rem;
+    max-height: 9.55rem;
+    overflow: hidden;
+  }
+
+  .build-content .pipeline-panel .section-heading {
+    min-height: 2rem;
+    padding-block: 0.26rem;
+  }
+
+  .build-content .pipeline-panel .section-heading h2 {
+    font-size: 0.78rem;
+    line-height: 1.1;
+  }
+
+  .build-content .pipeline {
+    min-height: 6.85rem;
+    max-height: 6.85rem;
+    grid-auto-columns: minmax(8.4rem, 77%);
+    padding: 0.28rem;
+  }
+
+  .build-content .pipeline-stage-group,
+  .build-content .pipeline-slot {
+    min-height: 6.1rem;
+  }
+
+  .build-content .pipeline-slot {
+    padding: 0.3rem;
+  }
+
+  .build-content .pipeline-slot .slot-meta {
+    min-height: 2.05rem;
+  }
+
+  .build-content .pipeline-slot .stage-select {
+    min-height: 44px;
+    padding: 0.22rem;
+    font-size: 0.62rem;
+  }
+
+  .build-content .pipeline-slot .module-card {
+    min-height: 3.1rem;
+  }
+
+  .build-content .pipeline-slot .module-copy strong {
+    font-size: 0.7rem;
+  }
+
+  .build-content .build-actions {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 350px) and (max-height: 48rem) {
+  .app-header > .workstation-header {
+    right: 5.35rem;
+  }
+
+  .app-header > .workstation-header .workstation-visual-button {
+    width: 4rem;
+    min-width: 4rem;
+  }
+
+  .app-header > .workstation-header .workstation-visual {
+    transform: scale(0.5);
+  }
+
+  .workstation-stage {
+    grid-template-columns: minmax(5.2rem, 0.67fr) minmax(7.7rem, 1.12fr) auto;
+    min-height: 6.9rem;
+  }
+
+  .workstation-stage .workstation-visual-button {
+    min-width: 7.7rem;
+  }
+
+  .workstation-stage .workstation-visual {
+    transform: scale(0.7);
+  }
+
+  .workstation-stage .workstation-readout {
+    min-width: 2.7rem;
+  }
+
+  .build-content > .first-session-guide {
+    padding-block: 0.22rem;
+  }
+
+  .build-content > .first-session-guide .onboarding-explanation {
+    -webkit-line-clamp: 1;
+  }
+
+  .build-content > .mission-card.onboarding-mission {
+    height: 4.7rem;
+    min-height: 4.7rem;
+  }
+
+  .build-content .pipeline-panel {
+    height: 8.85rem;
+    max-height: 8.85rem;
+  }
+
+  .build-content .pipeline {
+    min-height: 6.15rem;
+    max-height: 6.15rem;
+  }
+
+  .build-content .pipeline-stage-group,
+  .build-content .pipeline-slot {
+    min-height: 5.45rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workstation-stage.is-running .case-fan {
+    animation: none;
+  }
+}
+
+/* -------------------------------------------------------------------------
+   Round 130 visual system
+   The command deck is a tiny room, not a document. These surfaces use the
+   existing terminal palette with a warmer physical workstation motif.
+   ------------------------------------------------------------------------- */
+:root {
+  --ink-strong: #f0f7ec;
+  --ink-soft: #b6c8ba;
+  --surface-deep: #080d0b;
+  --surface-glass: color-mix(in srgb, #182820 92%, transparent);
+  --lime-glow: color-mix(in srgb, var(--acid) 26%, transparent);
+  --cyan-glow: color-mix(in srgb, var(--cyan) 20%, transparent);
+  --pixel-shadow: 0 7px 0 #050806, 0 12px 30px #0008;
+}
+
+body {
+  background: radial-gradient(circle at 50% 0%, #243a2b 0, transparent 34rem),
+    linear-gradient(135deg, #080d0b 0%, #0d1711 58%, #070b09 100%);
+}
+
+.app-shell {
+  background: linear-gradient(
+      90deg,
+      transparent 0 49.5%,
+      #b7f36b08 49.6% 50%,
+      transparent 50.1%
+    ),
+    linear-gradient(rgba(183, 243, 107, 0.022) 1px, transparent 1px),
+    radial-gradient(circle at 20% 5%, #27412f35, transparent 26rem), var(--bg);
+  background-size:
+    100% 100%,
+    100% 5px,
+    100% 100%,
+    100% 100%;
+}
+
+.app-header {
+  padding: 0.8rem 0.85rem 0.58rem;
+  border-bottom-color: #47634d;
+  background:
+    linear-gradient(90deg, #b7f36b10 1px, transparent 1px) 0 0 / 18px 100%,
+    linear-gradient(180deg, #17271d 0%, #0d1711 100%);
+  box-shadow:
+    0 5px 0 #07100b,
+    0 13px 22px #0005;
+}
+
+.brand-row {
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.brand-row h1 {
+  letter-spacing: 0.025em;
+  color: var(--ink-strong);
+  text-shadow: 2px 2px 0 #050806;
+}
+
+.brand-kicker,
+.eyebrow,
+.workstation-kicker {
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 0.55rem;
+}
+
+.resource-strip {
+  gap: 0.3rem;
+  margin-top: 0.55rem;
+}
+
+.resource-strip > div {
+  min-height: 2.35rem;
+  padding: 0.34rem 0.48rem;
+  border: 1px solid #3e5845;
+  border-radius: 0.38rem;
+  background: #0c1510cc;
+  box-shadow: inset 0 1px 0 #d9ff9d12;
+}
+
+.resource-strip dt {
+  color: #86aa8c;
+  font-size: 0.48rem;
+}
+
+.resource-strip dd {
+  color: var(--ink-strong);
+  font-size: 0.74rem;
+}
+
+.main-content {
+  position: relative;
+  isolation: isolate;
+  padding-top: 0.5rem;
+  background: radial-gradient(circle at 12% 4%, #75d5dc0c, transparent 10rem),
+    radial-gradient(circle at 92% 70%, #b7f36b09, transparent 13rem);
+}
+
+.main-content::before {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0.7rem;
+  left: 0.7rem;
+  height: 1px;
+  content: "";
+  background: linear-gradient(90deg, transparent, #7fa94c80, transparent);
+}
+
+.main-content > .mission-card,
+.main-content > .pipeline,
+.main-content > .panel,
+.main-content > .money-loop,
+.main-content > .decision-summary {
+  border-color: #3d5945;
+  box-shadow:
+    0 4px 0 #07100b,
+    0 9px 22px #0004;
+}
+
+.mission-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.62rem;
+  background: linear-gradient(135deg, #16271b 0%, #0e1912 58%, #13251a 100%);
+}
+
+.mission-card::after {
+  position: absolute;
+  right: -2.2rem;
+  bottom: -3rem;
+  width: 7rem;
+  height: 7rem;
+  border: 1px solid #b7f36b28;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 0.8rem #b7f36b08,
+    0 0 0 1.6rem #b7f36b05;
+  content: "";
+  pointer-events: none;
+}
+
+.mission-card strong {
+  color: var(--ink-strong);
+}
+
+.mission-card .progress-track {
+  background: #050a07;
+  box-shadow: inset 0 0 0 1px #38533e;
+}
+
+.mission-card .progress-track span {
+  box-shadow: 0 0 10px var(--lime-glow);
+}
+
+.pipeline {
+  border-radius: 0.62rem;
+  background: linear-gradient(180deg, #101c15, #0b130e);
+}
+
+.pipeline-heading {
+  border-bottom-color: #3b5742;
+}
+
+.pipeline-stage-group {
+  position: relative;
+}
+
+.pipeline-stage-group::before {
+  width: 1.35rem;
+  height: 1.35rem;
+  border: 1px solid #6f9866;
+  border-radius: 0.25rem;
+  background: #15291a;
+  box-shadow: 2px 2px 0 #050806;
+}
+
+.pipeline-slot {
+  border-color: #3c5a43;
+  background: linear-gradient(135deg, #17251a, #0c1510);
+}
+
+.pipeline-slot.selected-stage,
+.pipeline-slot.compatible {
+  border-color: var(--acid);
+  box-shadow:
+    0 0 0 2px #b7f36b26,
+    3px 3px 0 #050806;
+}
+
+.pipeline-slot.failed {
+  border-color: var(--red);
+  background: linear-gradient(135deg, #321a18, #160f0c);
+}
+
+.workstation-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(7.5rem, 1fr) minmax(8rem, 0.85fr) auto;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 7.25rem;
+  margin: 0 0.7rem 0.55rem;
+  padding: 0.62rem 0.68rem 0.52rem;
+  overflow: hidden;
+  border: 1px solid #53775a;
+  border-radius: 0.7rem;
+  background: radial-gradient(circle at 72% 45%, #75d5dc14, transparent 7rem),
+    linear-gradient(145deg, #1d3020, #0b1510 65%, #101e13);
+  box-shadow: var(--pixel-shadow);
+}
+
+.workstation-hero::before,
+.workstation-hero::after {
+  position: absolute;
+  content: "";
+  pointer-events: none;
+}
+
+.workstation-hero::before {
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    #b7f36b06 0 1px,
+    transparent 1px 4px
+  );
+  opacity: 0.65;
+}
+
+.workstation-hero::after {
+  right: 0.4rem;
+  bottom: 0.3rem;
+  width: 3.2rem;
+  height: 0.25rem;
+  background: #b7f36b80;
+  box-shadow:
+    -4rem 0 0 #75d5dc60,
+    -8rem 0 0 #f0ad4e70;
+}
+
+.workstation-copy {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 0.22rem;
+  min-width: 0;
+}
+
+.workstation-copy strong {
+  color: var(--ink-strong);
+  font-size: clamp(0.82rem, 2.7vw, 1.08rem);
+  line-height: 1.05;
+}
+
+.workstation-copy > span:last-child {
+  color: var(--ink-soft);
+  font-size: 0.58rem;
+  line-height: 1.25;
+}
+
+.workstation-kicker {
+  color: var(--cyan);
+  font-weight: 800;
+}
+
+.workstation-visual-button {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  width: 100%;
+  min-width: 7.8rem;
+  min-height: 5.7rem;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0.4rem;
+  background: transparent;
+  cursor: pointer;
+}
+
+.workstation-visual-button:hover .workstation-visual,
+.workstation-visual-button:focus-visible .workstation-visual {
+  transform: translateY(-2px) scale(1.02);
+}
+
+.workstation-visual {
+  position: relative;
+  display: block;
+  width: 7.4rem;
+  height: 5.55rem;
+  transition: transform 160ms ease;
+}
+
+.workstation-screen {
+  position: absolute;
+  top: 0.25rem;
+  left: 0.52rem;
+  display: grid;
+  width: 4.9rem;
+  height: 3rem;
+  align-content: center;
+  gap: 0.18rem;
+  padding: 0.45rem 0.55rem;
+  border: 0.28rem solid #1d2b22;
+  border-radius: 0.35rem;
+  background: #07130d;
+  box-shadow:
+    inset 0 0 0 1px #75d5dc80,
+    3px 3px 0 #050806;
+  transform: skewY(-2deg);
+}
+
+.screen-line {
+  display: block;
+  width: 63%;
+  height: 0.18rem;
+  background: #75d5dcaa;
+}
+
+.screen-line-long {
+  width: 86%;
+  background: #b7f36bcc;
+}
+
+.screen-pulse {
+  width: 30%;
+  height: 0.25rem;
+  background: #b7f36b;
+  box-shadow: 0 0 0.35rem #b7f36b;
+}
+
+.workstation-bezel {
+  position: absolute;
+  top: 3.1rem;
+  left: 2.25rem;
+  width: 1.35rem;
+  height: 0.62rem;
+  background: #293d2d;
+  clip-path: polygon(20% 0, 80% 0, 100% 100%, 0 100%);
+}
+
+.workstation-case {
+  position: absolute;
+  right: 0.12rem;
+  bottom: 0.7rem;
+  width: 2.3rem;
+  height: 4.2rem;
+  border: 0.22rem solid #25392a;
+  border-radius: 0.22rem;
+  background: linear-gradient(90deg, #17261b, #263d2a 50%, #122019);
+  box-shadow:
+    3px 3px 0 #050806,
+    inset 0 0 0 1px #6b9271;
+  transform: skewY(-2deg);
+}
+
+.case-drive {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.3rem;
+  left: 0.3rem;
+  height: 0.25rem;
+  border: 1px solid #6f9866;
+  background: #0b120d;
+}
+
+.case-led {
+  position: absolute;
+  top: 1.2rem;
+  left: 0.4rem;
+  width: 0.25rem;
+  height: 0.25rem;
+  border-radius: 50%;
+  background: var(--acid);
+  box-shadow: 0 0 0.45rem var(--acid);
+}
+
+.case-vent {
+  position: absolute;
+  right: 0.28rem;
+  left: 0.3rem;
+  height: 0.18rem;
+  border-top: 1px solid #5b7d5e;
+}
+
+.case-vent-one {
+  top: 2rem;
+}
+.case-vent-two {
+  top: 2.35rem;
+}
+.case-vent-three {
+  top: 2.7rem;
+}
+
+.workstation-cable {
+  position: absolute;
+  bottom: 0.15rem;
+  display: block;
+  width: 2.8rem;
+  height: 1.4rem;
+  border-bottom: 2px solid #6f9866;
+  border-radius: 50%;
+}
+
+.cable-one {
+  left: 0.2rem;
+  transform: rotate(7deg);
+}
+.cable-two {
+  left: 2.3rem;
+  width: 3rem;
+  border-color: #75d5dc80;
+  transform: rotate(-8deg);
+}
+
+.workstation-base {
+  position: absolute;
+  right: 0.1rem;
+  bottom: 0.28rem;
+  left: 0.05rem;
+  height: 0.25rem;
+  border-radius: 50%;
+  background: #263d2b;
+  box-shadow: 0 3px 0 #050806;
+}
+
+.workstation-readout {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  align-content: center;
+  gap: 0.35rem;
+  min-width: 3.4rem;
+  color: var(--ink-soft);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.52rem;
+  line-height: 1.1;
+  text-align: right;
+}
+
+.workstation-readout span {
+  white-space: nowrap;
+}
+.workstation-readout b {
+  color: var(--acid);
+  font-size: 0.7rem;
+}
+
+.workstation-hero.is-running .screen-pulse {
+  animation: workstation-blink 900ms steps(2, end) infinite;
+}
+
+.workstation-hero.is-stressed .case-led {
+  background: var(--amber);
+  box-shadow: 0 0 0.45rem var(--amber);
+}
+
+.workstation-hero.is-expanded .workstation-case {
+  width: 2.65rem;
+  height: 4.55rem;
+}
+
+@keyframes workstation-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.jobs-content .main-content,
+.career-content .main-content,
+.upgrades-content .main-content,
+.research-content .main-content,
+.laboratory-content .main-content,
+.world-content .main-content {
+  background-image: radial-gradient(
+    circle at 88% 2%,
+    #75d5dc0c,
+    transparent 11rem
+  );
+}
+
+.jobs-content .panel,
+.jobs-content .money-loop {
+  border-color: #5a705e;
+}
+.career-content .panel {
+  border-color: #8a6743;
+}
+.research-content .panel {
+  border-color: #4a7680;
+}
+.laboratory-content .panel {
+  border-color: #6b5486;
+}
+.world-content .panel {
+  border-color: #79624d;
+}
+
+.bottom-nav {
+  border-top: 1px solid #56715a;
+  background: linear-gradient(180deg, #17261b, #0c1510);
+  box-shadow: 0 -7px 18px #0008;
+}
+
+.bottom-nav button {
+  min-height: 4rem;
+  border-radius: 0.5rem 0.5rem 0 0;
+  color: #9eb4a1;
+}
+
+.bottom-nav button.active {
+  color: var(--acid);
+  background: linear-gradient(180deg, #29452a, #152718);
+  box-shadow:
+    inset 0 2px 0 var(--acid),
+    0 0 18px #b7f36b12;
+}
+
+.bottom-nav button > span:first-child {
+  filter: drop-shadow(0 2px 0 #050806);
+}
+
+@media (max-width: 350px) {
+  .workstation-hero {
+    grid-template-columns: minmax(7rem, 1fr) 6.8rem auto;
+    min-height: 6rem;
+    margin-bottom: 0.35rem;
+    padding: 0.4rem 0.48rem;
+  }
+
+  .workstation-copy strong {
+    font-size: 0.72rem;
+  }
+  .workstation-copy > span:last-child {
+    font-size: 0.49rem;
+  }
+  .workstation-visual {
+    transform: scale(0.8);
+    transform-origin: center;
+  }
+  .workstation-readout {
+    font-size: 0.45rem;
+  }
+  .workstation-readout b {
+    font-size: 0.59rem;
+  }
+}
+
+/* The workstation is a persistent room object. In the header it remains
+   interactive across every destination without stealing command-deck height. */
+.app-header > .workstation-hero {
+  position: absolute;
+  top: 0.3rem;
+  right: 6.9rem;
+  display: block;
+  width: 5.3rem;
+  min-height: 3.25rem;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.app-header > .workstation-hero::before,
+.app-header > .workstation-hero::after,
+.app-header > .workstation-hero .workstation-copy,
+.app-header > .workstation-hero .workstation-readout {
+  display: none;
+}
+
+.app-header > .workstation-hero .workstation-visual-button {
+  width: 5.3rem;
+  min-width: 5.3rem;
+  min-height: 3.25rem;
+}
+
+.app-header > .workstation-hero .workstation-visual {
+  transform: scale(0.55);
+  transform-origin: center;
+}
+
+.app-header
+  > .workstation-hero
+  .workstation-visual-button:hover
+  .workstation-visual,
+.app-header
+  > .workstation-hero
+  .workstation-visual-button:focus-visible
+  .workstation-visual {
+  transform: scale(0.59) translateY(-2px);
+}
+
+@media (max-width: 350px) {
+  .app-header > .workstation-hero {
+    right: 5.95rem;
+    width: 3.8rem;
+  }
+
+  .app-header > .workstation-hero .workstation-visual-button {
+    width: 3.8rem;
+    min-width: 3.8rem;
+  }
+
+  .app-header > .workstation-hero .workstation-visual {
+    transform: scale(0.43);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workstation-visual-button:hover .workstation-visual,
+  .workstation-visual-button:focus-visible .workstation-visual {
+    transform: none;
+  }
+}
+
 * {
   box-sizing: border-box;
 }
@@ -5402,6 +6777,41 @@ h1 {
  * normal/pre-observer card spacing; keep every sentence and the 44px action
  * in flow while leaving the large-text card contract untouched. */
 @media (max-width: 31rem) and (max-height: 48rem) {
+  .build-content .first-session-guide {
+    gap: 0;
+    padding-block: 0.2rem;
+  }
+
+  .build-content .first-session-guide .onboarding-explanation {
+    font-size: 0.55rem;
+    line-height: 1.1;
+  }
+
+  .build-content .first-session-guide h2 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .build-content .first-session-guide .onboarding-guide-heading {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .build-content .first-session-guide .onboarding-guide-heading .eyebrow {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 0.48rem;
+    white-space: nowrap;
+  }
+
+  .build-content .first-session-guide .onboarding-required-tab {
+    flex: 0 0 auto;
+    font-size: 0.4rem;
+    white-space: nowrap;
+  }
+
   html:not([data-text-scale="large"]) .upgrades-content .investment-focus-card {
     gap: 6px;
     padding: 8px;
@@ -10096,5 +11506,849 @@ h1 {
     padding: 4px;
     font-size: 12px;
     line-height: 1.1;
+  }
+}
+
+/* Focal-scene polish after the legacy compact recipes. */
+.build-content > .workstation-stage .workstation-copy strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.build-content > .workstation-stage .workstation-visual {
+  transform: scale(1.18);
+}
+
+.build-content > .mission-card.onboarding-mission > div:first-child > .eyebrow {
+  display: none;
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .build-content > .mission-card.onboarding-mission {
+    height: 5.55rem;
+    min-height: 5.55rem;
+  }
+
+  .build-content > .pipeline-panel {
+    height: 13.3rem;
+    max-height: 13.3rem;
+  }
+
+  .build-content > .pipeline-panel .pipeline {
+    min-height: 9.55rem;
+    max-height: 9.55rem;
+  }
+
+  .build-content > .pipeline-panel .pipeline-stage-group,
+  .build-content > .pipeline-panel .pipeline-slot {
+    min-height: 8.5rem;
+  }
+
+  .build-content > .pipeline-panel .pipeline-slot .module-card {
+    min-height: 4.1rem;
+  }
+
+  .build-content > .workstation-stage .workstation-visual {
+    transform: scale(0.78);
+  }
+}
+
+@media (max-width: 350px) and (max-height: 48rem) {
+  .build-content > .mission-card.onboarding-mission {
+    height: 5.05rem;
+    min-height: 5.05rem;
+  }
+
+  .build-content > .pipeline-panel {
+    height: 11.6rem;
+    max-height: 11.6rem;
+  }
+
+  .build-content > .pipeline-panel .pipeline {
+    min-height: 8.1rem;
+    max-height: 8.1rem;
+  }
+
+  .build-content > .pipeline-panel .pipeline-stage-group,
+  .build-content > .pipeline-panel .pipeline-slot {
+    min-height: 7.3rem;
+  }
+
+  .build-content > .workstation-stage .workstation-visual {
+    transform: scale(0.67);
+  }
+}
+
+/* Last-mile portrait budget. This is intentionally last in the cascade so
+ * the old compact-surface recipes cannot reopen a page-scroll path. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .build-content > .workstation-stage {
+    grid-template-columns: minmax(5.8rem, 0.72fr) minmax(8.7rem, 1.18fr) auto;
+    min-height: 7rem;
+    height: auto;
+    padding: 0.35rem 0.45rem 0.3rem;
+  }
+
+  .build-content > .workstation-stage .workstation-copy {
+    align-content: center;
+    min-width: 0;
+    gap: 0.13rem;
+  }
+
+  .build-content > .workstation-stage .workstation-copy strong {
+    overflow: hidden;
+    font-size: 0.7rem;
+    line-height: 1.05;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .build-content
+    > .workstation-stage
+    .workstation-copy
+    > span:not(.workstation-objective) {
+    overflow: hidden;
+    font-size: 0.48rem;
+    line-height: 1.1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .build-content > .workstation-stage .workstation-objective {
+    max-width: 7rem;
+    overflow: hidden;
+    font-size: 0.44rem !important;
+    line-height: 1.05;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .build-content > .workstation-stage .workstation-visual-button {
+    min-width: 8.7rem;
+    min-height: 5.85rem;
+  }
+
+  .build-content > .workstation-stage .workstation-visual {
+    height: 6.8rem;
+    transform: scale(0.7);
+  }
+
+  .build-content > .workstation-stage .workstation-readout {
+    min-width: 2.85rem;
+  }
+
+  .build-content > .first-session-guide {
+    gap: 0.08rem;
+    min-height: 0;
+    height: auto;
+    margin-bottom: -0.5rem;
+    padding: 0.25rem 0.45rem 0.3rem;
+  }
+
+  .build-content > .first-session-guide h2 {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 0.68rem;
+    line-height: 1.05;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .build-content > .first-session-guide .onboarding-explanation {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 0.52rem;
+    line-height: 1.08;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+  }
+
+  .build-content > .mission-card.onboarding-mission {
+    grid-template-rows: minmax(0, 1fr) 44px;
+    height: 4.7rem;
+    min-height: 4.7rem;
+    padding: 0.3rem;
+  }
+
+  .build-content
+    > .mission-card.onboarding-mission
+    .presentation-toggle
+    button {
+    min-height: 44px;
+    font-size: 0.62rem;
+  }
+
+  .build-content > .pipeline-panel {
+    height: 9.1rem;
+    max-height: 9.1rem;
+    min-height: 0;
+  }
+
+  .build-content > .pipeline-panel .pipeline {
+    min-height: 6.3rem;
+    max-height: 6.3rem;
+  }
+}
+
+@media (max-width: 350px) and (max-height: 48rem) {
+  .build-content > .workstation-stage {
+    grid-template-columns: minmax(5rem, 0.68fr) minmax(7.5rem, 1.18fr) auto;
+    min-height: 6.2rem;
+  }
+
+  .build-content > .workstation-stage .workstation-visual-button {
+    min-width: 7.5rem;
+    min-height: 5.25rem;
+  }
+
+  .build-content > .workstation-stage .workstation-visual {
+    height: 6.25rem;
+    transform: scale(0.62);
+  }
+
+  .build-content > .workstation-stage .workstation-readout {
+    min-width: 2.55rem;
+    padding-left: 0.2rem;
+  }
+
+  .build-content > .mission-card.onboarding-mission {
+    height: 4.35rem;
+    min-height: 4.35rem;
+  }
+
+  .build-content > .pipeline-panel {
+    height: 8.45rem;
+    max-height: 8.45rem;
+  }
+
+  .build-content > .pipeline-panel .pipeline {
+    min-height: 5.7rem;
+    max-height: 5.7rem;
+  }
+}
+
+/* Final cascade guard: the legacy shell rules above still style the compact
+ * header object, while this more-specific stage owns the Build focal area. */
+.build-content > .workstation-stage {
+  grid-template-columns: minmax(7rem, 0.78fr) minmax(10rem, 1.18fr) auto;
+  min-height: 10.1rem;
+  margin: 0;
+  padding: 0.68rem 0.78rem 0.58rem;
+  border-color: #698f5c;
+  background: linear-gradient(90deg, #b7f36b08 1px, transparent 1px),
+    radial-gradient(circle at 54% 36%, #75d5dc1c, transparent 9rem),
+    linear-gradient(145deg, #1d3122, #0b1510 66%, #111f15);
+}
+
+.build-content > .workstation-stage::after {
+  right: 0.7rem;
+  bottom: 0.45rem;
+  width: 4.5rem;
+  height: 0.22rem;
+  background: var(--acid);
+  box-shadow:
+    -5.3rem 0 0 #75d5dc8c,
+    -10.2rem 0 0 #f0ad4e8c;
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .build-content > .workstation-stage {
+    grid-template-columns: minmax(5.8rem, 0.7fr) minmax(8.7rem, 1.15fr) auto;
+    min-height: 7.9rem;
+    padding: 0.42rem 0.5rem 0.38rem;
+    gap: 0.28rem;
+  }
+}
+
+@media (max-width: 350px) and (max-height: 48rem) {
+  .build-content > .workstation-stage {
+    grid-template-columns: minmax(5.2rem, 0.67fr) minmax(7.7rem, 1.12fr) auto;
+    min-height: 6.9rem;
+  }
+}
+
+/* Final composition overrides. */
+.build-content > .workstation-stage .workstation-copy strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.build-content > .workstation-stage .workstation-visual {
+  transform: scale(1.18);
+}
+
+.build-content > .mission-card.onboarding-mission > div:first-child > .eyebrow {
+  display: none;
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .build-content > .mission-card.onboarding-mission {
+    height: 5.55rem;
+    min-height: 5.55rem;
+  }
+
+  .build-content > .pipeline-panel {
+    height: 13.3rem;
+    max-height: 13.3rem;
+  }
+
+  .build-content > .pipeline-panel .pipeline {
+    min-height: 9.55rem;
+    max-height: 9.55rem;
+  }
+
+  .build-content > .pipeline-panel .pipeline-stage-group,
+  .build-content > .pipeline-panel .pipeline-slot {
+    min-height: 8.5rem;
+  }
+
+  .build-content > .pipeline-panel .pipeline-slot .module-card {
+    min-height: 4.1rem;
+  }
+
+  .build-content > .workstation-stage .workstation-visual {
+    transform: scale(0.78);
+  }
+}
+
+@media (max-width: 350px) and (max-height: 48rem) {
+  .build-content > .mission-card.onboarding-mission {
+    height: 5.05rem;
+    min-height: 5.05rem;
+  }
+
+  .build-content > .pipeline-panel {
+    height: 11.6rem;
+    max-height: 11.6rem;
+  }
+
+  .build-content > .pipeline-panel .pipeline {
+    min-height: 8.1rem;
+    max-height: 8.1rem;
+  }
+
+  .build-content > .pipeline-panel .pipeline-stage-group,
+  .build-content > .pipeline-panel .pipeline-slot {
+    min-height: 7.3rem;
+  }
+
+  .build-content > .workstation-stage .workstation-visual {
+    transform: scale(0.67);
+  }
+}
+
+/* Keep the machine copy readable and the pipeline rail inside its panel. */
+.build-content > .workstation-stage .workstation-copy strong {
+  white-space: normal;
+}
+
+/* Fixed contextual surfaces must lift their owning destination above the
+ * header stacking context; otherwise Help's summary can steal their close
+ * button at the same top-right coordinates. */
+.main-content:has(.jobs-comparison-overlay),
+.main-content:has(.build-library-drawer) {
+  position: relative;
+  z-index: 60;
+}
+
+.build-content > .mission-card.onboarding-mission .progress-track {
+  display: none;
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .build-content > .pipeline-panel .section-heading {
+    height: 44px;
+    max-height: 44px;
+    min-height: 44px;
+    padding-block: 0.22rem;
+    overflow: hidden;
+  }
+
+  .build-content > .pipeline-panel {
+    height: 13.75rem;
+    max-height: 13.75rem;
+  }
+
+  .build-content > .pipeline-panel .pipeline {
+    min-height: 9.15rem;
+    max-height: 9.15rem;
+  }
+
+  .build-content > .pipeline-panel .pipeline-stage-group,
+  .build-content > .pipeline-panel .pipeline-slot {
+    min-height: 8.1rem;
+  }
+}
+
+@media (max-width: 350px) and (max-height: 48rem) {
+  .build-content > .workstation-stage .workstation-copy strong {
+    white-space: nowrap;
+  }
+
+  .build-content > .pipeline-panel {
+    height: 11.6rem;
+    max-height: 11.6rem;
+  }
+
+  .build-content > .pipeline-panel .pipeline {
+    min-height: 8.1rem;
+    max-height: 8.1rem;
+  }
+
+  .build-content > .pipeline-panel .pipeline-stage-group,
+  .build-content > .pipeline-panel .pipeline-slot {
+    min-height: 7.3rem;
+  }
+}
+
+@media (max-width: 350px) and (max-height: 48rem) {
+  .build-content > .workstation-stage {
+    min-height: 5.85rem;
+  }
+
+  .build-content > .workstation-stage .workstation-visual-button {
+    min-height: 4.8rem;
+  }
+
+  .build-content > .workstation-stage .workstation-visual {
+    height: 5.8rem;
+  }
+
+  .build-content > .pipeline-panel {
+    height: 12.15rem;
+    max-height: 12.15rem;
+  }
+
+  .build-content > .pipeline-panel .pipeline {
+    min-height: 8.65rem;
+    max-height: 8.65rem;
+  }
+
+  .build-content > .pipeline-panel .pipeline-stage-group,
+  .build-content > .pipeline-panel .pipeline-slot {
+    min-height: 7.85rem;
+  }
+}
+
+@media (max-width: 350px) and (max-height: 48rem) {
+  /* At 320px the Build scene is the machine locator; remove the header
+   * thumbnail so Help never shares its hit area. */
+  .app-header > .workstation-header {
+    display: none;
+  }
+
+  .jobs-content > .first-session-guide {
+    gap: 0.06rem;
+    max-height: 86px;
+    min-height: 0;
+    overflow: hidden;
+    padding: 0.24rem 0.42rem;
+  }
+
+  .jobs-content > .first-session-guide h2 {
+    overflow: hidden;
+    font-size: 0.68rem;
+    line-height: 1.05;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .jobs-content > .first-session-guide .onboarding-explanation {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 0.52rem;
+    line-height: 1.08;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .career-content .career-composer .career-actions {
+    grid-template-rows: 44px 18px;
+    gap: 0.28rem;
+    padding: 0 0.42rem 0.3rem;
+  }
+
+  .career-content .career-composer .career-run-status {
+    height: 14px;
+    max-height: 14px;
+    overflow: hidden;
+    font-size: 0.42rem;
+    line-height: 1.05;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .career-content .career-route-list {
+    max-height: 16.55rem;
+  }
+
+  .career-content .surface-pager {
+    gap: 0;
+  }
+
+  .upgrades-content > .surface-pager {
+    gap: 0;
+  }
+
+  .inspect-content .surface-pager-page > .panel {
+    max-height: 25.5rem;
+  }
+}
+
+/* Browser text enlargement keeps the fixed deck in CSS pixels. The stage is
+ * still present and readable, but it yields its decorative air so the real
+ * pipeline and module-drawer action remain above the fixed rail. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  html:not([data-text-scale="large"]) .jobs-content > .surface-pager {
+    height: calc(100dvh - 16.2rem);
+    max-height: calc(100dvh - 16.2rem);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content
+    > .surface-pager
+    > .surface-pager-page {
+    height: auto;
+    max-height: none;
+    min-height: 0;
+  }
+
+  html:not([data-text-scale="large"]) .upgrades-content > .surface-pager {
+    height: calc(100dvh - 12.7rem);
+    max-height: calc(100dvh - 12.7rem);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    > .surface-pager
+    > .surface-pager-page {
+    height: auto;
+    max-height: none;
+    min-height: 0;
+  }
+
+  html:not([data-text-scale="large"]) .research-content > .surface-pager {
+    height: calc(100dvh - 13.2rem);
+    max-height: calc(100dvh - 13.2rem);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  html:not([data-text-scale="large"])
+    .research-content
+    > .surface-pager
+    > .surface-pager-page {
+    height: auto;
+    max-height: none;
+    min-height: 0;
+  }
+
+  html[data-text-scale="large"] .build-content {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    height: auto;
+    min-height: 0;
+    padding: 4px;
+  }
+
+  html[data-text-scale="large"] .build-content > .first-session-guide {
+    flex: 0 0 64px;
+    height: 64px;
+    max-height: 64px;
+    min-height: 64px;
+    overflow: hidden;
+    padding: 4px 6px;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .first-session-guide
+    .onboarding-guide-heading {
+    gap: 4px;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .first-session-guide
+    .onboarding-guide-heading
+    .eyebrow,
+  html[data-text-scale="large"]
+    .build-content
+    > .first-session-guide
+    .onboarding-required-tab {
+    font-size: 10px;
+    line-height: 1;
+  }
+
+  html[data-text-scale="large"] .build-content > .first-session-guide h2 {
+    display: -webkit-box;
+    margin: 2px 0;
+    overflow: hidden;
+    font-size: 15px;
+    line-height: 1.05;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .first-session-guide
+    .onboarding-explanation {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    font-size: 11px;
+    line-height: 1.08;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  html[data-text-scale="large"] .build-content > .workstation-stage {
+    flex: 0 0 96px;
+    grid-template-columns: 90px minmax(0, 1fr) 58px;
+    height: 96px;
+    min-height: 96px;
+    max-height: 96px;
+    gap: 4px;
+    padding: 4px 6px;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .workstation-stage
+    .workstation-copy {
+    gap: 2px;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .workstation-stage
+    .workstation-copy
+    strong {
+    display: block;
+    overflow: hidden;
+    font-size: 14px;
+    line-height: 1.05;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .workstation-stage
+    .workstation-copy
+    > span:not(.workstation-objective) {
+    overflow: hidden;
+    font-size: 10px;
+    line-height: 1.05;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .workstation-stage
+    .workstation-objective {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 9px !important;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .workstation-stage
+    .workstation-visual-button {
+    min-width: 0;
+    min-height: 0;
+    height: 88px;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .workstation-stage
+    .workstation-visual {
+    transform: scale(0.58);
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .workstation-stage
+    .workstation-readout {
+    min-width: 0;
+    gap: 4px;
+    padding-left: 4px;
+    font-size: 9px;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .workstation-stage
+    .workstation-readout
+    b {
+    font-size: 12px;
+  }
+
+  html[data-text-scale="large"] .build-content > .mission-card {
+    flex: 0 0 96px;
+    grid-template-rows: minmax(0, 1fr) 44px;
+    height: 96px;
+    min-height: 96px;
+    max-height: 96px;
+    gap: 3px;
+    overflow: hidden;
+    padding: 4px;
+  }
+
+  html[data-text-scale="large"] .build-content > .mission-card > div {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"] .build-content > .mission-card .eyebrow {
+    font-size: 10px;
+    line-height: 1;
+  }
+
+  html[data-text-scale="large"] .build-content > .mission-card strong {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 14px;
+    line-height: 1.05;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .mission-card
+    .presentation-toggle
+    button {
+    min-height: 44px;
+    padding: 4px;
+    font-size: 12px;
+  }
+
+  html[data-text-scale="large"] .build-content > .pipeline-panel {
+    flex: 0 0 188px;
+    height: 188px;
+    min-height: 188px;
+    max-height: 188px;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .pipeline-panel
+    .section-heading {
+    height: 34px;
+    min-height: 34px;
+    max-height: 34px;
+    overflow: hidden;
+    padding: 2px 4px;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .pipeline-panel
+    .section-heading
+    h2 {
+    font-size: 14px;
+    line-height: 1;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .pipeline-panel
+    .dispatch-strip {
+    min-height: 26px;
+    height: 26px;
+    padding: 2px 4px;
+    font-size: 10px;
+  }
+
+  html[data-text-scale="large"] .build-content > .pipeline-panel .pipeline {
+    height: 128px;
+    min-height: 128px;
+    max-height: 128px;
+    grid-auto-columns: minmax(78vw, 88vw);
+    grid-template-rows: 120px;
+    gap: 3px;
+    overflow-y: hidden;
+    padding: 3px;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .pipeline-panel
+    .pipeline-stage-group,
+  html[data-text-scale="large"]
+    .build-content
+    > .pipeline-panel
+    .pipeline-slot {
+    height: 120px;
+    min-height: 120px;
+    max-height: 120px;
+    overflow: hidden;
+    padding: 3px;
+  }
+
+  html[data-text-scale="large"] .build-content > .pipeline-panel .slot-meta {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    overflow: hidden;
+    padding-bottom: 2px;
+  }
+
+  html[data-text-scale="large"] .build-content > .pipeline-panel .stage-select {
+    min-height: 44px;
+    padding: 3px;
+    font-size: 12px;
+  }
+
+  html[data-text-scale="large"] .build-content > .pipeline-panel .module-card {
+    display: flex;
+    height: 68px;
+    min-height: 68px;
+    max-height: 68px;
+    overflow: hidden;
+    padding: 4px;
+  }
+
+  html[data-text-scale="large"] .build-content > .build-actions {
+    flex: 0 0 44px;
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+  }
+}
+
+/* Fractional header rounding at a tall 393px/200% portrait can leave the
+ * speed row a quarter pixel below the fixed rail. Preserve its 44px target and
+ * give the row one CSS pixel of optical clearance. */
+@media (max-width: 31rem) {
+  .speed-options button {
+    transform: translateY(-2px);
+  }
+}
+
+/* A fractional rem remainder at the 393px tall portrait edge can make the
+ * expanded 200% speed row kiss the fixed nav by a quarter pixel. Trim only
+ * the nav's optical padding; its button targets stay comfortably above 44px. */
+@media (min-width: 24rem) and (max-width: 31rem) and (min-height: 50rem) {
+  .bottom-nav {
+    padding-block: 0.39rem;
   }
 }

@@ -1645,3 +1645,30 @@
   deployment evidence showing false rejection for a valid slow asset. Revisit
   diagnostics only if they expose unbounded or user-sensitive data. Revisit
   harness ordering only with equivalent concurrent-response and tick evidence.
+
+## D-063 — Physical workstation focal scene and compact navigation labels
+
+- **Decision:** Give Build one persistent, state-derived workstation scene as
+  its primary visual anchor. The scene is CSS/text/emoji only and exposes
+  screen, case, drive, LED, fan, vents, keyboard, cables, telemetry, and
+  progression state. Other destinations retain only a small header locator;
+  the 320px Build header omits that locator to avoid competing with Help.
+- **Interaction contract:** The scene is a real button with the existing
+  workstation inspection label. In Build it selects the current stage without
+  changing simulation state; in other tabs it returns to Build. Existing
+  pipeline, drawer, jobs, save, Worker, and touch behavior remain unchanged.
+- **Onboarding contract:** The first-session guide and objective remain two
+  semantic regions for existing behavior/tests but visually share one bay. The
+  duplicate handoff/progress presentation is reduced; full mechanics move into
+  expandable Quick Start disclosures. The compact navigation rail uses short
+  visible labels while retaining full aria labels and stable order.
+- **Accessibility/compatibility:** Keep the existing dark terminal palette,
+  44px controls, reduced-motion behavior, text-scale handling, horizontal
+  rails, and no vertical page-scroll contract at 320×693 and 393×742. No
+  external art or network asset is introduced.
+- **Evidence:** `tests/e2e/round-130-visual.spec.ts`, the compact-surface and
+  navigation suites, first-session/game suites, and review captures under the
+  ignored `output/playwright/round-130/` directory.
+- **Reversal condition:** Revisit the composition only if independent review
+  finds the focal scene obscures a primary control, a state variant becomes
+  misleading, or a fresh viewport/font matrix reopens overflow.

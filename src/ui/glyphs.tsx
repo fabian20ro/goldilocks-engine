@@ -82,14 +82,14 @@ export function DecorativeGlyph({ children }: { children: ReactNode }) {
 }
 
 export const navigationItems = [
-  ["build", glyphs.navigation.build, "Build"],
-  ["jobs", glyphs.navigation.jobs, "Jobs"],
-  ["career", glyphs.navigation.career, "Career"],
-  ["upgrades", glyphs.navigation.upgrades, "Upgrades"],
-  ["inspect", glyphs.navigation.inspect, "Inspect"],
-  ["research", glyphs.navigation.research, "Research"],
-  ["laboratory", glyphs.navigation.laboratory, "Lab"],
-  ["world", glyphs.navigation.world, "World"],
+  ["build", glyphs.navigation.build, "Build", "Build"],
+  ["jobs", glyphs.navigation.jobs, "Jobs", "Jobs"],
+  ["career", glyphs.navigation.career, "Career", "Career"],
+  ["upgrades", glyphs.navigation.upgrades, "Upgrades", "Upg"],
+  ["inspect", glyphs.navigation.inspect, "Inspect", "Info"],
+  ["research", glyphs.navigation.research, "Research", "R&D"],
+  ["laboratory", glyphs.navigation.laboratory, "Lab", "Lab"],
+  ["world", glyphs.navigation.world, "World", "World"],
 ] as const;
 
 export function pipelineGlyph(role: string, slotType: string): Glyph {

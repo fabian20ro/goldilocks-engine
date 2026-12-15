@@ -159,6 +159,104 @@ interface ModuleDetail {
   fromSlotId?: string;
 }
 
+/**
+ * A small physical anchor for the laboratory.  The simulation remains the
+ * source of truth, while this CSS-built workstation gives the player a
+ * readable object to return to between decisions.
+ */
+function WorkstationHero({
+  state,
+  onInspect,
+  variant = "stage",
+  objective,
+}: {
+  state: SimulationState;
+  onInspect: () => void;
+  variant?: "header" | "stage";
+  objective?: string;
+}) {
+  const hardwareSpec = getHardware(state.hardwareId);
+  const processSlots = state.slots.filter(
+    (slot) => getSlot(slot.slotId).type === "process",
+  );
+  const filled = processSlots.filter((slot) => slot.moduleId).length;
+  const expanded = Boolean(state.activeExpansionId);
+  const running = state.jobs.activeTask !== null || state.jobs.queued > 0;
+  const stressed = state.metrics.dominantBottleneck !== "None";
+  return (
+    <section
+      className={`workstation-hero workstation-${variant} ${expanded ? "is-expanded" : ""} ${running ? "is-running" : ""} ${stressed ? "is-stressed" : ""}`}
+      aria-label="Interactive workstation"
+      data-testid="workstation-hero"
+      data-workstation-variant={variant}
+      data-workstation-state={expanded ? "expanded" : "bedroom"}
+    >
+      <div className="workstation-copy">
+        <span className="workstation-kicker">LOCAL NODE / LIVE</span>
+        <strong>{expanded ? "LAB WORKSTATION" : "BEDROOM NODE"}</strong>
+        <span>
+          {filled}/{processSlots.length} stages online · {hardwareSpec.name}
+        </span>
+        {objective ? (
+          <span className="workstation-objective">NEXT // {objective}</span>
+        ) : null}
+      </div>
+      <button
+        type="button"
+        className="workstation-visual-button"
+        onClick={onInspect}
+        aria-label="Inspect workstation state"
+      >
+        <span className="workstation-visual" aria-hidden="true">
+          <span className="workstation-screen">
+            <span className="screen-window-bar">
+              <span />
+              <span />
+              <span />
+            </span>
+            <span className="screen-line screen-line-long" />
+            <span className="screen-line" />
+            <span className="screen-pulse" />
+            <span className="screen-cursor" />
+          </span>
+          <span className="workstation-bezel" />
+          <span className="workstation-case">
+            <span className="case-drive" />
+            <span className="case-led" />
+            <span className="case-fan" />
+            <span className="case-vent case-vent-one" />
+            <span className="case-vent case-vent-two" />
+            <span className="case-vent case-vent-three" />
+          </span>
+          <span className="workstation-keyboard">
+            <span />
+            <span />
+            <span />
+            <span />
+          </span>
+          <span className="workstation-cable cable-one" />
+          <span className="workstation-cable cable-two" />
+          <span className="workstation-base" />
+        </span>
+      </button>
+      <div className="workstation-readout" aria-label="Workstation telemetry">
+        <span>
+          <b>{Math.round(state.metrics.thermalLoad)}W</b> draw
+        </span>
+        <span>
+          <b>{Math.round(state.metrics.memoryUsed * 10) / 10}GB</b> memory
+        </span>
+        <span>
+          <b>
+            {filled}/{processSlots.length}
+          </b>{" "}
+          online
+        </span>
+      </div>
+    </section>
+  );
+}
+
 interface SavedPreset {
   id: string;
   name: string;
@@ -493,6 +591,12 @@ function QuickStart({ onDismiss }: { onDismiss: () => void }) {
           Dismiss tutorial
         </button>
       </div>
+      <div className="tutorial-welcome" aria-hidden="true">
+        <span className="tutorial-welcome-screen" />
+        <span className="tutorial-welcome-light" />
+        <span className="tutorial-welcome-cable" />
+        <span className="tutorial-welcome-copy">BOOT / YOUR FIRST NODE</span>
+      </div>
       <div
         className="tutorial-progress"
         role="tablist"
@@ -515,66 +619,87 @@ function QuickStart({ onDismiss }: { onDismiss: () => void }) {
         <li hidden={step !== 0} aria-hidden={step !== 0}>
           <strong>Earn money through completed work.</strong>
           <p>
-            Use the bottom Jobs tab, choose an unlocked workload, then queue it.
-            Every accepted task keeps its workload identity and queue-time gross
-            quote. A successful completion pays that locked quote; the active
-            configuration determines actual operating cost. A failed job earns
-            no gross payout.
+            Open Jobs, choose an unlocked workload, then queue it. A failed job
+            earns no gross payout.
           </p>
-          <p className="tutorial-detail">
-            Gross per success: Interactive Chat $1.40 · Batch Classification
-            $2.00 · Long Document $2.20 · Competition Training $0.20. These are
-            fresh-demand launch quotes. Accepted bursts lock falling quotes;
-            repeated success saturates one workload, while neglected demand
-            recovers with simulated time.
-          </p>
+          <details className="tutorial-mechanics">
+            <summary>Show payout mechanics</summary>
+            <p className="tutorial-detail">
+              Gross per success: Interactive Chat $1.40 · Batch Classification
+              $2.00 · Long Document $2.20 · Competition Training $0.20. These
+              are fresh-demand launch quotes. Accepted bursts lock falling
+              quotes; repeated success saturates one workload, while neglected
+              demand recovers with simulated time.
+            </p>
+          </details>
         </li>
         <li hidden={step !== 1} aria-hidden={step !== 1}>
           <strong>
             Read CU, memory, and pressure before changing equipment.
           </strong>
           <p>
-            CU means normalized Compute Units: a stable comparison between rig
-            capacity and workload demand, not a claim about physical FLOPS.
-            Memory use includes workload plus installed modules. Rig capacity is
-            total RAM; Memory reserve is RAM deliberately held back, so only the
-            remainder is usable by this pipeline. To reduce thermal pressure,
-            lower the compute budget or choose a workload with lower CU demand;
-            the Animations control changes visuals only and does not affect heat
-            or simulation time.
+            Read the HUD before you tune the rig: CU, memory, and pressure point
+            to the next safe move.
           </p>
+          <details className="tutorial-mechanics">
+            <summary>Show resource mechanics</summary>
+            <p>
+              CU means normalized Compute Units: a stable comparison between rig
+              capacity and workload demand, not a claim about physical FLOPS.
+              Memory use includes workload plus installed modules. Rig capacity
+              is total RAM; Memory reserve is RAM deliberately held back, so
+              only the remainder is usable by this pipeline. To reduce thermal
+              pressure, lower the compute budget or choose a workload with lower
+              CU demand; the Animations control changes visuals only and does
+              not affect heat or simulation time.
+            </p>
+          </details>
         </li>
         <li hidden={step !== 2} aria-hidden={step !== 2}>
           <strong>Earn, compare, buy, then equip or add.</strong>
           <p>
-            Open Upgrades to compare price, CU, memory, power, reliability,
-            throughput, latency, quality, running cost, and compatibility.
-            Successful jobs fund purchases. Buying makes an item owned; it does
-            not silently equip it. Equip an owned rig there, or choose an owned
-            module's explicit Place in Build action, then choose a highlighted
-            compatible Build slot by tap or touch-drag. Every faster or stronger
-            option adds a constraint.
+            Upgrades turns earned cash into choices. Compare the tradeoff, buy
+            once, then place the item explicitly in Build.
           </p>
-          <p className="tutorial-detail">
-            The cheapest module is reachable within five successful starter
-            jobs. A used rig is reachable within fifteen even after that first
-            module purchase. Workstation Expansion I is a later capital target:
-            buy it once, activate it explicitly, then fill or bypass three new
-            positions. It never auto-buys or auto-fills modules.
-          </p>
+          <details className="tutorial-mechanics">
+            <summary>Show upgrade mechanics</summary>
+            <p>
+              Open Upgrades to compare price, CU, memory, power, reliability,
+              throughput, latency, quality, running cost, and compatibility.
+              Successful jobs fund purchases. Buying makes an item owned; it
+              does not silently equip it. Equip an owned rig there, or choose an
+              owned module's explicit Place in Build action, then choose a
+              highlighted compatible Build slot by tap or touch-drag. Every
+              faster or stronger option adds a constraint.
+            </p>
+            <p className="tutorial-detail">
+              The cheapest module is reachable within five successful starter
+              jobs. A used rig is reachable within fifteen even after that first
+              module purchase. Workstation Expansion I is a later capital
+              target: buy it once, activate it explicitly, then fill or bypass
+              three new positions. It never auto-buys or auto-fills modules.
+            </p>
+          </details>
         </li>
         <li hidden={step !== 3} aria-hidden={step !== 3}>
           <strong>Separate time, animation, pause, and presets.</strong>
           <p>
-            Simulation time 1×/4×/16×/64× changes how quickly work advances.
-            Every speed uses the same fixed simulation quanta for long
-            progression checks. Animations is visual only and never changes
-            simulation time. Pause retains both active and waiting work. Jobs
-            can clear waiting tasks after confirmation without clearing a
-            partially processed active task or changing its locked quote. In
-            Inspect, Save current stores the honest pipeline topology; use its
-            labeled Delete button, confirm, then Undo if needed.
+            Time controls progression; animation controls the look. Pause and
+            presets keep your experiments reversible.
           </p>
+          <details className="tutorial-mechanics">
+            <summary>Show time and save mechanics</summary>
+            <p>
+              Simulation time 1×/4×/16×/64× changes how quickly work advances.
+              Every speed uses the same fixed simulation quanta for long
+              progression checks. Animations is visual only and never changes
+              simulation time. Pause retains both active and waiting work. Jobs
+              can clear waiting tasks after confirmation without clearing a
+              partially processed active task or changing its locked quote. In
+              Inspect, Save current stores the honest pipeline topology; use its
+              labeled Delete button, confirm, then Undo if needed.
+            </p>
+          </details>
         </li>
       </ol>
       <div className="tutorial-step-nav">
@@ -1499,6 +1624,11 @@ function BuildView({
   };
   return (
     <>
+      <WorkstationHero
+        state={state}
+        objective={onboarding.active ? undefined : (objective ?? undefined)}
+        onInspect={() => onSelectStage(selectedStageId)}
+      />
       <section
         className={`mission-card ${onboarding.active ? "onboarding-mission" : ""}`}
         aria-label="Current objective and bottleneck"
@@ -5609,6 +5739,13 @@ export function App() {
             </details>
           </div>
           <ResourceStrip state={state} />
+          {tab === "build" ? null : (
+            <WorkstationHero
+              state={state}
+              variant="header"
+              onInspect={() => switchTab("build")}
+            />
+          )}
         </header>
 
         <main id="main-content" className={`main-content ${tab}-content`}>
@@ -5731,7 +5868,7 @@ export function App() {
         }
         onScroll={updateBottomNavOverflow}
       >
-        {navigationItems.map(([id, icon, label]) => (
+        {navigationItems.map(([id, icon, label, shortLabel]) => (
           <button
             type="button"
             key={id}
@@ -5744,7 +5881,7 @@ export function App() {
             onClick={() => switchTab(id, id === "build" && selected !== null)}
           >
             <DecorativeGlyph>{icon}</DecorativeGlyph>
-            <span className="tab-label">{label}</span>
+            <span className="tab-label">{shortLabel}</span>
             {id === "build" && selectedName ? <small>1 pending</small> : null}
           </button>
         ))}

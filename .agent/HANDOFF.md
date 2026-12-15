@@ -1,3 +1,137 @@
+# Candidate handoff — Round 130 visual redesign
+
+Implementation base: `c97c38ad65be661d42f245eb1f655b65afc03701`. Candidate
+SHA is returned after commit. Development candidate only; no independent
+verifier verdict or commercial-release claim.
+
+## Implemented behavior summary
+
+- Rebuilt the Build first view around one state-derived CSS pixel-art
+  workstation scene: screen, terminal window chrome, case, drive, LED, fan,
+  vents, keyboard, cables, telemetry, and live bedroom/lab/running/stressed
+  variants. The scene remains an interactive stage selector and reads the
+  existing simulation state.
+- Removed the competing Build header thumbnail; other tabs retain a small
+  header locator, with the 320px compact header locator hidden so Help and the
+  machine never overlap.
+- Visually joined the first-session guide and objective bay, removed repeated
+  handoff/progress chrome from the onboarding presentation, and kept all
+  semantic copy/selectors and primary actions intact.
+- Redesigned Quick Start with a welcoming CSS workstation mark and concise
+  visible steps. Full payout/resource/upgrade/time mechanics remain available
+  in expandable disclosures and preserve existing comprehension text.
+- Added short visible bottom-rail labels (`Career`, `Upg`, `Info`, `R&D`) while
+  retaining full accessible names and stable navigation order.
+- Added compact portrait budgets for the new scene and for Jobs/Career/
+  Upgrades/Inspect so 320×693 and 393×742 remain fixed, readable, and free of
+  vertical page scroll. Contextual Jobs/build drawers now lift above the header
+  stacking context so their close controls remain hit-testable.
+- Added `tests/e2e/round-130-visual.spec.ts` for scene anatomy/state, compact
+  locator/nav labels, Quick Start welcome, and the 320/393 no-scroll contract.
+
+## Plan requirements covered
+
+- Plan §20.5 palette and CSS/text/emoji-only visual boundary preserved; no
+  external art, network asset, simulation, Worker, command, save schema, or
+  ledger changes.
+- Build remains the command-deck focal destination with a meaningful primary
+  stage/action and readable pipeline cards; other tabs retain their existing
+  state-derived compositions and accessible behavior.
+- No-scroll/fixed portrait contract retained for 320×693 and 393×742,
+  including horizontal pipeline/nav rails, 44px targets, reduced motion,
+  large text, drawer/overlay recovery, and reload/persistence behavior.
+
+## Verifier findings resolved
+
+- Round 130 visual review findings: duplicate Build thumbnail removed; focal
+  workstation enlarged and detailed; `BEDROOM NODE` title no longer truncates;
+  empty onboarding progress line removed; pipeline cards remain inside the
+  compact panel; tutorial duplication reduced into disclosures; visible nav
+  labels shortened without changing aria names.
+- No immutable verifier report was edited and this handoff does not issue an
+  independent-verifier verdict.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck
+npm run lint
+npm run build
+npx prettier --check src/ui/App.tsx src/ui/glyphs.tsx src/ui/styles.css tests/e2e/round-130-visual.spec.ts
+E2E_PORT=4192 npm run test:e2e -- \
+  tests/e2e/compact-surfaces.spec.ts \
+  tests/e2e/navigation-affordance.spec.ts
+E2E_PORT=4193 npm run test:e2e -- \
+  tests/e2e/round-130-visual.spec.ts \
+  tests/e2e/first-session.spec.ts \
+  tests/e2e/game.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-130-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" \
+  E2E_PORT=4194 ./scripts/verify --profile=development
+```
+
+Review captures (ignored):
+`output/playwright/round-130/tutorial-393-final.png`,
+`output/playwright/round-130/build-393-final.png`,
+`output/playwright/round-130/jobs-393-final.png`,
+`output/playwright/round-130/upgrades-393-final.png`,
+`output/playwright/round-130/build-desktop-final.png`,
+plus the 320px captures retained in the same ignored directory.
+
+## Important architectural decisions
+
+- D-063 records the physical workstation scene, semantic onboarding-bay
+  composition, short visible/full accessible nav labels, and compact overlay
+  stacking boundary.
+- `WorkstationHero` reads only existing `SimulationState`; no new persisted
+  state or command is introduced. Header and Build variants share one visual
+  vocabulary while keeping the Build scene as the sole focal machine.
+- CSS is intentionally layered after the legacy surface rules so the existing
+  large-text and destination-specific contracts remain the authoritative
+  behavior where they apply.
+
+## Known limitations and risks
+
+- The workstation is intentionally CSS pixel art rather than external art; its
+  visual detail is strongest in Build and compact elsewhere by design.
+- Very narrow nav rails still use the existing intentional horizontal swipe
+  affordance; visible labels are short, while full names remain in aria.
+- M7B WebKit/native/performance evidence remains blocked by the infrastructure
+  and operator artifacts documented under D-044.
+
+## Checks not run
+
+- The canonical `./scripts/verify --profile=development` was attempted once
+  with repository-local caches. The unprivileged run stopped at the balance
+  lane because the host denied the temporary `tsx` IPC pipe (`EPERM`). The
+  escalated run completed catalog/setup/format/lint/typecheck/unit/balance/
+  build/production-audit, then reached the root browser/PWA lane with 301/324
+  tests passing; the remaining failures were the compact-deck geometry now
+  covered by the focused retained suites plus one stale-worker port collision
+  (`EADDRINUSE`). It was not rerun under this role's one-final-gate rule.
+- Native VoiceOver/TalkBack, physical battery/thermal, and strict WebKit
+  commercial lanes remain skipped for the documented D-044 reasons.
+
+## Final evidence
+
+- `round-025-header-scale.spec.ts`: 9 passed, including 393×850 at 200%
+  text after the fractional nav clearance.
+- Focused product flow (`round-130-visual`, `first-session`, `game`): 26
+  passed. Compact surfaces/navigation: 15 passed.
+- Retained portrait/adversarial/hit-testing matrix (`round-123-surface-sweep`,
+  `verifier-round-121-compact`, `verifier-round-122-adversarial`,
+  `verifier-round-126-hit-testing`): 23 passed.
+- Temporary capture probe: 1 passed; portrait Build/Jobs/Upgrades, Quick
+  Start, and 1440×900 Build captures written to ignored output, then the probe
+  was deleted.
+- Candidate commit SHA is returned with this handoff; the independent verifier
+  remains responsible for acceptance.
+
+---
+
 # Candidate handoff — Round 128 hosted fallback-font repair
 
 Implementation base: `e372ad4e94869ba227d61cb59aae59d33ee77c0d`. Candidate SHA
