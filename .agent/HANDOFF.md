@@ -1,3 +1,94 @@
+# Candidate handoff — Round 137 truthful runtime + compact expanded Build
+
+Implementation base: `a2e4b142a359f0361c017d7282af471d734a486a`. Candidate SHA
+is returned after commit. Development candidate only; no independent verifier
+verdict or release/deployment claim.
+
+## Implemented behavior summary
+
+- Expanded active work now takes phase precedence over the expansion label:
+  active task `RUNNING`, queued-only work `QUEUED`, active paused work
+  `PAUSED`; `RUN`/`QUEUE` meter labels remain truthful. Added a paused state
+  data hook for independent inspection.
+- Expanded Build feedback is a fixed 44px portrait status chip at 320/393 and
+  200% text. Full result remains in status text, `aria-description`, and title;
+  stable `Latest upgrade action` accessible label retained.
+- Narrow pipeline cards present catalog short names (`BUFFER`, `CLEAN`, `Q4`,
+  etc.) as the visual item label. Full module names remain in the button
+  accessible name, title, and Details surface; no `Request...`/`Basic...`
+  truncation in the first-read rail.
+- Added visual/detail assertions and a Round 137 runtime-state regression
+  covering queued, running, and paused states.
+
+## Plan requirements covered
+
+- D-072/D-073 art-first Build presentation: visual state first, compact
+  telemetry, contextual full explanation; no simulation or save model changes.
+- M7C fixed-deck/no-scroll boundary at 320/393 and 200% text, including the
+  expanded eight-stage rail and upgrade-feedback path.
+- M7D save/offline behavior unchanged. `plan.md` and immutable verifier reports
+  untouched.
+
+## Verifier findings resolved
+
+- `V-121-003` — expanded Build overflow at 200%: compact upgrade feedback
+  reclaims the oversized notice row; retained independent 320/393 probe passes.
+- `V-136-001` — active expanded task incorrectly reported `EXPANDED`:
+  active/queued/paused precedence now drives the hero status and meter.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npm run test:e2e -- tests/e2e/verifier-round-136-independent.spec.ts \
+  tests/e2e/verifier-round-121-compact.spec.ts \
+  tests/e2e/round-136-visual-art.spec.ts \
+  tests/e2e/round-137-status.spec.ts \
+  tests/e2e/round-012-upgrades.spec.ts \
+  tests/e2e/round-124-global-notices.spec.ts \
+  tests/e2e/verifier-round-012.spec.ts
+./scripts/verify --profile development
+```
+
+Focused evidence: retained V-121/V-136 probes, visual atlas, upgrade/recovery
+compatibility, status regression, and module readability all passed (23/23
+latest focused matrix). Final elevated development gate passed catalog/setup,
+format, lint, typecheck, 81 Vitest files/419 tests, all balance lanes, build,
+production audit, 353 root browser/PWA tests, and 2 Pages-offline tests.
+
+## Important architectural decisions
+
+- `WorkstationHero` keeps phase precedence state-derived; expansion remains a
+  visual capacity class, never an active-run status.
+- Pipeline `ModuleCard` receives `compactTitle` only from the installed rail;
+  drawer/store cards retain full visible names. CSS hides the duplicate full
+  rail title only at compact portrait sizes; semantic names stay unchanged.
+- Build upgrade feedback is presentation-only compression. The original
+  message remains available to assistive technology and native title/details
+  routes.
+
+## Known limitations and risks
+
+- Short catalog labels are intentionally terse; full names require the existing
+  Details action or accessible name/title.
+- M7B commercial/WebKit/native/performance lanes remain parked under D-044.
+- No independent Verifier verdict exists yet; verifier must inspect this exact
+  candidate SHA and immutable round-136 findings.
+
+## Checks not run
+
+- Full-release commercial profile not run: explicitly parked under D-044.
+- No deployment or push performed.
+
+## Final evidence
+
+- Ignored captures refreshed under `output/playwright/round-136/`: Build idle/
+  running at 320/393, large reduced-motion Build, Jobs, Upgrades, and tutorial.
+
 # Candidate handoff — Round 136 art-first runtime refinement
 
 Implementation base: `f453fe58cfa2a4ef73374d1b6cb3410b09ed889b`. Candidate SHA

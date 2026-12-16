@@ -70,6 +70,22 @@ for (const viewport of [
     await expect(
       page.locator(".pipeline-slot .module-code svg").first(),
     ).toBeVisible();
+    const compactModule = page
+      .locator(".pipeline-slot .pipeline-module-card")
+      .first();
+    await expect(compactModule.locator(".module-name-full")).toBeHidden();
+    await expect(compactModule.locator(".module-name-compact")).toBeVisible();
+    await expect(compactModule).toHaveAttribute(
+      "aria-label",
+      /Request Buffer\./,
+    );
+    await compactModule.click();
+    await expect(
+      page.locator('[aria-label="Request Buffer details"]'),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: "Close Request Buffer details" })
+      .click();
     await expect(
       page.locator('.pipeline-slot[data-bottleneck="true"]'),
     ).toHaveCount(1);

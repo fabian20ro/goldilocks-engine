@@ -16766,3 +16766,61 @@ html[data-text-scale="large"]
 .jobs-comparison-overlay .jobs-comparison-page .choice-list {
   overflow-y: hidden;
 }
+
+/* Round 137: the Build deck keeps upgrade feedback as a compact status chip.
+ * The full message remains in the status name/title; the active scene and
+ * pipeline rail own the narrow portrait reading order. */
+.module-name-compact {
+  display: none;
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .build-content > .upgrade-feedback {
+    display: flex;
+    flex: 0 0 44px;
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    align-items: center;
+    gap: 0.45rem;
+    overflow: hidden;
+    padding: 4px 8px;
+  }
+
+  .build-content > .upgrade-feedback strong {
+    flex: 0 0 auto;
+    font-size: 10px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .build-content > .upgrade-feedback span {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 11px;
+    line-height: 1.1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Full module names stay in the button's accessible name and details
+   * surface. The rail uses the catalog short name as a legible item label. */
+  .build-content .pipeline-module-card .module-name-full {
+    display: none !important;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  .build-content .pipeline-module-card .module-name-compact {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    color: #f5efe5;
+    font-size: 0.74rem;
+    font-weight: 800;
+    line-height: 1.1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

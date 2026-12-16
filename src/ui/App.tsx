@@ -184,13 +184,16 @@ function WorkstationHero({
   const activeTask = state.jobs.activeTask;
   const queued = state.jobs.queued;
   const running = activeTask !== null || queued > 0;
+  const paused = state.jobs.paused;
   const stressed = state.metrics.dominantBottleneck !== "None";
-  const phase = expanded
-    ? "EXPANDED"
-    : activeTask
-      ? "RUNNING"
-      : queued > 0
-        ? "QUEUED"
+  const phase = activeTask
+    ? paused
+      ? "PAUSED"
+      : "RUNNING"
+    : queued > 0
+      ? "QUEUED"
+      : expanded
+        ? "EXPANDED"
         : stressed
           ? "TUNING"
           : "BASELINE";
@@ -211,6 +214,7 @@ function WorkstationHero({
       data-workstation-variant={variant}
       data-workstation-state={expanded ? "expanded" : "bedroom"}
       data-workstation-phase={phase.toLowerCase()}
+      data-workstation-paused={paused ? "true" : "false"}
     >
       <div className="bedroom-scene" aria-hidden="true">
         <span className="workshop-art-bay">
@@ -1346,6 +1350,7 @@ function ModuleCard({
   moduleId,
   slotId,
   selected,
+  compactTitle = false,
   owned = true,
   equipped = false,
   statusOverride,
@@ -1357,6 +1362,7 @@ function ModuleCard({
   moduleId: string;
   slotId?: string;
   selected: boolean;
+  compactTitle?: boolean;
   owned?: boolean;
   equipped?: boolean;
   statusOverride?: string;
@@ -1380,9 +1386,10 @@ function ModuleCard({
   return (
     <button
       type="button"
-      className={`module-card ${selected ? "selected" : ""} ${owned ? "owned" : "locked"} ${compatibleWithSelectedStage === false ? "incompatible" : ""}`}
+      className={`module-card ${compactTitle ? "pipeline-module-card" : ""} ${selected ? "selected" : ""} ${owned ? "owned" : "locked"} ${compatibleWithSelectedStage === false ? "incompatible" : ""}`}
       aria-pressed={selected}
       aria-label={`${module.name}. ${status}. ${requirement ? `${requirement} ` : ""}${module.description}`}
+      title={module.name}
       data-module-id={module.id}
       onClick={() => onSelect(module.id, slotId)}
       onPointerDown={(event) => {
@@ -1399,7 +1406,14 @@ function ModuleCard({
         <small>{module.shortName}</small>
       </span>
       <span className="module-copy">
-        <strong>{module.name}</strong>
+        <strong className={compactTitle ? "module-name-full" : undefined}>
+          {module.name}
+        </strong>
+        {compactTitle ? (
+          <span className="module-name-compact" aria-hidden="true">
+            {module.shortName}
+          </span>
+        ) : null}
         <small>
           {module.throughput}/m · {module.memory} GB ·{" "}
           {formatNumber(module.reliability * 100, 1)}%
@@ -1576,6 +1590,7 @@ function Pipeline({
                     <ModuleCard
                       moduleId={module.id}
                       slotId={slot.id}
+                      compactTitle
                       equipped
                       selected={
                         selected?.moduleId === module.id &&
@@ -2412,6 +2427,8 @@ function UpgradeFeedback({ state }: { state: SimulationState }) {
       className={`upgrade-feedback ${state.lastUpgradeNotice.kind}`}
       role="status"
       aria-label="Latest upgrade action"
+      aria-description={state.lastUpgradeNotice.message}
+      title={state.lastUpgradeNotice.message}
     >
       <strong>Upgrade result</strong>
       <span>{state.lastUpgradeNotice.message}</span>
