@@ -1,6 +1,6 @@
-# Candidate handoff — Round 136 visual art and SVG icon language
+# Candidate handoff — Round 136 art-first runtime refinement
 
-Implementation base: `412c5b9771cd71d6ff0e28fa8838fd5f994b7b2c`. Candidate SHA
+Implementation base: `f453fe58cfa2a4ef73374d1b6cb3410b09ed889b`. Candidate SHA
 is returned after the handoff amend. Development candidate only; no independent
 verifier verdict or release/deployment claim.
 
@@ -22,10 +22,21 @@ verifier verdict or release/deployment claim.
   Start, all eight destinations, 200% text, reduced motion, no-scroll, local
   asset loading, SVG nav coverage, and ignored captures in
   `output/playwright/round-136/`.
+- Removed duplicate hero/monitor prose from the art and kept telemetry as
+  compact edge chips. The hero now distinguishes an active `RUNNING` task from
+  queued work (`QUEUED`) and labels its meter `RUN`, `QUEUE`, or `PATH`; only
+  active work fills it with live task progress.
+- Added directional pipeline chevrons, an always-visible bottleneck marker,
+  and colored filled SVG silhouettes for modules. The same item pictograms now
+  appear in installed cards, the module drawer, and Upgrades; Jobs workload
+  tiles and Upgrades cards use item-sized artwork rather than tiny outlines.
+- Reflowed narrow Build module cards into one bounded icon/title/status row so
+  `EQUIPPED` stays inside the measured slot at 320/393px. Scoped workload-card
+  styling so Career's unrelated choice cards retain their original layout.
 
 ## Plan requirements covered
 
-- Owner's current clean-anime visual direction, recorded in D-072 of
+- Owner's current clean-anime visual direction, recorded in D-072/D-073 of
   `.agent/DECISIONS.md`; D-063–D-065's historical emoji/external-art boundary
   is explicitly superseded only for presentation assets.
 - D-045 presentation-only information boundary retained: short live labels,
@@ -51,27 +62,42 @@ npm run format:check
 npm run typecheck
 npm run lint
 npx vitest run --coverage=false src/ui/commandDeck.test.tsx src/ui/editorial.test.ts
-E2E_PORT=4797 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
-  tests/e2e/round-136-visual-art.spec.ts --reporter=line
+E2E_PORT=4818 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/compact-surfaces.spec.ts tests/e2e/round-136-visual-art.spec.ts \
+  --reporter=line
+E2E_PORT=4816 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/round-012-upgrades.spec.ts tests/e2e/verifier-round-020.spec.ts \
+  tests/e2e/verifier-round-021.spec.ts --reporter=line
 npm run build
-VERIFY_EVIDENCE_DIR=.cache/verification/round-136-final-2 \
+VERIFY_EVIDENCE_DIR=.cache/verification/round-136-final-3 \
   npm_config_cache=.cache/npm PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
-  E2E_PORT=4802 ./scripts/verify --profile=development
+  E2E_PORT=4820 ./scripts/verify --profile=development
 ```
 
-The focused unit lane passed 7/7. The focused Round 136 Playwright lane passed
-4/4 after the test was corrected to account for conditionally mounted hidden
-surface glyphs. The production build passed and emitted no separate workshop
-asset: the image is inlined in the hashed JS bundle. The initial browser
-attempt without escalation hit sandbox `listen EPERM`; the rerun used the
-repository-pinned browser/cache and loopback server successfully.
+Focused evidence for this continuation:
 
-The final canonical development gate passed: verification catalog, setup,
-format, lint, typecheck, 81 Vitest files/419 tests, deterministic balance
-lanes, production build, production audit (0 vulnerabilities), root browser
-PWA (347/347), and Pages offline (2/2). The gate recorded the expected parked
-`m7b-commercial-gate=blocked` status under D-044; full-release commercial,
-WebKit/native, and performance lanes remain outside this development profile.
+- Prettier, typecheck, lint, and focused UI unit lane passed (7/7).
+- Round 136 + Round 130/133 visual atlas passed 11/11 after image-load waits;
+  the post-review atlas plus compact-surface regression passed 18/18.
+- Upgrade journey and retained module-reflow checks passed 8/8
+  (`round-012-upgrades`, `verifier-round-020`, `verifier-round-021`).
+- Retained queue/offline/game/large-text matrix passed 30/30
+  (`game`, `verifier-round-002`, `verifier-round-003`, `verifier-round-046`,
+  `verifier-round-047`, `verifier-round-122-adversarial`).
+- The generated image is local and inlined in the hashed JS bundle; no separate
+  runtime asset request is required for offline startup.
+
+The first canonical development attempt reached format/lint/typecheck, 81
+Vitest files/419 tests, deterministic balance lanes, build, and production
+audit, but the un-escalated run stopped at the `tsx` IPC pipe with sandbox
+`listen EPERM`. The escalated `.cache/verification/round-136-final-3` run
+reached root-browser: 329 passed, 9 failed, and 11 were not run. Eight failures
+were the now-repaired bottleneck-label/large-text horizontal-rail regressions;
+the remaining PWA update failure was an infrastructure timing race. After that
+gate the label compatibility and explicit nested-rail overflow fixes were made;
+the focused retained matrix passed 30/30 and the final art atlas passed 6/6.
+The canonical report is therefore stale relative to this final delta; the
+independent verifier should rerun the exact command below before acceptance.
 
 ## Important architectural decisions
 
@@ -83,6 +109,9 @@ WebKit/native, and performance lanes remain outside this development profile.
   anatomy in the DOM, while the generated art is a pointer-inert full-room
   layer. State-derived phase/count/progress overlays stay inside the clickable
   workstation region.
+- The hero's `PATH` meter measures installed process slots, `QUEUE` is a
+  dispatch waiting cue, and `RUN` is the only live task meter. The dispatch
+  strip remains the authoritative source for workload/progress details.
 - `?inline` is intentional: the service-worker asset manifest only needs the
   app chunks because the artwork cannot become an un-cached runtime request.
 
@@ -100,13 +129,19 @@ WebKit/native, and performance lanes remain outside this development profile.
 - Full-release commercial/WebKit/native/performance lanes remain intentionally
   unrun for this development candidate because D-044 parks those infrastructure
   gates; the development-profile parked status is recorded above.
+- Final canonical development verification must be rerun after the continuation
+  fixes using repository-local caches; the interrupted escalated root-browser
+  attempt is not evidence for this candidate.
 - No independent Verifier verdict exists yet; the Verifier must inspect this
   exact committed candidate and the retained finding catalog.
 
 ## Final evidence
 
-- Ignored Round 136 captures: `output/playwright/round-136/build-320.png`,
-  `build-393.png`, `build-320-large-reduced.png`, and `quick-start.png`.
+- Ignored Round 136 captures: `output/playwright/round-136/build-idle-320.png`,
+  `build-idle-393.png`, `build-running-320.png`, `build-running-393.png`,
+  `build-320-large-reduced.png`, `jobs-320.png`, `jobs-393.png`,
+  `upgrades-320.png`, `upgrades-393.png`, `tutorial-320.png`,
+  `tutorial-393.png`, and `quick-start.png`.
 
 # Candidate handoff — Round 135 structural onboarding Jobs budget
 

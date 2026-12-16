@@ -110,3 +110,12 @@ tokens now render as one local semantic SVG vocabulary, and Build/Quick Start
 share an original inline cel-shaded night-workshop scene. The artwork carries
 the room/workstation read while live phase, progress, bottleneck, telemetry,
 and the contextual ⓘ route retain the game's exact state and explanations.
+
+Round 136's visual refinement keeps that art-first hierarchy truthful during
+live work: the hero distinguishes an active `RUNNING` task from queued work,
+and labels its compact meter as runtime, queue, or installed path. Filled
+colored module pictograms now repeat in the pipeline, drawer, and store;
+directional chevrons plus the highlighted bottleneck make the flow legible at a
+glance. Jobs workload and Upgrades cards use item-sized pictograms, while the
+narrow Build card keeps its equipment state inside the measured row. No
+simulation, queue, ledger, or persistence behavior changes.

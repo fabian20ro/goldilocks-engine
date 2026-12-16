@@ -171,28 +171,38 @@ function WorkstationHero({
   state,
   onInspect,
   variant = "stage",
-  objective,
 }: {
   state: SimulationState;
   onInspect: () => void;
   variant?: "header" | "stage";
-  objective?: string;
 }) {
-  const hardwareSpec = getHardware(state.hardwareId);
   const processSlots = state.slots.filter(
     (slot) => getSlot(slot.slotId).type === "process",
   );
   const filled = processSlots.filter((slot) => slot.moduleId).length;
   const expanded = Boolean(state.activeExpansionId);
-  const running = state.jobs.activeTask !== null || state.jobs.queued > 0;
+  const activeTask = state.jobs.activeTask;
+  const queued = state.jobs.queued;
+  const running = activeTask !== null || queued > 0;
   const stressed = state.metrics.dominantBottleneck !== "None";
   const phase = expanded
     ? "EXPANDED"
-    : running
+    : activeTask
       ? "RUNNING"
-      : stressed
-        ? "TUNING"
-        : "BASELINE";
+      : queued > 0
+        ? "QUEUED"
+        : stressed
+          ? "TUNING"
+          : "BASELINE";
+  const meterLabel = activeTask ? "RUN" : queued > 0 ? "QUEUE" : "PATH";
+  const meterValue = activeTask
+    ? Math.max(0, Math.min(100, activeTask.progress * 100))
+    : queued > 0
+      ? 14
+      : Math.max(
+          14,
+          Math.min(100, (filled / Math.max(1, processSlots.length)) * 100),
+        );
   return (
     <section
       className={`workstation-hero workstation-${variant} ${expanded ? "is-expanded" : ""} ${running ? "is-running" : ""} ${stressed ? "is-stressed" : ""}`}
@@ -236,15 +246,13 @@ function WorkstationHero({
         </span>
         <span className="bedroom-desk" />
       </div>
-      <div className="workstation-copy">
-        <span className="workstation-kicker">HOME LAB / {phase}</span>
-        <strong>{expanded ? "LAB WORKSTATION" : "GOLDILOCKS NODE"}</strong>
-        <span>
-          {filled}/{processSlots.length} stages online · {hardwareSpec.name}
+      <div className="workstation-copy" aria-hidden="true">
+        <span className="workstation-kicker">
+          {phase === "RUNNING" ? "PIPELINE LIVE" : phase}
         </span>
-        {objective ? (
-          <span className="workstation-objective">NEXT // {objective}</span>
-        ) : null}
+        <strong>
+          {filled}/{processSlots.length} ONLINE
+        </strong>
       </div>
       <button
         type="button"
@@ -255,14 +263,24 @@ function WorkstationHero({
         <span className="workshop-art-status" aria-hidden="true">
           <i>{phase}</i>
           <b>
-            {filled}/{processSlots.length}
+            {activeTask
+              ? `${Math.round(activeTask.progress * 100)}%`
+              : queued > 0
+                ? `Q ${queued}`
+                : `${filled}/${processSlots.length}`}
           </b>
           <span
-            className="workshop-art-meter"
-            style={{
-              width: `${Math.max(14, Math.min(100, (filled / Math.max(1, processSlots.length)) * 100))}%`,
-            }}
-          />
+            className="workshop-art-track"
+            data-meter-label={meterLabel}
+            aria-hidden="true"
+          >
+            <span
+              className="workshop-art-meter"
+              style={{
+                width: `${meterValue}%`,
+              }}
+            />
+          </span>
         </span>
         <span className="workstation-visual" aria-hidden="true">
           <span className="workstation-screen">
@@ -299,16 +317,18 @@ function WorkstationHero({
       </button>
       <div className="workstation-readout" aria-label="Workstation telemetry">
         <span>
-          <b>{Math.round(state.metrics.thermalLoad)}W</b> draw
+          <b>{Math.round(state.metrics.thermalLoad)}W</b>
+          <small>draw</small>
         </span>
         <span>
-          <b>{Math.round(state.metrics.memoryUsed * 10) / 10}GB</b> memory
+          <b>{Math.round(state.metrics.memoryUsed * 10) / 10}GB</b>
+          <small>ram</small>
         </span>
         <span>
           <b>
             {filled}/{processSlots.length}
           </b>{" "}
-          online
+          <small>path</small>
         </span>
       </div>
     </section>
@@ -659,10 +679,6 @@ function QuickStart({ onDismiss }: { onDismiss: () => void }) {
           decoding="async"
         />
         <span className="tutorial-welcome-shade" />
-        <span className="tutorial-welcome-screen" />
-        <span className="tutorial-welcome-light" />
-        <span className="tutorial-welcome-cable" />
-        <span className="tutorial-welcome-copy">BOOT / YOUR FIRST NODE</span>
       </div>
       <div
         className="tutorial-progress"
@@ -1373,8 +1389,14 @@ function ModuleCard({
         if (owned) onDragStart(event, module.id, slotId);
       }}
     >
-      <span className="module-code" aria-hidden="true">
-        {module.shortName}
+      <span
+        className={`module-code module-art role-${module.role}`}
+        aria-hidden="true"
+      >
+        <DecorativeGlyph>
+          {pipelineGlyph(module.role, "process")}
+        </DecorativeGlyph>
+        <small>{module.shortName}</small>
       </span>
       <span className="module-copy">
         <strong>{module.name}</strong>
@@ -1432,7 +1454,13 @@ function Pipeline({
     : -1;
   const queueSlot = state.metrics.bottleneckSlotId;
   return (
-    <section className="panel pipeline-panel" aria-labelledby="pipeline-title">
+    <section
+      className={`panel pipeline-panel ${state.jobs.activeTask || state.jobs.queued > 0 ? "is-running" : "is-idle"}`}
+      aria-labelledby="pipeline-title"
+      data-pipeline-state={
+        state.jobs.activeTask || state.jobs.queued > 0 ? "running" : "idle"
+      }
+    >
       <div className="section-heading">
         <div>
           <span className="eyebrow">Active pipeline</span>
@@ -1470,7 +1498,9 @@ function Pipeline({
           <DecorativeGlyph>{glyphs.status.active}</DecorativeGlyph>
           {state.jobs.activeTask
             ? getWorkload(state.jobs.activeTask.workloadId).name
-            : "Awaiting dispatch"}
+            : state.jobs.queued > 0
+              ? "Queued for dispatch"
+              : "Awaiting dispatch"}
         </span>
         <span>
           {state.jobs.activeTask
@@ -1503,12 +1533,14 @@ function Pipeline({
           const failed = failureIndex === index;
           const propagated = failureIndex >= 0 && index > failureIndex;
           const stageSelected = selectedStageId === slot.id;
+          const bottleneck = slot.id === queueSlot;
           return (
             <li className="pipeline-stage-group" key={slot.id}>
               <div
-                className={`pipeline-slot ${compatible ? "compatible" : ""} ${failed ? "failed" : ""} ${propagated ? "propagated" : ""} ${stageSelected ? "selected-stage" : ""}`}
+                className={`pipeline-slot ${compatible ? "compatible" : ""} ${failed ? "failed" : ""} ${propagated ? "propagated" : ""} ${stageSelected ? "selected-stage" : ""} ${bottleneck ? "bottleneck" : ""}`}
                 data-slot-id={slot.id}
                 data-testid={`slot-${slot.id}`}
+                data-bottleneck={bottleneck ? "true" : undefined}
               >
                 <div className="slot-meta">
                   <button
@@ -1524,12 +1556,18 @@ function Pipeline({
                     </DecorativeGlyph>{" "}
                     {slot.name}
                   </button>
-                  {state.jobs.queued > 0 && slot.id === queueSlot ? (
+                  {bottleneck ? (
                     <span
-                      className="queue-badge"
-                      aria-label={`${state.jobs.queued} jobs queued at bottleneck`}
+                      className="queue-badge bottleneck-badge"
+                      aria-label={
+                        state.jobs.queued > 0
+                          ? `${state.jobs.queued} jobs queued at bottleneck`
+                          : `${getSlot(queueSlot).name} is the current bottleneck`
+                      }
                     >
-                      Q {state.jobs.queued}
+                      {state.jobs.queued > 0
+                        ? `Q ${state.jobs.queued}`
+                        : "LIMIT"}
                     </span>
                   ) : null}
                 </div>
@@ -1998,7 +2036,6 @@ function BuildView({
     <>
       <WorkstationHero
         state={state}
-        objective={onboarding.active ? undefined : (objective ?? undefined)}
         onInspect={() => onSelectStage(selectedStageId)}
       />
       <FirstSessionGuide presentation={onboarding} currentTab="build" />
@@ -2436,6 +2473,7 @@ function RigUpgradeCard({
             className={`upgrade-art upgrade-art-rig-${item.id}`}
             aria-hidden="true"
           >
+            <DecorativeGlyph>{glyphs.equipment.rig}</DecorativeGlyph>
             <span className="upgrade-art-core" />
             <span className="upgrade-art-bars" />
           </span>
@@ -2604,7 +2642,11 @@ function ModuleUpgradeCard({
           <span
             className={`upgrade-art upgrade-art-module-${item.role}`}
             aria-hidden="true"
+            data-module-id={item.id}
           >
+            <DecorativeGlyph>
+              {pipelineGlyph(item.role, "process")}
+            </DecorativeGlyph>
             <span className="upgrade-art-core" />
             <span className="upgrade-art-bars" />
           </span>
@@ -2793,6 +2835,12 @@ function PipelineExpansionCard({
     >
       <div className="upgrade-card-heading">
         <div>
+          <span
+            className="upgrade-art upgrade-art-expansion"
+            aria-hidden="true"
+          >
+            <DecorativeGlyph>{glyphs.equipment.expansion}</DecorativeGlyph>
+          </span>
           <span className="equipment-state">
             {active
               ? "ACTIVE · 6 PROCESS POSITIONS"
@@ -3466,7 +3514,7 @@ export function JobsView({
           <button
             type="button"
             key={workload.id}
-            className={`${state.workloadId === workload.id ? "choice-card selected" : "choice-card"} ${unlock.unlocked ? "" : "locked"} ${risky ? "margin-warning" : ""}`}
+            className={`${state.workloadId === workload.id ? "choice-card workload-choice-card selected" : "choice-card workload-choice-card"} ${unlock.unlocked ? "" : "locked"} ${risky ? "margin-warning" : ""}`}
             aria-pressed={state.workloadId === workload.id}
             disabled={!unlock.unlocked || heldForStarter}
             aria-label={
@@ -3480,9 +3528,16 @@ export function JobsView({
               command({ type: "SET_WORKLOAD", workloadId: workload.id })
             }
           >
-            <span>
+            <span
+              className={"choice-art workload-art workload-art-" + workload.id}
+              aria-hidden="true"
+            >
+              <DecorativeGlyph>{workloadGlyph(workload.id)}</DecorativeGlyph>
+              <span className="workload-art-signal" />
+              <span className="workload-art-grid" />
+            </span>
+            <span className="choice-summary">
               <strong>
-                <DecorativeGlyph>{workloadGlyph(workload.id)}</DecorativeGlyph>{" "}
                 {workload.name} ·{" "}
                 {unlock.unlocked
                   ? `${formatCompactCurrency(quote.grossQuote)} quote`

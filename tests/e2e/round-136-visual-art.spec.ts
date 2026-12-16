@@ -42,7 +42,9 @@ for (const viewport of [
   }) => {
     await page.setViewportSize(viewport);
     await page.addInitScript(() => {
-      localStorage.setItem("goldilocks-quick-start-dismissed-v1", "true");
+      if (localStorage.getItem("round136-open-tutorial") !== "true") {
+        localStorage.setItem("goldilocks-quick-start-dismissed-v1", "true");
+      }
     });
     await page.goto("/");
 
@@ -50,9 +52,27 @@ for (const viewport of [
     const artwork = hero.locator(".workshop-art");
     await expect(artwork).toBeVisible();
     await expect(artwork).toHaveAttribute("src", /^data:image\/webp;base64,/);
+    await expect
+      .poll(() =>
+        artwork.evaluate((image) => {
+          const asset = image as HTMLImageElement;
+          return asset.complete && asset.naturalWidth > 0;
+        }),
+      )
+      .toBe(true);
     await expect(hero.locator(".workshop-art-status")).toContainText("TUNING");
+    await expect(hero.locator(".workshop-art-track")).toHaveAttribute(
+      "data-meter-label",
+      "PATH",
+    );
     await expect(hero.locator(".workshop-art-meter")).toBeVisible();
     await expect(hero.locator(".workstation-visual-button")).toBeVisible();
+    await expect(
+      page.locator(".pipeline-slot .module-code svg").first(),
+    ).toBeVisible();
+    await expect(
+      page.locator('.pipeline-slot[data-bottleneck="true"]'),
+    ).toHaveCount(1);
 
     const overflow = await page
       .locator(".app-scroll-region")
@@ -80,6 +100,14 @@ test("Quick Start and every destination use the same offline SVG icon language",
 
   const tutorial = page.getByTestId("quick-start");
   await expect(tutorial.locator(".tutorial-welcome-art")).toBeVisible();
+  await expect
+    .poll(() =>
+      tutorial.locator(".tutorial-welcome-art").evaluate((image) => {
+        const asset = image as HTMLImageElement;
+        return asset.complete && asset.naturalWidth > 0;
+      }),
+    )
+    .toBe(true);
   await expect(tutorial.locator(".tutorial-welcome-art")).toHaveAttribute(
     "src",
     /^data:image\/webp;base64,/,
@@ -121,6 +149,17 @@ test("the artwork remains present at 200% text and reduced motion", async ({
     localStorage.setItem("goldilocks-quick-start-dismissed-v1", "true");
   });
   await page.goto("/");
+  await expect
+    .poll(() =>
+      page
+        .getByTestId("workstation-hero")
+        .locator(".workshop-art")
+        .evaluate((image) => {
+          const asset = image as HTMLImageElement;
+          return asset.complete && asset.naturalWidth > 0;
+        }),
+    )
+    .toBe(true);
   await page.evaluate(() => {
     document.documentElement.style.fontSize = "32px";
   });
@@ -135,3 +174,125 @@ test("the artwork remains present at 200% text and reduced motion", async ({
     animations: "disabled",
   });
 });
+
+for (const viewport of [
+  { width: 320, height: 693 },
+  { width: 393, height: 742 },
+]) {
+  test(
+    "captures the visual flow at " + viewport.width + "px",
+    async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.addInitScript(() => {
+        if (localStorage.getItem("round136-open-tutorial") !== "true") {
+          localStorage.setItem("goldilocks-quick-start-dismissed-v1", "true");
+        }
+      });
+      await page.goto("/");
+      await expect
+        .poll(() =>
+          page
+            .getByTestId("workstation-hero")
+            .locator(".workshop-art")
+            .evaluate((image) => {
+              const asset = image as HTMLImageElement;
+              return asset.complete && asset.naturalWidth > 0;
+            }),
+        )
+        .toBe(true);
+
+      await page.screenshot({
+        path:
+          "output/playwright/round-136/build-idle-" + viewport.width + ".png",
+        animations: "disabled",
+      });
+
+      const nav = page.getByRole("navigation", { name: "Primary" });
+      await nav.getByRole("button", { name: "Jobs", exact: true }).click();
+      await expect(
+        page.getByRole("button", {
+          name: "Queue one safe Interactive Chat job",
+          exact: true,
+        }),
+      ).toBeVisible();
+      await expect(
+        page.locator(".selected-dispatch .workload-art svg").first(),
+      ).toBeVisible();
+      await page.screenshot({
+        path: "output/playwright/round-136/jobs-" + viewport.width + ".png",
+        animations: "disabled",
+      });
+
+      await page
+        .getByRole("button", {
+          name: "Queue one safe Interactive Chat job",
+          exact: true,
+        })
+        .click();
+      await nav.getByRole("button", { name: "Build", exact: true }).click();
+      await expect(page.getByTestId("workstation-hero")).toHaveAttribute(
+        "data-workstation-phase",
+        "running",
+      );
+      await expect(
+        page.getByTestId("workstation-hero").locator(".workshop-art-track"),
+      ).toHaveAttribute("data-meter-label", "RUN");
+      await expect(
+        page.locator('[data-pipeline-state="running"]'),
+      ).toBeVisible();
+      await expect
+        .poll(() =>
+          page
+            .getByTestId("workstation-hero")
+            .locator(".workshop-art")
+            .evaluate((image) => {
+              const asset = image as HTMLImageElement;
+              return asset.complete && asset.naturalWidth > 0;
+            }),
+        )
+        .toBe(true);
+      await page.screenshot({
+        path:
+          "output/playwright/round-136/build-running-" +
+          viewport.width +
+          ".png",
+        animations: "disabled",
+      });
+
+      await nav.getByRole("button", { name: "Upgrades", exact: true }).click();
+      await expect(page.locator(".upgrade-art").first()).toBeVisible();
+      await expect(
+        page.locator(".upgrade-art[data-module-id] svg").first(),
+      ).toBeVisible();
+      await page.screenshot({
+        path: "output/playwright/round-136/upgrades-" + viewport.width + ".png",
+        animations: "disabled",
+      });
+
+      await page.evaluate(() => {
+        localStorage.setItem("round136-open-tutorial", "true");
+        localStorage.removeItem("goldilocks-quick-start-dismissed-v1");
+      });
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expect(page.getByTestId("quick-start")).toBeVisible();
+      await expect(
+        page.getByTestId("quick-start").locator(".tutorial-welcome-art"),
+      ).toBeVisible();
+      await expect
+        .poll(() =>
+          page
+            .getByTestId("quick-start")
+            .locator(".tutorial-welcome-art")
+            .evaluate((image) => {
+              const asset = image as HTMLImageElement;
+              return asset.complete && asset.naturalWidth > 0;
+            }),
+        )
+        .toBe(true);
+      await page.screenshot({
+        path: "output/playwright/round-136/tutorial-" + viewport.width + ".png",
+        animations: "disabled",
+      });
+    },
+  );
+}

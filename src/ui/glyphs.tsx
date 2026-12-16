@@ -114,6 +114,16 @@ function Gear() {
 function Chip() {
   return (
     <Svg>
+      <rect
+        x="8"
+        y="8"
+        width="16"
+        height="16"
+        rx="2"
+        fill="currentColor"
+        opacity=".22"
+        stroke="none"
+      />
       <rect x="8" y="8" width="16" height="16" rx="2" />
       <rect x="12" y="12" width="8" height="8" rx="1" />
       <path d="M12 4v4M16 4v4M20 4v4M12 24v4M16 24v4M20 24v4M4 12h4M4 16h4M4 20h4M24 12h4M24 16h4M24 20h4" />
@@ -172,6 +182,12 @@ function GlyphArtwork({ token }: { token: string }) {
     case "pipeline-input":
       return (
         <Svg>
+          <path
+            d="M5 6h12v20H5z"
+            fill="currentColor"
+            opacity=".22"
+            stroke="none"
+          />
           <path d="M5 6h12v20H5zM17 16h9M21 12l5 4-5 4" />
           <path d="M8 10h5M8 14h5M8 18h5" />
         </Svg>
@@ -179,6 +195,12 @@ function GlyphArtwork({ token }: { token: string }) {
     case "pipeline-preparation":
       return (
         <Svg>
+          <path
+            d="m6 22 12-12 5 5L11 27H6v-5Z"
+            fill="currentColor"
+            opacity=".25"
+            stroke="none"
+          />
           <path d="m6 22 12-12 5 5L11 27H6v-5ZM18 10l2-2 5 5-2 2" />
           <path d="M9 19 13 23M4 28h10" />
         </Svg>
@@ -186,6 +208,12 @@ function GlyphArtwork({ token }: { token: string }) {
     case "pipeline-evaluation":
       return (
         <Svg>
+          <path
+            d="M13 10 7.5 21.5A3 3 0 0 0 10.2 26h11.6a3 3 0 0 0 2.7-4.5L19 10Z"
+            fill="currentColor"
+            opacity=".24"
+            stroke="none"
+          />
           <path d="M11 4h10M13 4v6l-5.5 11.5A3 3 0 0 0 10.2 26h11.6a3 3 0 0 0 2.7-4.5L19 10V4" />
           <path d="M10 19h12M13 15h6" />
         </Svg>
@@ -193,6 +221,12 @@ function GlyphArtwork({ token }: { token: string }) {
     case "pipeline-output":
       return (
         <Svg>
+          <path
+            d="M27 6H15v20h12z"
+            fill="currentColor"
+            opacity=".22"
+            stroke="none"
+          />
           <path d="M27 6H15v20h12zM15 16H6M11 12l-5 4 5 4" />
           <path d="M19 10h5M19 14h5M19 18h5" />
         </Svg>
@@ -370,6 +404,16 @@ function GlyphArtwork({ token }: { token: string }) {
     case "equipment-rig":
       return (
         <Svg>
+          <rect
+            x="4"
+            y="5"
+            width="24"
+            height="16"
+            rx="2"
+            fill="currentColor"
+            opacity=".2"
+            stroke="none"
+          />
           <rect x="4" y="5" width="24" height="16" rx="2" />
           <path d="M12 27h8M16 21v6M8 25h16" />
         </Svg>
@@ -377,6 +421,12 @@ function GlyphArtwork({ token }: { token: string }) {
     case "equipment-module":
       return (
         <Svg>
+          <path
+            d="M7 11h7V5h5v6h6v5h-6v7h-5v-7H7z"
+            fill="currentColor"
+            opacity=".24"
+            stroke="none"
+          />
           <path d="M7 11h7V5h5v6h6v5h-6v7h-5v-7H7z" />
           <path d="M7 22h4M21 22h4" />
         </Svg>
@@ -384,12 +434,26 @@ function GlyphArtwork({ token }: { token: string }) {
     case "equipment-expansion":
       return (
         <Svg>
+          <circle
+            cx="16"
+            cy="16"
+            r="5"
+            fill="currentColor"
+            opacity=".24"
+            stroke="none"
+          />
           <path d="M4 16h24M16 4v24M4 12l4 4-4 4M28 12l-4 4 4 4M12 4l4 4 4-4M12 28l4-4 4 4" />
         </Svg>
       );
     case "workload-interactive":
       return (
         <Svg>
+          <path
+            d="M5 7h22v15H13l-6 5v-5H5z"
+            fill="currentColor"
+            opacity=".22"
+            stroke="none"
+          />
           <path d="M5 7h22v15H13l-6 5v-5H5z" />
           <path d="M10 13h.1M16 13h.1M22 13h.1" />
         </Svg>
@@ -397,6 +461,12 @@ function GlyphArtwork({ token }: { token: string }) {
     case "workload-batch":
       return (
         <Svg>
+          <path
+            d="m8 7 14 4-4 14-14-4L8 7Z"
+            fill="currentColor"
+            opacity=".22"
+            stroke="none"
+          />
           <path d="m8 7 14 4-4 14-14-4L8 7Z" />
           <path d="m10 4 14 4M12 12l6 2M11 17l6 2" />
         </Svg>
@@ -404,6 +474,12 @@ function GlyphArtwork({ token }: { token: string }) {
     case "workload-document":
       return (
         <Svg>
+          <path
+            d="M8 4h11l5 5v19H8z"
+            fill="currentColor"
+            opacity=".22"
+            stroke="none"
+          />
           <path d="M8 4h11l5 5v19H8zM19 4v6h5M12 16h8M12 21h8" />
         </Svg>
       );
@@ -447,6 +523,7 @@ export function pipelineGlyph(role: string, slotType: string): Glyph {
   if (role === "preparation") return glyphs.pipeline.preparation;
   if (role === "model") return glyphs.pipeline.model;
   if (role === "evaluation") return glyphs.pipeline.evaluation;
+  if (role === "delivery") return glyphs.pipeline.output;
   return glyphs.equipment.module;
 }
 

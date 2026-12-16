@@ -20,19 +20,9 @@ for (const viewport of [
     await expect(stage).toHaveAttribute("data-workstation-variant", "stage");
     await expect(stage).toHaveAttribute("data-workstation-state", "bedroom");
     await expect(stage).toHaveAttribute("data-workstation-phase", "tuning");
-    for (const piece of [
-      ".bedroom-window",
-      ".bedroom-shelf",
-      ".bedroom-lamp",
-      ".bedroom-plant",
-      ".bedroom-desk",
-      ".workstation-stand",
-    ]) {
-      await expect(stage.locator(piece)).toBeVisible();
-    }
-    await expect(stage.locator(".workstation-screen")).toBeVisible();
-    await expect(stage.locator(".case-fan")).toBeVisible();
-    await expect(stage.locator(".workstation-keyboard")).toBeVisible();
+    await expect(stage.locator(".workshop-art")).toBeVisible();
+    await expect(stage.locator(".workshop-art-status")).toBeVisible();
+    await expect(stage.locator(".workshop-art-track")).toBeVisible();
     await expect(
       page.locator('.app-header > [data-testid="workstation-hero"]'),
     ).toHaveCount(0);
@@ -119,7 +109,7 @@ test("quick start leads with the workstation welcome and keeps mechanics expanda
   const tutorial = page.getByTestId("quick-start");
   await expect(page.locator(".quick-start-backdrop")).toBeVisible();
   await expect(tutorial.locator(".tutorial-welcome")).toBeVisible();
-  await expect(tutorial).toContainText("BOOT / YOUR FIRST NODE");
+  await expect(tutorial.locator(".tutorial-welcome-art")).toBeVisible();
   await tutorial.getByText("Show payout mechanics", { exact: true }).click();
   await expect(tutorial).toContainText(
     "Gross per success: Interactive Chat $1.40",

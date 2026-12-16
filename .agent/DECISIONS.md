@@ -1912,3 +1912,29 @@
   icons obscure an actionable state, fail offline/build packaging, reopen a
   portrait/200% overflow boundary, or weaken accessible labels. Do not restore
   platform-dependent emoji as the primary visual vocabulary.
+
+## D-073 — Art-first runtime status and item pictograms
+
+- **Decision:** Let the workshop illustration and filled semantic SVG module
+  pictograms carry the first read of Build, Jobs, and Upgrades. Keep runtime
+  telemetry as compact edge chips, mark the directional pipeline with chevrons
+  and a visible bottleneck, and reuse each module's colored pictogram in the
+  installed card, drawer, and store. A queued job is `QUEUED`; `RUNNING` is
+  reserved for an active task. The hero meter is explicitly labeled `RUN`,
+  `QUEUE`, or `PATH` and only the active-task mode reports live progress.
+- **Information boundary:** Short labels, numbers, safety/status cues, and
+  accessible names remain in the DOM. Explanatory copy stays in contextual
+  info/details routes; visual status does not invent a second simulation state.
+- **Compatibility:** Presentation-only App/CSS/SVG and E2E contract changes.
+  Queueing, dispatch, bottleneck calculation, Worker timing, persistence,
+  offline behavior, save schema, navigation, and fixed-deck/no-scroll geometry
+  remain authoritative. The narrow Build module card uses one bounded item row
+  so the existing `EQUIPPED` status cannot fall below its slot.
+- **Evidence:** `src/ui/App.tsx`, `src/ui/glyphs.tsx`, `src/ui/styles.css`,
+  `tests/e2e/round-136-visual-art.spec.ts`, the retained compact-surface and
+  module-reflow suites, and captures under `output/playwright/round-136/`.
+- **Reversal condition:** Revisit if independent review finds a runtime label
+  that contradicts dispatch state, a filled icon obscures a module identity, an
+  equipment status is clipped at 320/393px, or the same selector leaks into a
+  non-workload choice surface. Do not reintroduce duplicate hero prose or
+  platform-dependent emoji.
