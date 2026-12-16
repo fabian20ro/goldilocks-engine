@@ -1,3 +1,4 @@
+import { mkdir } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import {
   createEstablishedScenarioState,
@@ -26,6 +27,10 @@ async function openDestination(page: Page, name: string) {
 }
 
 test.describe("round 133 minimal contextual info", () => {
+  test.beforeAll(async () => {
+    await mkdir("output/playwright/round-134", { recursive: true });
+  });
+
   test("every destination has one corner info surface with Escape/focus restore", async ({
     page,
   }) => {
@@ -205,6 +210,97 @@ test.describe("round 133 minimal contextual info", () => {
     await testInfo.attach("round-133-visible-copy.json", {
       body: JSON.stringify(compactCopy, null, 2),
       contentType: "application/json",
+    });
+  });
+
+  test("refreshes the 393px minimal surface atlas", async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 742 });
+    await page.goto("/");
+    await dismissQuickStart(page);
+
+    await page.screenshot({
+      path: "output/playwright/round-134/build.png",
+      animations: "disabled",
+    });
+
+    await openDestination(page, "Jobs");
+    const starter = page.getByRole("button", {
+      name: "Queue one safe Interactive Chat job",
+      exact: true,
+    });
+    await expect(starter).toBeVisible();
+    await expect(page.locator(".onboarding-step-badge")).toHaveCount(0);
+    await expect(
+      page.getByText("Queue the starter route", { exact: true }),
+    ).toHaveCount(0);
+    await page.screenshot({
+      path: "output/playwright/round-134/jobs.png",
+      animations: "disabled",
+    });
+
+    await page
+      .getByRole("button", { name: "Open contextual info", exact: true })
+      .click();
+    await page.screenshot({
+      path: "output/playwright/round-134/info.png",
+      animations: "disabled",
+    });
+    await page.keyboard.press("Escape");
+
+    await openDestination(page, "Upgrades");
+    await page.screenshot({
+      path: "output/playwright/round-134/upgrades.png",
+      animations: "disabled",
+    });
+
+    await openDestination(page, "Jobs");
+    await starter.click();
+    await chooseSimulationSpeed(page, "64×");
+    await expect(page.getByTestId("settlement-overview")).toContainText(
+      /successful delivery|failed before delivery/i,
+      { timeout: 15_000 },
+    );
+
+    const nav = page.getByRole("navigation", { name: "Primary" });
+    const navBox = await nav.boundingBox();
+    expect(navBox).not.toBeNull();
+    if (navBox) {
+      for (const action of await page.locator(".job-actions button").all()) {
+        const actionBox = await action.boundingBox();
+        expect(actionBox).not.toBeNull();
+        if (!actionBox) continue;
+        expect(actionBox.y + actionBox.height).toBeLessThanOrEqual(navBox.y);
+        const hitLabel = await page.evaluate(
+          ({ x, y }) =>
+            document
+              .elementFromPoint(x, y)
+              ?.closest("button")
+              ?.textContent?.trim() ?? null,
+          {
+            x: actionBox.x + actionBox.width / 2,
+            y: actionBox.y + actionBox.height / 2,
+          },
+        );
+        expect(hitLabel).toBe((await action.textContent())?.trim());
+      }
+    }
+
+    const comparisonBox = await page
+      .locator(".jobs-comparison-trigger")
+      .boundingBox();
+    const accountingBox = await page
+      .locator(".jobs-onboarding-settlement .settlement-accounting")
+      .boundingBox();
+    expect(comparisonBox).not.toBeNull();
+    expect(accountingBox).not.toBeNull();
+    if (comparisonBox && accountingBox) {
+      expect(accountingBox.y + accountingBox.height).toBeLessThanOrEqual(
+        comparisonBox.y,
+      );
+    }
+    await page.screenshot({
+      path: "output/playwright/round-134/outcome.png",
+      animations: "disabled",
     });
   });
 

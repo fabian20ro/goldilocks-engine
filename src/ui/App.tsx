@@ -790,7 +790,7 @@ function FirstSessionGuide({
               : "Place the module";
   const compactAction =
     presentation.action === "queue-starter"
-      ? "Queue the starter route"
+      ? ""
       : presentation.action === "observe-settlement"
         ? "Read the latest result"
         : presentation.actionLabel;
@@ -3702,9 +3702,6 @@ export function JobsView({
             >
               {guidingStarter ? (
                 <>
-                  <span className="onboarding-step-badge" aria-hidden="true">
-                    Step 1
-                  </span>
                   <span>Queue starter</span>
                   <span className="visually-hidden">
                     Queue one safe Interactive Chat job

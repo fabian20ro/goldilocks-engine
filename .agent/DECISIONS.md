@@ -1808,3 +1808,42 @@
 - **Evidence:** `src/ui/App.tsx`, `src/ui/styles.css`, and adapted
   `tests/e2e/command-deck.spec.ts` / `tests/e2e/first-session.spec.ts` plus
   refreshed ignored captures under `output/playwright/round-133/`.
+
+## D-069 — Large text keeps every fixed-deck action reachable
+
+- **Decision:** At 200% text on short portrait viewports, reserve a physical
+  fixed-deck budget for Jobs' selected workload, live Cost/Net/Delivery strip,
+  and horizontally reachable actions. Keep native details summaries and
+  action buttons as separate 44px hit areas on Upgrades. Park persistent save
+  recovery below the compact header, and keep closed settings content out of
+  the hit-test surface.
+- **Interaction contract:** Queue/Pause/Clear remain player-controlled and
+  above bottom navigation at 320×693 and 393×742; no page or nested vertical
+  scrolling is introduced. Recovery remains dismissible, contextual info stays
+  reachable, and settings/tutorial semantics are unchanged.
+- **Compatibility:** CSS/layout and onboarding copy only. Simulation,
+  persistence, offline recovery, navigation, quotes, accounting, and save
+  schema remain unchanged. The CTA no longer repeats a low-contrast `Step 1`
+  badge; cross-tab guidance uses one `Queue starter` direction.
+- **Evidence:** `src/ui/App.tsx`, `src/ui/styles.css`,
+  `tests/e2e/round-133-minimal-info.spec.ts`, retained surface/hit-testing/
+  recovery suites, and ignored captures under
+  `output/playwright/round-134/`. V-133-001 is addressed by the independent
+  320/393 fixed-deck probe plus retained 21-test lifecycle run.
+
+## D-070 — First-settlement actions stay clear of the comparison disclosure
+
+- **Decision:** At default text on the compact portrait deck, trim only
+  redundant settlement chrome after a completed first starter. Keep the native
+  accounting summary fully above the comparison action, and size Queue/Pause/
+  Clear to 44px so every action ends above bottom navigation.
+- **Interaction contract:** The outcome, net change, recovery/recognition copy,
+  accounting disclosure, comparison action, and action rail remain ordered and
+  independently hit-testable. Large-text settlement overflow remains the
+  scrollable exact-copy fallback.
+- **Compatibility:** Presentation-only; settlement events, accounting,
+  persistence, navigation, and simulation state are unchanged.
+- **Evidence:** `tests/e2e/round-133-minimal-info.spec.ts` asserts accounting /
+  comparison separation and full action bounds at 393×742; the retained
+  `jobs-settlement-density.spec.ts` suite covers large-text partial-payment
+  recovery at 320×693 and 393×742.

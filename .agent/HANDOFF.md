@@ -1,3 +1,106 @@
+# Candidate handoff — Round 134 fixed-deck boundary repair
+
+Implementation base: `52277a086842def30c77324dd6a741fdf7aed5e3`. Candidate SHA
+is returned after commit. Development candidate only; no independent verifier
+verdict or release/deployment claim.
+
+## Implemented behavior summary
+
+- Repaired the 200% short-portrait Jobs deck: selected workload, Cost/Net/
+  Delivery strip, and Queue/Pause/Clear controls now fit the fixed app region;
+  actions remain enlarged and horizontally reachable without vertical page
+  scroll.
+- Kept Upgrades' native comparison summary and purchase/equip action as
+  separate 44px hit areas at enlarged text. Persistent recovery notices park
+  below the compact header; closed settings content is explicitly removed from
+  the hit-test surface.
+- Removed the low-contrast duplicate `Step 1` badge from the gold Jobs CTA and
+  reduced the cross-tab guide to one visible `Queue starter` direction. Added
+  reproducible 393px Build/Jobs/Info/Upgrades/outcome captures and assertions.
+- At default text after the first starter settles, the accounting disclosure
+  ends before the comparison action; Queue/Pause/Clear remain 44px targets,
+  fully above the fixed navigation, with center-point hit-test evidence.
+
+## Plan requirements covered
+
+- Round 134 repair slice of `docs/revival-roadmap.md`: compact contextual
+  guidance, no duplicated onboarding direction, no-scroll fixed-deck behavior,
+  and visible 393px evidence.
+- D-069 and D-070 in `.agent/DECISIONS.md`; `plan.md` and immutable verifier
+  reports were not edited. Simulation, saves, offline recovery, navigation,
+  accounting, schema, and Night Workshop palette remain unchanged.
+
+## Verifier findings resolved
+
+- `V-133-001` from immutable `.agent/verification/round-133.md`: 200% Jobs
+  actions clipped below bottom navigation. Independent 320/393 fixed-deck
+  checks pass, and retained surface/hit-testing/recovery suites pass.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck -- --pretty false
+npm run lint -- --no-warn-ignored
+npm run format:check
+E2E_PORT=4746 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm exec --yes playwright test \
+  tests/e2e/verifier-round-133-independent.spec.ts \
+  tests/e2e/round-133-minimal-info.spec.ts --reporter=line
+E2E_PORT=4746 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm exec --yes playwright test \
+  tests/e2e/round-123-surface-sweep.spec.ts \
+  tests/e2e/verifier-round-126-hit-testing.spec.ts \
+  tests/e2e/verifier-round-128-independent.spec.ts \
+  tests/e2e/save-stability.spec.ts --reporter=line
+E2E_PORT=4746 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm exec --yes playwright test \
+  tests/e2e/verifier-round-129-pwa-boundary.spec.ts --reporter=line
+E2E_PORT=4754 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test \
+  tests/e2e/jobs-settlement-density.spec.ts \
+  tests/e2e/round-133-minimal-info.spec.ts --reporter=line
+VERIFY_EVIDENCE_DIR=/Users/fabian/git/goldlocks-engine/.cache/verification/round-134-final-2 \
+  npm_config_cache=/Users/fabian/git/goldlocks-engine/.cache/npm \
+  PLAYWRIGHT_BROWSERS_PATH=/Users/fabian/git/goldlocks-engine/.cache/ms-playwright \
+  E2E_PORT=4753 ./scripts/verify --profile=development
+```
+
+Focused results: typecheck, lint, format, and unit tests passed (81 files,
+419 tests); contextual-info/atlas and independent boundary passed 6/6;
+retained surface, header-scale, settings, save/reload/offline, and PWA suites
+passed 45/45; the post-scope settlement-density plus atlas follow-up passed
+13/13. The 393px atlas refreshed all five captures under
+`output/playwright/round-134/`.
+
+## Important architectural decisions
+
+- Large-text Jobs geometry uses an end-of-cascade, viewport-pixel budget so
+  root font scaling changes copy readability without multiplying shell chrome.
+  The action rail remains horizontally scrollable, not vertically scrollable.
+- Recovery notice placement and closed-settings guard are shell presentation
+  safeguards; no save or simulation state is changed.
+
+## Known limitations and risks
+
+- The 393px outcome keeps the existing compact post-settlement action rail;
+  accounting remains native/discoverable and simulation-owned.
+- M7B WebKit/native/performance evidence remains parked under D-044.
+- No independent Verifier verdict exists yet; this handoff does not issue one.
+
+## Checks not run
+
+- The final development gate reached root-browser/PWA with 336/338 tests
+  passing. Its two failures were the retained partial-payment large-text
+  overflow assertion at 320px and 393px; the default-scale override was then
+  narrowed to exclude large text, and the focused 13/13 follow-up passed. A
+  second canonical gate was not rerun after that narrow CSS scoping change;
+  this stale-gate delta is explicit for independent verification.
+- Full-release commercial/WebKit/native lanes were not run because D-044 keeps
+  them parked and this is a development candidate.
+
+## Final evidence
+
+- Ignored Round 134 screenshots: `output/playwright/round-134/build.png`,
+  `jobs.png`, `info.png`, `upgrades.png`, and `outcome.png`.
+
 # Candidate handoff — Round 133 contextual info and minimal Jobs surface
 
 Implementation base: `30ea342ec8a502a35df57821b5f8340454592c4d`. Candidate SHA

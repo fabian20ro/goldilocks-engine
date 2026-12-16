@@ -78,3 +78,16 @@ Net, and Delivery in its live strip; when the player is already on Jobs, the
 first-session guide collapses to a CTA step cue instead of repeating the same
 route and handoff text. Help/settings is a quiet ⚙ disclosure beside the
 contextual info action.
+
+Round 134 closes the remaining fixed-deck boundary at enlarged text: Jobs'
+selected workload, live metrics, and Queue/Pause/Clear actions stay above the
+bottom navigation at 320×693 and 393×742 without vertical page scroll. The
+Upgrades details summary and action retain separate 44px hit areas; persistent
+recovery notices no longer cover the header info action; closed settings prose
+does not enter hit testing. The Jobs CTA keeps one readable `Queue starter`
+direction without a duplicate Step 1 badge, and the 393px Build/Jobs/Info/
+Upgrades/outcome atlas is refreshed under `output/playwright/round-134/`.
+At default text after the first starter settles, the accounting summary now
+ends before the comparison action and the complete Queue/Pause/Clear rail stays
+above navigation with hit-test evidence; the large-text settlement fallback
+remains scrollable for exact partial-payment recovery copy.

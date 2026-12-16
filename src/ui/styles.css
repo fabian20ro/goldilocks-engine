@@ -56,6 +56,12 @@
   display: none !important;
 }
 
+/* Keep the settings disclosure's content out of the hit-test surface while
+ * its native details element is closed. */
+.header-settings:not([open]) > .header-settings-panel {
+  display: none;
+}
+
 .minimal-copy .header-settings > summary {
   width: 44px;
   min-width: 44px;
@@ -117,20 +123,6 @@
   font-size: 0.78rem;
   line-height: 1.2;
   overflow-wrap: anywhere;
-}
-
-.onboarding-step-badge {
-  display: inline-flex;
-  align-items: center;
-  min-height: 1.1rem;
-  padding: 0.1rem 0.3rem;
-  border: 1px solid #8bc9d9;
-  border-radius: 999px;
-  color: #b6dce4;
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 0.56rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 @media (max-width: 31rem) {
@@ -14763,5 +14755,270 @@ input[type="range"]::-webkit-slider-thumb {
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow-wrap: anywhere;
+  }
+}
+
+/* Large text keeps the Jobs primary page inside the fixed app region. The
+ * actions stay enlarged and horizontally reachable; only decorative/card
+ * spacing is reduced so no button is clipped behind bottom navigation. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  html[data-text-scale="large"] .jobs-content .jobs-primary-page {
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .workload-panel {
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .workload-panel
+    > .section-heading {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    padding: 2px 6px;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .selected-dispatch {
+    grid-template-rows: 64px 44px;
+    height: 116px;
+    max-height: 116px;
+    min-height: 116px;
+    margin: 4px;
+    padding: 4px;
+    gap: 4px;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .selected-dispatch
+    > div:first-child {
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    height: 64px;
+    min-height: 64px;
+    max-height: 64px;
+    gap: 4px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .selected-dispatch
+    > div:first-child
+    > .workload-art {
+    width: 56px;
+    height: 56px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .selected-dispatch
+    > div:first-child
+    > .workload-art
+    > .semantic-glyph {
+    width: 36px;
+    height: 36px;
+    font-size: 20px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .jobs-metric-strip {
+    height: 64px;
+    max-height: 64px;
+    min-height: 64px;
+    margin: 4px;
+    padding: 4px;
+    gap: 4px;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .jobs-metric-strip
+    > div {
+    padding: 4px;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .jobs-metric-strip
+    .eyebrow {
+    font-size: 11px;
+    line-height: 1;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .jobs-metric-strip
+    strong {
+    margin-top: 3px;
+    font-size: 18px;
+    line-height: 1.05;
+    white-space: nowrap;
+  }
+
+  html[data-text-scale="large"] .jobs-content .jobs-primary-page .job-actions {
+    height: 52px;
+    max-height: 52px;
+    min-height: 52px;
+    margin: 0;
+    padding: 0 4px 4px;
+    gap: 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .job-actions
+    button {
+    flex: 0 0 auto;
+    min-width: max-content;
+    min-height: 48px;
+    max-height: 48px;
+    padding: 4px 12px;
+    font-size: 16px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  /* A recovery notice is persistent but non-modal. Park it below the compact
+   * header so its dismiss control cannot cover the contextual info action. */
+  .global-notice-layer {
+    top: 136px;
+  }
+
+  html[data-text-scale="large"] .global-notice-layer {
+    top: 108px;
+  }
+
+  /* Enlarged copy makes the native details summary grow through the fixed
+   * grid row. Keep the summary and action as two separate 44px hit areas. */
+  html[data-text-scale="large"]
+    .upgrades-content
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-details {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-details
+    > summary {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    padding: 4px;
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 1.1;
+  }
+}
+
+/* Final edge guards for the enlarged portrait shell. */
+html[data-text-scale="large"] .header-settings-panel {
+  width: min(272px, calc(100vw - 16px));
+  right: 0;
+  left: auto;
+}
+
+@media (min-width: 380px) and (max-width: 500px) and (min-height: 800px) {
+  html[data-text-scale="large"] .app-scroll-region {
+    scroll-padding-bottom: 0.5px;
+  }
+}
+
+/* The comparison surface is already an explicit secondary disclosure. Keep
+ * its CU definition available there while the primary Jobs deck stays terse. */
+html:not([data-text-scale="large"])
+  .minimal-copy
+  .jobs-comparison-page
+  .concept-note {
+  display: block !important;
+  margin: 0.35rem 0;
+  color: #b6dce4;
+  font-size: 0.68rem;
+  line-height: 1.35;
+}
+
+html:not([data-text-scale="large"])
+  .minimal-copy
+  .jobs-comparison-page
+  .current-rig
+  > p:nth-of-type(2) {
+  display: block !important;
+  color: #c4ccd7;
+  font-size: 0.68rem;
+  line-height: 1.35;
+}
+
+/* A completed first-session settlement keeps its accounting summary as a
+ * native disclosure, but it does not need a repeated eyebrow or the extra
+ * prose gap. Reclaim that space before the comparison and action rails while
+ * retaining the full summary target. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  html:not([data-text-scale="large"])
+    .jobs-content
+    .jobs-onboarding-settlement
+    .settlement:has(.settlement-accounting) {
+    padding-top: 0;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content
+    .jobs-onboarding-settlement
+    .settlement:has(.settlement-accounting)
+    > .eyebrow {
+    display: none;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content
+    .jobs-onboarding-settlement
+    .settlement:has(.settlement-accounting)
+    .settlement-recognition {
+    margin-top: 0;
+  }
+
+  html:not([data-text-scale="large"]) .jobs-content .job-actions {
+    gap: 0.15rem;
+  }
+
+  html:not([data-text-scale="large"]) .jobs-content .job-actions button {
+    height: 44px;
+    max-height: 44px;
+    min-height: 44px;
+    padding: 4px 8px;
   }
 }
