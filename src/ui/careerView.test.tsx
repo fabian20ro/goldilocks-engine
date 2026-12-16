@@ -48,7 +48,7 @@ describe("Career Phase 2 action hierarchy", () => {
     const initial = projectCareerRoute(state, "freelance", 2);
     selectCareerSection(1);
     expect(screen.getByTestId("career-objective")).toHaveTextContent(
-      "spend one four-hour evening",
+      "Tonight: draft up to four hours; idle time earns nothing",
     );
     selectCareerSection(2);
     expect(screen.getByTestId("career-projection-freelance")).toHaveTextContent(

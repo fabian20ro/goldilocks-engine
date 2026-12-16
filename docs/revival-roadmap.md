@@ -66,3 +66,15 @@ capital follow-through. Keep queue identities, quote locking, exact
 accounting, failure recovery, and explicit player confirmation as regression
 boundaries.
 Human playtest ratings remain diagnostic input, not a release gate.
+
+Round 133 closes the presentation half of this handoff: the Jobs settlement and
+Career offline report keep engine-owned gross/cost/net/stop values visible with
+one player-directed next choice, while destination explanations move behind a
+single header ⓘ surface. An explicitly dispatched plan gets a session-local
+completion handoff from its exact settlement events; after reload, no dispatch
+grouping is inferred where the save does not retain a plan identity, and
+task-level settlement remains the truthful record. Jobs now keeps only Cost,
+Net, and Delivery in its live strip; when the player is already on Jobs, the
+first-session guide collapses to a CTA step cue instead of repeating the same
+route and handoff text. Help/settings is a quiet ⚙ disclosure beside the
+contextual info action.

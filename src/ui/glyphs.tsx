@@ -86,7 +86,7 @@ export const navigationItems = [
   ["jobs", glyphs.navigation.jobs, "Jobs", "Jobs"],
   ["career", glyphs.navigation.career, "Career", "Career"],
   ["upgrades", glyphs.navigation.upgrades, "Upgrades", "Upg"],
-  ["inspect", glyphs.navigation.inspect, "Inspect", "Info"],
+  ["inspect", glyphs.navigation.inspect, "Inspect", "Stats"],
   ["research", glyphs.navigation.research, "Research", "R&D"],
   ["laboratory", glyphs.navigation.laboratory, "Lab", "Lab"],
   ["world", glyphs.navigation.world, "World", "World"],

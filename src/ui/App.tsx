@@ -67,7 +67,6 @@ import {
   presentBuildDecision,
   presentCareerDecision,
   presentInspectDecision,
-  presentJobsDecision,
   presentUpgradesDecision,
 } from "./editorial";
 import {
@@ -113,6 +112,7 @@ import {
   glyphs,
   navigationItems,
   pipelineGlyph,
+  type Glyph,
   workloadGlyph,
 } from "./glyphs";
 import { ResearchView } from "./ResearchView";
@@ -776,6 +776,51 @@ function FirstSessionGuide({
       : presentation.action === "observe-settlement"
         ? "2"
         : "3";
+  const compactTitle =
+    presentation.action === "queue-starter"
+      ? "Queue starter"
+      : presentation.action === "observe-settlement"
+        ? "Observe settlement"
+        : presentation.action === "earn-remainder"
+          ? "Earn toward the next module"
+          : presentation.action === "buy-module"
+            ? "Buy the next module"
+            : presentation.action === "start-placement"
+              ? "Start placement"
+              : "Place the module";
+  const compactAction =
+    presentation.action === "queue-starter"
+      ? "Queue the starter route"
+      : presentation.action === "observe-settlement"
+        ? "Read the latest result"
+        : presentation.actionLabel;
+  if (inRequiredTab) {
+    return (
+      <section
+        className="first-session-guide first-session-guide-inline"
+        aria-live="polite"
+        aria-labelledby="first-session-guide-title"
+        data-testid="first-session-guide"
+        data-onboarding-action={presentation.action}
+        data-editorial-surface="onboarding"
+        data-editorial-current-state={presentation.title}
+        data-editorial-consequence={presentation.body}
+        data-editorial-cost-risk="Current work is preserved; the handoff does not navigate or change simulation state."
+        data-editorial-next-action={`Use the bottom ${presentation.requiredTabLabel} tab.`}
+      >
+        <span className="visually-hidden">step {step} of 3</span>
+        <span className="visually-hidden" data-testid="onboarding-required-tab">
+          Required tab · {presentation.requiredTabLabel}
+        </span>
+        <h2 id="first-session-guide-title" className="visually-hidden">
+          {presentation.title}
+        </h2>
+        <p className="visually-hidden" data-testid="onboarding-explanation">
+          {compactAction} {presentation.body}
+        </p>
+      </section>
+    );
+  }
   return (
     <section
       className="first-session-guide"
@@ -798,12 +843,16 @@ function FirstSessionGuide({
           Required tab · {presentation.requiredTabLabel}
         </span>
       </div>
-      <h2 id="first-session-guide-title">{presentation.title}</h2>
+      <h2 id="first-session-guide-title">
+        {compactTitle}
+        <span className="visually-hidden">{presentation.title}</span>
+      </h2>
       <p
         className="onboarding-explanation"
         data-testid="onboarding-explanation"
       >
-        {presentation.body}
+        <span>{compactAction}</span>
+        <span className="visually-hidden">{presentation.body}</span>
       </p>
       {inRequiredTab ? null : (
         <p className="onboarding-handoff" data-testid="onboarding-handoff">
@@ -812,6 +861,249 @@ function FirstSessionGuide({
         </p>
       )}
     </section>
+  );
+}
+
+const screenInfoLabels: Record<TabId, string> = {
+  build: "Build",
+  jobs: "Jobs",
+  career: "Career",
+  upgrades: "Upgrades",
+  inspect: "Inspect",
+  research: "Research",
+  laboratory: "Lab",
+  world: "World",
+};
+
+const screenInfoGlyphs: Record<TabId, Glyph> = {
+  build: glyphs.navigation.build,
+  jobs: glyphs.navigation.jobs,
+  career: glyphs.navigation.career,
+  upgrades: glyphs.navigation.upgrades,
+  inspect: glyphs.navigation.inspect,
+  research: glyphs.navigation.research,
+  laboratory: glyphs.navigation.laboratory,
+  world: glyphs.navigation.world,
+};
+
+const screenInfoIntro: Record<TabId, string> = {
+  build:
+    "Tune the rail, then observe the result. Configure and placement are explicit; nothing buys, equips, or installs itself.",
+  jobs: "Queue one contract or choose a three-task dispatch rhythm. Quotes lock at acceptance; settlement keeps the exact accounting.",
+  career:
+    "Draft up to four evening hours, review the forecast, then run once. Offline work is bounded freelance only and never spends beyond policy.",
+  upgrades:
+    "Cash creates ownership. Equip a rig or place a module as a separate, player-confirmed action; every gain carries a tradeoff.",
+  inspect:
+    "Compare predicted and observed signals, capture a baseline, and use the ledger when a result needs a cause rather than a guess.",
+  research:
+    "Set one goal, inspect the evidence, and spend a bounded experiment. Locked questions name the missing requirement.",
+  laboratory:
+    "Build capacity deliberately: machines, pipelines, collaborators, method, and scenario choices all remain inspectable.",
+  world:
+    "Attention, fear, and expectation are pressures around measured capability. Respond to the current narrative; no response is automatic.",
+};
+
+function ScreenInfo({
+  tab,
+  state,
+  onboarding,
+  onClose,
+}: {
+  tab: TabId;
+  state: SimulationState;
+  onboarding: FirstSessionPresentation;
+  onClose: () => void;
+}) {
+  const label = screenInfoLabels[tab];
+  const activeTask = state.jobs.activeTask;
+  const selectedWorkload = getWorkload(state.workloadId);
+  const lastSettlement = state.lastSettlement;
+  const offlineReport = state.career.offlinePolicy.lastReport;
+  const facts: Array<{ label: string; value: string }> = [];
+  let nextAction =
+    "Choose the smallest explicit action, then inspect its result.";
+
+  if (tab === "build") {
+    const stage = state.slots.find((slot) => slot.slotId === "prepare");
+    facts.push({
+      label: "Rail",
+      value: `${state.slots.length} stages · ${stage?.moduleId ? "configured" : "one slot open"}`,
+    });
+    facts.push({
+      label: "Signal",
+      value: `${state.metrics.dominantBottleneck} · ${Math.round(state.metrics.reliability * 100)}% reliability`,
+    });
+    nextAction = onboarding.active
+      ? (onboarding.actionLabel ?? "Follow the first-session step.")
+      : activeTask
+        ? "Observe the active task, then change one stage if needed."
+        : "Select a stage or open the module drawer.";
+  } else if (tab === "jobs") {
+    const offerMetrics = calculateMetrics({
+      ...state,
+      workloadId: selectedWorkload.id,
+    });
+    const offer = estimateWorkloadOffer(
+      offerMetrics,
+      getWorkloadQuote(state, selectedWorkload.id),
+    );
+    facts.push({
+      label: "Now",
+      value: `${selectedWorkload.name} · ${formatCompactCurrency(getWorkloadQuote(state, selectedWorkload.id).grossQuote)} quote`,
+    });
+    facts.push({
+      label: "Forecast",
+      value: `${offer.expectedNet >= 0 ? "+" : ""}${formatCompactCurrency(offer.expectedNet)} net · ${Math.round(offerMetrics.reliability * 100)}% delivery`,
+    });
+    if (lastSettlement) {
+      facts.push({
+        label: "Last result",
+        value: `${lastSettlement.failed ? "Failed" : "Delivered"} · ${lastSettlement.netChange >= 0 ? "+" : ""}${formatExactCurrency(lastSettlement.netChange)} cash`,
+      });
+    }
+    nextAction = lastSettlement?.failed
+      ? "Repair the named constraint or choose a viable route."
+      : activeTask
+        ? "Observe the locked settlement before changing the route."
+        : "Queue 1, or compare the explicit three-task plans.";
+  } else if (tab === "career") {
+    facts.push({
+      label: "Tonight",
+      value: `${state.career.schedule.hoursRemaining.toFixed(2)}h unallocated · night ${state.career.schedule.day}`,
+    });
+    facts.push({
+      label: "Savings",
+      value: formatCompactCurrency(state.career.savings),
+    });
+    if (offlineReport) {
+      const net = offlineReport.gross - offlineReport.configuredCost;
+      facts.push({
+        label: "Return",
+        value: `${offlineReport.appliedHours.toFixed(2)}h · ${net >= 0 ? "+" : ""}${formatExactCurrency(net)} net`,
+      });
+    }
+    nextAction = offlineReport
+      ? "Review the return, then draft the next evening or adjust policy."
+      : "Allocate time, review the forecast, then run once.";
+  } else if (tab === "upgrades") {
+    facts.push({
+      label: "Cash",
+      value: formatCompactCurrency(state.resources.money),
+    });
+    facts.push({
+      label: "Equipped",
+      value: getHardware(state.hardwareId).name,
+    });
+    facts.push({
+      label: "Owned",
+      value: `${state.ownedModuleIds.length} modules · ${state.ownedHardwareIds.length} rigs`,
+    });
+    nextAction = onboarding.active
+      ? (onboarding.actionLabel ?? "Compare the recommended item.")
+      : "Compare one affordable or owned item before buying or equipping.";
+  } else if (tab === "inspect") {
+    facts.push({
+      label: "Bottleneck",
+      value: state.metrics.dominantBottleneck,
+    });
+    facts.push({
+      label: "Observed",
+      value: `${state.metrics.observedQuality.toFixed(2)} quality · ${Math.round(state.metrics.observability * 100)}% evidence`,
+    });
+    facts.push({
+      label: "Baseline",
+      value: state.baselineMetrics ? "captured" : "not captured",
+    });
+    nextAction = state.baselineMetrics
+      ? "Change one variable, then compare the observed delta."
+      : "Capture a baseline before testing a change.";
+  } else if (tab === "research") {
+    facts.push({
+      label: "Goal",
+      value: state.research.goal?.text ?? "not set",
+    });
+    facts.push({
+      label: "Frontier",
+      value: `${state.research.frontier.completedProjectIds.length} complete · ${state.research.frontier.discoveredProjectIds.length} visible`,
+    });
+    facts.push({
+      label: "Team",
+      value: `${state.research.teamMemberIds.length} assigned · ${state.research.retainedKnowledge.toFixed(2)} retained`,
+    });
+    nextAction = state.research.activeProject
+      ? "Keep the team intact until the measurement completes."
+      : "Set a goal, inspect one question, then start a bounded study.";
+  } else if (tab === "laboratory") {
+    facts.push({
+      label: "Access",
+      value: state.laboratory.unlocked ? "unlocked" : "locked",
+    });
+    facts.push({
+      label: "Capacity",
+      value: `${state.laboratory.machines.length} machines · ${state.laboratory.pipelines.length} pipelines`,
+    });
+    facts.push({
+      label: "Method",
+      value: `${state.laboratory.reproducibility.documentedRuns} documented runs · ${Math.round(state.laboratory.reproducibility.score * 100)}% reproducible`,
+    });
+    nextAction = state.laboratory.unlocked
+      ? "Acquire or assign one capacity choice, then queue a bounded run."
+      : "Complete the first unmet requirement shown in the locked card.";
+  } else {
+    facts.push({
+      label: "Attention",
+      value: `${state.hypeFear.attention.toFixed(1)} / 100`,
+    });
+    facts.push({
+      label: "Pressure",
+      value: `${Math.round(state.hypeFear.fear * 100)}% fear · ${Math.round(state.hypeFear.expectationDebt * 100)}% debt`,
+    });
+    facts.push({
+      label: "Narrative",
+      value: state.hypeFear.pendingResponse
+        ? "response required"
+        : state.hypeFear.activeNarrativeId
+          ? "countdown active"
+          : "none active",
+    });
+    nextAction = state.hypeFear.pendingResponse
+      ? "Choose one response; its stakeholder consequence is recorded."
+      : "Cover the next narrative or return after evidence changes.";
+  }
+
+  return (
+    <div
+      className="screen-info-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${label} info`}
+    >
+      <DetailsSurface
+        title={`${label} info`}
+        glyph={screenInfoGlyphs[tab]}
+        onClose={onClose}
+        autoFocusClose
+      >
+        <p className="screen-info-lede">{screenInfoIntro[tab]}</p>
+        <dl className="screen-info-facts">
+          {facts.map((fact) => (
+            <div key={fact.label}>
+              <dt>{fact.label}</dt>
+              <dd>{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+        {onboarding.active && onboarding.body ? (
+          <p className="screen-info-onboarding">
+            <strong>First session:</strong> {onboarding.body}
+          </p>
+        ) : null}
+        <p className="screen-info-next">
+          <strong>Next:</strong> {nextAction}
+        </p>
+      </DetailsSurface>
+    </div>
   );
 }
 
@@ -2987,6 +3279,40 @@ function DispatchPlans({
   );
 }
 
+function JobsMetricStrip({
+  cost,
+  net,
+  delivery,
+}: {
+  cost: number;
+  net: number;
+  delivery: number;
+}) {
+  return (
+    <section
+      className="jobs-metric-strip"
+      aria-label="Jobs live metrics"
+      data-testid="jobs-metric-strip"
+    >
+      <div>
+        <span className="eyebrow">Cost</span>
+        <strong>{formatExactCurrency(cost)}</strong>
+      </div>
+      <div>
+        <span className="eyebrow">Net</span>
+        <strong>
+          {net >= 0 ? "+" : "−"}
+          {formatExactCurrency(Math.abs(net))}
+        </strong>
+      </div>
+      <div>
+        <span className="eyebrow">Delivery</span>
+        <strong>{Math.round(delivery * 100)}%</strong>
+      </div>
+    </section>
+  );
+}
+
 export function JobsView({
   state,
   command,
@@ -3006,6 +3332,11 @@ export function JobsView({
 }) {
   const [confirmClear, setConfirmClear] = useState(false);
   const [comparisonOpen, setComparisonOpen] = useState(false);
+  const [dispatchedPlan, setDispatchedPlan] = useState<{
+    title: string;
+    taskCount: number;
+    ledgerStart: number;
+  } | null>(null);
   const waitingCount = state.jobs.waitingTasks.length;
   const selectedWorkload = getWorkload(state.workloadId);
   const guidingStarter = state.firstSession.step === "queue-starter";
@@ -3024,6 +3355,21 @@ export function JobsView({
   });
   const selectedOffer = estimateWorkloadOffer(selectedMetrics, selectedQuote);
   const dispatchPlans = dispatchPlanOptions(state);
+  const planSettlementEvents = dispatchedPlan
+    ? state.ledger
+        .slice(dispatchedPlan.ledgerStart)
+        .filter(
+          (event) =>
+            event.settlementTaskId && event.settlementNetChange !== undefined,
+        )
+        .slice(0, dispatchedPlan.taskCount)
+    : [];
+  const dispatchFinished = Boolean(
+    dispatchedPlan &&
+      state.jobs.activeTask === null &&
+      state.jobs.waitingTasks.length === 0 &&
+      planSettlementEvents.length >= dispatchedPlan.taskCount,
+  );
   // Queue 10 is a non-additive range. Its visible endpoints are independent
   // compact summaries, so undisplayed intervening reservations cannot promote
   // either label to mills.
@@ -3054,7 +3400,14 @@ export function JobsView({
       {dispatchPlans.length ? (
         <DispatchPlans
           plans={dispatchPlans}
-          onDispatch={(plan) => commandBatch(plan.commands)}
+          onDispatch={(plan) => {
+            setDispatchedPlan({
+              title: plan.title,
+              taskCount: plan.taskCount,
+              ledgerStart: state.ledger.length,
+            });
+            commandBatch(plan.commands);
+          }}
           disabled={state.jobs.queued >= 96}
         />
       ) : null}
@@ -3127,6 +3480,31 @@ export function JobsView({
       {workloadChoices}
     </>
   );
+  const dispatchRecognition =
+    dispatchFinished && dispatchedPlan ? (
+      <div className="dispatch-recognition" role="status">
+        <strong>{dispatchedPlan.title} complete</strong>
+        <span>
+          {dispatchedPlan.taskCount} tasks ·{" "}
+          {planSettlementEvents.reduce(
+            (total, event) => total + (event.settlementNetChange ?? 0),
+            0,
+          ) >= 0
+            ? "+"
+            : "−"}
+          {formatExactCurrency(
+            Math.abs(
+              planSettlementEvents.reduce(
+                (total, event) => total + (event.settlementNetChange ?? 0),
+                0,
+              ),
+            ),
+          )}{" "}
+          net
+        </span>
+        <small>Next: choose another route or inspect the settlement.</small>
+      </div>
+    ) : null;
   const taskQueue = (
     <div className="task-queue" aria-label="Accepted task queue">
       <div>
@@ -3310,6 +3688,11 @@ export function JobsView({
                   ? queueStarter
                   : () => command({ type: "QUEUE_JOBS", count: 1 })
               }
+              aria-label={
+                guidingStarter
+                  ? "Queue one safe Interactive Chat job"
+                  : undefined
+              }
               data-testid={
                 queueOneIsPrimary &&
                 (guidingStarter || earningRecommendedModule)
@@ -3317,9 +3700,19 @@ export function JobsView({
                   : undefined
               }
             >
-              {guidingStarter
-                ? "Queue one safe Interactive Chat job"
-                : "Queue 1"}
+              {guidingStarter ? (
+                <>
+                  <span className="onboarding-step-badge" aria-hidden="true">
+                    Step 1
+                  </span>
+                  <span>Queue starter</span>
+                  <span className="visually-hidden">
+                    Queue one safe Interactive Chat job
+                  </span>
+                </>
+              ) : (
+                "Queue 1"
+              )}
             </button>
           )}
           <details>
@@ -3335,12 +3728,10 @@ export function JobsView({
             </p>
           </details>
         </article>
-        <DecisionSummary
-          decision={presentJobsDecision(state, {
-            active: onboarding.active,
-            action: onboarding.action,
-            requiredTabLabel: onboarding.requiredTabLabel ?? undefined,
-          })}
+        <JobsMetricStrip
+          cost={selectedMetrics.operatingCost}
+          net={selectedOffer.expectedNet}
+          delivery={selectedMetrics.reliability}
         />
         {onboarding.active ? (
           <>
@@ -3452,55 +3843,58 @@ export function JobsView({
   );
   if (onboarding.active) return primaryDeck;
   return (
-    <SurfacePager
-      key={`${state.lastSettlement?.taskId ?? "no-settlement"}:${state.jobs.activeTask?.id ?? "no-active"}:${waitingCount > 0 ? "queued" : "empty"}`}
-      label="Jobs"
-      initialPage={
-        state.jobs.activeTask || waitingCount > 0
-          ? 4
-          : state.lastSettlement
-            ? 1
-            : 0
-      }
-    >
-      <section
-        className="jobs-surface-page jobs-primary-page"
-        aria-label="Selected workload and queue actions"
+    <>
+      {dispatchRecognition}
+      <SurfacePager
+        key={`${state.lastSettlement?.taskId ?? "no-settlement"}:${state.jobs.activeTask?.id ?? "no-active"}:${waitingCount > 0 ? "queued" : "empty"}`}
+        label="Jobs"
+        initialPage={
+          state.jobs.activeTask || waitingCount > 0
+            ? 4
+            : state.lastSettlement
+              ? 1
+              : 0
+        }
       >
-        {primaryDeck}
-      </section>
-      <section
-        className="jobs-surface-page jobs-settlement-page"
-        aria-label="Settlement and recovery"
-      >
-        {moneyLoop}
-      </section>
-      <section
-        className="jobs-surface-page jobs-dispatch-page"
-        aria-label="Dispatch plans"
-      >
-        {dispatchContent}
-      </section>
-      <section
-        className="jobs-surface-page jobs-workload-page"
-        aria-label="Workload choices"
-      >
-        {workloadChoices}
-      </section>
-      <section
-        className="jobs-surface-page jobs-queue-page"
-        aria-label="Accepted task queue"
-      >
-        {taskQueue}
-      </section>
-      <section
-        className="jobs-surface-page jobs-policy-page"
-        aria-label="Resource policy and current rig"
-      >
-        {policyPanel}
-        {rigPanel}
-      </section>
-    </SurfacePager>
+        <section
+          className="jobs-surface-page jobs-primary-page"
+          aria-label="Selected workload and queue actions"
+        >
+          {primaryDeck}
+        </section>
+        <section
+          className="jobs-surface-page jobs-settlement-page"
+          aria-label="Settlement and recovery"
+        >
+          {moneyLoop}
+        </section>
+        <section
+          className="jobs-surface-page jobs-dispatch-page"
+          aria-label="Dispatch plans"
+        >
+          {dispatchContent}
+        </section>
+        <section
+          className="jobs-surface-page jobs-workload-page"
+          aria-label="Workload choices"
+        >
+          {workloadChoices}
+        </section>
+        <section
+          className="jobs-surface-page jobs-queue-page"
+          aria-label="Accepted task queue"
+        >
+          {taskQueue}
+        </section>
+        <section
+          className="jobs-surface-page jobs-policy-page"
+          aria-label="Resource policy and current rig"
+        >
+          {policyPanel}
+          {rigPanel}
+        </section>
+      </SurfacePager>
+    </>
   );
 }
 
@@ -3866,9 +4260,12 @@ export function CareerView({
           </span>
         </div>
         <p className="career-objective" data-testid="career-objective">
-          <strong>Tonight:</strong> spend one four-hour evening on cash, a Cup
-          entry, Deskflow, or maintenance. Idle time creates no career income or
-          progress.
+          <strong>Tonight:</strong> draft up to four hours; idle time earns
+          nothing.
+          <span className="visually-hidden">
+            Spend one four-hour evening on cash, a Cup entry, Deskflow, or
+            maintenance. Idle time creates no career income or progress.
+          </span>
         </p>
         <dl
           className="career-quick-resources"
@@ -4575,7 +4972,13 @@ export function CareerView({
               {career.offlinePolicy.lastReport.appliedHours.toFixed(2)}h applied
               · {exactMoney(career.offlinePolicy.lastReport.gross)} gross ·{" "}
               {exactMoney(career.offlinePolicy.lastReport.configuredCost)}{" "}
-              configured cost · {career.offlinePolicy.lastReport.stoppedReason}.
+              configured cost ·{" "}
+              {exactMoney(
+                career.offlinePolicy.lastReport.gross -
+                  career.offlinePolicy.lastReport.configuredCost,
+              )}{" "}
+              net · {career.offlinePolicy.lastReport.stoppedReason}. Next:
+              review the return or adjust policy.
             </p>
           ) : null}
         </section>
@@ -5090,6 +5493,7 @@ export function App() {
   );
   const [showTutorial, setShowTutorial] = useState(shouldShowTutorial);
   const [tutorialOpened, setTutorialOpened] = useState(shouldShowTutorial);
+  const [screenInfoOpen, setScreenInfoOpen] = useState(false);
   const [usefulTarget, setUsefulTarget] = useState<string | null>(
     loadUsefulTarget,
   );
@@ -5449,6 +5853,7 @@ export function App() {
     const region = scrollRegionRef.current;
     if (region) tabScrollPositions.current[tab] = region.scrollTop;
     closeDetails();
+    setScreenInfoOpen(false);
     // A first-session handoff deliberately stays on Upgrades. Keep its
     // pending placement when the player chooses Build from the primary rail;
     // leaving for any other destination still cancels the transient mode.
@@ -5648,6 +6053,7 @@ export function App() {
   };
 
   const openQuickStart = () => {
+    setScreenInfoOpen(false);
     helpOriginRef.current =
       headerSettingsRef.current?.querySelector<HTMLElement>("summary") ?? null;
     headerSettingsRef.current?.removeAttribute("open");
@@ -5732,6 +6138,7 @@ export function App() {
     commandBatch(commands);
     clearPlacement();
     closeDetails();
+    setScreenInfoOpen(false);
     setTab("build");
   };
 
@@ -5751,7 +6158,7 @@ export function App() {
 
   return (
     <div
-      className={`app-shell ${reducedMotion ? "motion-reduced" : ""} ${drag?.active ? "dragging" : ""}`}
+      className={`app-shell minimal-copy ${reducedMotion ? "motion-reduced" : ""} ${drag?.active ? "dragging" : ""}`}
       onPointerMoveCapture={onPointerMove}
       onPointerUpCapture={onPointerUp}
       onPointerCancelCapture={onPointerCancel}
@@ -5774,40 +6181,65 @@ export function App() {
               <span className="brand-kicker">GOLDILOCKS // HOME LAB</span>
               <h1>Goldilocks Engine</h1>
             </div>
-            <details className="header-settings" ref={headerSettingsRef}>
-              <summary aria-label="Help and motion settings">Help</summary>
-              <div className="header-settings-panel">
-                <button
-                  type="button"
-                  className="help-toggle"
-                  aria-label="Help / Quick start"
-                  aria-expanded={showTutorial}
-                  aria-controls="quick-start-title"
-                  onClick={openQuickStart}
-                >
-                  Open quick start
-                </button>
-                <div className="animation-control">
+            <div className="header-actions">
+              <button
+                type="button"
+                className="screen-info-trigger"
+                aria-label="Open contextual info"
+                title={`${screenInfoLabels[tab]} info`}
+                aria-expanded={screenInfoOpen}
+                aria-controls="screen-info-dialog"
+                onClick={() => setScreenInfoOpen(true)}
+              >
+                ⓘ
+              </button>
+              <details className="header-settings" ref={headerSettingsRef}>
+                <summary aria-label="Help and motion settings">
+                  <span aria-hidden="true">⚙</span>
+                </summary>
+                <div className="header-settings-panel">
                   <button
                     type="button"
-                    className="motion-toggle"
-                    aria-label={
-                      reducedMotion ? "Animations off" : "Animations on"
-                    }
-                    aria-pressed={reducedMotion}
-                    onClick={() => setReducedMotion((value) => !value)}
+                    className="help-toggle"
+                    aria-label="Help / Quick start"
+                    aria-expanded={showTutorial}
+                    aria-controls="quick-start-title"
+                    onClick={openQuickStart}
                   >
-                    {reducedMotion ? "Motion off" : "Motion on"}
+                    Open quick start
                   </button>
-                  <small>Visual only; simulation time is unchanged.</small>
+                  <div className="animation-control">
+                    <button
+                      type="button"
+                      className="motion-toggle"
+                      aria-label={
+                        reducedMotion ? "Animations off" : "Animations on"
+                      }
+                      aria-pressed={reducedMotion}
+                      onClick={() => setReducedMotion((value) => !value)}
+                    >
+                      {reducedMotion ? "Motion off" : "Motion on"}
+                    </button>
+                    <small>Visual only; simulation time is unchanged.</small>
+                  </div>
                 </div>
-              </div>
-            </details>
+              </details>
+            </div>
           </div>
           <ResourceStrip state={state} />
         </header>
 
         <main id="main-content" className={`main-content ${tab}-content`}>
+          {screenInfoOpen ? (
+            <div id="screen-info-dialog">
+              <ScreenInfo
+                tab={tab}
+                state={state}
+                onboarding={onboarding}
+                onClose={() => setScreenInfoOpen(false)}
+              />
+            </div>
+          ) : null}
           {tab !== "build" && tab !== "inspect" ? secondaryControls : null}
           {tab !== "build" && tab !== "inspect" ? (
             <FirstSessionGuide presentation={onboarding} currentTab={tab} />

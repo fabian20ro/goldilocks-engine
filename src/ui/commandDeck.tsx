@@ -17,12 +17,14 @@ export function DetailsSurface({
   glyph,
   onClose,
   returnFocus,
+  autoFocusClose = false,
   children,
 }: {
   title: string;
   glyph: Glyph;
   onClose: () => void;
   returnFocus?: RefObject<HTMLElement | null>;
+  autoFocusClose?: boolean;
   children: ReactNode;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -31,6 +33,9 @@ export function DetailsSurface({
     if (document.activeElement instanceof HTMLElement)
       originRef.current = document.activeElement;
   }, [title]);
+  useEffect(() => {
+    if (autoFocusClose) closeRef.current?.focus();
+  }, [autoFocusClose, title]);
   useEffect(() => {
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;

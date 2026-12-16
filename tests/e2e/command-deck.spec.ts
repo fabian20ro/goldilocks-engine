@@ -59,6 +59,14 @@ async function assertPortrait(page: Page) {
 }
 
 async function assertEditorialSummary(page: Page, destination: string) {
+  if (destination === "Jobs") {
+    const metrics = page.getByTestId("jobs-metric-strip");
+    await expect(metrics).toHaveCount(1);
+    for (const label of ["Cost", "Net", "Delivery"])
+      await expect(metrics.getByText(label, { exact: true })).toBeVisible();
+    await expect(page.getByTestId("first-session-guide")).toHaveCount(1);
+    return;
+  }
   const summary = page.getByTestId("destination-decision");
   if ((await summary.count()) === 0) {
     const pager = page.getByTestId("surface-pager");

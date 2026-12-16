@@ -1749,3 +1749,62 @@
 - **Reversal condition:** Revisit only with an explicit product theme change or
   evidence of a contrast/semantic regression; do not restore the retired green
   literals as a compatibility shortcut.
+
+## D-067 — Contextual info layer supersedes visible verbosity
+
+- **Decision:** Treat the owner's latest CIFI-inspired direction as the active
+  M7C copy contract: each of the eight destinations gets one contextual ⓘ in
+  the header, with concise live facts and one next choice in the deck. Move
+  explanatory prose and useful secondary details behind that surface or the
+  existing Details/tutorial routes. Keep current values, outcomes, blockers,
+  risks, and player-confirmed actions visible.
+- **Interaction contract:** The info surface is dismissible by Close or Escape,
+  restores focus to ⓘ, does not navigate, mutate simulation state, or reset
+  inputs, and closes when the destination changes. The Help quick start and
+  bottom-tab-only navigation remain available. Inspect's visible rail label is
+  `Stats`; its accessible destination name remains `Inspect`.
+- **Onboarding/idle contract:** First-session Jobs copy presents one compact
+  action while retaining exact accessible labels and durable guide text. A
+  completed task/dispatch settlement continues to use the engine-owned net and
+  outcome record. An explicitly dispatched plan gets a session-local completion
+  handoff from those exact settlement events; after reload, no plan grouping is
+  inferred because the save has no plan identity. Career offline return exposes
+  applied hours, gross, cost, net, stop reason, and a player-directed next
+  choice; no automatic action is invented.
+- **Compatibility:** Presentation, copy, and verification only. Night Workshop
+  palette, 44px targets, 200% text behavior, reduced motion, fixed-deck/no-page
+  scroll behavior, save/reload/offline simulation, Worker, commands, economy,
+  ledger, and schema remain unchanged. This supersedes older guidance that
+  kept repeated explanatory paragraphs visible in every destination.
+- **Evidence:** `src/ui/App.tsx`, `src/ui/commandDeck.tsx`,
+  `src/ui/editorial.ts`, `src/ui/glyphs.tsx`, `src/ui/styles.css`, and
+  `tests/e2e/round-133-minimal-info.spec.ts`; ignored captures under
+  `output/playwright/round-133/`. The focused copy probe measured 286 visible
+  characters before compaction and 111 after on the prose-heavy Upgrades
+  surface (61% reduction) at 320×693.
+- **Reversal condition:** Revisit only if independent review finds a critical
+  value/blocker inaccessible, the info focus/lifecycle contract fails, or a
+  fresh 320/393 and 200% matrix reopens clipping/overflow. Do not restore
+  repeated visible instructional cards without an explicit product decision.
+
+## D-068 — Jobs keeps the choice strip readable
+
+- **Decision:** On the Jobs destination, replace the four-column editorial
+  paragraph strip with three legible live values: Cost, Net, and Delivery.
+  Keep the exact workload action and settlement outcome as the primary copy.
+  When first-session onboarding is already on Jobs, remove the visible guide
+  card and retain only a small step cue in the CTA; the full durable guide
+  remains in the contextual info surface and accessible DOM contract.
+- **Interaction contract:** Cross-tab onboarding keeps its directional guide.
+  In-tab onboarding does not repeat the CTA, Required tab, or handoff prose.
+  The header ⓘ remains one contextual-info action; the settings disclosure is
+  represented visually by a quiet ⚙ while retaining the accessible
+  `Help and motion settings` name.
+- **Compatibility:** Presentation and test-contract update only. Quotes,
+  modeled delivery, ledger/net accounting, onboarding state, navigation,
+  saves, simulation, and player-confirmed actions are unchanged. Critical
+  evaluation distinction and bounded-world risk copy remain visible in their
+  opened secondary surfaces.
+- **Evidence:** `src/ui/App.tsx`, `src/ui/styles.css`, and adapted
+  `tests/e2e/command-deck.spec.ts` / `tests/e2e/first-session.spec.ts` plus
+  refreshed ignored captures under `output/playwright/round-133/`.

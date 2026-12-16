@@ -1,3 +1,134 @@
+# Candidate handoff — Round 133 contextual info and minimal Jobs surface
+
+Implementation base: `30ea342ec8a502a35df57821b5f8340454592c4d`. Candidate SHA
+is returned after commit. Development candidate only; no independent verifier
+verdict or release/deployment claim.
+
+## Implemented behavior summary
+
+- Added one header contextual ⓘ action for all eight destinations. It opens a
+  bounded, state-derived info surface with concise live facts, risks/outcomes,
+  one next choice, Close/Escape handling, focus restoration, and no simulation
+  mutation. The accessible action name is stable (`Open contextual info`), with
+  the current destination in its title and dialog heading.
+- Reduced visible onboarding, Jobs, Career, Upgrades, Research, Laboratory,
+  and World prose while retaining durable copy behind info/details and keeping
+  values, blockers, risks, outcomes, and explicit actions visible. Existing
+  save/simulation/Worker behavior is untouched.
+- Jobs now uses a readable three-value Cost / Net / Delivery strip. When the
+  first-session route is already on Jobs, the guide becomes DOM/accessibility
+  context only and the CTA carries a small `Step 1` cue; cross-tab guidance
+  remains directional. Explicit dispatch completion is recognized from exact
+  session-local settlement events and reports the truthful net/next choice.
+- Replaced visible Help text in the header with a quiet ⚙ settings disclosure;
+  its accessible name remains `Help and motion settings`. Critical evaluation
+  distinction and bounded-world risk copy stay visible in their secondary
+  surfaces.
+- Added focused Round 133 browser coverage and refreshed ignored screenshots:
+  `output/playwright/round-133/build.png`, `jobs.png`, `info.png`,
+  `upgrades.png`, and `outcome.png`. Upgrades visible prose measured 286 → 111
+  characters at 320×693 (61% reduction) before/after minimal-copy compaction.
+
+## Plan requirements covered
+
+- Round 133 slice of `docs/revival-roadmap.md`: contextual explanations,
+  compact Jobs/Career idle handoffs, truthful explicit dispatch recognition,
+  no fake plan grouping after reload, and no-scroll portrait/accessibility
+  coverage.
+- Owner direction supersedes older always-visible verbosity through D-067 and
+  D-068 in `.agent/DECISIONS.md`; `plan.md` was not edited.
+- Night Workshop palette, 44px targets, 200% text behavior, reduced motion,
+  fixed-deck/no-page-scroll behavior, persistence, offline policy, Worker,
+  commands, economy, ledger, and schema boundaries remain intact.
+
+## Verifier findings resolved
+
+- No new immutable verifier finding was assigned after Round 132 PASS. The
+  existing Round 132 report and verifier artifacts were not edited.
+- Adapted affected tests rather than weakening coverage: Jobs now asserts the
+  Cost/Net/Delivery strip; first-session assertions retain durable guide
+  semantics; evaluation and World tests retain critical visible evidence.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck -- --pretty false
+npm run lint -- --no-warn-ignored
+npm run format:check
+npm test
+npm run build
+npm run balance
+npm_config_cache=/Users/fabian/git/goldlocks-engine/.cache/npm npm audit --omit=dev --audit-level=high
+E2E_PORT=4733 npm run test:e2e -- \
+  tests/e2e/round-133-minimal-info.spec.ts \
+  tests/e2e/first-session.spec.ts \
+  tests/e2e/command-deck.spec.ts --reporter=line
+E2E_PORT=4733 npm run test:e2e -- \
+  tests/e2e/evaluation-replay.spec.ts \
+  tests/e2e/game.spec.ts \
+  tests/e2e/hype-fear.spec.ts --reporter=line
+VERIFY_EVIDENCE_DIR=/Users/fabian/git/goldlocks-engine/.cache/verification/round-133-final \
+  npm_config_cache=/Users/fabian/git/goldlocks-engine/.cache/npm \
+  PLAYWRIGHT_BROWSERS_PATH=/Users/fabian/git/goldlocks-engine/.cache/ms-playwright \
+  E2E_PORT=4732 ./scripts/verify --profile=development
+```
+
+Focused results: typecheck/lint/format passed; unit 81 files/419 tests passed;
+Round 133 3/3; onboarding/command-deck 25/25; evaluation/game 15/15;
+World 3/3; build passed; balance passed when run outside the sandbox temp-pipe
+restriction; dependency audit found 0 vulnerabilities.
+
+The canonical development gate was run from the repository-local caches. Its
+first attempt exposed two stale visible-copy assertions, which were adapted.
+The repaired attempt passed catalog/setup/format/lint/typecheck/unit, then
+stopped at balance because sandboxed `tsx` could not create its temporary IPC
+pipe (`EPERM`). The same `npm run balance` lane passed with escalation. The
+full root browser lane was started before the owner's final D-068 density
+direction and intentionally stopped at 70/335 tests so it would not validate
+stale UI; the affected suites above pass after the final changes. A fresh
+Verifier should run the exact candidate through the canonical gate.
+
+## Important architectural decisions
+
+- D-067 establishes one contextual info surface and moves repeated editorial
+  prose behind it while keeping engine-owned facts visible.
+- D-068 makes Jobs' visible contract Cost / Net / Delivery and collapses
+  in-tab first-session guidance to an accessible hidden context plus CTA step;
+  cross-tab handoff remains visible.
+- Dispatch recognition is session-local and derived from exact ledger settlement
+  events. Reloads do not invent a plan identity absent from the save schema.
+- Existing `DetailsSurface` close/focus/Escape contract is reused; info is
+  presentation-only and destination changes close it.
+
+## Known limitations and risks
+
+- The info surface is bounded with an internal details-body scroll fallback at
+  200% text; representative 320/393 and large-text checks pass, but a fresh
+  independent visual review should still inspect device font metrics.
+- The explicit dispatch completion card is intentionally not persisted as a
+  plan grouping. After reload, task-level settlement remains authoritative.
+- M7B WebKit/native/performance evidence remains parked under D-044.
+- No independent Verifier verdict exists yet; this handoff does not issue one.
+
+## Checks not run
+
+- No successful final `./scripts/verify --profile=development` exists for the
+  final D-068 delta: the canonical attempt stopped at the sandbox IPC error,
+  and the full root browser lane was intentionally interrupted before the
+  final density edits. Focused affected suites and all post-delta unit/build
+  checks are recorded above.
+- Full-release commercial/WebKit/native lanes were not run because D-044 keeps
+  them parked and this is a development candidate.
+
+## Final evidence
+
+- Ignored Round 133 screenshots: `output/playwright/round-133/build.png`,
+  `jobs.png`, `info.png`, `upgrades.png`, and `outcome.png`.
+
+---
+
 # Candidate handoff — Round 132 source palette repair
 
 Implementation base: `1a7f494a8f9051a8044c973046eede9f44304064`. Candidate SHA

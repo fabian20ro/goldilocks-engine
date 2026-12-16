@@ -68,8 +68,8 @@ function onboardingNext(
 ): string {
   if (!onboarding?.active) return fallback;
   return onboarding.requiredTabLabel
-    ? `Follow the first-session step in ${onboarding.requiredTabLabel}; no duplicate action is added here.`
-    : "Follow the first-session step above; no duplicate action is added here.";
+    ? `First-session step · ${onboarding.requiredTabLabel}`
+    : "Follow the first-session step above.";
 }
 
 export function presentBuildDecision(
@@ -111,14 +111,14 @@ export function presentJobsDecision(
   const metrics = calculateMetrics({ ...state, workloadId: workload.id });
   const offer = estimateWorkloadOffer(metrics, quote);
   const active = state.jobs.activeTask
-    ? `${getWorkload(state.jobs.activeTask.workloadId).name} is active at ${Math.round(state.jobs.activeTask.progress * 100)}%.`
-    : "Quote held for comparison.";
+    ? `${getWorkload(state.jobs.activeTask.workloadId).name} · ${Math.round(state.jobs.activeTask.progress * 100)}% active`
+    : `${money(quote.grossQuote)} quote ready`;
   return decision("Jobs", {
     currentState: active,
-    consequence: `Completed task locks the quote; net is ${offer.expectedNet >= 0 ? "positive" : "negative"} after cost.`,
+    consequence: `Net ${offer.expectedNet >= 0 ? "+" : "−"}${money(Math.abs(offer.expectedNet))} expected`,
     costOrRisk: offer.guaranteedFailure
-      ? "Risk: this configuration guarantees failure and pays $0.00 gross."
-      : `Cost ${money(metrics.operatingCost)} · ${Math.round(metrics.reliability * 100)}% modeled delivery.`,
+      ? "Risk: guaranteed failure · $0 gross"
+      : `${money(metrics.operatingCost)} cost · ${Math.round(metrics.reliability * 100)}% delivery`,
     nextAction: onboardingNext(
       onboarding,
       state.jobs.activeTask

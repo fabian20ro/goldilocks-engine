@@ -86,7 +86,7 @@ describe("M7C editorial decision presenters", () => {
         "A failed task preserved its queue identity; recovery is player-directed.",
     });
     const jobs = presentJobsDecision(malformedSafe);
-    expect(jobs.costOrRisk).toMatch(/Risk|Cost/);
+    expect(jobs.costOrRisk).toMatch(/risk|cost/i);
     expect(jobs.nextAction).toMatch(/Queue|Observe|choose/i);
   });
 
