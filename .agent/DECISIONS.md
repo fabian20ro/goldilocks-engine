@@ -1847,3 +1847,35 @@
   comparison separation and full action bounds at 393×742; the retained
   `jobs-settlement-density.spec.ts` suite covers large-text partial-payment
   recovery at 320×693 and 393×742.
+
+## D-071 — Onboarding Jobs uses an explicit viewport budget
+
+- **Decision:** Treat the onboarding Jobs deck as a fixed shell composition,
+  not a clipped document. The app scroll region gets an explicit header/content
+  grid; the direct workload panel gets measured rows for the selected workload,
+  live Cost/Net/Delivery values, settlement summary, comparison action, and
+  Queue/Pause/Clear rail. The normal and 200% text budgets are separate CSS
+  pixel budgets at 320×693 and 393×742.
+- **Interaction contract:** Every visible button and native disclosure remains
+  inside the app region, above bottom navigation, and center-point hit-testable
+  after a normal settlement, partial payment, failure/recovery, and reload.
+  Large-text settlement details use the existing bounded inner fallback; the
+  comparison action remains the discoverable full-copy route. No automatic
+  queue, payout, or state mutation is introduced.
+- **Compatibility:** Presentation-only CSS and capture/test tooling. Existing
+  settlement/accounting DOM, save/reload, Worker simulation, quote locking,
+  offline behavior, navigation, and Night Workshop palette remain unchanged.
+  The compact primary onboarding card compresses repeated run-total prose into
+  one live-number row; full settlement accounting remains available in native
+  disclosure and the comparison surface.
+- **Evidence:** `src/ui/styles.css`,
+  `tests/e2e/verifier-round-134-independent.spec.ts`,
+  `tests/e2e/jobs-settlement-density.spec.ts`,
+  `tests/e2e/round-135-fixed-deck.spec.ts`, and captures under
+  `output/playwright/round-135/`. The focused 26-test Rule-of-Three matrix
+  passes across 320/393, normal/200%, success/failure/partial, touch, and
+  reload; the independent four-case post-settlement layout probe passes.
+- **Reversal condition:** Revisit if independent review finds a control or
+  accounting detail unreachable through the primary disclosure/comparison
+  route, or if a fresh portrait/text-scale matrix shows clipping, overlap, or
+  page overflow. Do not restore a vertically scrolling onboarding document.

@@ -1,3 +1,102 @@
+# Candidate handoff — Round 135 structural onboarding Jobs budget
+
+Implementation base: `717af9db8e80ea5380ccd7c9e02187cfac2f0b16`. Candidate SHA
+is returned after commit. Development candidate only; no independent verifier
+verdict or release/deployment claim.
+
+## Implemented behavior summary
+
+- Repaired the onboarding Jobs layout structurally: the app scroll region now
+  budgets header/content rows, and the direct workload panel uses explicit
+  measured rows for the selected workload, Cost/Net/Delivery strip, settlement,
+  comparison, and the complete Queue/Pause/Clear rail.
+- Covered both normal and 200% text at 320×693 and 393×742. Every visible
+  action/disclosure remains inside the app region and above bottom navigation;
+  large-text settlement copy retains the bounded inner fallback.
+- Kept the run-total line as one compact live-number row inside the settlement
+  budget, removing its previous overlap while preserving the native accounting
+  disclosure and full comparison route. Simulation, saves, quotes, settlement
+  accounting, and player-controlled actions are unchanged.
+- Added the Round 135 capture test and refreshed ignored Build/Jobs/Info/
+  Upgrades/outcome screenshots under `output/playwright/round-135/`.
+
+## Plan requirements covered
+
+- Round 135 structural continuation of `docs/revival-roadmap.md`: no-scroll
+  portrait command surface, compact visible facts, discoverable exact details,
+  and truthful success/failure/recovery handoffs.
+- D-071 in `.agent/DECISIONS.md`; `plan.md` and immutable verifier reports
+  were not edited.
+- Existing D-044 parked commercial boundary retained.
+
+## Verifier findings resolved
+
+- `V-134-001` from immutable `.agent/verification/round-134.md`: after first
+  settlement, the onboarding action rail overflowed or was covered at 320/393
+  and normal/200% text. The independent four-case repair probe passes.
+- `V-133-001` remains covered by the retained Round 133 independent probe and
+  the focused combined matrix; no older verifier report was rewritten.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run typecheck
+npm run lint
+E2E_PORT=4782 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/jobs-portrait-margin.spec.ts \
+  tests/e2e/jobs-settlement-density.spec.ts \
+  tests/e2e/round-009-usability.spec.ts \
+  tests/e2e/verifier-round-133-independent.spec.ts \
+  tests/e2e/verifier-round-134-independent.spec.ts \
+  tests/e2e/round-135-fixed-deck.spec.ts --reporter=line
+VERIFY_EVIDENCE_DIR=/Users/fabian/git/goldlocks-engine/.cache/verification/round-135-final-2 \
+  npm_config_cache=/Users/fabian/git/goldlocks-engine/.cache/npm \
+  PLAYWRIGHT_BROWSERS_PATH=/Users/fabian/git/goldlocks-engine/.cache/ms-playwright \
+  E2E_PORT=4783 ./scripts/verify --profile=development
+```
+
+Focused results: format/typecheck/lint passed; the combined quote-reflow,
+run-total, settlement, retained Round 133, independent Round 134, and Round
+135 capture matrix passed 26/26. The final development gate passed catalog,
+setup, format, lint, typecheck, 81 files/419 unit tests, balance, build, audit,
+343 root browser/PWA tests, and 2 Pages-offline tests. Its explicit parked M7B
+commercial gate remains blocked under D-044.
+
+## Important architectural decisions
+
+- D-071 scopes the fixed CSS-pixel budget to the onboarding Jobs variant via
+  `.jobs-content:has(> .workload-panel)`, leaving the established Jobs pager
+  and all other destinations on their existing layouts.
+- Native details, the contextual header info action, and the comparison
+  overlay remain the explanation routes; no simulation state is inferred or
+  mutated by layout rules.
+
+## Known limitations and risks
+
+- The primary first-session settlement card intentionally shows a compact
+  outcome and accounting summary; longer exact recovery/accounting copy is
+  reached through the native disclosure or comparison surface, with large text
+  using the bounded inner scroll fallback.
+- M7B WebKit/native/performance evidence remains parked under D-044.
+- No independent Verifier verdict exists yet; this handoff does not issue one.
+
+## Checks not run
+
+- Full-release commercial/WebKit/native lanes were not run because D-044 keeps
+  them parked and this is a development candidate.
+- The first development-gate attempt stopped at root browser with three
+  correctable retained regressions (200% quote-track count and run-total
+  visibility). Those were repaired; the final gate was rerun from fresh
+  repository-local caches and passed as recorded above.
+
+## Final evidence
+
+- Ignored Round 135 screenshots: `output/playwright/round-135/build.png`,
+  `jobs.png`, `info.png`, `upgrades.png`, and `outcome.png`.
+
 # Candidate handoff — Round 134 fixed-deck boundary repair
 
 Implementation base: `52277a086842def30c77324dd6a741fdf7aed5e3`. Candidate SHA

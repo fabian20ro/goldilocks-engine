@@ -15022,3 +15022,752 @@ html:not([data-text-scale="large"])
     padding: 4px 8px;
   }
 }
+
+/* Round 135: onboarding Jobs is a single fixed command deck.  The earlier
+ * compact rules hid page overflow, but the onboarding variant does not use a
+ * SurfacePager and could still place Pause/Clear below the fixed navigation.
+ * Give the shell an actual two-row budget, then give the deck measured rows;
+ * details remain native disclosures or bounded inner scroll surfaces. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .app-shell:has(.jobs-content > .workload-panel) .app-scroll-region {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  .jobs-content:has(> .workload-panel) {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    margin: 0;
+    padding: 4px;
+    gap: 2px;
+    overflow: hidden;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .jobs-content:has(> .workload-panel) .secondary-controls {
+    height: 46px;
+    min-height: 46px;
+    max-height: 46px;
+    overflow: visible;
+  }
+
+  .jobs-content:has(> .workload-panel) > .workload-panel {
+    display: grid;
+    grid-template-rows: 44px 84px 48px 100px 44px 90px;
+    gap: 2px;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    overflow: hidden;
+  }
+
+  .jobs-content:has(> .workload-panel) > .workload-panel > .section-heading {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    margin: 0;
+    padding: 4px 6px;
+    overflow: hidden;
+  }
+
+  .jobs-content:has(> .workload-panel) > .workload-panel > .selected-dispatch {
+    display: grid;
+    grid-template-rows: 36px 44px;
+    gap: 0;
+    height: 84px;
+    min-height: 84px;
+    max-height: 84px;
+    margin: 0;
+    padding: 2px;
+    overflow: hidden;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .selected-dispatch
+    > div:first-child {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: 4px;
+    height: 36px;
+    min-height: 36px;
+    max-height: 36px;
+    overflow: hidden;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .selected-dispatch
+    > div:first-child
+    > .workload-art {
+    width: 36px;
+    height: 36px;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .selected-dispatch
+    > div:first-child
+    > .workload-art
+    > .semantic-glyph {
+    width: 24px;
+    height: 24px;
+    font-size: 0.8rem;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .selected-dispatch
+    > div:first-child
+    > span:not(.workload-art) {
+    display: grid;
+    min-width: 0;
+    align-content: center;
+    gap: 1px;
+    overflow: hidden;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .selected-dispatch
+    > div:first-child
+    > span:not(.workload-art)
+    small {
+    overflow: hidden;
+    font-size: 0.48rem;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .selected-dispatch
+    > div:first-child
+    > span:not(.workload-art)
+    strong {
+    overflow: hidden;
+    font-size: 0.82rem;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .selected-dispatch
+    > div:first-child
+    > span:not(.workload-art)
+    em {
+    display: none;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .selected-dispatch
+    > div:first-child
+    > b {
+    align-self: center;
+    font-size: 0.88rem;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .selected-dispatch
+    .queue-one {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    padding: 4px 8px;
+    font-size: 0.82rem;
+    line-height: 1;
+  }
+
+  .jobs-content:has(> .workload-panel) > .workload-panel > .jobs-metric-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    height: 48px;
+    min-height: 48px;
+    max-height: 48px;
+    margin: 0;
+    padding: 4px;
+    gap: 4px;
+    overflow: hidden;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-metric-strip
+    > div {
+    min-width: 0;
+    padding: 2px;
+    overflow: hidden;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-metric-strip
+    .eyebrow {
+    display: block;
+    overflow: hidden;
+    font-size: 0.48rem;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-metric-strip
+    strong {
+    display: block;
+    margin-top: 2px;
+    overflow: hidden;
+    font-size: 0.82rem;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement {
+    height: 100px;
+    min-height: 100px;
+    max-height: 100px;
+    overflow: hidden;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .money-loop {
+    height: 100px;
+    min-height: 100px;
+    max-height: 100px;
+    overflow: hidden;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .money-loop-copy {
+    gap: 2px;
+    padding: 4px;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .settlement {
+    min-height: 0;
+    gap: 0;
+    padding-top: 0;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .money-loop {
+    grid-template-rows: minmax(0, 1fr) 16px;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .money-loop-copy {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .earnings-total {
+    display: block;
+    height: 16px;
+    min-height: 16px;
+    max-height: 16px;
+    margin: 0;
+    padding: 0 4px;
+    overflow: hidden;
+    font-size: 0.5rem;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .settlement
+    > .eyebrow,
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .settlement-recognition {
+    display: none;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .settlement-overview {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 0.62rem;
+    line-height: 1.15;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .settlement-recovery {
+    display: -webkit-box;
+    max-height: 0.85rem;
+    margin-top: 0;
+    overflow: hidden;
+    font-size: 0.58rem;
+    line-height: 1.1;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .settlement-accounting {
+    margin-top: 0;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .settlement-accounting
+    > summary {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    overflow: hidden;
+    padding: 4px;
+    font-size: 0.56rem;
+    line-height: 1.1;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-comparison-trigger {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    padding: 4px 8px;
+    font-size: 0.78rem;
+    line-height: 1;
+  }
+
+  .jobs-content:has(> .workload-panel) > .workload-panel > .job-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 44px 44px;
+    gap: 2px;
+    height: 90px;
+    min-height: 90px;
+    max-height: 90px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .job-actions
+    > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .jobs-content:has(> .workload-panel) > .workload-panel > .job-actions button {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    min-width: 0;
+    padding: 4px 8px;
+    overflow: hidden;
+    font-size: 0.72rem;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The legacy compact margin was useful for the old scrolling deck, but it
+   * adds exactly 8px to this bounded grid. The fixed shell owns that space. */
+  html:not([data-text-scale="large"]) .jobs-content:has(> .workload-panel) {
+    margin: 0;
+  }
+
+  /* At 200% the same command deck keeps every action a full hit target. The
+   * settlement itself becomes the intentional inner scroll fallback. */
+  html[data-text-scale="large"] .jobs-content:has(> .workload-panel) {
+    gap: 4px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    .secondary-controls,
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    .simulation-context,
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    .simulation-context
+    > summary {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    .simulation-context
+    > summary {
+    padding: 4px 6px;
+    font-size: 0.6rem;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel {
+    grid-template-rows: 44px 92px 56px 92px 44px 96px;
+    gap: 4px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .selected-dispatch {
+    grid-template-rows: 44px 44px;
+    height: 92px;
+    min-height: 92px;
+    max-height: 92px;
+    padding: 2px;
+    gap: 2px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .selected-dispatch
+    > div:first-child {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    gap: 4px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .selected-dispatch
+    > div:first-child
+    > .workload-art {
+    width: 44px;
+    height: 44px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .selected-dispatch
+    > div:first-child
+    > .workload-art
+    > .semantic-glyph {
+    width: 30px;
+    height: 30px;
+    font-size: 1rem;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .selected-dispatch
+    > div:first-child
+    > span:not(.workload-art)
+    small {
+    font-size: 0.55rem;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .selected-dispatch
+    > div:first-child
+    > span:not(.workload-art)
+    strong,
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .selected-dispatch
+    > div:first-child
+    > b {
+    font-size: 1rem;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .selected-dispatch
+    .queue-one {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    font-size: 0.82rem;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-metric-strip {
+    height: 56px;
+    min-height: 56px;
+    max-height: 56px;
+    padding: 4px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-metric-strip
+    .eyebrow {
+    font-size: 0.55rem;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-metric-strip
+    strong {
+    font-size: 1rem;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement,
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .money-loop {
+    height: 92px;
+    min-height: 92px;
+    max-height: 92px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .money-loop {
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .money-loop-copy {
+    padding: 0 4px;
+    gap: 0;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .settlement {
+    display: grid;
+    grid-template-rows: 18px 14px 14px 46px;
+    gap: 0;
+    height: 92px;
+    min-height: 92px;
+    max-height: 92px;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .settlement
+    > strong {
+    grid-row: 1;
+    overflow: hidden;
+    font-size: 0.56rem;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .settlement-overview {
+    grid-row: 2;
+    height: 14px;
+    max-height: 14px;
+    font-size: 0.42rem;
+    line-height: 1;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .settlement-recovery {
+    grid-row: 3;
+    height: 14px;
+    max-height: 14px;
+    font-size: 0.42rem;
+    line-height: 1;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .settlement-accounting {
+    grid-row: 4;
+    height: 46px;
+    min-height: 46px;
+    max-height: 46px;
+    margin: 0;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .settlement-accounting
+    > summary {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    font-size: 0.6rem;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-comparison-trigger {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    font-size: 0.82rem;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .job-actions {
+    grid-template-rows: 44px 44px;
+    gap: 4px;
+    height: 96px;
+    min-height: 96px;
+    max-height: 96px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .job-actions
+    button {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    padding: 4px 8px;
+    font-size: 0.78rem;
+  }
+}
+
+/* Preserve the selected-workload two-row quote reflow after the fixed deck's
+ * high-specificity 200% header sizing rules. The price remains a second-row
+ * sibling of the title instead of becoming a third clipped track. */
+@container selected-workload (max-width: 12em) {
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .selected-dispatch
+    > div:first-child {
+    grid-template-areas:
+      "glyph summary"
+      ". price";
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .selected-dispatch
+    > div:first-child
+    > .workload-art {
+    grid-area: glyph;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .selected-dispatch
+    > div:first-child
+    > span:not(.workload-art) {
+    grid-area: summary;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .selected-dispatch
+    > div:first-child
+    > span:not(.workload-art)
+    small {
+    display: none;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .selected-dispatch
+    > div:first-child
+    > span:not(.workload-art)
+    strong,
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .selected-dispatch
+    > div:first-child
+    > b {
+    font-size: 0.6rem;
+    line-height: 1;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .selected-dispatch
+    > div:first-child
+    > b {
+    grid-area: price;
+    justify-self: start;
+  }
+}

@@ -91,3 +91,16 @@ At default text after the first starter settles, the accounting summary now
 ends before the comparison action and the complete Queue/Pause/Clear rail stays
 above navigation with hit-test evidence; the large-text settlement fallback
 remains scrollable for exact partial-payment recovery copy.
+
+Round 135 makes that boundary structural for the onboarding Jobs variant rather
+than relying on clipping. The shell now budgets its header and active content
+rows explicitly, while the workload panel reserves measured space for the
+selected route, live Cost/Net/Delivery values, settlement outcome, comparison,
+and the complete Queue/Pause/Clear rail. Normal and 200% text use separate
+320×693 and 393×742 budgets; the native accounting disclosure and comparison
+surface keep exact details discoverable, while the primary card compresses
+repeated run-total prose into one compact live-number row. Success,
+partial-payment, failure/recovery, touch,
+reload, and fixed-navigation hit tests remain regression boundaries. The
+Build/Jobs/Info/Upgrades/outcome atlas is refreshed under
+`output/playwright/round-135/`.
