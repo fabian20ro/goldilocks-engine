@@ -836,6 +836,17 @@
         ".agent/verification/round-134.md"
       ],
       "note": "After the first starter settles while onboarding remains active, the Jobs action rail is clipped below the fixed navigation at 320px default text and at both required portraits with 32px text; the short portrait region also retains intrinsic vertical overflow at 393px default text."
+    },
+    {
+      "id": "V-136-001",
+      "match": { "exact": ["V-136-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-136-independent.spec.ts",
+        ".agent/verification/round-136.md"
+      ],
+      "note": "An active task in the expanded workstation reports EXPANDED in the hero status instead of the D-073-required RUNNING phase, while its live RUN meter continues to advance."
     }
   ],
   "supersededProbes": [
