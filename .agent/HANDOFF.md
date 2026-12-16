@@ -1,3 +1,113 @@
+# Candidate handoff — Round 136 visual art and SVG icon language
+
+Implementation base: `412c5b9771cd71d6ff0e28fa8838fd5f994b7b2c`. Candidate SHA
+is returned after the handoff amend. Development candidate only; no independent
+verifier verdict or release/deployment claim.
+
+## Implemented behavior summary
+
+- Added the original local `src/assets/night-workshop-anime.webp` centerpiece:
+  a wide clean cel-shaded night workshop with an adult engineer, workstation,
+  warm lamp, tools, and blue skyline. Vite `?inline` keeps the optimized WebP
+  embedded in the application bundle so the offline shell has no late art
+  network dependency.
+- Integrated the scene as the full Build room backdrop and Quick Start welcome,
+  retaining live phase, stage-count, progress-meter, telemetry, workstation
+  inspection, and existing tutorial mechanics as overlays/controls.
+- Replaced visible emoji glyph rendering with a hand-crafted, semantic inline
+  SVG vocabulary for resources, pipeline stages, statuses, navigation, career
+  routes, equipment, and workloads. Registry tokens remain stable for logic and
+  accessible labels; no platform-dependent emoji is rendered by the deck.
+- Added Round 136 visual-art browser coverage for 320×693, 393×742, Quick
+  Start, all eight destinations, 200% text, reduced motion, no-scroll, local
+  asset loading, SVG nav coverage, and ignored captures in
+  `output/playwright/round-136/`.
+
+## Plan requirements covered
+
+- Owner's current clean-anime visual direction, recorded in D-072 of
+  `.agent/DECISIONS.md`; D-063–D-065's historical emoji/external-art boundary
+  is explicitly superseded only for presentation assets.
+- D-045 presentation-only information boundary retained: short live labels,
+  numbers, safety/status cues, contextual `ⓘ`, Details, accounting, and Quick
+  Start remain the explanation routes.
+- `plan.md` and immutable verifier reports were not edited. Simulation, Worker,
+  commands, economy, ledger, schema, PWA update/recovery, save/offline state,
+  nav order, reduced motion, and fixed-deck/no-scroll behavior remain outside
+  the art change.
+
+## Verifier findings resolved
+
+- No unresolved verifier finding was assigned to Round 136. Round 135's PASS
+  report remains immutable; the independent Verifier must evaluate this exact
+  candidate SHA and the retained finding catalog.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run typecheck
+npm run lint
+npx vitest run --coverage=false src/ui/commandDeck.test.tsx src/ui/editorial.test.ts
+E2E_PORT=4797 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/round-136-visual-art.spec.ts --reporter=line
+npm run build
+VERIFY_EVIDENCE_DIR=.cache/verification/round-136-final-2 \
+  npm_config_cache=.cache/npm PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  E2E_PORT=4802 ./scripts/verify --profile=development
+```
+
+The focused unit lane passed 7/7. The focused Round 136 Playwright lane passed
+4/4 after the test was corrected to account for conditionally mounted hidden
+surface glyphs. The production build passed and emitted no separate workshop
+asset: the image is inlined in the hashed JS bundle. The initial browser
+attempt without escalation hit sandbox `listen EPERM`; the rerun used the
+repository-pinned browser/cache and loopback server successfully.
+
+The final canonical development gate passed: verification catalog, setup,
+format, lint, typecheck, 81 Vitest files/419 tests, deterministic balance
+lanes, production build, production audit (0 vulnerabilities), root browser
+PWA (347/347), and Pages offline (2/2). The gate recorded the expected parked
+`m7b-commercial-gate=blocked` status under D-044; full-release commercial,
+WebKit/native, and performance lanes remain outside this development profile.
+
+## Important architectural decisions
+
+- `src/ui/glyphs.tsx` keeps stable semantic token names but renders all tokens
+  through one local SVG switch. `DecorativeGlyph` remains decorative and
+  `aria-hidden`; visible button/heading labels and existing accessible names
+  are unchanged.
+- `WorkstationHero` keeps its existing inspection button and CSS fallback
+  anatomy in the DOM, while the generated art is a pointer-inert full-room
+  layer. State-derived phase/count/progress overlays stay inside the clickable
+  workstation region.
+- `?inline` is intentional: the service-worker asset manifest only needs the
+  app chunks because the artwork cannot become an un-cached runtime request.
+
+## Known limitations and risks
+
+- The hero art is a single generated scene reused in Build and Quick Start;
+  stage-specific semantics remain in live overlay text and the existing
+  pipeline cards rather than being baked into pixels.
+- The final independent Verifier should inspect the screenshot atlas for
+  contrast, crop quality, SVG legibility, and portrait/200% hit geometry.
+- M7B WebKit/native/performance evidence remains parked under D-044.
+
+## Checks not run
+
+- Full-release commercial/WebKit/native/performance lanes remain intentionally
+  unrun for this development candidate because D-044 parks those infrastructure
+  gates; the development-profile parked status is recorded above.
+- No independent Verifier verdict exists yet; the Verifier must inspect this
+  exact committed candidate and the retained finding catalog.
+
+## Final evidence
+
+- Ignored Round 136 captures: `output/playwright/round-136/build-320.png`,
+  `build-393.png`, `build-320-large-reduced.png`, and `quick-start.png`.
+
 # Candidate handoff — Round 135 structural onboarding Jobs budget
 
 Implementation base: `717af9db8e80ea5380ccd7c9e02187cfac2f0b16`. Candidate SHA

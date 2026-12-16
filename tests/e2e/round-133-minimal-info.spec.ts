@@ -42,7 +42,7 @@ test.describe("round 133 minimal contextual info", () => {
       "aria-label",
       "Help and motion settings",
     );
-    await expect(settings).toContainText("⚙");
+    await expect(settings.locator("svg")).toBeVisible();
 
     for (const destination of destinations) {
       await openDestination(page, destination);

@@ -1879,3 +1879,36 @@
   accounting detail unreachable through the primary disclosure/comparison
   route, or if a fresh portrait/text-scale matrix shows clipping, overlap, or
   page overflow. Do not restore a vertically scrolling onboarding document.
+
+## D-072 — Clean anime workshop art replaces emoji presentation tokens
+
+- **Decision:** Replace the visible emoji glyph treatment with a cohesive,
+  offline SVG icon vocabulary for stages, modules, jobs, resources, statuses,
+  career routes, equipment, and all eight navigation destinations. Give Build
+  a prominent original wide cel-shaded anime workshop scene and reuse it in
+  Quick Start so the room, workstation, pipeline, and player goal read through
+  visual hierarchy before explanatory prose.
+- **Information boundary:** Artwork and SVGs remain presentation-only. Short
+  labels, current values, safety/status cues, accessible names, contextual
+  `ⓘ`, Details, accounting, and tutorial disclosures remain authoritative;
+  explanatory prose does not move into decorative art or disappear from its
+  existing information routes.
+- **Asset boundary:** The generated workshop scene is a local Vite-imported,
+  optimized WebP asset with no network dependency, no text, no brand marks,
+  no purple, and no neon green. It is decorative; the existing interactive
+  workstation button, live phase, progress, and telemetry overlays remain
+  state-derived and keyboard/touch reachable.
+- **Compatibility:** Presentation, asset, and test-contract changes only.
+  Worker, simulation commands, economy, ledger, save schema, persistence,
+  PWA/offline shell, navigation order, reduced motion, fixed-deck/no-scroll
+  geometry, and 44 CSS-pixel controls remain unchanged. This supersedes the
+  older D-063–D-065 emoji-only/external-art presentation boundary in response
+  to the owner's explicit visual direction; it does not authorize a new
+  destination, system, or content model.
+- **Evidence:** `src/assets/night-workshop-anime.webp`, `src/ui/glyphs.tsx`,
+  `src/ui/App.tsx`, `src/ui/styles.css`, and the Round 136 focused visual/E2E
+  checks and ignored captures under `output/playwright/round-136/`.
+- **Reversal condition:** Revisit only if independent review finds the art or
+  icons obscure an actionable state, fail offline/build packaging, reopen a
+  portrait/200% overflow boundary, or weaken accessible labels. Do not restore
+  platform-dependent emoji as the primary visual vocabulary.

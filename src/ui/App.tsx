@@ -118,6 +118,9 @@ import {
 import { ResearchView } from "./ResearchView";
 import { LaboratoryView } from "./LaboratoryView";
 import { WorldView } from "./WorldView";
+// Inline the small local hero so the offline shell never depends on a late
+// network fetch for decorative art.
+import workshopArt from "../assets/night-workshop-anime.webp?inline";
 
 type TabId =
   | "build"
@@ -200,6 +203,17 @@ function WorkstationHero({
       data-workstation-phase={phase.toLowerCase()}
     >
       <div className="bedroom-scene" aria-hidden="true">
+        <span className="workshop-art-bay">
+          <img
+            className="workshop-art"
+            src={workshopArt}
+            alt=""
+            width="2172"
+            height="724"
+            decoding="async"
+          />
+          <span className="workshop-art-shade" />
+        </span>
         <span className="bedroom-window">
           <span className="window-stars" />
           <span className="window-skyline" />
@@ -238,6 +252,18 @@ function WorkstationHero({
         onClick={onInspect}
         aria-label="Inspect workstation state"
       >
+        <span className="workshop-art-status" aria-hidden="true">
+          <i>{phase}</i>
+          <b>
+            {filled}/{processSlots.length}
+          </b>
+          <span
+            className="workshop-art-meter"
+            style={{
+              width: `${Math.max(14, Math.min(100, (filled / Math.max(1, processSlots.length)) * 100))}%`,
+            }}
+          />
+        </span>
         <span className="workstation-visual" aria-hidden="true">
           <span className="workstation-screen">
             <span className="screen-window-bar">
@@ -624,6 +650,15 @@ function QuickStart({ onDismiss }: { onDismiss: () => void }) {
         </button>
       </div>
       <div className="tutorial-welcome" aria-hidden="true">
+        <img
+          className="tutorial-welcome-art"
+          src={workshopArt}
+          alt=""
+          width="2172"
+          height="724"
+          decoding="async"
+        />
+        <span className="tutorial-welcome-shade" />
         <span className="tutorial-welcome-screen" />
         <span className="tutorial-welcome-light" />
         <span className="tutorial-welcome-cable" />
@@ -2018,7 +2053,8 @@ function BuildView({
             aria-label="Configure current pipeline presentation"
             onClick={() => setPresentation("build")}
           >
-            🛠️ Configure
+            <DecorativeGlyph>{glyphs.navigation.build}</DecorativeGlyph>{" "}
+            Configure
           </button>
           <button
             type="button"
@@ -6192,7 +6228,7 @@ export function App() {
               </button>
               <details className="header-settings" ref={headerSettingsRef}>
                 <summary aria-label="Help and motion settings">
-                  <span aria-hidden="true">⚙</span>
+                  <DecorativeGlyph>settings</DecorativeGlyph>
                 </summary>
                 <div className="header-settings-panel">
                   <button

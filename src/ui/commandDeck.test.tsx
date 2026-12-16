@@ -39,8 +39,8 @@ function DetailsHarness() {
   );
 }
 
-describe("emoji command-deck primitives", () => {
-  it("reuses central semantic glyphs across navigation, pipeline, and workloads", () => {
+describe("semantic command-deck primitives", () => {
+  it("reuses central visual tokens across navigation, pipeline, and workloads", () => {
     expect(navigationItems.map((item) => item[1])).toEqual([
       glyphs.navigation.build,
       glyphs.navigation.jobs,

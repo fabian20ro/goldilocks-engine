@@ -7269,6 +7269,208 @@ h1 {
   }
 }
 
+/* -------------------------------------------------------------------------
+   Round 136 anime workshop art + semantic SVG vocabulary
+   The generated centerpiece is a local Vite asset. It is decorative only;
+   the existing workstation button and state text remain the interaction and
+   accessibility surface.
+   ------------------------------------------------------------------------- */
+.semantic-glyph {
+  width: 1.15em;
+  height: 1.15em;
+  min-width: 1.15em;
+  vertical-align: -0.15em;
+}
+
+.semantic-glyph > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.header-settings > summary .semantic-glyph {
+  width: 1.2rem;
+  height: 1.2rem;
+  color: currentColor;
+}
+
+.presentation-toggle .semantic-glyph {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.workshop-art-bay {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.workshop-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 50%;
+  filter: saturate(0.86) contrast(1.04);
+}
+
+.workshop-art-shade {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: linear-gradient(
+      90deg,
+      rgb(8 14 26 / 84%),
+      rgb(8 14 26 / 18%) 48%,
+      rgb(8 14 26 / 60%)
+    ),
+    linear-gradient(
+      0deg,
+      rgb(8 14 26 / 70%),
+      transparent 48%,
+      rgb(8 14 26 / 20%)
+    );
+}
+
+.workstation-stage .bedroom-scene,
+.workstation-header .bedroom-scene {
+  background: #0c1422;
+}
+
+.workstation-stage .bedroom-scene > :not(.workshop-art-bay),
+.workstation-header .bedroom-scene > :not(.workshop-art-bay) {
+  opacity: 0.12;
+}
+
+.workstation-stage .workstation-visual,
+.workstation-header .workstation-visual {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.workstation-stage .workstation-visual-button,
+.workstation-header .workstation-visual-button {
+  overflow: hidden;
+  border: 1px solid rgb(246 213 139 / 34%);
+  background: rgb(8 14 26 / 16%);
+  box-shadow: inset 0 0 0 1px rgb(139 201 217 / 18%);
+}
+
+.workstation-stage .workstation-visual-button:hover,
+.workstation-stage .workstation-visual-button:focus-visible,
+.workstation-header .workstation-visual-button:hover,
+.workstation-header .workstation-visual-button:focus-visible {
+  border-color: #f6d58b;
+  background: rgb(8 14 26 / 22%);
+}
+
+.workshop-art-status {
+  position: absolute;
+  z-index: 4;
+  top: 0.45rem;
+  right: 0.45rem;
+  left: 0.45rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  color: #f5efe5;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.53rem;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-shadow: 0 1px 3px #080e1a;
+}
+
+.workshop-art-status i {
+  color: #f6d58b;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.workshop-art-status b {
+  color: #b6dce4;
+  font-weight: 800;
+}
+
+.workshop-art-meter {
+  position: absolute;
+  right: 0.45rem;
+  bottom: 0.45rem;
+  left: 0.45rem;
+  z-index: 4;
+  display: block;
+  height: 0.2rem;
+  border-radius: 999px;
+  background: #f6d58b;
+  box-shadow: 0 0 0.65rem rgb(246 213 139 / 48%);
+}
+
+.tutorial-welcome {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: #0e1726;
+}
+
+.tutorial-welcome-art {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 50%;
+  filter: saturate(0.84) contrast(1.04);
+}
+
+.tutorial-welcome-shade {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  display: block;
+  background: linear-gradient(
+    90deg,
+    rgb(8 14 26 / 78%),
+    rgb(8 14 26 / 22%) 58%,
+    rgb(8 14 26 / 54%)
+  );
+}
+
+.tutorial-welcome > .tutorial-welcome-screen,
+.tutorial-welcome > .tutorial-welcome-light,
+.tutorial-welcome > .tutorial-welcome-cable,
+.tutorial-welcome > .tutorial-welcome-copy {
+  z-index: 1;
+}
+
+@media (max-width: 31rem) {
+  .workshop-art-status {
+    top: 0.3rem;
+    right: 0.3rem;
+    left: 0.3rem;
+    font-size: 0.45rem;
+  }
+
+  .workshop-art-meter {
+    right: 0.3rem;
+    bottom: 0.3rem;
+    left: 0.3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workshop-art,
+  .tutorial-welcome-art {
+    filter: saturate(0.86) contrast(1.04);
+  }
+}
+
 /* D-032 keeps always-on chrome to identity plus live resources. Simulation,
  * warning evidence, Help, and motion retain their complete existing controls
  * in native disclosures instead of competing with the current tab's action. */

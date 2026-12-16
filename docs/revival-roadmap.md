@@ -104,3 +104,9 @@ partial-payment, failure/recovery, touch,
 reload, and fixed-navigation hit tests remain regression boundaries. The
 Build/Jobs/Info/Upgrades/outcome atlas is refreshed under
 `output/playwright/round-135/`.
+
+Round 136 changes presentation art without changing the loop: platform emoji
+tokens now render as one local semantic SVG vocabulary, and Build/Quick Start
+share an original inline cel-shaded night-workshop scene. The artwork carries
+the room/workstation read while live phase, progress, bottleneck, telemetry,
+and the contextual ⓘ route retain the game's exact state and explanations.
