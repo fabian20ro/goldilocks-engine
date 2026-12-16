@@ -225,7 +225,7 @@ function WorkstationHero({
       aria-label={`Interactive workstation, ${workshopStage.label}`}
       data-testid="workstation-hero"
       data-workstation-variant={variant}
-      data-workstation-state={expanded ? "expanded" : "bedroom"}
+      data-workstation-state={workshopStage.id}
       data-workshop-stage={workshopStage.id}
       data-workshop-stage-rank={workshopStage.rank}
       data-workstation-phase={phase.toLowerCase()}
@@ -266,9 +266,7 @@ function WorkstationHero({
         <span className="bedroom-desk" />
       </div>
       <div className="workstation-copy" aria-hidden="true">
-        <span className="workstation-kicker">
-          {workshopStage.label}
-        </span>
+        <span className="workstation-kicker">{workshopStage.label}</span>
         <strong>
           {filled}/{processSlots.length} ONLINE
         </strong>
@@ -1418,7 +1416,7 @@ function ModuleCard({
         <DecorativeGlyph>
           {pipelineGlyph(module.role, "process")}
         </DecorativeGlyph>
-        <small>{module.shortName}</small>
+        {!compactTitle ? <small>{module.shortName}</small> : null}
       </span>
       <span className="module-copy">
         <strong className={compactTitle ? "module-name-full" : undefined}>
@@ -2437,6 +2435,10 @@ function MoneyLoop({
 
 function UpgradeFeedback({ state }: { state: SimulationState }) {
   if (!state.lastUpgradeNotice) return null;
+  const compactMessage = (
+    state.lastUpgradeNotice.message.split(". ", 1)[0] ??
+    state.lastUpgradeNotice.message
+  ).replace(/: .+$/, "");
   return (
     <div
       className={`upgrade-feedback ${state.lastUpgradeNotice.kind}`}
@@ -2446,7 +2448,8 @@ function UpgradeFeedback({ state }: { state: SimulationState }) {
       title={state.lastUpgradeNotice.message}
     >
       <strong>Upgrade result</strong>
-      <span>{state.lastUpgradeNotice.message}</span>
+      <span className="upgrade-feedback-summary">{compactMessage}</span>
+      <span className="visually-hidden">{state.lastUpgradeNotice.message}</span>
     </div>
   );
 }

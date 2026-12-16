@@ -1,4 +1,5 @@
 import type { SimulationState } from "../simulation/types";
+import { STARTER_HARDWARE_ID } from "../simulation/catalog";
 
 /**
  * Earned visual milestones for the single workstation.  These are derived
@@ -40,8 +41,8 @@ export function selectWorkshopStage(state: SimulationState): WorkshopStage {
   if (
     state.activeExpansionId !== null ||
     state.ownedExpansionIds.length > 0 ||
-    state.hardwareId !== "bedroom-cpu" ||
-    state.ownedHardwareIds.some((id) => id !== "bedroom-cpu")
+    state.hardwareId !== STARTER_HARDWARE_ID ||
+    state.ownedHardwareIds.some((id) => id !== STARTER_HARDWARE_ID)
   ) {
     return workshopStages.expansion;
   }

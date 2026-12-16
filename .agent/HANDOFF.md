@@ -1,3 +1,111 @@
+# Candidate handoff — Round 138 earned workshop scenes and compact Build chrome
+
+Implementation base: `a655606ee2c189099113a733ed73b6a442721d63`. Candidate SHA
+is returned after commit. Development candidate only. No independent verifier
+verdict or release/deployment claim.
+
+## Implemented behavior summary
+
+- Completed the recovered four-scene workshop integration. The local bedroom,
+  GPU bench, research studio, and local laboratory scenes are selected from
+  durable simulation milestones only. The selected stage survives save restore,
+  reload, and offline app boot without changing simulation state.
+- Made `data-workstation-state` truthful for every earned scene and kept the
+  existing live `RUNNING`, `QUEUED`, and `PAUSED` telemetry independent from
+  the room artwork.
+- Removed the repeated short module name under the pictogram in the compact
+  Build rail. Full identity, status, title, ARIA name, and Details remain.
+- Kept the mobile module drawer action in the pipeline header as a 44px icon
+  target so it stays above the fixed navigation. The old lower duplicate action
+  is hidden on compact Build decks. The full accessible name remains.
+- Compressed the visible upgrade notice to its first actionable phrase. The
+  complete engine-authored message remains in `aria-description`, `title`, and
+  an accessible visually-hidden node, preserving accounting and regression
+  assertions without a clipped prose row.
+- Added pure stage-selection tests and a Round 138 browser atlas with captures
+  for all four scenes at 393px plus expansion at 320px and 200% text.
+
+## Plan requirements covered
+
+- D-072/D-073 art-first workshop presentation, local offline-safe assets,
+  semantic module pictograms, compact live status, and contextual full details.
+- M7C fixed-deck/no-scroll presentation at 320/393 and 200% text. Intentional
+  horizontal pipeline rail remains the only compact overflow surface.
+- M7D save, restore, Worker, offline, navigation, and simulation behavior left
+  unchanged. `plan.md` and immutable verifier reports untouched.
+
+## Verifier findings resolved
+
+- No unresolved verifier finding was assigned to Round 138. This continuation
+  repairs the recovered visual integration and the review issues found in the
+  interrupted local capture. Independent verification must evaluate this exact
+  candidate SHA.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npx vitest run src/ui/workshopStage.test.ts --coverage=false
+E2E_PORT=4861 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/round-138-workshop-stages.spec.ts \
+  tests/e2e/round-136-visual-art.spec.ts \
+  tests/e2e/verifier-round-137-adversarial.spec.ts --reporter=line
+E2E_PORT=4863 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/verifier-round-027.spec.ts --reporter=line
+VERIFY_EVIDENCE_DIR=.cache/verification/round-138-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=4862 \
+  ./scripts/verify --profile=development
+```
+
+Focused stage and retained visual/status evidence passed 10/10. The isolated
+Round 027 PWA redeploy probe passed 3/3. The final development gate passed
+catalog, setup, format, lint, typecheck, 82 unit files/424 tests, all balance
+lanes, build, production audit, and 356/357 root browser tests. The one failed
+root-browser test was Round 027's historical Pages-shell isolation scenario,
+which observed a stale controller/cache build pair during the full suite. Its
+isolated rerun passed 3/3 immediately after the gate.
+
+## Important architectural decisions
+
+- `selectWorkshopStage` is a pure projection of durable state. Laboratory
+  unlock has highest precedence, followed by research work, earned expansion or
+  hardware, then the bedroom starter scene.
+- Stage artwork remains local Vite `?inline` WebP. No runtime network asset is
+  introduced. The existing clickable workstation and live DOM status remain the
+  interaction and accessibility surfaces.
+- Compact module cards suppress only the decorative short-name copy already
+  duplicated by the visible compact label. Inventory and store cards retain
+  their full visual identity and status copy.
+- Upgrade notice compression is presentation-only. The canonical notice string
+  remains available to assistive technology and existing Details routes.
+
+## Known limitations and risks
+
+- Full-release commercial, WebKit, native, and performance lanes remain parked
+  under D-044.
+- Full development verification had one transient Round 027 cache/controller
+  race. The same test passed when run in isolation. Independent verification
+  should retain this evidence and rerun the canonical lane if needed.
+- Stage labels are intentionally short. Full mechanics remain in the existing
+  info, Details, and destination surfaces.
+
+## Checks not run
+
+- Full-release profile not run. It remains parked under D-044.
+- No deployment or push performed.
+
+## Final evidence
+
+- Ignored captures under `output/playwright/round-138/` include
+  `workshop-bedroom-393.png`, `workshop-expansion-393.png`,
+  `workshop-research-393.png`, `workshop-laboratory-393.png`, and
+  `workshop-expansion-320-large.png`.
+
 # Candidate handoff — Round 137 truthful runtime + compact expanded Build
 
 Implementation base: `a2e4b142a359f0361c017d7282af471d734a486a`. Candidate SHA

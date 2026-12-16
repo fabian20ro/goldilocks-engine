@@ -6756,6 +6756,30 @@ h1 {
     color: var(--cyan);
   }
 
+  /* Keep the module drawer action in the pipeline header so it never sits
+   * below the fixed navigation. The full label remains in the accessible name. */
+  .build-content .pipeline-drawer-trigger {
+    display: inline-flex;
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    margin-left: auto;
+    padding: 0;
+    border-color: #526b87;
+    color: var(--cyan);
+  }
+
+  .build-content .pipeline-drawer-trigger > span:last-child {
+    display: none;
+  }
+
+  .build-content .pipeline-drawer-trigger .semantic-glyph {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+
   .build-content .destination-decision,
   .build-content .secondary-controls {
     display: none;
@@ -6770,6 +6794,7 @@ h1 {
   }
 
   .build-content .build-actions {
+    display: none;
     grid-template-columns: minmax(0, 1fr);
     gap: 0.2rem;
     /* Keep the final 44px action inside the 320px command deck after
