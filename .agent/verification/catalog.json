@@ -825,6 +825,17 @@
         ".agent/verification/round-133.md"
       ],
       "note": "At 32px root text the Jobs deck renders Queue, Pause, and Clear waiting tasks below and partly beneath the fixed bottom navigation at both 320x693 and 393x742, violating the no-scroll/fixed-action contract."
+    },
+    {
+      "id": "V-134-001",
+      "match": { "exact": ["V-134-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-134-independent.spec.ts",
+        ".agent/verification/round-134.md"
+      ],
+      "note": "After the first starter settles while onboarding remains active, the Jobs action rail is clipped below the fixed navigation at 320px default text and at both required portraits with 32px text; the short portrait region also retains intrinsic vertical overflow at 393px default text."
     }
   ],
   "supersededProbes": [
