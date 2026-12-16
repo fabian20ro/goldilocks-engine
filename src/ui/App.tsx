@@ -118,9 +118,13 @@ import {
 import { ResearchView } from "./ResearchView";
 import { LaboratoryView } from "./LaboratoryView";
 import { WorldView } from "./WorldView";
+import { selectWorkshopStage } from "./workshopStage";
 // Inline the small local hero so the offline shell never depends on a late
 // network fetch for decorative art.
 import workshopArt from "../assets/night-workshop-anime.webp?inline";
+import workshopExpansionArt from "../assets/workshop-stage-expansion.webp?inline";
+import workshopResearchArt from "../assets/workshop-stage-research.webp?inline";
+import workshopLaboratoryArt from "../assets/workshop-stage-laboratory.webp?inline";
 
 type TabId =
   | "build"
@@ -176,6 +180,15 @@ function WorkstationHero({
   onInspect: () => void;
   variant?: "header" | "stage";
 }) {
+  const workshopStage = selectWorkshopStage(state);
+  const stageArt =
+    workshopStage.id === "bedroom"
+      ? workshopArt
+      : workshopStage.id === "expansion"
+        ? workshopExpansionArt
+        : workshopStage.id === "research"
+          ? workshopResearchArt
+          : workshopLaboratoryArt;
   const processSlots = state.slots.filter(
     (slot) => getSlot(slot.slotId).type === "process",
   );
@@ -208,11 +221,13 @@ function WorkstationHero({
         );
   return (
     <section
-      className={`workstation-hero workstation-${variant} ${expanded ? "is-expanded" : ""} ${running ? "is-running" : ""} ${stressed ? "is-stressed" : ""}`}
-      aria-label="Interactive workstation"
+      className={`workstation-hero workstation-${variant} workstation-stage-${workshopStage.id} ${expanded ? "is-expanded" : ""} ${running ? "is-running" : ""} ${stressed ? "is-stressed" : ""}`}
+      aria-label={`Interactive workstation, ${workshopStage.label}`}
       data-testid="workstation-hero"
       data-workstation-variant={variant}
       data-workstation-state={expanded ? "expanded" : "bedroom"}
+      data-workshop-stage={workshopStage.id}
+      data-workshop-stage-rank={workshopStage.rank}
       data-workstation-phase={phase.toLowerCase()}
       data-workstation-paused={paused ? "true" : "false"}
     >
@@ -220,7 +235,7 @@ function WorkstationHero({
         <span className="workshop-art-bay">
           <img
             className="workshop-art"
-            src={workshopArt}
+            src={stageArt}
             alt=""
             width="2172"
             height="724"
@@ -252,7 +267,7 @@ function WorkstationHero({
       </div>
       <div className="workstation-copy" aria-hidden="true">
         <span className="workstation-kicker">
-          {phase === "RUNNING" ? "PIPELINE LIVE" : phase}
+          {workshopStage.label}
         </span>
         <strong>
           {filled}/{processSlots.length} ONLINE
