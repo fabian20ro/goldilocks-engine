@@ -1938,3 +1938,37 @@
   equipment status is clipped at 320/393px, or the same selector leaks into a
   non-workload choice surface. Do not reintroduce duplicate hero prose or
   platform-dependent emoji.
+
+## D-074 — Progress feedback is event-bound and outcome-first
+
+- **Decision:** Make progress feel real at the exact published simulation
+  boundary. A fresh settlement gets one short toast with the engine's gross,
+  paid operating cost, and net change; fast/batched ledger events aggregate
+  into one truthful count. The persisted settlement remains the compact Jobs
+  outcome but never replays its pulse after reload/offline restore. The next
+  useful module gets a semantic pictogram, live money/price funding bar, and a
+  short state cue. Upgrade feedback distinguishes `OWNED` purchase from
+  `INSTALLED` placement, `ONLINE` expansion activation, and equipment changes;
+  metric deltas are derived from the before/after state.
+- **Interaction contract:** The toast is presentation-only, anchored below the
+  header so the contextual info/settings actions stay reachable. Active
+  pipeline motion is shown only while a Worker-published task is active and
+  unpaused; queued, paused, idle, and reduced-motion states keep a static
+  equivalent. Funding art and the meter remain visible in the fixed Jobs deck
+  at 320/393px; explanatory accounting and tradeoff detail stay in existing
+  Details/Info routes.
+- **Compatibility:** No engine command, balance, quote lock, ledger, save
+  schema, persistence, Worker lifecycle, navigation, or offline contract
+  changes. Transition selection is a pure projection over published state and
+  new structured ledger events; the existing persistent `lastSettlement` and
+  `lastUpgradeNotice` remain authoritative.
+- **Evidence:** `src/ui/progressFeedback.ts` and its unit boundaries cover
+  success, failure, batched settlement, stale notice, purchase, placement, and
+  activation. `tests/e2e/round-139-progress-feedback.spec.ts` covers 320/393
+  payout/funding, a subsequent payout, reload no-replay, active/queued/paused
+  pipeline status, and 393 ownership feedback. Ignored captures are under
+  `output/playwright/round-139/`.
+- **Reversal condition:** Revisit if independent verification finds a gross/net
+  mismatch, stale replay, a phantom target, a purchase implying live impact,
+  motion during queued/paused/reduced-motion state, or portrait clipping of
+  the target art, meter, toast, or first Jobs actions.

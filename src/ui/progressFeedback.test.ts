@@ -1,0 +1,119 @@
+import { describe, expect, it } from "vitest";
+import {
+  applyCommand,
+  createEstablishedScenarioState,
+  createInitialState,
+  sealSimulationState,
+  tick,
+} from "../simulation/engine";
+import {
+  selectProgressTransitions,
+  selectSettlementTransition,
+  selectUpgradeTransition,
+} from "./progressFeedback";
+
+describe("progress feedback boundaries", () => {
+  it("recognizes a newly settled delivery once and ignores the restored record", () => {
+    let before = createInitialState(13901);
+    before = applyCommand(before, { type: "QUEUE_JOBS", count: 1 });
+    const after = tick(before, 60);
+
+    const transition = selectSettlementTransition(before, after);
+    expect(transition).toMatchObject({
+      kind: "settlement",
+      settlementCount: 1,
+      completedCount: 1,
+      failedCount: 0,
+    });
+    expect(selectSettlementTransition(after, after)).toBeNull();
+  });
+
+  it("keeps a failed settlement visible as a real loss with no payout", () => {
+    let before = createInitialState(13902);
+    before = applyCommand(before, {
+      type: "REMOVE_MODULE",
+      slotId: "runtime",
+    });
+    before = applyCommand(before, { type: "QUEUE_JOBS", count: 1 });
+    const after = tick(before, 60);
+    const transition = selectSettlementTransition(before, after);
+
+    expect(transition).toMatchObject({
+      failedCount: 1,
+      completedCount: 0,
+      grossPayout: 0,
+    });
+    expect(transition?.netChange).toBeLessThanOrEqual(0);
+  });
+
+  it("separates ownership purchase from the later live pipeline change", () => {
+    const source = createEstablishedScenarioState(13903);
+    const funded = sealSimulationState({
+      ...source,
+      resources: { ...source.resources, money: 4.5 },
+    });
+    const purchased = applyCommand(funded, {
+      type: "BUY_MODULE",
+      moduleId: "precision-cleaner",
+    });
+
+    const purchase = selectUpgradeTransition(funded, purchased);
+    expect(purchase).toMatchObject({
+      kind: "upgrade",
+      phase: "purchase",
+      itemId: "precision-cleaner",
+    });
+    expect(purchase?.metrics.throughputPerMinute).toBe(0);
+
+    const placed = applyCommand(purchased, {
+      type: "PLACE_MODULE",
+      moduleId: "precision-cleaner",
+      slotId: "prepare",
+    });
+    const placement = selectUpgradeTransition(purchased, placed);
+    expect(placement).toMatchObject({
+      kind: "upgrade",
+      phase: "placement",
+      itemId: "precision-cleaner",
+    });
+    expect(placement?.notice).toContain("equipped");
+    expect(
+      Object.values(placement?.metrics ?? {}).some(
+        (value) => Math.abs(value) > 0.0001,
+      ),
+    ).toBe(true);
+
+    const queuedAfterPurchase = applyCommand(purchased, {
+      type: "QUEUE_JOBS",
+      count: 1,
+    });
+    const settledAfterPurchase = tick(queuedAfterPurchase, 60);
+    expect(selectUpgradeTransition(purchased, settledAfterPurchase)).toBeNull();
+  });
+
+  it("returns both independent transitions when one boundary settles and activates a milestone", () => {
+    let before = createEstablishedScenarioState(13904);
+    before = applyCommand(before, { type: "QUEUE_JOBS", count: 2 });
+    let settled = before;
+    for (let index = 0; index < 8 && settled.jobs.completed < 2; index += 1)
+      settled = tick(settled, 60);
+    expect(settled.jobs.completed + settled.jobs.failed).toBe(2);
+    const after = applyCommand(
+      sealSimulationState({
+        ...settled,
+        resources: { ...settled.resources, money: 20 },
+        ownedExpansionIds: ["workstation-expansion-i"],
+      }),
+      { type: "SET_EXPANSION_ACTIVE", active: true },
+    );
+    const transitions = selectProgressTransitions(before, after);
+    const settlement = transitions.find((entry) => entry.kind === "settlement");
+    expect(settlement).toMatchObject({
+      settlementCount: 2,
+      completedCount: 1,
+      failedCount: 1,
+    });
+    expect(transitions.some((entry) => entry.kind === "upgrade")).toBe(true);
+    expect(transitions.every((entry) => entry.key.length > 0)).toBe(true);
+  });
+});

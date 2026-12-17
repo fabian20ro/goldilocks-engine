@@ -2303,3 +2303,127 @@ Prettier-formatted; formatting was repaired before the successful rerun.
   unrun; its WebKit/native/device lanes are parked under D-044.
 - Full hosted verification and deployment are intentionally left to the
   Orchestrator and fresh independent Verifier.
+
+# Candidate handoff — Round 139 satisfying progress feedback
+
+Implementation base: `5acc8a394402085738bed427dcd060aa01643d28`. Candidate SHA
+is returned after commit. Development candidate only; no independent verifier
+verdict or release/deployment claim.
+
+## Implemented behavior summary
+
+- Added pure `progressFeedback` boundary selectors. New Worker-published
+  settlement transitions use the exact structured ledger settlement fields and
+  aggregate fast/batched completions; gross payout, paid operating cost, net,
+  success/failure counts, and workload remain truthful. The first state is a
+  reload baseline, so a durable `lastSettlement` never replays as fresh.
+- Added a transient header-anchored payout/upgrade toast. It stays below the
+  info/settings actions, uses a solid bounded surface, and expires without
+  mutating simulation state. Upgrade phases are explicit: `OWNED`, `INSTALLED`,
+  `ONLINE`, `EQUIPPED`, `BYPASSED`, or `UPDATED`; metric chips are calculated
+  from before/after pipeline metrics and topology.
+- Added a compact next-target rail to Jobs: semantic module pictogram, current
+  purchase price, live money-funded percentage, and a 5px meter. It shows
+  `owned · place it` / `active now` only from actual ownership/topology and
+  keeps target controls player-controlled. Existing exact accounting remains
+  in the disclosure/Inspect routes.
+- Added live activity state to the workstation and pipeline. Sheen, pulse, fan,
+  screen, and connector motion require `activeTask !== null && !paused`;
+  queued, paused, idle, and `prefers-reduced-motion` states remain static.
+- Reworked the normal compact onboarding Jobs settlement into fixed outcome,
+  funding, and totals rows. Payout, target art/meter, run totals, comparison,
+  and Queue/Pause/Clear remain readable at 320×640 and 393×742 without page
+  scroll. Captures are ignored under `output/playwright/round-139/`.
+
+## Plan requirements covered
+
+- `plan.md` §§20.1/20.5–20.7 and the restrained reward/progress requirements
+  (§§20.6, 20.6 “Restrained reward and progress feedback”): exact settlement
+  accounting, short localized payout/failure feedback, next-affordable progress,
+  honest purchase-versus-placement consequence, reduced-motion equivalence,
+  progressive disclosure, 320/393 and 200% fixed-deck boundaries.
+- Existing engine, quote locking, ledger, Worker, save schema, persistence,
+  offline shell, navigation, economy, and bottom-tab-only routing unchanged.
+- D-044 development gate remains the canonical local verification profile;
+  parked commercial M7B evidence remains out of scope.
+
+## Verifier findings resolved
+
+- No unresolved verifier finding was assigned to Round 139 at scope start
+  (Round 138 was PASS). Independent verification must evaluate this exact
+  candidate SHA.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npm run build
+npx vitest run src/ui/progressFeedback.test.ts src/ui/settlementProvenance.test.tsx src/ui/verifierRound079.test.tsx --coverage=false
+E2E_PORT=4865 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/round-139-progress-feedback.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-139-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=4862 \
+  ./scripts/verify --profile=development
+```
+
+Focused checks before the canonical gate: typecheck PASS; build PASS; 11
+retained/focused UI tests PASS; Round 139 Playwright 6/6 PASS. The first
+un-escalated canonical attempt stopped at the sandbox `tsx` IPC `listen EPERM`;
+the escalated final run completed all applicable development lanes.
+
+## Important architectural decisions
+
+- Transition selection is pure and compares published state plus newly appended
+  structured ledger events. It does not infer a new payout from milestone
+  recognition, DOM text, wall-clock time, or durable notice presence.
+- Toast placement is absolute inside the existing header, below its natural
+  height, so it never covers contextual info/settings or changes the fixed
+  Jobs deck budget. It is not a second navigation surface.
+- The funding target reuses the onboarding recommended module or the player's
+  selected useful target; it never creates a new goal or economy value. The
+  pictogram is the existing SVG pipeline glyph registry.
+- Motion classes are derived from the same live active/paused state already
+  exposed by the engine. CSS remains a visual projection; reduced motion uses
+  the existing shell-wide animation cancellation.
+
+## Known limitations and risks
+
+- Toasts are session-local visual feedback and intentionally disappear after
+  4.2s; the durable settlement/upgrade result remains available in Jobs,
+  Upgrades, Details, and Inspect. No notification queue or new persistence
+  field was added.
+- At 320px, compact settlement overview text is deliberately ellipsized after
+  the short outcome; the complete workload, gross/cost/net values remain in the
+  toast and existing accounting disclosure.
+- Full-release commercial, WebKit/native, and performance lanes remain parked
+  under D-044 and were not claimed here.
+- No push or deployment performed; independent verifier must inspect and issue
+  its own verdict.
+
+## Checks not run
+
+- Full-release profile not run: explicitly parked under D-044.
+- Full-release commercial/WebKit/native/performance lanes remain parked under
+  D-044.
+- No deployment or push performed.
+
+## Final canonical result
+
+- `./scripts/verify --profile=development` passed with repository-local npm and
+  Playwright caches: catalog, setup, format, lint, typecheck, 83 unit files /
+  428 tests, all balance lanes, build, production audit (0 vulnerabilities),
+  371 root browser-PWA tests, and 2 Pages-offline tests. Exit code 0.
+- The run reported `m7b-commercial-gate=blocked` as the intentional D-044
+  parked status; this is not part of the development candidate gate.
+
+## Final evidence
+
+- Ignored captures: `output/playwright/round-139/funding-progress-393.png`,
+  `settlement-payout-393.png`, `settlement-payout-393-subsequent.png`,
+  `settlement-payout-320.png`, `settlement-payout-320-subsequent.png`,
+  `pipeline-processing-393.png`, and `upgrade-owned-393.png`.

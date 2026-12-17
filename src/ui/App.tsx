@@ -84,6 +84,11 @@ import {
   settlementFailureCauseText,
 } from "./settlementPresentation";
 import {
+  selectProgressTransitions,
+  type ProgressTransition,
+  type UpgradeTransition,
+} from "./progressFeedback";
+import {
   investmentFocusOptions,
   loadInvestmentFocus,
   persistInvestmentFocus,
@@ -198,6 +203,7 @@ function WorkstationHero({
   const queued = state.jobs.queued;
   const running = activeTask !== null || queued > 0;
   const paused = state.jobs.paused;
+  const processing = activeTask !== null && !paused;
   const stressed = state.metrics.dominantBottleneck !== "None";
   const phase = activeTask
     ? paused
@@ -221,7 +227,7 @@ function WorkstationHero({
         );
   return (
     <section
-      className={`workstation-hero workstation-${variant} workstation-stage-${workshopStage.id} ${expanded ? "is-expanded" : ""} ${running ? "is-running" : ""} ${stressed ? "is-stressed" : ""}`}
+      className={`workstation-hero workstation-${variant} workstation-stage-${workshopStage.id} ${expanded ? "is-expanded" : ""} ${running ? "is-running" : ""} ${processing ? "is-processing" : "is-still"} ${stressed ? "is-stressed" : ""}`}
       aria-label={`Interactive workstation, ${workshopStage.label}`}
       data-testid="workstation-hero"
       data-workstation-variant={variant}
@@ -230,6 +236,7 @@ function WorkstationHero({
       data-workshop-stage-rank={workshopStage.rank}
       data-workstation-phase={phase.toLowerCase()}
       data-workstation-paused={paused ? "true" : "false"}
+      data-workstation-processing={processing ? "true" : "false"}
     >
       <div className="bedroom-scene" aria-hidden="true">
         <span className="workshop-art-bay">
@@ -1366,6 +1373,7 @@ function ModuleCard({
   compactTitle = false,
   owned = true,
   equipped = false,
+  processing = false,
   statusOverride,
   requirement,
   compatibleWithSelectedStage,
@@ -1378,6 +1386,7 @@ function ModuleCard({
   compactTitle?: boolean;
   owned?: boolean;
   equipped?: boolean;
+  processing?: boolean;
   statusOverride?: string;
   requirement?: string;
   compatibleWithSelectedStage?: boolean;
@@ -1399,7 +1408,7 @@ function ModuleCard({
   return (
     <button
       type="button"
-      className={`module-card ${compactTitle ? "pipeline-module-card" : ""} ${selected ? "selected" : ""} ${owned ? "owned" : "locked"} ${compatibleWithSelectedStage === false ? "incompatible" : ""}`}
+      className={`module-card ${compactTitle ? "pipeline-module-card" : ""} ${selected ? "selected" : ""} ${owned ? "owned" : "locked"} ${processing ? "is-processing" : ""} ${compatibleWithSelectedStage === false ? "incompatible" : ""}`}
       aria-pressed={selected}
       aria-label={`${module.name}. ${status}. ${requirement ? `${requirement} ` : ""}${module.description}`}
       title={module.name}
@@ -1480,13 +1489,16 @@ function Pipeline({
     ? state.slots.findIndex((slot) => slot.moduleId === state.failedModuleId)
     : -1;
   const queueSlot = state.metrics.bottleneckSlotId;
+  const processing = state.jobs.activeTask !== null && !state.jobs.paused;
   return (
     <section
-      className={`panel pipeline-panel ${state.jobs.activeTask || state.jobs.queued > 0 ? "is-running" : "is-idle"}`}
+      className={`panel pipeline-panel ${state.jobs.activeTask || state.jobs.queued > 0 ? "is-running" : "is-idle"} ${processing ? "is-processing" : "is-still"}`}
       aria-labelledby="pipeline-title"
+      data-testid="pipeline-panel"
       data-pipeline-state={
         state.jobs.activeTask || state.jobs.queued > 0 ? "running" : "idle"
       }
+      data-pipeline-processing={processing ? "true" : "false"}
     >
       <div className="section-heading">
         <div>
@@ -1544,7 +1556,7 @@ function Pipeline({
         </p>
       ) : null}
       <ol
-        className={`pipeline ${reducedMotion ? "still" : ""}`}
+        className={`pipeline ${processing ? "is-processing" : "is-still"} ${reducedMotion ? "still" : ""}`}
         data-testid="pipeline"
         aria-label={`${state.slots.length} stage ordered pipeline`}
       >
@@ -1605,6 +1617,7 @@ function Pipeline({
                       slotId={slot.id}
                       compactTitle
                       equipped
+                      processing={processing}
                       selected={
                         selected?.moduleId === module.id &&
                         selected.fromSlotId === slot.id
@@ -2236,12 +2249,16 @@ function MoneyLoop({
   state,
   reducedMotion,
   targetId,
+  goalModuleId,
+  freshSettlementKey,
   onTargetChange,
   onboardingActive,
 }: {
   state: SimulationState;
   reducedMotion: boolean;
   targetId: string | null;
+  goalModuleId: string | null;
+  freshSettlementKey?: string | null;
   onTargetChange: (targetId: string | null) => void;
   onboardingActive: boolean;
 }) {
@@ -2264,6 +2281,31 @@ function MoneyLoop({
     )
     .sort((left, right) => left.purchaseCost - right.purchaseCost);
   const target = targetOptions.find((item) => item.id === targetId) ?? null;
+  const goalModule = goalModuleId
+    ? (modules.find((item) => item.id === goalModuleId) ?? null)
+    : null;
+  const goalOwned = goalModule
+    ? state.ownedModuleIds.includes(goalModule.id)
+    : false;
+  const goalInstalled = goalModule
+    ? state.slots.some((slot) => slot.moduleId === goalModule.id)
+    : false;
+  const fundingTarget = goalModule ?? target;
+  const fundingPercent = fundingTarget
+    ? goalModule
+      ? goalOwned
+        ? 100
+        : Math.min(100, (state.resources.money / goalModule.purchaseCost) * 100)
+      : Math.min(
+          100,
+          (state.resources.money / fundingTarget.purchaseCost) * 100,
+        )
+    : 0;
+  const fundingRemaining = fundingTarget
+    ? goalOwned
+      ? 0
+      : Math.max(0, fundingTarget.purchaseCost - state.resources.money)
+    : 0;
   const failureEvent = findSettlementFailureRecord(settlement, state.ledger);
   const recoveryQuote = settlement
     ? getWorkloadQuote(state, settlement.workloadId)
@@ -2315,7 +2357,7 @@ function MoneyLoop({
           </small>
         </div>
         <div
-          className={`settlement ${settlement?.failed ? "failure" : ""} ${settlementPresentation.recognition ? "settlement-pulse" : ""}`}
+          className={`settlement ${settlement?.failed ? "failure" : ""} ${freshSettlementKey && settlement && (settlement.ledgerEventId ?? `${settlement.taskId}:${settlement.tick}`) === freshSettlementKey ? "settlement-pulse" : ""}`}
           aria-live="polite"
         >
           <span className="eyebrow">Latest settlement</span>
@@ -2380,24 +2422,52 @@ function MoneyLoop({
           )}
         </div>
       </div>
-      {!onboardingActive ? (
-        <section className="next-target" aria-label="Next useful target">
+      {fundingTarget ? (
+        <section
+          className="next-target funding-progress"
+          aria-label="Next useful target"
+        >
+          <span className="funding-progress-art" aria-hidden="true">
+            <DecorativeGlyph>
+              {pipelineGlyph(fundingTarget.role, "process")}
+            </DecorativeGlyph>
+          </span>
           <div>
             <span className="eyebrow">Next useful target</span>
-            {target ? (
+            {fundingTarget ? (
               <strong>
-                {target.name} · {formatCompactCurrency(target.purchaseCost)} ·{" "}
-                {state.resources.money >= target.purchaseCost
-                  ? "affordable now"
-                  : `${formatCompactCurrency(target.purchaseCost - state.resources.money)} remaining`}
+                {fundingTarget.name} ·{" "}
+                {formatCompactCurrency(fundingTarget.purchaseCost)} ·{" "}
+                {goalModule
+                  ? goalInstalled
+                    ? "active now"
+                    : goalOwned
+                      ? "owned · place it"
+                      : `${Math.round(fundingPercent)}% funded`
+                  : state.resources.money >= fundingTarget.purchaseCost
+                    ? "affordable now"
+                    : `${formatCompactCurrency(fundingRemaining)} remaining`}
               </strong>
-            ) : targetOptions.length ? (
-              <strong>No target selected</strong>
-            ) : (
-              <strong>All paid modules owned</strong>
-            )}
+            ) : null}
+            <div
+              className="progress-track funding-progress-track"
+              role="meter"
+              aria-label={`${fundingTarget.name} funding progress`}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(fundingPercent)}
+            >
+              <span style={{ width: `${fundingPercent}%` }} />
+            </div>
+            <small className="funding-progress-caption">
+              {goalInstalled
+                ? "Production impact is live. Compare the next bottleneck after the next delivery."
+                : goalOwned
+                  ? "Ownership is durable. Placement remains an explicit Build action."
+                  : `${formatCompactCurrency(fundingRemaining)} to go · successful deliveries fund this target.`}
+            </small>
           </div>
-          {targetOptions.length ? (
+          {!onboardingActive && targetOptions.length ? (
             <div className="target-controls">
               <label>
                 <span className="visually-hidden">Next useful target</span>
@@ -2451,6 +2521,133 @@ function UpgradeFeedback({ state }: { state: SimulationState }) {
       <span className="upgrade-feedback-summary">{compactMessage}</span>
       <span className="visually-hidden">{state.lastUpgradeNotice.message}</span>
     </div>
+  );
+}
+
+function progressItemName(transition: UpgradeTransition): string | null {
+  if (!transition.itemId) return null;
+  return (
+    modules.find((item) => item.id === transition.itemId)?.name ??
+    hardware.find((item) => item.id === transition.itemId)?.name ??
+    pipelineExpansions.find((item) => item.id === transition.itemId)?.name ??
+    null
+  );
+}
+
+function signedProgressCurrency(amount: number): string {
+  if (amount === 0) return formatCompactCurrency(0);
+  return `${amount > 0 ? "+" : "−"}${formatCompactCurrency(Math.abs(amount))}`;
+}
+
+function formatMetricDelta(
+  value: number,
+  digits: number,
+  suffix: string,
+  inverse = false,
+): string | null {
+  if (Math.abs(value) < 0.0001) return null;
+  const sign = value > 0 ? "+" : "−";
+  const tone = value > 0 !== inverse ? "good" : "bad";
+  return `${sign}${formatNumber(Math.abs(value), digits)}${suffix}:${tone}`;
+}
+
+function ProgressToast({
+  transition,
+  reducedMotion,
+}: {
+  transition: ProgressTransition | null;
+  reducedMotion: boolean;
+}) {
+  if (!transition) return null;
+  if (transition.kind === "settlement") {
+    const workload = getWorkload(transition.settlement.workloadId);
+    const title =
+      transition.settlementCount > 1
+        ? `${transition.settlementCount} deliveries settled`
+        : transition.settlement.failed === 1
+          ? "Delivery failed"
+          : "Delivery paid";
+    return (
+      <aside
+        className={`progress-toast settlement-toast ${transition.settlement.failed === 1 ? "failure" : "success"} ${reducedMotion ? "still" : ""}`}
+        role="status"
+        aria-live="polite"
+        data-testid="progress-toast"
+        data-progress-kind="settlement"
+        data-progress-key={transition.key}
+      >
+        <span className="progress-toast-mark" aria-hidden="true">
+          {transition.settlement.failed === 1 ? "!" : "✓"}
+        </span>
+        <span className="progress-toast-copy">
+          <strong>{title}</strong>
+          <small>
+            {workload.name} · {signedProgressCurrency(transition.netChange)} net
+            {transition.failureCause ? ` · ${transition.failureCause}` : ""}
+          </small>
+        </span>
+        <span className="progress-toast-ledger">
+          <b>{formatCompactCurrency(transition.grossPayout)}</b>
+          <small>gross</small>
+          <b>{formatCompactCurrency(transition.operatingCost)}</b>
+          <small>cost</small>
+        </span>
+      </aside>
+    );
+  }
+
+  const itemName = progressItemName(transition);
+  const phaseLabel: Record<UpgradeTransition["phase"], string> = {
+    purchase: "OWNED",
+    equip: "EQUIPPED",
+    placement: "INSTALLED",
+    activation: "ONLINE",
+    removal: "BYPASSED",
+    change: "UPDATED",
+  };
+  const metrics = [
+    formatMetricDelta(transition.metrics.throughputPerMinute, 1, "/m"),
+    formatMetricDelta(transition.metrics.memoryAvailable, 1, " GB"),
+    formatMetricDelta(transition.metrics.reliability * 100, 1, "%"),
+    formatMetricDelta(transition.metrics.operatingCost, 3, "/job", true),
+  ].filter((value): value is string => value !== null);
+  return (
+    <aside
+      className={`progress-toast upgrade-toast ${transition.phase} ${reducedMotion ? "still" : ""}`}
+      role="status"
+      aria-live="polite"
+      data-testid="progress-toast"
+      data-progress-kind="upgrade"
+      data-progress-key={transition.key}
+    >
+      <span className="progress-toast-mark" aria-hidden="true">
+        {transition.phase === "purchase" ? "◇" : "↑"}
+      </span>
+      <span className="progress-toast-copy">
+        <strong>{itemName ?? "Pipeline change"}</strong>
+        <small>
+          {phaseLabel[transition.phase]} ·{" "}
+          {transition.phase === "purchase"
+            ? "Place in Build."
+            : "Live metrics updated."}
+        </small>
+      </span>
+      {metrics.length ? (
+        <span
+          className="progress-toast-metrics"
+          aria-label="Observed metric changes"
+        >
+          {metrics.map((metric) => {
+            const [label, tone] = metric.split(":");
+            return (
+              <b className={tone} key={metric}>
+                {label}
+              </b>
+            );
+          })}
+        </span>
+      ) : null}
+    </aside>
   );
 }
 
@@ -3440,6 +3637,7 @@ export function JobsView({
   usefulTarget,
   onUsefulTargetChange,
   onboarding,
+  freshSettlementKey,
 }: {
   state: SimulationState;
   command: (command: SimulationCommand) => void;
@@ -3448,6 +3646,7 @@ export function JobsView({
   usefulTarget: string | null;
   onUsefulTargetChange: (targetId: string | null) => void;
   onboarding: FirstSessionPresentation;
+  freshSettlementKey?: string | null;
 }) {
   const [confirmClear, setConfirmClear] = useState(false);
   const [comparisonOpen, setComparisonOpen] = useState(false);
@@ -3505,6 +3704,10 @@ export function JobsView({
       state={state}
       reducedMotion={reducedMotion}
       targetId={usefulTarget}
+      goalModuleId={
+        onboarding.active ? onboarding.recommendedModuleId : usefulTarget
+      }
+      freshSettlementKey={freshSettlementKey}
       onTargetChange={onUsefulTargetChange}
       onboardingActive={onboarding.active}
     />
@@ -5625,6 +5828,10 @@ export function App() {
   const [reducedMotion, setReducedMotion] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
+  const [progressTransition, setProgressTransition] =
+    useState<ProgressTransition | null>(null);
+  const progressToastTimerRef = useRef<number | null>(null);
+  const progressStateRef = useRef<SimulationState | null>(null);
 
   // Keep a small layout hint for browser text zoom. Compact command decks stay
   // fixed at normal text; enlarged text gets an explicit bounded fallback for
@@ -5886,6 +6093,33 @@ export function App() {
         : current,
     );
   }, [state.career.schedule.completedEvenings]);
+
+  useEffect(() => {
+    const previous = progressStateRef.current;
+    progressStateRef.current = state;
+    if (!previous) return;
+    let latest: ProgressTransition | null = null;
+    const transitions = selectProgressTransitions(previous, state);
+    if (transitions.length > 0) latest = transitions.at(-1) ?? latest;
+    if (!latest) return;
+    setProgressTransition(latest);
+    if (progressToastTimerRef.current !== null)
+      window.clearTimeout(progressToastTimerRef.current);
+    progressToastTimerRef.current = window.setTimeout(() => {
+      setProgressTransition((current) =>
+        current?.key === latest?.key ? null : current,
+      );
+      progressToastTimerRef.current = null;
+    }, 4200);
+  }, [state]);
+
+  useEffect(
+    () => () => {
+      if (progressToastTimerRef.current !== null)
+        window.clearTimeout(progressToastTimerRef.current);
+    },
+    [],
+  );
 
   const clearPlacement = useCallback((restoreFocus = false) => {
     const origin = placementOriginRef.current;
@@ -6350,6 +6584,10 @@ export function App() {
             </div>
           </div>
           <ResourceStrip state={state} />
+          <ProgressToast
+            transition={progressTransition}
+            reducedMotion={reducedMotion}
+          />
         </header>
 
         <main id="main-content" className={`main-content ${tab}-content`}>
@@ -6397,6 +6635,11 @@ export function App() {
               usefulTarget={usefulTarget}
               onUsefulTargetChange={setUsefulTarget}
               onboarding={onboarding}
+              freshSettlementKey={
+                progressTransition?.kind === "settlement"
+                  ? progressTransition.key
+                  : null
+              }
             />
           ) : tab === "career" ? (
             <CareerView

@@ -868,6 +868,29 @@
   }
 }
 
+/* A queued or paused job is visible progress, but the workstation only moves
+ * while the Worker is actually processing an active task. */
+.workstation-hero.is-running .screen-pulse,
+.workstation-stage.is-running .case-fan,
+.workstation-hero.is-running .bedroom-desk {
+  animation: none;
+}
+
+.workstation-hero.is-processing .screen-pulse,
+.workstation-stage.is-processing .case-fan,
+.workstation-hero.is-processing .bedroom-desk {
+  animation-duration: 900ms;
+  animation-iteration-count: infinite;
+}
+
+.workstation-stage.is-processing .case-fan {
+  animation-name: workstation-fan;
+}
+
+.workstation-hero.is-processing .screen-pulse {
+  animation-name: workstation-blink;
+}
+
 /* -------------------------------------------------------------------------
    Round 130 visual system
    The command deck is a tiny room, not a document. These surfaces use the
@@ -2160,7 +2183,7 @@ h2 {
   padding: 0.6rem 0.7rem;
   border: 1px solid #806542;
   border-radius: 0.55rem;
-  background: #101a2af2;
+  background: #101a2a;
   box-shadow: 0 0.45rem 1.1rem #00000066;
 }
 
@@ -2618,6 +2641,36 @@ h2 {
 
 .module-card.locked .module-status {
   color: #f0c77b;
+}
+
+/* Activity belongs to real processing only. Queued and paused work keep the
+ * same clear state without suggesting that a stage is consuming time. */
+.module-card.is-processing {
+  border-color: #e7b45b;
+  background: linear-gradient(
+      110deg,
+      transparent 20%,
+      #e7b45b1a 42%,
+      transparent 64%
+    ),
+    #101a2a;
+  background-size: 220% 100%;
+  animation: module-processing-sheen 1.8s linear infinite;
+}
+
+.module-card.is-processing .module-code {
+  border-color: #e7b45b;
+  box-shadow: 0 0 0.6rem #e7b45b45;
+  animation: module-processing-pulse 1.1s ease-in-out infinite;
+}
+
+.pipeline.is-processing .pipeline-stage-group:not(:last-child)::after {
+  border-color: #e7b45b;
+  animation: pipeline-flow 1.1s ease-in-out infinite;
+}
+
+.pipeline.is-still .pipeline-stage-group:not(:last-child)::after {
+  animation: none;
 }
 
 .drag-grip {
@@ -3222,6 +3275,185 @@ h2 {
   color: #f0efe8;
   font-size: 0.68rem;
   line-height: 1.35;
+}
+
+.funding-progress > div:first-of-type {
+  flex: 1 1 auto;
+  padding-left: 2rem;
+}
+
+.funding-progress {
+  position: relative;
+}
+
+.funding-progress-art {
+  position: absolute;
+  top: 50%;
+  left: 0.72rem;
+  display: grid;
+  width: 1.45rem;
+  height: 1.45rem;
+  place-items: center;
+  transform: translateY(-50%);
+  border: 1px solid #e7b45b;
+  border-radius: 0.3rem;
+  background: #162438;
+  color: #e7b45b;
+}
+
+.funding-progress-art .semantic-glyph {
+  width: 1rem;
+  height: 1rem;
+}
+
+.funding-progress-track {
+  width: min(100%, 20rem);
+  height: 0.34rem;
+  margin-top: 0.32rem;
+  border: 1px solid #40536d;
+  border-radius: 1rem;
+  background: #080f1c;
+  overflow: hidden;
+}
+
+.funding-progress-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #8bc9d9, #e7b45b);
+  box-shadow: 0 0 0.5rem #e7b45b66;
+  transition: width 180ms ease-out;
+}
+
+.funding-progress-caption {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--muted);
+  font-size: 0.56rem;
+  line-height: 1.35;
+}
+
+.progress-toast {
+  position: absolute;
+  z-index: 45;
+  top: calc(100% + 0.35rem);
+  right: max(0.7rem, env(safe-area-inset-right));
+  left: max(0.7rem, env(safe-area-inset-left));
+  max-width: calc(100% - 1.4rem);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 3.25rem;
+  padding: 0.48rem 0.62rem;
+  border: 1px solid #e7b45b;
+  border-radius: 0.55rem;
+  background: #101a2af2;
+  box-shadow:
+    0 0.65rem 1.5rem #0009,
+    0 0 1rem #e7b45b2a;
+  color: #f0efe8;
+  pointer-events: none;
+  animation: progress-toast-in 180ms ease-out both;
+}
+
+.progress-toast.failure {
+  border-color: #b95e54;
+  box-shadow:
+    0 0.65rem 1.5rem #0009,
+    0 0 1rem #b95e5430;
+}
+
+.progress-toast-mark {
+  display: grid;
+  width: 1.8rem;
+  height: 1.8rem;
+  place-items: center;
+  border: 1px solid #e7b45b;
+  border-radius: 50%;
+  color: #e7b45b;
+  font-family: "IBM Plex Mono", monospace;
+  font-weight: 800;
+}
+
+.progress-toast.failure .progress-toast-mark {
+  border-color: #b95e54;
+  color: #ffb0a7;
+}
+
+.progress-toast-copy {
+  display: grid;
+  min-width: 0;
+  gap: 0.1rem;
+}
+
+.progress-toast-copy strong {
+  overflow: hidden;
+  color: #f6d58b;
+  font-size: 0.72rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.progress-toast-copy small {
+  overflow: hidden;
+  color: #c4ccd7;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.55rem;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.progress-toast-ledger,
+.progress-toast-metrics {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0.18rem 0.3rem;
+  color: #e7b45b;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.55rem;
+  white-space: nowrap;
+}
+
+.progress-toast-ledger small {
+  color: var(--muted);
+  font-size: 0.46rem;
+  text-transform: uppercase;
+}
+
+.progress-toast-metrics {
+  max-width: 9.5rem;
+  flex-wrap: wrap;
+}
+
+.progress-toast-metrics b {
+  padding: 0.16rem 0.24rem;
+  border: 1px solid #40536d;
+  border-radius: 0.2rem;
+  color: #c4ccd7;
+}
+
+.progress-toast-metrics b.good {
+  border-color: #e7b45b;
+  color: #f6d58b;
+}
+
+.progress-toast-metrics b.bad {
+  border-color: #8f4a43;
+  color: #ffb0a7;
+}
+
+@keyframes progress-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.45rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .target-controls {
@@ -5323,6 +5555,29 @@ h2 {
   }
   100% {
     box-shadow: 0 0 0 0 #e7b45b00;
+  }
+}
+
+@keyframes module-processing-sheen {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+
+@keyframes module-processing-pulse {
+  50% {
+    transform: translateY(-0.06rem);
+    box-shadow: 0 0 0.9rem #e7b45b66;
+  }
+}
+
+@keyframes pipeline-flow {
+  50% {
+    opacity: 0.42;
+    transform: translateY(-50%) rotate(45deg) scale(0.82);
   }
 }
 
@@ -16847,5 +17102,317 @@ html[data-text-scale="large"]
     line-height: 1.1;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+}
+/* Keep the one actionable funding rail visible in the compact Jobs deck. The
+ * older settlement prose remains progressively disclosed on this surface. */
+@media (max-width: 48rem) {
+  .jobs-content .money-loop .funding-progress {
+    display: flex;
+    min-height: 3.2rem;
+    padding: 0.42rem 0.5rem;
+  }
+
+  .jobs-content .money-loop .funding-progress .funding-progress-track {
+    display: block;
+  }
+}
+
+/* Round 139: the compact onboarding settlement has three intentional rows:
+ * outcome, funding rail, and totals. Keep the actual outcome and bar visible
+ * together; the long provenance copy stays in the contextual disclosure. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  html:not([data-text-scale="large"])
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .money-loop {
+    grid-template-rows: minmax(0, 1fr) 26px 16px;
+    height: 100px;
+    min-height: 100px;
+    max-height: 100px;
+    overflow: hidden;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .money-loop-copy {
+    display: block;
+    height: auto;
+    min-height: 0;
+    overflow: hidden;
+    padding: 3px 4px;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .settlement {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: 16px 44px;
+    align-items: center;
+    gap: 0 0.35rem;
+    height: 100%;
+    min-height: 0;
+    padding: 0 0.25rem;
+    border: 0;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .settlement
+    > .eyebrow {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    margin: 0;
+    font-size: 0.45rem;
+    line-height: 1;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .settlement
+    > strong {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+    font-size: 0.78rem;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .settlement-overview {
+    display: block;
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    max-height: 1.3rem;
+    margin: 0;
+    overflow: hidden;
+    font-size: 0.57rem;
+    line-height: 1.1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .settlement-recognition,
+  html:not([data-text-scale="large"])
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .settlement-recovery,
+  html:not([data-text-scale="large"])
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .settlement-next-cue {
+    display: none;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .settlement-accounting {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    margin: 0;
+    overflow: hidden;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .settlement-accounting
+    > summary {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    overflow: hidden;
+    padding: 4px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .money-loop
+    .funding-progress
+    .target-controls {
+    display: none;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .funding-progress {
+    display: block;
+    height: 26px;
+    min-height: 26px;
+    max-height: 26px;
+    padding: 3px 5px;
+    overflow: hidden;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .funding-progress
+    > div:first-of-type {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+    grid-template-rows: 8px 4px;
+    align-items: center;
+    gap: 0 0.35rem;
+    width: 100%;
+    min-width: 0;
+    padding-left: 1.65rem;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .funding-progress-art {
+    left: 0.42rem;
+    width: 0.9rem;
+    height: 0.9rem;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .funding-progress-art
+    .semantic-glyph {
+    width: 0.62rem;
+    height: 0.62rem;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .funding-progress
+    .eyebrow {
+    display: none;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .funding-progress
+    > div:first-of-type
+    > strong {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.5rem;
+    line-height: 1;
+    text-align: right;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .funding-progress-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    height: 4px;
+    margin: 0;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .funding-progress-caption,
+  html:not([data-text-scale="large"])
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .target-controls {
+    display: none;
+  }
+
+  /* The pictogram owns the left edge; the target name and meter share one
+   * narrow vertical stack so neither can collide with the artwork. */
+  html:not([data-text-scale="large"])
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .funding-progress
+    > div:first-of-type {
+    display: block;
+    padding-left: 1.65rem;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .funding-progress
+    > div:first-of-type
+    > .eyebrow {
+    display: none;
+    height: 0.48rem;
+    overflow: hidden;
+    line-height: 1;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .funding-progress
+    > div:first-of-type
+    > strong {
+    display: block;
+    height: 0.56rem;
+    margin-top: 0;
+    overflow: hidden;
+    font-size: 0.5rem;
+    line-height: 1;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-onboarding-settlement
+    .funding-progress
+    > div:first-of-type
+    > .funding-progress-track {
+    display: block;
+    height: 4px;
+    margin-top: 0.08rem;
   }
 }
