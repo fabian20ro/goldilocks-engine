@@ -847,6 +847,28 @@
         ".agent/verification/round-136.md"
       ],
       "note": "An active task in the expanded workstation reports EXPANDED in the hero status instead of the D-073-required RUNNING phase, while its live RUN meter continues to advance."
+    },
+    {
+      "id": "V-139-001",
+      "match": { "exact": ["V-139-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-139-adversarial.spec.ts",
+        ".agent/verification/round-139.md"
+      ],
+      "note": "At 320×693 the event-bound settlement toast ellipsizes its net amount inside the short copy cell, leaving the required gross/cost/net pulse incomplete."
+    },
+    {
+      "id": "V-139-002",
+      "match": { "exact": ["V-139-002"] },
+      "status": "active",
+      "requirementId": "M7C-EDITORIAL-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-139-adversarial.spec.ts",
+        ".agent/verification/round-139.md"
+      ],
+      "note": "The failure toast reports configured operating cost instead of the engine's paid operating cost when the cash floor leaves part or all of the cost unpaid."
     }
   ],
   "supersededProbes": [
