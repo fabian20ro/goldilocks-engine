@@ -4715,6 +4715,294 @@ function careerProgressSummary(
   return progress.length ? progress.join(" · ") : "No durable progress change";
 }
 
+function returnProgressItems(
+  projection: CareerEveningProjection,
+  money: (amount: number) => string,
+): readonly string[] {
+  const items: string[] = [];
+  if (projection.competitionProgress > 0)
+    items.push(`Cup +${projection.competitionProgress.toFixed(2)}`);
+  if (projection.productBuildProgress > 0)
+    items.push(`Deskflow +${projection.productBuildProgress.toFixed(2)}`);
+  if (projection.productRevenue > 0)
+    items.push(`Product ${money(projection.productRevenue)}`);
+  if (projection.maintenanceDebtReduction > 0)
+    items.push(`Debt −${projection.maintenanceDebtReduction.toFixed(2)}`);
+  return items;
+}
+
+// Ignore the sub-minute gap created by a normal reload. A return card is for
+// an actual away window, not a transient storage round-trip.
+const MIN_RETURN_BRIEFING_HOURS = 1 / 60;
+
+function returnOpportunity(
+  state: SimulationState,
+  feedback: CareerCompletionFeedback,
+): {
+  newlyAffordable: readonly (typeof modules)[number][];
+  next: (typeof modules)[number] | null;
+} {
+  const beforeMoney = Math.max(
+    0,
+    state.resources.money - feedback.projection.cashChange,
+  );
+  const unowned = modules
+    .filter(
+      (module) =>
+        module.purchaseCost > 0 && !state.ownedModuleIds.includes(module.id),
+    )
+    .sort((left, right) => left.purchaseCost - right.purchaseCost);
+  return {
+    newlyAffordable: unowned.filter(
+      (module) =>
+        beforeMoney < module.purchaseCost &&
+        state.resources.money >= module.purchaseCost,
+    ),
+    next: unowned[0] ?? null,
+  };
+}
+
+function ReturnBriefing({
+  state,
+  feedback,
+  offlineReturnHours,
+  offlineAutomationEnabled,
+  onDismiss,
+  onOpenCareer,
+  onOpenUpgrades,
+}: {
+  state: SimulationState;
+  feedback: CareerCompletionFeedback | null;
+  offlineReturnHours: number;
+  offlineAutomationEnabled: boolean;
+  onDismiss: () => void;
+  onOpenCareer: () => void;
+  onOpenUpgrades: () => void;
+}) {
+  const money = (amount: number) => formatCompactCurrency(amount);
+  if (!feedback && offlineAutomationEnabled) return null;
+  const opportunity = feedback ? returnOpportunity(state, feedback) : null;
+  const progressItems = feedback
+    ? returnProgressItems(feedback.projection, money)
+    : [];
+  const nextTarget =
+    opportunity?.newlyAffordable[0] ?? opportunity?.next ?? null;
+  const canOpenUpgrades = nextTarget
+    ? state.resources.money >= nextTarget.purchaseCost
+    : false;
+  const fundingPercent = nextTarget
+    ? Math.min(100, (state.resources.money / nextTarget.purchaseCost) * 100)
+    : 100;
+  const otherAffordableCount = opportunity
+    ? Math.max(0, opportunity.newlyAffordable.length - 1)
+    : 0;
+  const opportunityCue = [
+    opportunity?.newlyAffordable.length
+      ? otherAffordableCount
+        ? `+${otherAffordableCount} other${otherAffordableCount === 1 ? "" : "s"} ready`
+        : ""
+      : "",
+    progressItems.length
+      ? progressItems.join(" · ")
+      : nextTarget
+        ? "Funding in progress"
+        : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const workshopStage = selectWorkshopStage(state);
+  const workshopStageArt =
+    workshopStage.id === "bedroom"
+      ? workshopArt
+      : workshopStage.id === "expansion"
+        ? workshopExpansionArt
+        : workshopStage.id === "research"
+          ? workshopResearchArt
+          : workshopLaboratoryArt;
+  return (
+    <section
+      className={`return-briefing ${feedback ? "has-return-result" : "return-setup-cue"}`}
+      aria-labelledby="return-briefing-title"
+      data-testid="return-briefing"
+      role={feedback ? "status" : undefined}
+    >
+      <div className="return-briefing-head">
+        <span className="return-briefing-art" aria-hidden="true">
+          <DecorativeGlyph>{careerGlyph("freelance")}</DecorativeGlyph>
+        </span>
+        <div>
+          <span className="eyebrow">
+            {feedback ? "Return report" : "Return setup"}
+          </span>
+          <h2 id="return-briefing-title">
+            {feedback ? "While you were away" : "Next return"}
+          </h2>
+        </div>
+        <button
+          type="button"
+          className="return-briefing-dismiss"
+          aria-label="Dismiss return report"
+          onClick={onDismiss}
+        >
+          ×
+        </button>
+      </div>
+      {feedback ? (
+        <>
+          <div className="return-briefing-highlight">
+            <strong>
+              {feedback.projection.cashChange >= 0 ? "+" : "−"}
+              {money(Math.abs(feedback.projection.cashChange))}
+            </strong>
+            <span>
+              {feedback.projection.hours.toFixed(2)}h freelance run · Night{" "}
+              {feedback.evening}
+            </span>
+          </div>
+          <div className="return-briefing-stats" aria-label="Return results">
+            <div>
+              <span>Gross</span>
+              <strong>{money(feedback.projection.gross)}</strong>
+            </div>
+            <div>
+              <span>Costs</span>
+              <strong>{money(feedback.projection.configuredCost)}</strong>
+            </div>
+            <div>
+              <span>Cash now</span>
+              <strong>{money(state.resources.money)}</strong>
+            </div>
+          </div>
+          <div className="return-briefing-opportunity">
+            <span className="return-opportunity-art" aria-hidden="true">
+              {nextTarget ? (
+                <DecorativeGlyph>
+                  {pipelineGlyph(nextTarget.role, "process")}
+                </DecorativeGlyph>
+              ) : null}
+            </span>
+            <div className="return-opportunity-copy">
+              <span className="eyebrow">Next upgrade</span>
+              {opportunity?.newlyAffordable.length ? (
+                <strong>
+                  {nextTarget?.name} · {money(nextTarget?.purchaseCost ?? 0)} ·
+                  READY
+                </strong>
+              ) : nextTarget ? (
+                <strong>
+                  {nextTarget.name} ·{" "}
+                  {money(
+                    Math.max(
+                      0,
+                      nextTarget.purchaseCost - state.resources.money,
+                    ),
+                  )}{" "}
+                  to go
+                </strong>
+              ) : (
+                <strong>All current module upgrades owned</strong>
+              )}
+              {opportunityCue ? <small>{opportunityCue}</small> : null}
+              {nextTarget ? (
+                <span
+                  className="return-opportunity-track"
+                  role="meter"
+                  aria-label={`${nextTarget.name} return funding`}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(fundingPercent)}
+                >
+                  <span style={{ width: `${fundingPercent}%` }} />
+                </span>
+              ) : null}
+            </div>
+          </div>
+          <details className="return-briefing-details">
+            <summary>Exact return accounting</summary>
+            <dl>
+              <div>
+                <dt>Freelance</dt>
+                <dd>{feedback.projection.hours.toFixed(2)}h</dd>
+              </div>
+              <div>
+                <dt>Gross</dt>
+                <dd>{money(feedback.projection.gross)}</dd>
+              </div>
+              <div>
+                <dt>Operating + electricity</dt>
+                <dd>{money(feedback.projection.configuredCost)}</dd>
+              </div>
+              <div>
+                <dt>Constraint</dt>
+                <dd>{feedback.projection.constraint}</dd>
+              </div>
+            </dl>
+          </details>
+          <div className="return-briefing-actions">
+            <button
+              type="button"
+              className="primary-action"
+              onClick={canOpenUpgrades ? onOpenUpgrades : onOpenCareer}
+            >
+              {canOpenUpgrades
+                ? `Compare ${nextTarget?.name ?? "upgrade"}`
+                : "Plan the next evening"}
+            </button>
+            <button
+              type="button"
+              className="secondary-action"
+              onClick={onDismiss}
+            >
+              Continue
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p>
+            Away {offlineReturnHours.toFixed(1)}h · Safe freelance automation is
+            off. No work was run.
+          </p>
+          <div className="return-briefing-actions">
+            <button
+              type="button"
+              className="primary-action"
+              onClick={onOpenCareer}
+            >
+              Set a safe return policy
+            </button>
+            <button
+              type="button"
+              className="secondary-action"
+              onClick={onDismiss}
+            >
+              Continue
+            </button>
+          </div>
+        </>
+      )}
+      <div
+        className="return-workshop-banner"
+        data-workshop-stage={workshopStage.id}
+        aria-label={`Current workshop, ${workshopStage.label}`}
+      >
+        <img
+          src={workshopStageArt}
+          alt=""
+          width="2172"
+          height="724"
+          decoding="async"
+        />
+        <span className="return-workshop-shade" aria-hidden="true" />
+        <span className="return-workshop-label">
+          <span className="eyebrow">Current workshop</span>
+          <strong>{workshopStage.label}</strong>
+        </span>
+      </div>
+    </section>
+  );
+}
+
 function nextCareerDecision(state: SimulationState): string {
   const career = state.career;
   if (!career.product.released && career.product.buildProgress >= 8)
@@ -6034,6 +6322,8 @@ export function App() {
     dismissSaveRecoveryStatus,
     timeSpeed,
     setTimeSpeed,
+    offlineReturnHours,
+    offlineAutomationEnabledOnReturn,
   } = useSimulation();
   // CareerView is conditionally mounted by tab. Keep this unsubmitted schedule
   // at App scope so Worker ticks and tab visits cannot erase player edits.
@@ -6044,6 +6334,7 @@ export function App() {
   );
   const [careerCompletionFeedback, setCareerCompletionFeedback] =
     useState<CareerCompletionFeedback | null>(null);
+  const [returnBriefingDismissed, setReturnBriefingDismissed] = useState(false);
   const [tab, setTab] = useState<TabId>("build");
   const [selected, setSelected] = useState<PendingPlacement | null>(null);
   const [selectedStageId, setSelectedStageId] = useState("prepare");
@@ -6296,6 +6587,7 @@ export function App() {
           evening: boundary.after.career.schedule.completedEvenings,
           projection,
           nextDecision: nextCareerDecision(boundary.after),
+          origin: transaction ? "career-action" : "offline-return",
         };
         if (transaction) {
           completeCareerFeedbackTransaction(transaction, feedback);
@@ -6356,6 +6648,24 @@ export function App() {
         : current,
     );
   }, [state.career.schedule.completedEvenings]);
+
+  useEffect(() => {
+    if (
+      careerCompletionFeedback?.origin === "offline-return" &&
+      tab === "build"
+    )
+      setReturnBriefingDismissed(false);
+  }, [
+    careerCompletionFeedback?.origin,
+    careerCompletionFeedback?.requestId,
+    tab,
+  ]);
+
+  // The return card belongs to the startup Build surface. A normal navigation
+  // choice dismisses it so existing destinations remain immediately usable.
+  useEffect(() => {
+    if (tab !== "build") setReturnBriefingDismissed(true);
+  }, [tab]);
 
   useEffect(() => {
     const previous = progressStateRef.current;
@@ -6487,6 +6797,50 @@ export function App() {
         behavior: "auto",
       });
     });
+  };
+
+  const dismissReturnBriefing = () => {
+    setReturnBriefingDismissed(true);
+    setCareerCompletionFeedback((current) =>
+      current?.origin === "offline-return" ? null : current,
+    );
+  };
+
+  const openReturnCareer = () => {
+    setReturnBriefingDismissed(true);
+    setShowTutorial(false);
+    setTutorialOpened(false);
+    setCareerCompletionFeedback((current) =>
+      current?.origin === "offline-return" ? null : current,
+    );
+    switchTab("career");
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const policyTab = document.querySelector<HTMLElement>(
+          'button[aria-label="Career section 7"]',
+        );
+        if (policyTab) policyTab.click();
+        requestAnimationFrame(() => {
+          const summary = document.querySelector<HTMLElement>(
+            'summary[aria-label="Show Safe freelance-only automation"]',
+          );
+          if (!summary) return;
+          const disclosure = summary.parentElement;
+          if (disclosure && !disclosure.hasAttribute("open")) summary.click();
+          summary.scrollIntoView({ block: "start", behavior: "auto" });
+        });
+      });
+    });
+  };
+
+  const openReturnUpgrades = () => {
+    setReturnBriefingDismissed(true);
+    setShowTutorial(false);
+    setTutorialOpened(false);
+    setCareerCompletionFeedback((current) =>
+      current?.origin === "offline-return" ? null : current,
+    );
+    switchTab("upgrades");
   };
 
   const onOpenDetails = (moduleId: string, fromSlotId?: string) => {
@@ -6775,10 +7129,18 @@ export function App() {
       {secondaryControls}
     </>
   );
+  const returnFeedback =
+    careerCompletionFeedback?.origin === "offline-return"
+      ? careerCompletionFeedback
+      : null;
+  const showReturnBriefing =
+    !returnBriefingDismissed &&
+    offlineReturnHours >= MIN_RETURN_BRIEFING_HOURS &&
+    (returnFeedback !== null || !offlineAutomationEnabledOnReturn);
 
   return (
     <div
-      className={`app-shell minimal-copy ${reducedMotion ? "motion-reduced" : ""} ${drag?.active ? "dragging" : ""}`}
+      className={`app-shell minimal-copy ${reducedMotion ? "motion-reduced" : ""} ${drag?.active ? "dragging" : ""} ${showReturnBriefing ? "has-return-briefing" : ""}`}
       onPointerMoveCapture={onPointerMove}
       onPointerUpCapture={onPointerUp}
       onPointerCancelCapture={onPointerCancel}
@@ -6863,6 +7225,17 @@ export function App() {
                 onClose={() => setScreenInfoOpen(false)}
               />
             </div>
+          ) : null}
+          {showReturnBriefing ? (
+            <ReturnBriefing
+              state={state}
+              feedback={returnFeedback}
+              offlineReturnHours={offlineReturnHours}
+              offlineAutomationEnabled={offlineAutomationEnabledOnReturn}
+              onDismiss={dismissReturnBriefing}
+              onOpenCareer={openReturnCareer}
+              onOpenUpgrades={openReturnUpgrades}
+            />
           ) : null}
           {tab !== "build" && tab !== "inspect" ? secondaryControls : null}
           {tab !== "build" && tab !== "inspect" ? (

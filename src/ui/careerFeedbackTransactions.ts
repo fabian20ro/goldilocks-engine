@@ -7,6 +7,8 @@ export interface CareerCompletionFeedback {
   evening: number;
   projection: CareerEveningProjection;
   nextDecision: string;
+  /** Startup-applied offline work gets a return brief on the current shell. */
+  origin?: "offline-return" | "career-action";
 }
 
 /**

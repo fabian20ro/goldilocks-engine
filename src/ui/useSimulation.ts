@@ -307,5 +307,9 @@ export function useSimulation() {
     dismissSaveRecoveryStatus,
     timeSpeed,
     setTimeSpeed,
+    // Presentation-only startup context. The saved simulation remains the
+    // authority, while the shell can explain a real elapsed return window.
+    offlineReturnHours: initialOfflineHoursRef.current,
+    offlineAutomationEnabledOnReturn: shouldApplyInitialOfflineRef.current,
   };
 }

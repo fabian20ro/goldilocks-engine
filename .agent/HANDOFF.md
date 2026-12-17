@@ -2771,3 +2771,121 @@ are recorded below after the one final development run.
   `settlement-corrected-393.png`, `settlement-partial-393.png`,
   `settlement-batch-393-large.png`, `upgrade-owned-393.png`, and
   `upgrade-impact-393.png`.
+
+# Candidate handoff — Round 145 return briefing
+
+Implementation base: `e758864ba9e99f63afc39e7722ef69103fc5cf50`. Candidate SHA
+will be returned after the final commit. Development candidate only; no
+independent verifier verdict or release/deployment claim.
+
+## Implemented behavior summary
+
+- Startup offline completion now produces a compact `While you were away`
+  return briefing after the exact Worker boundary is durably acknowledged.
+- The card shows real freelance hours, gross, configured costs, current cash,
+  newly affordable modules, durable Career progress, and a single next action.
+  The action opens Upgrades when a module became affordable, otherwise Career.
+- Exact hours, gross, costs, and the engine constraint remain available behind
+  one closed accounting disclosure. Dismissal is session-only and clears the
+  transient return recap without touching the saved simulation.
+- A separate compact cue appears when the player was away with safe freelance
+  automation disabled. It links to the existing Career policy surface and
+  never enables or edits policy automatically.
+- The visual result uses the current workshop's real anime scene as a banner
+  when the portrait/desktop card has room. The 200% short portrait keeps the
+  decision card single-screen and hides only that optional banner.
+- Sub-minute elapsed windows are ignored, so ordinary reloads do not open a
+  blocking return surface. Manual navigation dismisses the card. The Career
+  setup action selects section 7 and opens the existing editable policy form.
+- Startup context is exposed as presentation-only values from `useSimulation`.
+  No save field, command, currency, route, Worker protocol, or offline policy
+  semantics changed. Existing durable acknowledgement and failed-save gating
+  remain authoritative.
+
+## Plan requirements covered
+
+- D-044/D-045 compact, minimal-copy, portrait presentation with exact details
+  behind contextual disclosure.
+- Offline return continuity with truthful results, recovery, reload, and
+  explicit player-directed next action. No automatic purchase or scheduling.
+- 44px actions, 320/393px portraits, 200% text, desktop, reduced motion,
+  accessibility, and no nested horizontal overflow.
+- `plan.md` and immutable verifier reports untouched. D-080 records the
+  return-briefing decision.
+
+## Verifier findings resolved
+
+- No unresolved verifier finding was present at the supplied Round 144 base.
+  Independent verification must evaluate this exact candidate SHA.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npx vitest run --coverage=false src/ui/careerFeedbackTransactions.test.ts
+E2E_PORT=4894 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/round-145-return-briefing.spec.ts
+E2E_PORT=4909 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/round-145-return-briefing.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-145-final2 \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" \
+  ./scripts/verify --profile=development
+```
+
+Focused return evidence passed 3/3 on the final focused run. Career/offline
+and fixed-shell regression evidence passed 38/38. Unit evidence passed 2/2;
+typecheck and lint passed. Captures under `output/playwright/round-145/` cover
+return and next-choice states at 393px, 320px, 320px/200% text, and desktop,
+plus disabled-policy setup at 320px/200% text.
+
+## Important architectural decisions
+
+- An unmatched startup offline boundary is marked `offline-return` in the
+  session-only feedback object. Registered scheduled/manual actions retain
+  their existing `career-action` behavior and do not open the shell briefing.
+- Newly affordable modules are computed from the current unowned catalogue and
+  the cash delta from the exact projection. They are presented as opportunities
+  only; buying remains an explicit Upgrades action.
+- The concise opportunity cue contains only real ready-item counts, measured
+  progress, or a short funding state; the generic savings sentence is omitted
+  to avoid clipped copy at compact widths.
+
+## Known limitations and risks
+
+- The return briefing uses the existing Career projection and cash delta. It
+  reports expected Career progress and configured costs, while exact causal
+  details remain in Career's existing report and ledger.
+- Full-release commercial, WebKit/native, physical-performance, memory,
+  battery, and thermal lanes remain parked under D-044.
+- No deployment or push performed by this candidate.
+
+## Checks not run
+
+- An earlier stale canonical attempt in `.cache/verification/round-145-final`
+  reached 344 passed, 5 failed, and 1 interrupted before it was stopped. The
+  failures were the Round 124 fixed-notice reload pair, Round 138 workshop
+  persistence, and Round 139/140 progress reload probes; the focused
+  replacement regression now passes 38/38 after the return-card threshold and
+  navigation dismissal fixes.
+- One canonical development attempt was started at
+  `VERIFY_EVIDENCE_DIR=.cache/verification/round-145-final2` before the final
+  banner/copy delta. It reached root-browser-pwa with 177 passed, then was
+  interrupted at Round 133 dispatch-recognition; 1 test was interrupted and
+  212 did not run. The focused replacement checks above pass. A fresh
+  canonical gate was not rerun in this role turn after the executable delta,
+  per the one-gate-per-turn handoff rule; the verifier should run it on this
+  exact candidate SHA.
+- Full-release profile and deployment are intentionally not run.
+
+## Final evidence
+
+- Focused unit: `src/ui/careerFeedbackTransactions.test.ts` (2/2).
+- Focused browser: `tests/e2e/round-145-return-briefing.spec.ts` (3/3).
+- Career/offline regression: Career + fixed-shell + Round 138–142 suites
+  (38/38).
+- Ignored captures: `output/playwright/round-145/`.

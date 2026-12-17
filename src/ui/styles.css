@@ -19,6 +19,149 @@
   --focus: #f6d58b;
 }
 
+/* The return report is still one decision card at 200% text. Use fixed
+ * structural pixels for its short visual summary so both actions stay above
+ * the fixed rail; exact values remain available in the native disclosure. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  html[data-text-scale="large"] .app-shell.has-return-briefing .main-content {
+    min-height: 0;
+    gap: 4px;
+    padding: 4px;
+  }
+
+  html[data-text-scale="large"]
+    .app-shell.has-return-briefing
+    .return-briefing {
+    gap: 4px;
+    max-height: calc(100dvh - 104px - 72px - 8px);
+    overflow: hidden;
+    padding: 6px;
+  }
+
+  html[data-text-scale="large"]
+    .app-shell.has-return-briefing
+    .return-briefing-head {
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    gap: 4px;
+  }
+
+  html[data-text-scale="large"] .return-briefing-art,
+  html[data-text-scale="large"] .return-opportunity-art {
+    width: 44px;
+    height: 44px;
+  }
+
+  html[data-text-scale="large"] .return-briefing-art svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  html[data-text-scale="large"] .return-briefing-dismiss {
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 24px;
+  }
+
+  html[data-text-scale="large"] .return-briefing h2 {
+    font-size: 20px;
+    line-height: 1.05;
+  }
+
+  html[data-text-scale="large"] .return-briefing .eyebrow {
+    font-size: 11px;
+    line-height: 1;
+  }
+
+  html[data-text-scale="large"] .return-briefing-highlight {
+    min-height: 44px;
+    max-height: 44px;
+    padding: 4px;
+  }
+
+  html[data-text-scale="large"] .return-briefing-highlight strong {
+    font-size: 16px;
+  }
+
+  html[data-text-scale="large"] .return-briefing-highlight span {
+    font-size: 12px;
+  }
+
+  html[data-text-scale="large"] .return-briefing-stats > div {
+    min-height: 58px;
+    max-height: 58px;
+    padding: 4px;
+  }
+
+  html[data-text-scale="large"] .return-briefing-stats span,
+  html[data-text-scale="large"] .return-briefing-details dt {
+    font-size: 10px;
+    line-height: 1;
+  }
+
+  html[data-text-scale="large"] .return-briefing-stats strong {
+    font-size: 16px;
+  }
+
+  html[data-text-scale="large"] .return-briefing-opportunity {
+    grid-template-columns: 44px minmax(0, 1fr);
+    min-height: 72px;
+    max-height: 72px;
+    padding: 4px;
+  }
+
+  html[data-text-scale="large"] .return-opportunity-art svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  html[data-text-scale="large"] .return-briefing-opportunity strong {
+    font-size: 14px;
+    line-height: 1.05;
+  }
+
+  html[data-text-scale="large"] .return-briefing-opportunity small {
+    font-size: 11px;
+    line-height: 1.05;
+  }
+
+  html[data-text-scale="large"] .return-opportunity-track {
+    height: 6px;
+  }
+
+  html[data-text-scale="large"] .return-briefing-details summary {
+    min-height: 44px;
+    padding: 4px;
+    font-size: 12px;
+  }
+
+  html[data-text-scale="large"] .return-briefing-details dl {
+    gap: 4px;
+    padding: 4px 0;
+  }
+
+  html[data-text-scale="large"] .return-briefing-details dd {
+    font-size: 12px;
+    line-height: 1.05;
+  }
+
+  html[data-text-scale="large"] .return-briefing-actions button {
+    min-height: 48px;
+    padding: 4px;
+    font-size: 14px;
+    line-height: 1.05;
+  }
+
+  html[data-text-scale="large"] .return-setup-cue > p {
+    font-size: 14px;
+    line-height: 1.2;
+  }
+
+  html[data-text-scale="large"] .return-workshop-banner {
+    display: none;
+  }
+}
+
 /* Final cascade guard (early): the legacy shell rules above still style the compact
  * header object, while this more-specific stage owns the Build focal area. */
 .build-content > .workstation-stage {
@@ -4837,6 +4980,364 @@ h2 {
 
 .career-completion-feedback .section-heading {
   padding: 0.66rem 0.72rem;
+}
+
+/* A startup return is a compact decision card. It keeps the result visible
+ * above the destination surface, with exact accounting behind one disclosure. */
+.return-briefing {
+  position: relative;
+  display: grid;
+  gap: 0.52rem;
+  margin-bottom: 0.55rem;
+  padding: 0.62rem;
+  border: 1px solid var(--acid-dim);
+  border-radius: 0.62rem;
+  background: radial-gradient(
+      circle at 8% 10%,
+      rgb(231 180 91 / 14%),
+      transparent 7rem
+    ),
+    linear-gradient(145deg, #1d293b 0%, #111a2a 64%, #0e1624 100%);
+  box-shadow:
+    0 4px 0 #050912,
+    0 9px 22px rgb(0 0 0 / 26%);
+}
+
+.return-briefing-head {
+  display: grid;
+  grid-template-columns: 2.45rem minmax(0, 1fr) auto;
+  gap: 0.55rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.return-briefing-art {
+  display: grid;
+  width: 2.35rem;
+  height: 2.35rem;
+  place-items: center;
+  border: 1px solid var(--acid);
+  border-radius: 0.48rem;
+  background: #101a2a;
+  color: var(--acid);
+}
+
+.return-briefing-art svg {
+  width: 1.45rem;
+  height: 1.45rem;
+}
+
+.return-briefing h2 {
+  margin: 0.05rem 0 0;
+  color: var(--ink-strong);
+  font-size: clamp(0.85rem, 3.2vw, 1.08rem);
+  line-height: 1.1;
+}
+
+.return-briefing-dismiss {
+  display: grid;
+  width: 2.75rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line-bright);
+  border-radius: 50%;
+  background: #101a2a;
+  color: var(--muted);
+  font-size: 1.25rem;
+}
+
+.return-briefing-highlight {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.55rem;
+  min-width: 0;
+  padding: 0.44rem 0.55rem;
+  border: 1px solid #80612e;
+  border-radius: 0.42rem;
+  background: #251f14;
+}
+
+.return-briefing-highlight strong {
+  color: var(--acid);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+.return-briefing-highlight span {
+  overflow: hidden;
+  color: #e4d7bf;
+  font-size: 0.61rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.return-briefing-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 0.42rem;
+  background: var(--line);
+}
+
+.return-briefing-stats > div {
+  display: grid;
+  gap: 0.12rem;
+  min-width: 0;
+  padding: 0.38rem 0.44rem;
+  background: #132033;
+}
+
+.return-briefing-stats span,
+.return-briefing-opportunity .eyebrow {
+  color: var(--muted);
+  font-size: 0.52rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.return-briefing-stats strong {
+  overflow: hidden;
+  color: #edf2f2;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.68rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.return-briefing-opportunity {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: 0.12rem;
+  min-width: 0;
+  padding: 0.42rem 0.55rem;
+  border-left: 2px solid var(--cyan);
+  background: rgb(139 201 217 / 6%);
+}
+
+.return-opportunity-art {
+  display: grid;
+  width: 1.8rem;
+  height: 1.8rem;
+  place-items: center;
+  align-self: center;
+  border: 1px solid var(--cyan);
+  border-radius: 0.38rem;
+  background: #101a2a;
+  color: var(--cyan);
+}
+
+.return-opportunity-art svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.return-opportunity-copy {
+  display: grid;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.return-briefing-opportunity strong,
+.return-briefing-opportunity small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.return-briefing-opportunity strong {
+  color: var(--ink-strong);
+  font-size: 0.67rem;
+}
+
+.return-briefing-opportunity small {
+  color: #bfd0d4;
+  font-size: 0.58rem;
+}
+
+.return-opportunity-track {
+  display: block;
+  width: 100%;
+  height: 0.3rem;
+  overflow: hidden;
+  border: 1px solid #536a84;
+  border-radius: 1rem;
+  background: #0c1421;
+}
+
+.return-opportunity-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--cyan), var(--acid));
+}
+
+.return-briefing-details {
+  min-width: 0;
+  border-top: 1px solid var(--line);
+}
+
+.return-briefing-details summary {
+  min-height: 2.25rem;
+  padding: 0.48rem 0.15rem;
+  color: var(--cyan);
+  font-size: 0.61rem;
+  cursor: pointer;
+}
+
+.return-briefing-details dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.45rem 0;
+}
+
+.return-briefing-details dl > div {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.return-briefing-details dt {
+  color: var(--muted);
+  font-size: 0.52rem;
+  text-transform: uppercase;
+}
+
+.return-briefing-details dd {
+  margin: 0;
+  color: var(--ink-strong);
+  font-size: 0.62rem;
+}
+
+.return-briefing-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+  gap: 0.42rem;
+}
+
+.return-briefing-actions button {
+  min-height: 2.75rem;
+  min-width: 0;
+  padding-inline: 0.55rem;
+  font-size: 0.62rem;
+}
+
+.return-setup-cue {
+  border-color: #526b87;
+  background: linear-gradient(145deg, #172436 0%, #101a2a 72%);
+}
+
+.return-setup-cue > p {
+  margin: 0;
+  color: #c4ccd7;
+  font-size: 0.65rem;
+  line-height: 1.4;
+}
+
+.return-workshop-banner {
+  position: relative;
+  min-width: 0;
+  height: 5rem;
+  overflow: hidden;
+  border: 1px solid #536b86;
+  border-radius: 0.48rem;
+  background: #101a2a;
+}
+
+.return-workshop-banner > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.return-workshop-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    #0b1422e8 0%,
+    #0b142280 42%,
+    #0b142220 100%
+  );
+}
+
+.return-workshop-label {
+  position: absolute;
+  bottom: 0.45rem;
+  left: 0.6rem;
+  display: grid;
+  gap: 0.1rem;
+  color: var(--ink-strong);
+}
+
+.return-workshop-label .eyebrow {
+  color: var(--cyan);
+  font-size: 0.52rem;
+}
+
+.return-workshop-label strong {
+  font-size: 0.74rem;
+}
+
+.app-shell.has-return-briefing .main-content > :not(.return-briefing) {
+  display: none;
+}
+
+.app-shell.has-return-briefing .main-content {
+  min-height: calc(100dvh - 7rem);
+  align-content: start;
+}
+
+.app-shell.has-return-briefing::before {
+  display: none;
+}
+
+@media (max-width: 350px) {
+  .return-briefing {
+    gap: 0.38rem;
+    padding: 0.48rem;
+  }
+
+  .return-briefing-head {
+    grid-template-columns: 2.1rem minmax(0, 1fr) auto;
+    gap: 0.4rem;
+  }
+
+  .return-briefing-art {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .return-briefing-art svg {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+
+  .return-opportunity-art {
+    width: 1.65rem;
+    height: 1.65rem;
+  }
+
+  .return-briefing-highlight strong {
+    font-size: 0.86rem;
+  }
+
+  .return-briefing-highlight span {
+    font-size: 0.55rem;
+  }
+
+  .return-briefing-stats strong {
+    font-size: 0.6rem;
+  }
 }
 
 .career-actions p {

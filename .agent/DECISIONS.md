@@ -2092,3 +2092,33 @@
   shared actions at portrait/text scale, or disagrees with engine demand,
   reliability, cost, settlement, persistence, offline, or accessibility
   behavior.
+
+## D-080 — Return briefing turns offline progress into a next choice
+
+- **Decision:** When startup applies a newly completed, durably acknowledged
+  safe freelance window, show one session-only return briefing in the shell.
+  It summarizes actual hours, gross, configured costs, cash, newly affordable
+  modules, and one next action. When automation was disabled, show a compact
+  setup cue for the next return without enabling or changing policy. Ignore
+  sub-minute elapsed windows so ordinary reloads do not become a blocking
+  return surface.
+- **Interaction contract:** The primary action opens Upgrades when a newly
+  affordable module exists, otherwise Career for the next authored evening.
+  The Career setup action selects section 7 and opens the existing editable
+  safe-policy disclosure. Manual navigation dismisses the shell card.
+  Dismissal is local to the session. Exact accounting stays behind one
+  disclosure and existing Career details. No return card queues, purchases,
+  schedules, or enables automation automatically.
+- **Compatibility:** Presentation and startup-context only. The return card
+  derives from the existing Worker boundary and durable acknowledgement, adds
+  no save field, command, currency, route, or offline-policy semantics, and
+  does not replay after reload without a new positive-hours completion.
+- **Evidence:** `src/ui/App.tsx`, `src/ui/useSimulation.ts`,
+  `src/ui/careerFeedbackTransactions.ts`, and
+  `tests/e2e/round-145-return-briefing.spec.ts` with 393px, 320px, 200%
+  text, action routing, setup, and reload evidence under
+  `output/playwright/round-145/`.
+- **Reversal condition:** Revisit if a return card invents work or unlocks,
+  appears before durable acknowledgement, repeats after reload, changes policy
+  without consent, or clips its next action at the supported portrait/text
+  sizes.
