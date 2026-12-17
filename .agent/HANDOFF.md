@@ -1,8 +1,19 @@
-# Candidate handoff — Round 141 offline recap boundary repair
+# Candidate handoff — Round 142 durable offline recap acknowledgement
 
-Implementation base: `6f9023b3d45f280492539c1d600ceac7eef5fda3`. Candidate SHA
-`406a2df333d8bdd029a5f21ffc5eae7ca4ba6744`. Development candidate only. No
+Implementation base: `ca22274a434d2f1a0d8d1d2133605fc9413775ba`. Candidate SHA
+`bc14e0d406be105cc59b95d2f2eb200515c3dc79`. Development candidate only. No
 independent verifier verdict or release/deployment claim.
+
+## Round 142 change
+
+- Repaired V-141-001. Unmatched offline-boundary recaps remain in a
+  session-local pending map until their Worker request ID is covered by the
+  successful durable acknowledgement watermark.
+- A failed startup `localStorage` write keeps the in-memory result hidden. A
+  later persisted Worker publication reveals it exactly once.
+- Retained the Round 141 report-change and positive-hour guards, the normal
+  registered transaction path, and all prior payout, upgrade, save, and
+  offline behavior.
 
 ## Round 141 change
 
@@ -24,6 +35,9 @@ independent verifier verdict or release/deployment claim.
   `completedEvenings: 1` and `appliedHours: 0` after a later bounded apply.
   The visible `Latest evening result` recap was absent. The repair preserves
   the earlier four-hour recap across that later zero-hour response.
+- The independent Round 141 verifier then found V-141-001 at startup when the
+  save write failed. This candidate keeps that unmatched recap pending until
+  persistence recovers.
 
 ## Implemented behavior summary
 
@@ -36,6 +50,8 @@ independent verifier verdict or release/deployment claim.
   retained exact route projection, evening number, and next decision data.
 - Added a report-change guard so reloads, unchanged reports, zero-hour applies,
   and later scheduled evenings cannot manufacture an offline recap.
+- Unmatched feedback now waits for `lastDurableRequestId` before becoming
+  visible, matching the registered transaction acknowledgement boundary.
 
 ## Plan requirements covered
 
@@ -43,7 +59,8 @@ independent verifier verdict or release/deployment claim.
   covered by the inherited accepted candidate.
 - D-074/D-075 payout, funding, placement, paid-cost, and compact settlement
   feedback remain covered by the inherited accepted candidate.
-- D-076 durable Worker-boundary recovery for offline Career recaps.
+- D-076/D-077 durable Worker-boundary recovery and acknowledgement for offline
+  Career recaps.
 - M7C fixed-deck/no-scroll presentation at 320/393 and 200% text remains
   covered. M7D save, restore, Worker, offline, navigation, and simulation
   behavior remain unchanged. `plan.md` and immutable verifier reports remain
@@ -53,8 +70,8 @@ independent verifier verdict or release/deployment claim.
 
 - Round 139 findings V-139-001 and V-139-002 were already resolved by the
   accepted Round 140 candidate.
-- Hosted verification exposed the Round 141 offline recap failure described
-  above. Independent verification must evaluate this exact candidate SHA.
+- V-141-001 is repaired by the durable pending-map acknowledgement boundary.
+  Independent verification must evaluate this exact candidate SHA.
 
 ## Setup, startup, and verification commands
 
@@ -66,25 +83,29 @@ npm run lint
 npm run typecheck
 npx vitest run src/ui/careerFeedbackTransactions.test.ts \
   src/ui/progressFeedback.test.ts --coverage=false
-E2E_PORT=4882 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+E2E_PORT=4915 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
   npm run test:e2e -- tests/e2e/verifier-round-058.spec.ts \
-  tests/e2e/verifier-round-059.spec.ts --reporter=line
-VERIFY_EVIDENCE_DIR=.cache/verification/round-141-final \
+  tests/e2e/verifier-round-059.spec.ts \
+  tests/e2e/verifier-round-141-adversarial.spec.ts --reporter=line
+VERIFY_EVIDENCE_DIR=.cache/verification/round-142-final \
   npm_config_cache="$PWD/.cache/npm" \
-  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=4905 \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=4916 \
   ./scripts/verify --profile=development
 ```
 
-Focused transition tests passed 7/7. The retained offline recap matrix passed
-3/3, including the batched policy-change and zero-hour lifecycle. The final
-development gate passed catalog, setup, format, lint, typecheck, 83 unit files
-and 429 tests, all balance lanes, build, production audit, 379/379 root
-browser-PWA tests, and 2/2 Pages-offline tests. Exit code 0.
+Focused transition tests passed 7/7. The retained and independent offline recap
+matrix passed 5/5, including failed startup persistence, retry, batched policy
+change, zero-hour lifecycle, and durable recovery. The final development gate
+passed catalog, setup, format, lint, typecheck, 83 unit files and 429 tests, all
+balance lanes, build, production audit, 381/381 root browser-PWA tests, and
+2/2 Pages-offline tests. Exit code 0.
 
 ## Important architectural decisions
 
 - The offline fallback is presentation-only and consumes the exact Worker
   boundary already retained by `useSimulation`; it does not persist UI state.
+- Unmatched feedback is pending until `lastDurableRequestId`, so the durable
+  acknowledgement rule is shared by automatic and player-triggered actions.
 - `offlineCareerCompletionProjection` rejects an unchanged report before
   projecting route economics. This prevents a scheduled evening after an old
   report from being mislabeled as offline work.
@@ -96,9 +117,8 @@ browser-PWA tests, and 2/2 Pages-offline tests. Exit code 0.
 - Full-release commercial, WebKit, native, and performance lanes remain parked
   under D-044.
 - The hosted pre-repair run had historical PWA races plus the deterministic
-  Round 058 recap failure. The repaired local canonical run passed all 379 root
-  browser tests. Independent verification should retain hosted and local
-  evidence separately.
+  Round 058 recap failure. Round 141 also found the pre-acknowledgement startup
+  leak. Round 142's canonical run is the acceptance gate for both.
 - Full-release commercial, WebKit/native, physical-performance, memory,
   battery, and thermal lanes remain parked under D-044.
 
@@ -111,8 +131,8 @@ browser-PWA tests, and 2/2 Pages-offline tests. Exit code 0.
 
 - The accepted inherited visual captures remain under
   `output/playwright/round-140/`.
-- Round 141's focused evidence is the retained three-test offline recap
-  matrix and `.cache/verification/round-141-final/`.
+- Round 142's focused evidence is the retained five-test offline recap matrix
+  and `.cache/verification/round-142-final/`.
 
 # Candidate handoff — Round 137 truthful runtime + compact expanded Build
 

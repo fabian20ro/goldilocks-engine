@@ -2017,3 +2017,22 @@
 - **Reversal condition:** Revisit if a recap appears after reload without a new
   completion boundary, a zero-hour report creates a recap, or a scheduled
   evening is rendered with offline route accounting.
+
+## D-077 — Recovered offline recaps wait for durable acknowledgement
+
+- **Decision:** Keep an unmatched offline-boundary recap in a session-local
+  pending map until its Worker request ID is covered by `lastDurableRequestId`.
+  The map drains through the same acknowledgement watermark as registered UI
+  actions.
+- **Interaction contract:** A failed startup save keeps the recap hidden while
+  the in-memory state remains recoverable. A later successful Worker
+  publication reveals the recap exactly once. Reload, zero-hour, unchanged
+  reports, and scheduled evenings remain excluded.
+- **Compatibility:** UI-session state only. No engine command, balance, ledger,
+  save schema, Worker protocol, or offline policy semantics change.
+- **Evidence:** `src/ui/App.tsx`,
+  `tests/e2e/verifier-round-141-adversarial.spec.ts`, and the retained
+  Round 058/059 lifecycle matrix.
+- **Reversal condition:** Revisit if a recap renders before its durable
+  acknowledgement, remains hidden after a successful retry, or reappears on
+  reload without a new completed boundary.

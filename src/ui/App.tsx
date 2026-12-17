@@ -5891,6 +5891,9 @@ export function App() {
   const careerFeedbackTransactionsRef = useRef(
     createCareerFeedbackTransactionRegistry(),
   );
+  const pendingRecoveredCareerFeedbackRef = useRef(
+    new Map<number, CareerCompletionFeedback>(),
+  );
   const tabScrollPositions = useRef<Record<TabId, number>>({
     build: 0,
     jobs: 0,
@@ -6023,9 +6026,9 @@ export function App() {
   useEffect(() => {
     if (state.career.runEnding) {
       clearCareerFeedbackTransactions(careerFeedbackTransactionsRef.current);
+      pendingRecoveredCareerFeedbackRef.current.clear();
       setCareerCompletionFeedback(null);
     } else {
-      const recoveredFeedback: CareerCompletionFeedback[] = [];
       for (const boundary of workerResponseBoundaries) {
         const transaction = claimCareerFeedbackTransaction(
           careerFeedbackTransactionsRef.current,
@@ -6073,12 +6076,23 @@ export function App() {
         } else {
           // A response can arrive in the same React batch as a policy save or
           // a later zero-hour apply. The durable boundary still proves that an
-          // offline evening completed, so keep its recap even when the
-          // session-only request registry missed the matching registration.
-          recoveredFeedback.push(feedback);
+          // offline evening completed, so retain its recap until the same
+          // durable acknowledgement watermark used by registered actions.
+          pendingRecoveredCareerFeedbackRef.current.set(
+            feedback.requestId,
+            feedback,
+          );
         }
       }
 
+      const recoveredFeedback: CareerCompletionFeedback[] = [];
+      for (const [requestId, feedback] of [
+        ...pendingRecoveredCareerFeedbackRef.current.entries(),
+      ]) {
+        if (requestId > lastDurableRequestId) continue;
+        pendingRecoveredCareerFeedbackRef.current.delete(requestId);
+        recoveredFeedback.push(feedback);
+      }
       const completed = [
         ...drainDurablyAcknowledgedCareerFeedback(
           careerFeedbackTransactionsRef.current,
