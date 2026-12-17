@@ -4802,11 +4802,13 @@ function ReturnBriefing({
         ? `+${otherAffordableCount} other${otherAffordableCount === 1 ? "" : "s"} ready`
         : ""
       : "",
-    progressItems.length
-      ? progressItems.join(" · ")
-      : nextTarget
-        ? "Funding in progress"
-        : "",
+    !opportunity?.newlyAffordable.length
+      ? progressItems.length
+        ? progressItems.join(" · ")
+        : nextTarget
+          ? "Funding in progress"
+          : ""
+      : "",
   ]
     .filter(Boolean)
     .join(" · ");

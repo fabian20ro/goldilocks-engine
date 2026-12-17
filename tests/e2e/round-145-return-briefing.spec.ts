@@ -34,12 +34,16 @@ async function seedReturn(
   page: Page,
   enabled: boolean,
   marker = "round-145-return-seeded-v1",
+  elapsedHours = 4,
 ) {
   await page.addInitScript(
-    ({ key, marker, offlineKey, value }) => {
+    ({ key, marker, offlineKey, value, elapsedHours }) => {
       if (sessionStorage.getItem(marker) === "1") return;
       localStorage.setItem(key, value);
-      localStorage.setItem(offlineKey, String(Date.now() - 4 * 3_600_000));
+      localStorage.setItem(
+        offlineKey,
+        String(Date.now() - elapsedHours * 3_600_000),
+      );
       localStorage.setItem("goldilocks-quick-start-dismissed-v1", "true");
       sessionStorage.setItem(marker, "1");
     },
@@ -48,6 +52,7 @@ async function seedReturn(
       marker,
       offlineKey: OFFLINE_SAVED_AT_KEY,
       value: savedState(enabled),
+      elapsedHours,
     },
   );
 }
@@ -144,6 +149,29 @@ test.describe("round 145 return briefing", () => {
         animations: "disabled",
       });
     }
+  });
+
+  test("separates a funded module from a still-funding module", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 393, height: 742 });
+    await seedReturn(page, true, "round-145-funded");
+    await page.goto("/");
+    const funded = page.getByTestId("return-briefing");
+    await expect(funded).toContainText("READY");
+    await expect(funded).toContainText("+4 others ready");
+    await expect(funded).not.toContainText("Funding in progress");
+
+    await seedReturn(page, true, "round-145-not-funded", 0.25);
+    await page.goto("/");
+    const funding = page.getByTestId("return-briefing");
+    await expect(funding).toContainText("to go");
+    await expect(funding).toContainText("Funding in progress");
+    await expect(funding).not.toContainText("READY");
+    await page.screenshot({
+      path: `${CAPTURE_DIR}/return-not-funded-393.png`,
+      animations: "disabled",
+    });
   });
 
   test("offers safe setup when automation was off and stays compact at 320/200%", async ({

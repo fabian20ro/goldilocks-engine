@@ -2797,6 +2797,9 @@ independent verifier verdict or release/deployment claim.
 - Sub-minute elapsed windows are ignored, so ordinary reloads do not open a
   blocking return surface. Manual navigation dismisses the card. The Career
   setup action selects section 7 and opens the existing editable policy form.
+- The opportunity cue is mutually exclusive: a fully funded target shows
+  `READY` and any other newly ready count; only a still-funding target shows
+  `Funding in progress`.
 - Startup context is exposed as presentation-only values from `useSimulation`.
   No save field, command, currency, route, Worker protocol, or offline policy
   semantics changed. Existing durable acknowledgement and failed-save gating
@@ -2831,13 +2834,16 @@ E2E_PORT=4894 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
   npm run test:e2e -- tests/e2e/round-145-return-briefing.spec.ts
 E2E_PORT=4909 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
   npm run test:e2e -- tests/e2e/round-145-return-briefing.spec.ts
+E2E_PORT=4911 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/round-145-return-briefing.spec.ts
 VERIFY_EVIDENCE_DIR=.cache/verification/round-145-final2 \
   npm_config_cache="$PWD/.cache/npm" \
   PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" \
   ./scripts/verify --profile=development
 ```
 
-Focused return evidence passed 3/3 on the final focused run. Career/offline
+Focused return evidence passed 4/4 on the final focused run, including funded
+and still-funding opportunity states. Career/offline
 and fixed-shell regression evidence passed 38/38. Unit evidence passed 2/2;
 typecheck and lint passed. Captures under `output/playwright/round-145/` cover
 return and next-choice states at 393px, 320px, 320px/200% text, and desktop,
@@ -2853,7 +2859,8 @@ plus disabled-policy setup at 320px/200% text.
   only; buying remains an explicit Upgrades action.
 - The concise opportunity cue contains only real ready-item counts, measured
   progress, or a short funding state; the generic savings sentence is omitted
-  to avoid clipped copy at compact widths.
+  to avoid clipped copy at compact widths. The funding state is suppressed
+  when the target is already READY.
 
 ## Known limitations and risks
 
@@ -2885,7 +2892,8 @@ plus disabled-policy setup at 320px/200% text.
 ## Final evidence
 
 - Focused unit: `src/ui/careerFeedbackTransactions.test.ts` (2/2).
-- Focused browser: `tests/e2e/round-145-return-briefing.spec.ts` (3/3).
+- Focused browser: `tests/e2e/round-145-return-briefing.spec.ts` (4/4).
 - Career/offline regression: Career + fixed-shell + Round 138–142 suites
   (38/38).
-- Ignored captures: `output/playwright/round-145/`.
+- Ignored captures: `output/playwright/round-145/`, including
+  `return-not-funded-393.png`.
