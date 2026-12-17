@@ -392,6 +392,13 @@ function offlineCareerCompletionProjection(
   const report = after.career.offlinePolicy.lastReport;
   if (!report || report.appliedHours <= 0) return null;
 
+  const previousReport = before.career.offlinePolicy.lastReport;
+  if (
+    previousReport &&
+    JSON.stringify(previousReport) === JSON.stringify(report)
+  )
+    return null;
+
   return projectCareerEvening(before, {
     freelance: report.appliedHours,
     competition: 0,
@@ -6018,12 +6025,12 @@ export function App() {
       clearCareerFeedbackTransactions(careerFeedbackTransactionsRef.current);
       setCareerCompletionFeedback(null);
     } else {
+      const recoveredFeedback: CareerCompletionFeedback[] = [];
       for (const boundary of workerResponseBoundaries) {
         const transaction = claimCareerFeedbackTransaction(
           careerFeedbackTransactionsRef.current,
           boundary.requestId,
         );
-        if (!transaction) continue;
 
         const completedEvening =
           boundary.after.career.schedule.completedEvenings >
@@ -6031,42 +6038,54 @@ export function App() {
         if (!completedEvening) {
           // A rejection/non-completion invalidates only this exact request;
           // previously completed request entries remain independently durable.
-          invalidateCareerFeedbackTransaction(
-            careerFeedbackTransactionsRef.current,
-            boundary.requestId,
-          );
+          if (transaction)
+            invalidateCareerFeedbackTransaction(
+              careerFeedbackTransactionsRef.current,
+              boundary.requestId,
+            );
           clearCareerCompletionFeedbackForRequest(boundary.requestId);
           continue;
         }
 
-        const projection =
-          transaction.kind === "scheduled-evening"
+        const projection = transaction
+          ? transaction.kind === "scheduled-evening"
             ? projectCareerEvening(boundary.before, transaction.allocations)
-            : offlineCareerCompletionProjection(
-                boundary.before,
-                boundary.after,
-              );
+            : offlineCareerCompletionProjection(boundary.before, boundary.after)
+          : offlineCareerCompletionProjection(boundary.before, boundary.after);
         if (!projection) {
-          invalidateCareerFeedbackTransaction(
-            careerFeedbackTransactionsRef.current,
-            boundary.requestId,
-          );
+          if (transaction)
+            invalidateCareerFeedbackTransaction(
+              careerFeedbackTransactionsRef.current,
+              boundary.requestId,
+            );
           clearCareerCompletionFeedbackForRequest(boundary.requestId);
           continue;
         }
 
-        completeCareerFeedbackTransaction(transaction, {
+        const feedback: CareerCompletionFeedback = {
           requestId: boundary.requestId,
           evening: boundary.after.career.schedule.completedEvenings,
           projection,
           nextDecision: nextCareerDecision(boundary.after),
-        });
+        };
+        if (transaction) {
+          completeCareerFeedbackTransaction(transaction, feedback);
+        } else {
+          // A response can arrive in the same React batch as a policy save or
+          // a later zero-hour apply. The durable boundary still proves that an
+          // offline evening completed, so keep its recap even when the
+          // session-only request registry missed the matching registration.
+          recoveredFeedback.push(feedback);
+        }
       }
 
-      const completed = drainDurablyAcknowledgedCareerFeedback(
-        careerFeedbackTransactionsRef.current,
-        lastDurableRequestId,
-      );
+      const completed = [
+        ...drainDurablyAcknowledgedCareerFeedback(
+          careerFeedbackTransactionsRef.current,
+          lastDurableRequestId,
+        ),
+        ...recoveredFeedback,
+      ];
       if (completed.length > 0) {
         const latest = completed.reduce((current, candidate) =>
           candidate.requestId > current.requestId ? candidate : current,

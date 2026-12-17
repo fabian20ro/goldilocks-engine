@@ -1,45 +1,60 @@
-# Candidate handoff — Round 138 earned workshop scenes and compact Build chrome
+# Candidate handoff — Round 141 offline recap boundary repair
 
-Implementation base: `a655606ee2c189099113a733ed73b6a442721d63`. Candidate SHA
-is returned after commit. Development candidate only. No independent verifier
-verdict or release/deployment claim.
+Implementation base: `6f9023b3d45f280492539c1d600ceac7eef5fda3`. Candidate SHA
+`406a2df333d8bdd029a5f21ffc5eae7ca4ba6744`. Development candidate only. No
+independent verifier verdict or release/deployment claim.
+
+## Round 141 change
+
+- Repaired the offline Career recap seam exposed by hosted verification. When
+  Worker responses are delivered in one React batch, a completed offline
+  evening can have a durable state boundary even if its transient UI registry
+  entry was missed. The UI now recovers that recap from the exact boundary.
+- The fallback requires a completed-evening increment, a positive applied-hour
+  report, and a report change relative to the boundary's prior state. Reloads,
+  unchanged reports, zero-hour applies, and scheduled evenings do not create a
+  false offline recap.
+- Retained the existing request-keyed transaction path and all existing
+  persistence, accounting, Worker, and save behavior.
+
+## Hosted finding addressed
+
+- The hosted exact-candidate development run repeatedly failed
+  `tests/e2e/verifier-round-058.spec.ts` while the durable save had
+  `completedEvenings: 1` and `appliedHours: 0` after a later bounded apply.
+  The visible `Latest evening result` recap was absent. The repair preserves
+  the earlier four-hour recap across that later zero-hour response.
 
 ## Implemented behavior summary
 
-- Completed the recovered four-scene workshop integration. The local bedroom,
-  GPU bench, research studio, and local laboratory scenes are selected from
-  durable simulation milestones only. The selected stage survives save restore,
-  reload, and offline app boot without changing simulation state.
-- Made `data-workstation-state` truthful for every earned scene and kept the
-  existing live `RUNNING`, `QUEUED`, and `PAUSED` telemetry independent from
-  the room artwork.
-- Removed the repeated short module name under the pictogram in the compact
-  Build rail. Full identity, status, title, ARIA name, and Details remain.
-- Kept the mobile module drawer action in the pipeline header as a 44px icon
-  target so it stays above the fixed navigation. The old lower duplicate action
-  is hidden on compact Build decks. The full accessible name remains.
-- Compressed the visible upgrade notice to its first actionable phrase. The
-  complete engine-authored message remains in `aria-description`, `title`, and
-  an accessible visually-hidden node, preserving accounting and regression
-  assertions without a clipped prose row.
-- Added pure stage-selection tests and a Round 138 browser atlas with captures
-  for all four scenes at 393px plus expansion at 320px and 200% text.
+- Preserved the inherited art-first workshop, compact Build chrome, and
+  tangible payout/upgrade feedback from the accepted Round 140 candidate.
+- Repaired the Career offline recap seam. A Worker boundary that increments
+  completed evenings and publishes a new positive-hour report can recover its
+  recap even when the transient request registry missed the matching command.
+- Kept the existing request-keyed transaction path for normal completions and
+  retained exact route projection, evening number, and next decision data.
+- Added a report-change guard so reloads, unchanged reports, zero-hour applies,
+  and later scheduled evenings cannot manufacture an offline recap.
 
 ## Plan requirements covered
 
-- D-072/D-073 art-first workshop presentation, local offline-safe assets,
-  semantic module pictograms, compact live status, and contextual full details.
-- M7C fixed-deck/no-scroll presentation at 320/393 and 200% text. Intentional
-  horizontal pipeline rail remains the only compact overflow surface.
-- M7D save, restore, Worker, offline, navigation, and simulation behavior left
-  unchanged. `plan.md` and immutable verifier reports untouched.
+- D-072/D-073 art-first workshop presentation and compact live status remain
+  covered by the inherited accepted candidate.
+- D-074/D-075 payout, funding, placement, paid-cost, and compact settlement
+  feedback remain covered by the inherited accepted candidate.
+- D-076 durable Worker-boundary recovery for offline Career recaps.
+- M7C fixed-deck/no-scroll presentation at 320/393 and 200% text remains
+  covered. M7D save, restore, Worker, offline, navigation, and simulation
+  behavior remain unchanged. `plan.md` and immutable verifier reports remain
+  untouched.
 
 ## Verifier findings resolved
 
-- No unresolved verifier finding was assigned to Round 138. This continuation
-  repairs the recovered visual integration and the review issues found in the
-  interrupted local capture. Independent verification must evaluate this exact
-  candidate SHA.
+- Round 139 findings V-139-001 and V-139-002 were already resolved by the
+  accepted Round 140 candidate.
+- Hosted verification exposed the Round 141 offline recap failure described
+  above. Independent verification must evaluate this exact candidate SHA.
 
 ## Setup, startup, and verification commands
 
@@ -49,62 +64,55 @@ verdict or release/deployment claim.
 npm run format:check
 npm run lint
 npm run typecheck
-npx vitest run src/ui/workshopStage.test.ts --coverage=false
-E2E_PORT=4861 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
-  tests/e2e/round-138-workshop-stages.spec.ts \
-  tests/e2e/round-136-visual-art.spec.ts \
-  tests/e2e/verifier-round-137-adversarial.spec.ts --reporter=line
-E2E_PORT=4863 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
-  tests/e2e/verifier-round-027.spec.ts --reporter=line
-VERIFY_EVIDENCE_DIR=.cache/verification/round-138-final \
+npx vitest run src/ui/careerFeedbackTransactions.test.ts \
+  src/ui/progressFeedback.test.ts --coverage=false
+E2E_PORT=4882 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/verifier-round-058.spec.ts \
+  tests/e2e/verifier-round-059.spec.ts --reporter=line
+VERIFY_EVIDENCE_DIR=.cache/verification/round-141-final \
   npm_config_cache="$PWD/.cache/npm" \
-  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=4862 \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=4905 \
   ./scripts/verify --profile=development
 ```
 
-Focused stage and retained visual/status evidence passed 10/10. The isolated
-Round 027 PWA redeploy probe passed 3/3. The final development gate passed
-catalog, setup, format, lint, typecheck, 82 unit files/424 tests, all balance
-lanes, build, production audit, and 356/357 root browser tests. The one failed
-root-browser test was Round 027's historical Pages-shell isolation scenario,
-which observed a stale controller/cache build pair during the full suite. Its
-isolated rerun passed 3/3 immediately after the gate.
+Focused transition tests passed 7/7. The retained offline recap matrix passed
+3/3, including the batched policy-change and zero-hour lifecycle. The final
+development gate passed catalog, setup, format, lint, typecheck, 83 unit files
+and 429 tests, all balance lanes, build, production audit, 379/379 root
+browser-PWA tests, and 2/2 Pages-offline tests. Exit code 0.
 
 ## Important architectural decisions
 
-- `selectWorkshopStage` is a pure projection of durable state. Laboratory
-  unlock has highest precedence, followed by research work, earned expansion or
-  hardware, then the bedroom starter scene.
-- Stage artwork remains local Vite `?inline` WebP. No runtime network asset is
-  introduced. The existing clickable workstation and live DOM status remain the
-  interaction and accessibility surfaces.
-- Compact module cards suppress only the decorative short-name copy already
-  duplicated by the visible compact label. Inventory and store cards retain
-  their full visual identity and status copy.
-- Upgrade notice compression is presentation-only. The canonical notice string
-  remains available to assistive technology and existing Details routes.
+- The offline fallback is presentation-only and consumes the exact Worker
+  boundary already retained by `useSimulation`; it does not persist UI state.
+- `offlineCareerCompletionProjection` rejects an unchanged report before
+  projecting route economics. This prevents a scheduled evening after an old
+  report from being mislabeled as offline work.
+- The inherited local WebP workshop scenes, compact pictograms, settlement
+  accounting, and explicit upgrade placement feedback remain unchanged.
 
 ## Known limitations and risks
 
 - Full-release commercial, WebKit, native, and performance lanes remain parked
   under D-044.
-- Full development verification had one transient Round 027 cache/controller
-  race. The same test passed when run in isolation. Independent verification
-  should retain this evidence and rerun the canonical lane if needed.
-- Stage labels are intentionally short. Full mechanics remain in the existing
-  info, Details, and destination surfaces.
+- The hosted pre-repair run had historical PWA races plus the deterministic
+  Round 058 recap failure. The repaired local canonical run passed all 379 root
+  browser tests. Independent verification should retain hosted and local
+  evidence separately.
+- Full-release commercial, WebKit/native, physical-performance, memory,
+  battery, and thermal lanes remain parked under D-044.
 
 ## Checks not run
 
 - Full-release profile not run. It remains parked under D-044.
-- No deployment or push performed.
+- No deployment or push performed by this candidate.
 
 ## Final evidence
 
-- Ignored captures under `output/playwright/round-138/` include
-  `workshop-bedroom-393.png`, `workshop-expansion-393.png`,
-  `workshop-research-393.png`, `workshop-laboratory-393.png`, and
-  `workshop-expansion-320-large.png`.
+- The accepted inherited visual captures remain under
+  `output/playwright/round-140/`.
+- Round 141's focused evidence is the retained three-test offline recap
+  matrix and `.cache/verification/round-141-final/`.
 
 # Candidate handoff — Round 137 truthful runtime + compact expanded Build
 

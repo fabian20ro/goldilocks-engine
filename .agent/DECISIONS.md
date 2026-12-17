@@ -1998,3 +1998,22 @@
 - **Reversal condition:** Revisit if independent verification finds paid-cost
   mismatch, compact toast clipping, reload replay, or a placement toast that
   implies metric change before explicit installation.
+
+## D-076 — Offline recaps recover from durable Worker boundaries
+
+- **Decision:** Preserve a completed offline-evening recap when the matching
+  session-only feedback transaction is absent or already claimed. Derive the
+  fallback only from a Worker boundary that both increments completed evenings
+  and publishes a newly changed report with positive applied hours.
+- **Interaction contract:** A later policy save or zero-hour apply cannot erase
+  the earlier completed recap. A restored save and an unchanged report cannot
+  create a fresh recap. Scheduled evenings continue using their exact
+  player-authored projection.
+- **Compatibility:** UI-session recovery only. No engine command, balance,
+  ledger, save schema, Worker protocol, or offline policy semantics change.
+- **Evidence:** `src/ui/App.tsx`, retained `verifier-round-058.spec.ts` and
+  `verifier-round-059.spec.ts`, focused replay at three batched commands, and
+  the hosted failure reproduction that motivated the repair.
+- **Reversal condition:** Revisit if a recap appears after reload without a new
+  completion boundary, a zero-hour report creates a recap, or a scheduled
+  evening is rendered with offline route accounting.
