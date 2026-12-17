@@ -3405,6 +3405,14 @@ h2 {
   white-space: nowrap;
 }
 
+.progress-toast-cause {
+  display: block;
+  overflow-wrap: anywhere;
+  color: #ffb0a7;
+  font-size: 0.5rem;
+  line-height: 1.25;
+}
+
 .progress-toast-ledger,
 .progress-toast-metrics {
   display: flex;
@@ -17122,6 +17130,36 @@ html[data-text-scale="large"]
  * outcome, funding rail, and totals. Keep the actual outcome and bar visible
  * together; the long provenance copy stays in the contextual disclosure. */
 @media (max-width: 31rem) and (max-height: 48rem) {
+  .progress-toast.settlement-toast {
+    grid-template-areas:
+      "mark copy"
+      "mark ledger";
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, auto) minmax(0, auto);
+    align-items: center;
+    column-gap: 0.45rem;
+    row-gap: 0.1rem;
+  }
+
+  .progress-toast.settlement-toast .progress-toast-mark {
+    grid-area: mark;
+  }
+
+  .progress-toast.settlement-toast .progress-toast-copy {
+    grid-area: copy;
+  }
+
+  .progress-toast.settlement-toast .progress-toast-copy small {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  .progress-toast.settlement-toast .progress-toast-ledger {
+    grid-area: ledger;
+    justify-content: flex-start;
+  }
+
   html:not([data-text-scale="large"])
     .jobs-content:has(> .workload-panel)
     > .workload-panel

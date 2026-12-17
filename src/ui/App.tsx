@@ -2583,14 +2583,18 @@ function ProgressToast({
           <strong>{title}</strong>
           <small>
             {workload.name} · {signedProgressCurrency(transition.netChange)} net
-            {transition.failureCause ? ` · ${transition.failureCause}` : ""}
           </small>
+          {transition.failureCause ? (
+            <span className="progress-toast-cause">
+              {transition.failureCause}
+            </span>
+          ) : null}
         </span>
         <span className="progress-toast-ledger">
           <b>{formatCompactCurrency(transition.grossPayout)}</b>
           <small>gross</small>
-          <b>{formatCompactCurrency(transition.operatingCost)}</b>
-          <small>cost</small>
+          <b>{formatCompactCurrency(transition.operatingCostPaid)}</b>
+          <small>cost paid</small>
         </span>
       </aside>
     );

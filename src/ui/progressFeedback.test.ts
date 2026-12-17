@@ -46,6 +46,65 @@ describe("progress feedback boundaries", () => {
     expect(transition?.netChange).toBeLessThanOrEqual(0);
   });
 
+  it("uses paid operating cost for a partial loss and aggregates batch ledger values", () => {
+    let partialBefore = createInitialState(13905);
+    partialBefore = applyCommand(partialBefore, {
+      type: "REMOVE_MODULE",
+      slotId: "runtime",
+    });
+    partialBefore = sealSimulationState({
+      ...partialBefore,
+      resources: { ...partialBefore.resources, money: 0.01 },
+    });
+    partialBefore = applyCommand(partialBefore, {
+      type: "QUEUE_JOBS",
+      count: 1,
+    });
+    const partialAfter = tick(partialBefore, 60);
+    const partialEvent = partialAfter.ledger.at(-1);
+    const partial = selectSettlementTransition(partialBefore, partialAfter);
+
+    expect(partialEvent?.settlementOperatingCostPaid).toBeDefined();
+    expect(partialEvent?.settlementOperatingCostPaid).toBeLessThan(
+      partialEvent?.settlementOperatingCost ?? 0,
+    );
+    expect(partial?.operatingCostPaid).toBe(
+      partialEvent?.settlementOperatingCostPaid,
+    );
+
+    let batchBefore = createEstablishedScenarioState(13906);
+    batchBefore = applyCommand(batchBefore, {
+      type: "QUEUE_JOBS",
+      count: 2,
+    });
+    let batchAfter = batchBefore;
+    for (
+      let index = 0;
+      index < 8 && batchAfter.jobs.completed + batchAfter.jobs.failed < 2;
+      index += 1
+    )
+      batchAfter = tick(batchAfter, 60);
+    const batchEvents = batchAfter.ledger.filter(
+      (event) => event.settlementTaskId !== undefined,
+    );
+    const batch = selectSettlementTransition(batchBefore, batchAfter);
+
+    expect(batchEvents.length).toBe(2);
+    expect(batch?.settlementCount).toBe(2);
+    expect(batch?.grossPayout).toBeCloseTo(
+      batchEvents.reduce(
+        (total, event) => total + (event.settlementGrossPayout ?? 0),
+        0,
+      ),
+    );
+    expect(batch?.operatingCostPaid).toBeCloseTo(
+      batchEvents.reduce(
+        (total, event) => total + (event.settlementOperatingCostPaid ?? 0),
+        0,
+      ),
+    );
+  });
+
   it("separates ownership purchase from the later live pipeline change", () => {
     const source = createEstablishedScenarioState(13903);
     const funded = sealSimulationState({

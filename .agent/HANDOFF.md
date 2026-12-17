@@ -2427,3 +2427,108 @@ the escalated final run completed all applicable development lanes.
   `settlement-payout-393.png`, `settlement-payout-393-subsequent.png`,
   `settlement-payout-320.png`, `settlement-payout-320-subsequent.png`,
   `pipeline-processing-393.png`, and `upgrade-owned-393.png`.
+
+# Candidate handoff — Round 140 settlement accounting repair
+
+Implementation base: `b8637be989a7af28050fca2906f395872efaa1bd`. Candidate SHA
+is returned after commit. Development candidate only; no independent verifier
+verdict or release/deployment claim.
+
+## Implemented behavior summary
+
+- Repaired `V-139-001`: compact settlement feedback now uses a two-row layout
+  at 320px so the workload, signed net, gross, and paid-cost values remain
+  visible; failure cause wraps separately instead of truncating the net.
+- Repaired `V-139-002`: `selectSettlementTransition` carries the exact paid
+  operating-cost total from structured settlement ledger events. The toast
+  displays that value, including zero and partial cash-floor payments, while
+  configured cost remains in the existing accounting disclosure.
+- Added independent Round 140 browser coverage for normal 320/393 settlement,
+  reload no-replay, partial paid-cost failure, batched settlement, 200% text,
+  and explicit placement metric impact. Captures are ignored under
+  `output/playwright/round-140/`.
+
+## Plan requirements covered
+
+- `plan.md` §20.6 restrained progress feedback: complete gross/paid-cost/net
+  failure/success pulse, compact portrait readability, and truthful recovery.
+- D-074/D-075 event-bound progress feedback, no replay after reload, and
+  purchase-versus-installation metric honesty.
+- Existing engine, quote locking, ledger, Worker, save schema, persistence,
+  offline shell, navigation, economy, and fixed-deck/no-scroll behavior remain
+  unchanged.
+
+## Verifier findings resolved
+
+- `V-139-001` — 320px settlement toast no longer clips the required net amount;
+  retained independent probe passes.
+- `V-139-002` — failure toast now reports `settlementOperatingCostPaid`, not
+  configured cost; retained zero-cash probe and new partial-cost probe pass.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npm run build
+npx vitest run src/ui/progressFeedback.test.ts src/ui/settlementProvenance.test.tsx src/ui/verifierRound079.test.tsx --coverage=false
+E2E_PORT=4903 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- \
+  tests/e2e/round-139-progress-feedback.spec.ts \
+  tests/e2e/verifier-round-139-adversarial.spec.ts \
+  tests/e2e/round-140-progress-repair.spec.ts --reporter=line
+VERIFY_EVIDENCE_DIR=.cache/verification/round-140-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=4904 \
+  ./scripts/verify --profile=development
+```
+
+Focused evidence before the final gate: typecheck PASS; focused Vitest 12/12;
+retained Round 139 independent probes 4/4; candidate Round 139 plus Round 140
+portrait/partial/batch/reload/upgrade matrix 14/14. Final canonical results
+are recorded below after the one final development run.
+
+## Important architectural decisions
+
+- The helper preserves both configured and paid operating-cost concepts. New
+  current-engine ledger events always provide the paid field; the presentation
+  fallback only serves older event history that predates that field.
+- The compact settlement toast expands horizontally within its existing header
+  anchor by moving the ledger row below the copy. It remains pointer-transparent
+  and does not change the fixed Jobs deck budget or cover info/settings.
+- Upgrade impact is still derived only from the explicit placement event and
+  before/after metrics; purchase remains `OWNED` with no live metric delta.
+
+## Known limitations and risks
+
+- Toasts remain session-local visual feedback and disappear after 4.2s; durable
+  settlement/accounting and upgrade details remain in Jobs, Details, Inspect,
+  and the ledger.
+- Full-release commercial, WebKit/native, and performance lanes remain parked
+  under D-044.
+- No push or deployment performed; independent verifier must inspect and issue
+  its own verdict.
+
+## Checks not run
+
+- Full-release profile not run: explicitly parked under D-044.
+- No deployment or push performed.
+
+## Final canonical result
+
+- `./scripts/verify --profile=development` passed with repository-local npm and
+  Playwright caches: catalog, setup, format, lint, typecheck, 83 unit files /
+  429 tests, all balance lanes, build, production audit (0 vulnerabilities),
+  379 root browser-PWA tests, and 2 Pages-offline tests. Exit code 0.
+- The run reported `m7b-commercial-gate=blocked` as the intentional D-044
+  parked status; this is not part of the development candidate gate.
+
+## Final evidence
+
+- Ignored captures: `output/playwright/round-140/settlement-corrected-320.png`,
+  `settlement-corrected-393.png`, `settlement-partial-393.png`,
+  `settlement-batch-393-large.png`, `upgrade-owned-393.png`, and
+  `upgrade-impact-393.png`.

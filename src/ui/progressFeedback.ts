@@ -18,6 +18,7 @@ export interface SettlementTransition {
   netChange: number;
   grossPayout: number;
   operatingCost: number;
+  operatingCostPaid: number;
   failureCause?: string;
 }
 
@@ -124,6 +125,17 @@ export function selectSettlementTransition(
       events.length > 0
         ? events.reduce(
             (total, event) => total + (event.settlementOperatingCost ?? 0),
+            0,
+          )
+        : settlement.operatingCost,
+    operatingCostPaid:
+      events.length > 0
+        ? events.reduce(
+            (total, event) =>
+              total +
+              (event.settlementOperatingCostPaid ??
+                event.settlementOperatingCost ??
+                0),
             0,
           )
         : settlement.operatingCost,

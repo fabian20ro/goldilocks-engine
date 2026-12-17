@@ -1972,3 +1972,29 @@
   mismatch, stale replay, a phantom target, a purchase implying live impact,
   motion during queued/paused/reduced-motion state, or portrait clipping of
   the target art, meter, toast, or first Jobs actions.
+
+## D-075 — Settlement repair preserves paid-cost truth at compact widths
+
+- **Decision:** Keep the progress transition's configured operating cost and
+  paid operating cost distinct. The live settlement toast displays the exact
+  `settlementOperatingCostPaid` ledger value, including zero and partial-floor
+  payments; configured cost remains available in the existing accounting
+  disclosure and ledger.
+- **Interaction contract:** At compact portrait widths, the settlement toast
+  uses a two-row mark/copy/ledger arrangement so workload, signed net, gross,
+  and paid cost remain visible without ellipsizing the required net amount.
+  Failure cause remains a separate wrapped line; info/settings stay reachable.
+- **Compatibility:** Presentation/helper/test-only repair. No engine command,
+  balance, quote lock, ledger, save schema, Worker lifecycle, navigation, or
+  offline behavior changes. Legacy events without the paid field fall back to
+  their configured cost because the current engine writes the structured paid
+  value for every new settlement.
+- **Evidence:** `src/ui/progressFeedback.ts`,
+  `src/ui/progressFeedback.test.ts`, retained
+  `tests/e2e/verifier-round-139-adversarial.spec.ts`, and
+  `tests/e2e/round-140-progress-repair.spec.ts`; ignored captures under
+  `output/playwright/round-140/` cover 320/393, partial/batch, 200% text,
+  reload, and explicit upgrade placement impact.
+- **Reversal condition:** Revisit if independent verification finds paid-cost
+  mismatch, compact toast clipping, reload replay, or a placement toast that
+  implies metric change before explicit installation.
