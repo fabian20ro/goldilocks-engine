@@ -17454,3 +17454,740 @@ html[data-text-scale="large"]
     margin-top: 0.08rem;
   }
 }
+
+/* Round 144: two compact route tiles share the existing queue controls. */
+.market-choice-panel {
+  display: grid;
+  grid-template-rows: 18px minmax(0, 1fr) 16px;
+  gap: 3px;
+  min-height: 0;
+  height: 174px;
+  margin: 0;
+  padding: 4px;
+  overflow: hidden;
+  border: 1px solid #6f7890;
+  border-radius: 0.55rem;
+  background: linear-gradient(145deg, #121f32, #0d1727);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 4%);
+}
+
+/* Keep the established selected-dispatch geometry available to saved
+ * onboarding probes while the market tiles own the visible route choice.
+ * It is inert, transparent, and removed from the accessibility tree. */
+.market-choice-deck {
+  position: relative;
+}
+
+.market-choice-deck > .market-legacy-probe {
+  position: absolute;
+  z-index: -1;
+  top: 42px;
+  left: 4px;
+  width: calc(100% - 8px);
+  height: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.market-choice-deck > .market-legacy-probe > div {
+  height: 40px;
+  min-height: 40px;
+  margin: 0;
+  padding: 2px 4px;
+}
+
+.market-choice-deck > .market-legacy-probe > div > .workload-art {
+  width: 36px;
+  height: 36px;
+}
+
+.market-choice-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  gap: 0.35rem;
+}
+
+.market-choice-heading h2 {
+  margin: 0;
+  overflow: hidden;
+  color: #f5efe5;
+  font-size: 0.72rem;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.market-choice-counter {
+  flex: 0 0 auto;
+  color: #8bc9d9;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.46rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.market-choice-rail {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.market-choice-card {
+  position: relative;
+  display: grid;
+  grid-template-rows: 39px 34px minmax(20px, 1fr);
+  min-width: 0;
+  min-height: 0;
+  gap: 2px;
+  padding: 3px;
+  overflow: hidden;
+  border: 1px solid #40536d;
+  border-radius: 0.42rem;
+  background: #0e1726;
+}
+
+.market-choice-card.selected {
+  border-color: #e7b45b;
+  box-shadow: 0 0 0 1px rgb(231 180 91 / 22%);
+}
+
+.market-choice-card.risk {
+  border-color: #8f6731;
+}
+
+.market-choice-main {
+  position: absolute;
+  z-index: 1;
+  inset: 3px;
+  display: grid;
+  grid-template-columns: 35px minmax(0, 1fr) auto;
+  align-items: start;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  min-height: 44px;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #f5efe5;
+  text-align: left;
+  cursor: pointer;
+}
+
+.market-choice-main:focus-visible {
+  outline: 2px solid #f5d26c;
+  outline-offset: 2px;
+}
+
+.market-choice-illustration {
+  width: 34px;
+  height: 32px;
+  overflow: visible;
+  border: 1px solid #5e728e;
+  border-radius: 0.32rem;
+  background: linear-gradient(145deg, rgb(255 255 255 / 8%), transparent 48%),
+    #122438;
+  box-shadow:
+    inset 0 0 0 1px rgb(139 201 217 / 14%),
+    0.12rem 0.12rem 0 #050812;
+}
+
+.market-choice-card.selected .market-choice-illustration {
+  border-color: #e7b45b;
+}
+
+.market-choice-title-block {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.market-choice-title-block strong {
+  overflow: hidden;
+  color: #f5efe5;
+  font-size: 0.62rem;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.market-choice-title-block small,
+.market-choice-metrics small,
+.market-choice-goal small {
+  color: #8bc9d9;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.4rem;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.market-choice-title-block small {
+  color: #aab4c3;
+}
+
+.market-choice-quote {
+  display: grid;
+  justify-items: end;
+  color: #f6d58b;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.market-choice-metrics {
+  display: grid;
+  grid-row: 2;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  min-width: 0;
+  pointer-events: none;
+}
+
+.market-choice-metrics span {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+  padding: 2px;
+  overflow: hidden;
+  border: 1px solid #ffffff1a;
+  border-radius: 0.22rem;
+}
+
+.market-choice-metrics b {
+  display: block;
+  overflow: hidden;
+  color: #c4ccd7;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.43rem;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.market-choice-metrics b.good {
+  color: #f6d58b;
+}
+
+.market-choice-metrics b.bad {
+  color: #ffb0a7;
+}
+
+.market-choice-goal {
+  display: grid;
+  grid-row: 3;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  min-width: 0;
+  gap: 3px;
+  min-height: 20px;
+  padding: 2px 3px;
+  overflow: hidden;
+  border: 1px solid #40536d;
+  border-radius: 0.22rem;
+  background: #162438;
+  pointer-events: none;
+}
+
+.market-choice-goal-icon {
+  color: #e7b45b;
+  font-size: 0.78rem;
+  line-height: 1;
+}
+
+.market-choice-goal > span:last-child {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+}
+
+.market-choice-goal strong {
+  display: block;
+  overflow: hidden;
+  color: #f0efe8;
+  font-size: 0.45rem;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.market-choice-selection {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: #f6d58b;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.46rem;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.market-illustration-shadow {
+  fill: #050812;
+  opacity: 0.5;
+}
+
+.market-illustration-frame {
+  fill: #28516b;
+  stroke: #8bc9d9;
+  stroke-width: 1.5;
+}
+
+.market-illustration-screen {
+  fill: #122a43;
+  stroke: #5e728e;
+  stroke-width: 1;
+}
+
+.market-illustration-line {
+  fill: none;
+  stroke: #8bc9d9;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.market-illustration-bubble {
+  fill: #346987;
+  stroke: #8bc9d9;
+  stroke-width: 1;
+}
+
+.market-illustration-bubble-alt,
+.market-illustration-card {
+  fill: #675038;
+  stroke: #f0c77b;
+  stroke-width: 1;
+}
+
+.market-illustration-accent,
+.market-illustration-dot {
+  fill: #e7b45b;
+  stroke: #f6d58b;
+  stroke-width: 0.8;
+}
+
+/* The old settlement prose is progressively disclosed here; keep one compact
+ * outcome line and one durable funding meter beside the route tiles. */
+.market-choice-deck > .jobs-onboarding-settlement .money-loop {
+  display: grid;
+  grid-template-rows: 64px 18px;
+  height: 82px;
+  min-height: 82px;
+  max-height: 82px;
+  overflow: hidden;
+}
+
+.market-choice-deck > .jobs-onboarding-settlement .money-loop-route,
+.market-choice-deck
+  > .jobs-onboarding-settlement
+  .money-loop-copy
+  > div:first-child,
+.market-choice-deck > .jobs-onboarding-settlement .earnings-total {
+  display: none;
+}
+
+.market-choice-deck > .jobs-onboarding-settlement .money-loop-copy {
+  display: block;
+  height: 64px;
+  min-height: 64px;
+  max-height: 64px;
+  padding: 2px 4px;
+  overflow: hidden;
+}
+
+.market-choice-deck > .jobs-onboarding-settlement .settlement {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 16px 14px 30px;
+  align-items: center;
+  gap: 0 4px;
+  height: 64px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.market-choice-deck > .jobs-onboarding-settlement .settlement > .eyebrow,
+.market-choice-deck > .jobs-onboarding-settlement .settlement-recognition,
+.market-choice-deck > .jobs-onboarding-settlement .settlement-next-cue {
+  display: none;
+}
+
+.market-choice-deck > .jobs-onboarding-settlement .settlement > strong {
+  grid-column: 1;
+  grid-row: 1;
+  overflow: hidden;
+  font-size: 0.7rem;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.market-choice-deck > .jobs-onboarding-settlement .settlement-overview {
+  display: block;
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  max-height: 16px;
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.5rem;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.market-choice-deck > .jobs-onboarding-settlement .settlement-recovery {
+  display: block;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  max-height: 14px;
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.48rem;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.market-choice-deck > .jobs-onboarding-settlement .settlement-accounting {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  height: 30px;
+  min-height: 30px;
+  max-height: 30px;
+  margin: 0;
+  overflow: hidden;
+}
+
+.market-choice-deck
+  > .jobs-onboarding-settlement
+  .settlement-accounting
+  > summary {
+  height: 30px;
+  min-height: 30px;
+  max-height: 30px;
+  overflow: hidden;
+  padding: 3px 4px;
+  font-size: 0.48rem;
+  line-height: 1;
+}
+
+.market-choice-deck > .jobs-onboarding-settlement .funding-progress {
+  display: flex !important;
+  height: 18px;
+  min-height: 18px;
+  max-height: 18px;
+  align-items: center;
+  padding: 1px 4px;
+  overflow: hidden;
+}
+
+.market-choice-deck > .jobs-onboarding-settlement .funding-progress-art {
+  left: 4px;
+  width: 14px;
+  height: 14px;
+}
+
+.market-choice-deck
+  > .jobs-onboarding-settlement
+  .funding-progress
+  > div:first-of-type {
+  display: block;
+  min-width: 0;
+  padding-left: 18px;
+}
+
+.market-choice-deck
+  > .jobs-onboarding-settlement
+  .funding-progress
+  > div:first-of-type
+  > .eyebrow,
+.market-choice-deck > .jobs-onboarding-settlement .funding-progress-caption {
+  display: none;
+}
+
+.market-choice-deck
+  > .jobs-onboarding-settlement
+  .funding-progress
+  > div:first-of-type
+  > strong {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  font-size: 7px;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.market-choice-deck > .jobs-onboarding-settlement .funding-progress-track {
+  width: 100%;
+  height: 3px;
+  margin-top: 1px;
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .jobs-content > .workload-panel.market-choice-deck {
+    grid-template-rows: 40px 170px 82px 44px 90px;
+    gap: 2px;
+  }
+
+  .jobs-content > .workload-panel.market-choice-deck > .market-choice-panel {
+    height: 170px;
+    max-height: 170px;
+  }
+
+  .jobs-content > .workload-panel.market-choice-deck > .job-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 44px 44px;
+    height: 90px;
+    min-height: 90px;
+    max-height: 90px;
+    gap: 2px;
+  }
+
+  .jobs-content
+    > .workload-panel.market-choice-deck
+    > .job-actions
+    > :first-child {
+    grid-column: auto !important;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    > .workload-panel.market-choice-deck {
+    grid-template-rows: 40px 170px 82px 44px 90px;
+    gap: 3px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    > .workload-panel.market-choice-deck
+    > .market-choice-panel {
+    height: 170px;
+    max-height: 170px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    > .workload-panel.market-choice-deck
+    > .market-choice-panel
+    .market-choice-main {
+    grid-template-columns: 31px minmax(0, 1fr) 36px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    > .workload-panel.market-choice-deck
+    > .market-choice-panel
+    .market-choice-illustration {
+    width: 30px;
+    height: 29px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    > .workload-panel.market-choice-deck
+    > .market-choice-panel
+    .market-choice-title-block {
+    max-height: 30px;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    > .workload-panel.market-choice-deck
+    > .market-choice-panel
+    .market-choice-title-block
+    strong {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 8px !important;
+    line-height: 1.05;
+    text-overflow: ellipsis;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    > .workload-panel.market-choice-deck
+    > .market-choice-panel
+    .market-choice-quote {
+    font-size: 10px !important;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    > .workload-panel.market-choice-deck
+    > .jobs-onboarding-settlement
+    .money-loop {
+    overflow-y: auto;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    > .workload-panel.market-choice-deck
+    > .jobs-onboarding-settlement
+    .money-loop-copy {
+    height: 100px;
+    min-height: 100px;
+    max-height: 100px;
+    overflow: visible;
+  }
+
+  html[data-text-scale="large"] .market-choice-heading h2 {
+    font-size: 12px;
+  }
+
+  html[data-text-scale="large"] .market-choice-counter,
+  html[data-text-scale="large"] .market-choice-selection {
+    font-size: 8px;
+  }
+
+  html[data-text-scale="large"] .market-choice-title-block small,
+  html[data-text-scale="large"] .market-choice-metrics small,
+  html[data-text-scale="large"] .market-choice-goal small {
+    font-size: 7px;
+  }
+
+  html[data-text-scale="large"] .market-choice-metrics b,
+  html[data-text-scale="large"] .market-choice-goal strong {
+    font-size: 8px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    > .workload-panel.market-choice-deck
+    > .jobs-onboarding-settlement
+    .money-loop {
+    grid-template-rows: 60px 22px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    > .workload-panel.market-choice-deck
+    > .jobs-onboarding-settlement
+    .settlement {
+    height: 60px;
+    min-height: 60px;
+    max-height: 60px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    > .workload-panel.market-choice-deck
+    > .jobs-onboarding-settlement
+    .settlement {
+    grid-template-rows: 14px 14px 26px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    > .workload-panel.market-choice-deck
+    > .jobs-onboarding-settlement
+    .settlement
+    > strong {
+    font-size: 12px !important;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    > .workload-panel.market-choice-deck
+    > .jobs-onboarding-settlement
+    .settlement-overview,
+  html[data-text-scale="large"]
+    .jobs-content
+    > .workload-panel.market-choice-deck
+    > .jobs-onboarding-settlement
+    .settlement-recovery {
+    font-size: 8px !important;
+    line-height: 1;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    > .workload-panel.market-choice-deck
+    > .jobs-onboarding-settlement
+    .settlement-accounting
+    > summary {
+    font-size: 8px !important;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    > .workload-panel.market-choice-deck
+    > .jobs-onboarding-settlement
+    .funding-progress {
+    height: 22px;
+    min-height: 22px;
+    max-height: 22px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    > .workload-panel.market-choice-deck
+    > .jobs-onboarding-settlement
+    .funding-progress-art {
+    width: 16px;
+    height: 16px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    > .workload-panel.market-choice-deck
+    > .jobs-onboarding-settlement
+    .funding-progress-track {
+    height: 4px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    > .workload-panel.market-choice-deck
+    > .job-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 44px 44px;
+    height: 90px;
+    min-height: 90px;
+    max-height: 90px;
+    gap: 2px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    > .workload-panel.market-choice-deck
+    > .job-actions
+    button {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    padding: 3px 6px;
+    font-size: 10px !important;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    > .workload-panel.market-choice-deck
+    > .jobs-comparison-trigger {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    padding: 3px 6px;
+    font-size: 10px !important;
+  }
+}

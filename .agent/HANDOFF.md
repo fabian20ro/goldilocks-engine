@@ -1,3 +1,111 @@
+# Candidate handoff — Round 144 live Jobs market choice
+
+Implementation base: `83036372451c039df04634ad3d87bc232344bbc4`. Candidate SHA
+is returned separately with the committed handoff. Development candidate only; no
+independent verifier verdict or release/deployment claim.
+
+## Implemented behavior summary
+
+- After the first settlement, Jobs replaces the duplicate selected-work card
+  with two selectable, side-by-side route tiles: Interactive Chat and Batch
+  Classification. Each tile has distinct local cel-shaded SVG art, live quote,
+  expected net, demand/trend, delivery risk, and an estimate toward the real
+  next unowned module.
+- The forecast uses the live quote for the first hypothetical settlement, then
+  applies engine success saturation and recalculates later quotes. Guaranteed
+  failure, non-positive, ready-now, and all-owned states remain explicit.
+- Tiles only issue `SET_WORKLOAD`. Existing Queue 1, Queue 10, Pause, Clear,
+  settlement feedback, quote locking, persistence, offline state, and
+  accessibility contracts remain the authoritative actions; no route auto-
+  queues or auto-purchases.
+- Compact fixed-deck CSS keeps both cards, a funding progress bar, shared queue
+  actions, and settlement feedback visible at 320/393px, desktop, and 200%
+  text. The rail is a fixed two-column grid with no page or nested horizontal
+  scroll.
+
+## Plan requirements covered
+
+- M7C art-first, minimal-copy Jobs presentation; navy/gold visual hierarchy;
+  existing Jobs contextual `ⓘ` remains the explanation route.
+- Live economy readout: quote, demand changes, reliability/risk, configured
+  cost reflected in expected net, declining reservations/saturation, and next
+  upgrade forecast.
+- Existing first-session onboarding, other workloads, settlement recovery,
+  queue 1/10 controls, saves/reload, offline shell, reduced motion, and
+  accessibility remain in scope and are not changed in the simulation engine.
+- `plan.md` and immutable verifier reports untouched. D-079 records the
+  presentation/projection decision.
+
+## Verifier findings resolved
+
+- No unresolved Round 143 FAIL was present at the supplied base. This candidate
+  adds no verifier-owned production repair and must be independently assessed
+  at its exact committed SHA.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npx vitest run --coverage=false src/ui/marketChoices.test.ts
+E2E_PORT=4881 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/round-144-market.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-144-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" \
+  ./scripts/verify --profile=development
+```
+
+The focused unit suite passed 4/4. Focused browser evidence passed: Round 144
+market 2/2, first-session plus Round 144 13/13, settlement density plus Round
+144 11/11, exact PWA replay 6/6, and verifier-round-003 accessibility 1/1.
+Ignored captures under `output/playwright/round-144/` cover first payment, both
+selections, desktop, 320px/200% text, reload/resume, funding bar, manual Queue
+1, and colored SVG checks.
+
+## Important architectural decisions
+
+- `src/ui/marketChoices.ts` is a pure projection over authoritative engine
+  quote/metrics/offer functions; forecast simulation clones state and clears
+  reservations for later one-at-a-time hypothetical settlements without
+  mutating the live state.
+- Cards share existing queue actions. The status line names the selected route
+  and locked gross; selecting a tile never queues work.
+- CSS is scoped to the explicit `market-choice-deck` class and existing Jobs
+  surfaces; no new menu, tab, save field, command, asset fetch, or scroll rail.
+
+## Known limitations and risks
+
+- Forecasts are honest expected-value approximations: real RNG outcomes,
+  player queue size, time recovery, and future rig changes can differ. The
+  Jobs `ⓘ` surface describes this boundary.
+- Full-release commercial, WebKit/native, physical-performance, memory,
+  battery, and thermal lanes remain parked under D-044.
+- No deployment or publish performed by this candidate.
+
+## Checks not run
+
+- A clean full canonical verdict was not captured. The post-fix development gate
+  reached 383/385 before two timing-sensitive PWA probes failed
+  (`verifier-round-028` stale-worker convergence and `verifier-round-030`
+  offline freelance recovery); their exact focused replay passed 6/6. A later
+  full attempt was stopped by the orchestrator after 208 tests when the same
+  browser lane encountered the known transient `verifier-round-003` hit-area
+  probe; its exact focused replay passed 1/1. No further full gate was run per
+  orchestrator instruction.
+- Full-release profile and deployment not run; both remain out of scope.
+
+## Final evidence
+
+- Focused evidence: `src/ui/marketChoices.test.ts` (4/4) and
+  `tests/e2e/round-144-market.spec.ts` (2/2).
+- Captures: ignored `output/playwright/round-144/`.
+- Canonical evidence directory: `.cache/verification/round-144-final` (ignored).
+- Candidate commit: returned separately with the committed handoff.
+
 # Candidate handoff — Round 143 deterministic PWA waiting-worker activation
 
 Implementation base: `411d88a8f06a7e0ab62e4a69327e094d4c1599cf`. Candidate SHA

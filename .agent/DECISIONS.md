@@ -2060,3 +2060,35 @@
   still remain waiting after the explicit message, if stale URL repair is
   bypassed, if nested Pages A is evicted, or if any save/cache isolation or
   offline reload contract changes.
+
+## D-079 — First-settlement route choice is a compact live market
+
+- **Decision:** After the first payment during the active first-session
+  settlement window, replace the selected-work duplicate with two selectable,
+  illustrated tiles:
+  Interactive Chat and Batch Classification. Each tile reads the live engine
+  quote, demand trend, expected net after configured cost, delivery reliability,
+  and a sequential estimate toward the currently visible next unowned module.
+  The estimate uses the current quote for the first hypothetical settlement,
+  then applies the engine's success saturation and recalculates later quotes;
+  non-positive/guaranteed-failure paths remain `Not viable at this rig`.
+- **Interaction contract:** A tile changes only the future workload selection.
+  Queue, pause, and clear remain the existing explicit Jobs actions; the market
+  never queues or purchases automatically. The shared status line names the
+  workload and locked gross that Queue will run. The two SVG illustrations are
+  local, clean cel-shaded route art, not emoji or external assets. Longer
+  forecast assumptions stay in the existing Jobs contextual `ⓘ` surface.
+- **Compatibility:** Presentation and pure forecast projection only. No new
+  menu, tab, command, save field, quote-lock rule, settlement accounting,
+  demand rule, Worker lifecycle, offline behavior, or upgrade semantics. The
+  fixed deck keeps both tiles visible side by side at 320/393px, desktop, and
+  200% text without a nested/page scroll surface.
+- **Evidence:** `src/ui/marketChoices.ts`, its focused unit boundaries,
+  `src/ui/App.tsx`, the scoped compact-market CSS, and
+  `tests/e2e/round-144-market.spec.ts` with ignored 393px, 320px/200%, and
+  desktop captures under `output/playwright/round-144/`.
+- **Reversal condition:** Revisit if a tile queues work, loses a locked quote,
+  invents a target/forecast, hides the current workload, clips either offer or
+  shared actions at portrait/text scale, or disagrees with engine demand,
+  reliability, cost, settlement, persistence, offline, or accessibility
+  behavior.

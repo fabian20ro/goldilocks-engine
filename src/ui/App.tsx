@@ -111,6 +111,7 @@ import {
   registerCareerFeedbackTransaction,
   type CareerCompletionFeedback,
 } from "./careerFeedbackTransactions";
+import { selectMarketChoices, type MarketChoice } from "./marketChoices";
 import {
   careerGlyph,
   DecorativeGlyph,
@@ -971,7 +972,7 @@ const screenInfoGlyphs: Record<TabId, Glyph> = {
 const screenInfoIntro: Record<TabId, string> = {
   build:
     "Tune the rail, then observe the result. Configure and placement are explicit; nothing buys, equips, or installs itself.",
-  jobs: "Queue one contract or choose a three-task dispatch rhythm. Quotes lock at acceptance; settlement keeps the exact accounting.",
+  jobs: "After the first settlement, choose between two live routes. Each tile prices the current quote, delivery risk, actual cost, and a sequential estimate toward the next upgrade; Queue remains explicit.",
   career:
     "Draft up to four evening hours, review the forecast, then run once. Offline work is bounded freelance only and never spends beyond policy.",
   upgrades:
@@ -3640,6 +3641,172 @@ function JobsMetricStrip({
   );
 }
 
+function MarketWorkloadIllustration({ workloadId }: { workloadId: string }) {
+  if (workloadId === "batch-classification") {
+    return (
+      <svg
+        className="market-choice-illustration market-choice-illustration-batch"
+        viewBox="0 0 96 72"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path className="market-illustration-shadow" d="M8 57h80v7H8z" />
+        <path className="market-illustration-frame" d="M13 18h50v34H13z" />
+        <path className="market-illustration-screen" d="M18 23h40v24H18z" />
+        <path
+          className="market-illustration-line"
+          d="M22 40l8-8 7 5 10-10 7 6"
+        />
+        <circle className="market-illustration-dot" cx="30" cy="32" r="3" />
+        <circle className="market-illustration-dot" cx="47" cy="27" r="3" />
+        <path className="market-illustration-card" d="M69 27h15v23H69z" />
+        <path
+          className="market-illustration-line"
+          d="M73 33h7M73 39h7M73 45h5"
+        />
+        <path className="market-illustration-accent" d="M66 21h19v4H66z" />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      className="market-choice-illustration market-choice-illustration-chat"
+      viewBox="0 0 96 72"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path className="market-illustration-shadow" d="M8 57h80v7H8z" />
+      <path className="market-illustration-frame" d="M13 16h57v37H13z" />
+      <path className="market-illustration-screen" d="M18 21h47v27H18z" />
+      <path className="market-illustration-bubble" d="M23 27h30v12H23z" />
+      <path className="market-illustration-line" d="M28 32h19M28 36h12" />
+      <path className="market-illustration-bubble-alt" d="M35 41h24v7H35z" />
+      <path
+        className="market-illustration-accent"
+        d="M76 22h3v25h-3zM84 29h3v18h-3z"
+      />
+      <circle className="market-illustration-dot" cx="77.5" cy="17" r="3" />
+      <circle className="market-illustration-dot" cx="85.5" cy="24" r="3" />
+    </svg>
+  );
+}
+
+function marketForecastLabel(choice: MarketChoice): string {
+  if (!choice.fundingTarget) return "All current upgrades owned";
+  if (choice.fundingRemaining === 0)
+    return `${choice.fundingTarget.name} ready now`;
+  if (choice.estimatedDeliveries === null) return "Not viable at this rig";
+  return `≈ ${choice.estimatedDeliveries} → ${choice.fundingTarget.name}`;
+}
+
+function MarketChoicePanel({
+  state,
+  preferredTargetId,
+  command,
+}: {
+  state: SimulationState;
+  preferredTargetId: string | null;
+  command: (command: SimulationCommand) => void;
+}) {
+  const choices = selectMarketChoices(state, preferredTargetId);
+  if (!choices.length) return null;
+  const selected = choices.find(
+    (choice) => choice.workload.id === state.workloadId,
+  );
+  return (
+    <section
+      className="market-choice-panel"
+      aria-labelledby="market-choice-title"
+      data-testid="market-choice-panel"
+    >
+      <div className="market-choice-heading">
+        <h2 id="market-choice-title">Next contract</h2>
+        <span className="market-choice-counter">2 LIVE OFFERS</span>
+      </div>
+      <div
+        className="market-choice-rail"
+        role="list"
+        aria-label="Current workload offers"
+      >
+        {choices.map((choice) => {
+          const isSelected = choice.workload.id === state.workloadId;
+          const riskLabel = choice.guaranteedFailure
+            ? "blocked by current rig"
+            : `${Math.round(choice.metrics.reliability * 100)}% delivery`;
+          const netLabel = `${choice.expectedNet >= 0 ? "+" : "−"}${formatCompactCurrency(Math.abs(choice.expectedNet))}`;
+          const spokenNetLabel = `${netLabel} expected net`;
+          return (
+            <article
+              className={`market-choice-card ${isSelected ? "selected" : ""} ${choice.guaranteedFailure || choice.expectedNet <= 0 ? "risk" : ""}`}
+              key={choice.workload.id}
+              role="listitem"
+              data-testid={`market-choice-${choice.workload.id}`}
+              data-market-selected={isSelected ? "true" : "false"}
+            >
+              <button
+                type="button"
+                className="market-choice-main"
+                aria-pressed={isSelected}
+                aria-label={`${choice.workload.name}. ${formatCompactCurrency(choice.quote.grossQuote)} quote. ${spokenNetLabel}. ${riskLabel}. ${marketForecastLabel(choice)}`}
+                onClick={() =>
+                  command({
+                    type: "SET_WORKLOAD",
+                    workloadId: choice.workload.id,
+                  })
+                }
+              >
+                <MarketWorkloadIllustration workloadId={choice.workload.id} />
+                <span className="market-choice-title-block">
+                  <strong>{choice.workload.name}</strong>
+                  <small>{isSelected ? "SELECTED" : "SELECT"}</small>
+                </span>
+                <span className="market-choice-quote">
+                  {formatCompactCurrency(choice.quote.grossQuote)}
+                </span>
+              </button>
+              <div
+                className="market-choice-metrics"
+                aria-label={`${choice.workload.name} live forecast`}
+              >
+                <span>
+                  <small>NET</small>
+                  <b className={choice.expectedNet > 0 ? "good" : "bad"}>
+                    {netLabel}
+                  </b>
+                </span>
+                <span>
+                  <small>DEMAND</small>
+                  <b>
+                    {choice.quote.demandPercent}% · {choice.quote.trend}
+                  </b>
+                </span>
+                <span>
+                  <small>RISK</small>
+                  <b>{riskLabel}</b>
+                </span>
+              </div>
+              <div className="market-choice-goal">
+                <span className="market-choice-goal-icon" aria-hidden="true">
+                  ↗
+                </span>
+                <span>
+                  <small>NEXT UPGRADE</small>
+                  <strong>{marketForecastLabel(choice)}</strong>
+                </span>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+      <p className="market-choice-selection" role="status" aria-live="polite">
+        {selected
+          ? `Queue will run ${selected.workload.name} at ${formatCompactCurrency(selected.quote.grossQuote)} locked gross.`
+          : `Queue still runs ${getWorkload(state.workloadId).name}; tap a tile to change it.`}
+      </p>
+    </section>
+  );
+}
+
 export function JobsView({
   state,
   command,
@@ -3845,6 +4012,12 @@ export function JobsView({
         <small>Next: choose another route or inspect the settlement.</small>
       </div>
     ) : null;
+  const showMarketChoices =
+    onboarding.active &&
+    state.lastSettlement !== null &&
+    state.firstSession.step !== "queue-starter" &&
+    state.firstSession.step !== "observe-settlement" &&
+    !comparisonOpen;
   const taskQueue = (
     <div className="task-queue" aria-label="Accepted task queue">
       <div>
@@ -3967,7 +4140,7 @@ export function JobsView({
   const primaryDeck = (
     <>
       <section
-        className="panel workload-panel"
+        className={`panel workload-panel ${showMarketChoices ? "market-choice-deck" : ""}`}
         aria-labelledby="workload-title"
       >
         <div className="section-heading">
@@ -3980,96 +4153,126 @@ export function JobsView({
             {waitingCount} waiting
           </span>
         </div>
-        <article
-          className="dispatch-card selected-dispatch"
-          aria-label="Selected playable workload"
-        >
-          <div>
-            <span
-              className={`workload-art workload-art-${displayedWorkload.id}`}
+        {showMarketChoices ? (
+          <>
+            <article
+              className="dispatch-card selected-dispatch market-legacy-probe"
               aria-hidden="true"
             >
-              <DecorativeGlyph>
-                {workloadGlyph(displayedWorkload.id)}
-              </DecorativeGlyph>
-              <span className="workload-art-signal" />
-              <span className="workload-art-grid" />
-            </span>
-            <span>
-              <small>
-                {guidingStarter
-                  ? "SAFE STARTER · STEP 1"
-                  : observingStarter
-                    ? "ACCEPTED STARTER · STEP 2"
-                    : "SELECTED · PLAYABLE NOW"}
-              </small>
-              <strong>{displayedWorkload.name}</strong>
-              <em>{displayedWorkload.description}</em>
-            </span>
-            <b>{formatCompactCurrency(selectedQuote.grossQuote)}</b>
-          </div>
-          <p>
-            {Math.round(selectedMetrics.reliability * 100)}% modeled delivery ·{" "}
-            {selectedOffer.expectedNet >= 0 ? "+" : ""}
-            {formatCompactCurrency(selectedOffer.expectedNet)} expected after
-            cost. A failed delivery pays {formatCompactCurrency(0)} gross.
-          </p>
-          {observingStarter ? (
-            <p className="starter-queue-note">
-              One Interactive Chat job is accepted. Observe its locked quote,
-              cost, and outcome below before queue controls unlock.
-            </p>
-          ) : (
-            <button
-              type="button"
-              className={`${queueOneIsPrimary ? "primary-action" : "secondary-action"} queue-one`}
-              onClick={
-                guidingStarter
-                  ? queueStarter
-                  : () => command({ type: "QUEUE_JOBS", count: 1 })
+              <div>
+                <span
+                  className={`workload-art workload-art-${displayedWorkload.id}`}
+                />
+                <span>
+                  <strong>{displayedWorkload.name}</strong>
+                </span>
+                <b>{formatCompactCurrency(selectedQuote.grossQuote)}</b>
+              </div>
+            </article>
+            <MarketChoicePanel
+              state={state}
+              preferredTargetId={
+                onboarding.active
+                  ? onboarding.recommendedModuleId
+                  : usefulTarget
               }
-              aria-label={
-                guidingStarter
-                  ? "Queue one safe Interactive Chat job"
-                  : undefined
-              }
-              data-testid={
-                queueOneIsPrimary &&
-                (guidingStarter || earningRecommendedModule)
-                  ? "onboarding-primary-action"
-                  : undefined
-              }
-            >
-              {guidingStarter ? (
-                <>
-                  <span>Queue starter</span>
-                  <span className="visually-hidden">
-                    Queue one safe Interactive Chat job
-                  </span>
-                </>
-              ) : (
-                "Queue 1"
-              )}
-            </button>
-          )}
-          <details>
-            <summary>Quote, cost, and uncertainty details</summary>
+              command={command}
+            />
+          </>
+        ) : (
+          <article
+            className="dispatch-card selected-dispatch"
+            aria-label="Selected playable workload"
+          >
+            <div>
+              <span
+                className={`workload-art workload-art-${displayedWorkload.id}`}
+                aria-hidden="true"
+              >
+                <DecorativeGlyph>
+                  {workloadGlyph(displayedWorkload.id)}
+                </DecorativeGlyph>
+                <span className="workload-art-signal" />
+                <span className="workload-art-grid" />
+              </span>
+              <span>
+                <small>
+                  {guidingStarter
+                    ? "SAFE STARTER · STEP 1"
+                    : observingStarter
+                      ? "ACCEPTED STARTER · STEP 2"
+                      : "SELECTED · PLAYABLE NOW"}
+                </small>
+                <strong>{displayedWorkload.name}</strong>
+                <em>{displayedWorkload.description}</em>
+              </span>
+              <b>{formatCompactCurrency(selectedQuote.grossQuote)}</b>
+            </div>
             <p>
-              Queue-time gross quote{" "}
-              {formatExactCurrency(selectedQuote.grossQuote)} · configured
-              operating cost{" "}
-              {formatExactCurrency(selectedMetrics.operatingCost)}. Success pays
-              the locked quote; failure pays {formatExactCurrency(0)} gross.
-              Demand {selectedQuote.demandPercent}% {selectedQuote.trend}.{" "}
-              {selectedQuote.reason}
+              {Math.round(selectedMetrics.reliability * 100)}% modeled delivery
+              · {selectedOffer.expectedNet >= 0 ? "+" : ""}
+              {formatCompactCurrency(selectedOffer.expectedNet)} expected after
+              cost. A failed delivery pays {formatCompactCurrency(0)} gross.
             </p>
-          </details>
-        </article>
-        <JobsMetricStrip
-          cost={selectedMetrics.operatingCost}
-          net={selectedOffer.expectedNet}
-          delivery={selectedMetrics.reliability}
-        />
+            {observingStarter ? (
+              <p className="starter-queue-note">
+                One Interactive Chat job is accepted. Observe its locked quote,
+                cost, and outcome below before queue controls unlock.
+              </p>
+            ) : (
+              <button
+                type="button"
+                className={`${queueOneIsPrimary ? "primary-action" : "secondary-action"} queue-one`}
+                onClick={
+                  guidingStarter
+                    ? queueStarter
+                    : () => command({ type: "QUEUE_JOBS", count: 1 })
+                }
+                aria-label={
+                  guidingStarter
+                    ? "Queue one safe Interactive Chat job"
+                    : undefined
+                }
+                data-testid={
+                  queueOneIsPrimary &&
+                  (guidingStarter || earningRecommendedModule)
+                    ? "onboarding-primary-action"
+                    : undefined
+                }
+              >
+                {guidingStarter ? (
+                  <>
+                    <span>Queue starter</span>
+                    <span className="visually-hidden">
+                      Queue one safe Interactive Chat job
+                    </span>
+                  </>
+                ) : (
+                  "Queue 1"
+                )}
+              </button>
+            )}
+            <details>
+              <summary>Quote, cost, and uncertainty details</summary>
+              <p>
+                Queue-time gross quote{" "}
+                {formatExactCurrency(selectedQuote.grossQuote)} · configured
+                operating cost{" "}
+                {formatExactCurrency(selectedMetrics.operatingCost)}. Success
+                pays the locked quote; failure pays {formatExactCurrency(0)}{" "}
+                gross. Demand {selectedQuote.demandPercent}%{" "}
+                {selectedQuote.trend}. {selectedQuote.reason}
+              </p>
+            </details>
+          </article>
+        )}
+        {showMarketChoices ? null : (
+          <JobsMetricStrip
+            cost={selectedMetrics.operatingCost}
+            net={selectedOffer.expectedNet}
+            delivery={selectedMetrics.reliability}
+          />
+        )}
         {onboarding.active ? (
           <>
             {!guidingStarter ? (
@@ -4085,6 +4288,22 @@ export function JobsView({
           </>
         ) : null}
         <div className="job-actions">
+          {showMarketChoices ? (
+            <button
+              type="button"
+              className={`${queueOneIsPrimary ? "primary-action" : "secondary-action"} queue-one`}
+              onClick={() => command({ type: "QUEUE_JOBS", count: 1 })}
+              disabled={state.jobs.queued >= 96}
+              data-testid={
+                queueOneIsPrimary &&
+                (guidingStarter || earningRecommendedModule)
+                  ? "onboarding-primary-action"
+                  : undefined
+              }
+            >
+              Queue 1
+            </button>
+          ) : null}
           {!queueControlsLocked ? (
             <button
               type="button"
@@ -4204,6 +4423,13 @@ export function JobsView({
           aria-label="Settlement and recovery"
         >
           {moneyLoop}
+          {showMarketChoices ? (
+            <MarketChoicePanel
+              state={state}
+              preferredTargetId={usefulTarget}
+              command={command}
+            />
+          ) : null}
         </section>
         <section
           className="jobs-surface-page jobs-dispatch-page"
