@@ -2036,3 +2036,27 @@
 - **Reversal condition:** Revisit if a recap renders before its durable
   acknowledgement, remains hidden after a successful retry, or reappears on
   reload without a new completed boundary.
+
+## D-078 — Verified waiting PWA workers receive explicit activation
+
+- **Decision:** When a complete candidate worker remains in
+  `registration.waiting`, the page may send one explicit activation message
+  only after its versioned URL names `APP_VERSION` and its embedded Worker
+  identity reports the matching build and scoped cache. The Worker handles
+  that message with `skipWaiting()`.
+- **Interaction contract:** The activation request is lifecycle-only. Existing
+  complete-shell validation, controller-change reload, nested Pages ownership,
+  stale-host identity repair, cache cleanup, save persistence, and offline
+  behavior remain authoritative.
+- **Compatibility:** Workers with stale or mismatched URL identity are not
+  explicitly activated; they remain on the existing identity-repair path.
+  Requests are deduplicated per worker object and do not introduce polling,
+  retries, new caches, or schema/protocol state.
+- **Evidence:** `src/main.tsx`, `src/pwa/service-worker.template.js`, and the
+  deterministic held-waiting regression in
+  `tests/e2e/pwa-update.spec.ts`, plus the retained stale-URL, nested Pages,
+  offline, and failure/recovery PWA matrix.
+- **Reversal condition:** Revisit if an identity-matched complete worker can
+  still remain waiting after the explicit message, if stale URL repair is
+  bypassed, if nested Pages A is evicted, or if any save/cache isolation or
+  offline reload contract changes.

@@ -1,3 +1,106 @@
+# Candidate handoff — Round 143 deterministic PWA waiting-worker activation
+
+Implementation base: `411d88a8f06a7e0ab62e4a69327e094d4c1599cf`. Candidate SHA
+is returned after commit. Development candidate only; no independent verifier
+verdict or release/deployment claim.
+
+## Implemented behavior summary
+
+- A complete candidate worker whose versioned URL names the current app build
+  is verified through its embedded build/cache identity, then receives an
+  explicit activation request if it remains `waiting` after installation.
+- The service worker handles the activation request with `skipWaiting()`;
+  activation remains event-driven, deduplicated per worker, and does not alter
+  cache contents, save data, nested Pages ownership, or controller reload
+  rules.
+- Workers with stale/mismatched URL identity stay on the existing identity
+  repair path. The current-build check prevents explicit activation from
+  bypassing stale-host URL repair.
+- Added a deterministic browser regression that suppresses the install-time
+  `skipWaiting()` for a complete B shell and proves the verified waiting
+  candidate still converges. Retained stale-URL, root/Pages isolation, offline
+  shell, and failure/recovery coverage.
+
+## Plan requirements covered
+
+- Existing PWA atomic install/update, complete-shell validation, versioned
+  identity, stale-host repair, nested Pages isolation, offline resume, and
+  cache cleanup contracts remain covered.
+- Worker/save/cache isolation and all simulation, accounting, navigation,
+  presentation, and schema boundaries remain unchanged. `plan.md` and
+  immutable verifier reports remain untouched.
+
+## Verifier findings resolved
+
+- Hosted run `50091642158` intermittently left a complete B worker in
+  `registration.waiting` under Linux, causing timeouts at
+  `pwa-update.spec.ts:580`, `pwa-update.spec.ts:839`,
+  `verifier-round-028.spec.ts:217`, and `verifier-round-029.spec.ts:274`.
+  The explicit, identity-checked activation path addresses that lifecycle
+  seam without retries or relaxed assertions.
+- No immutable unresolved FAIL was present at the Round 143 base; independent
+  verification must evaluate this exact candidate SHA.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/pwa-update.spec.ts \
+  tests/e2e/verifier-round-028.spec.ts \
+  tests/e2e/verifier-round-029.spec.ts --reporter=line
+VERIFY_EVIDENCE_DIR=.cache/verification/round-143-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" \
+  ./scripts/verify --profile=development
+```
+
+Focused PWA evidence passed 26/26, including the deterministic held-waiting
+candidate regression, stale-URL repair, nested Pages isolation, offline
+resume, and candidate failure/recovery paths.
+
+## Important architectural decisions
+
+- Only a waiting worker with both a current versioned script URL and matching
+  embedded build/cache identity may receive the explicit activation message.
+- Stale URL workers are never explicitly activated by this repair; existing
+  active-worker identity reconciliation remains authoritative and preserves
+  nested-client `clients.claim()` behavior.
+- Activation requests are sent once per worker object and are presentation/
+  lifecycle-only; no save or simulation state is read or written.
+
+## Known limitations and risks
+
+- Full-release commercial, WebKit, native, physical-performance, memory,
+  battery, and thermal lanes remain parked under D-044.
+- Hosted Linux evidence must independently re-run the exact candidate because
+  the triggering race was intermittent. No deployment or push performed.
+
+## Checks not run
+
+- Full-release profile not run; it remains parked under D-044.
+- No deployment or push performed by this candidate.
+
+The first in-sandbox development-gate attempt stopped at `balance` because
+`tsx` could not create its local IPC pipe (`EPERM`). The exact gate was rerun
+with the required local execution permission and completed successfully.
+
+## Final evidence
+
+- Focused artifacts: Playwright output under `test-results/` from the exact
+  PWA/update family command above.
+- Canonical evidence directory: `.cache/verification/round-143-final/`.
+- `./scripts/verify --profile=development` exited 0: catalog valid (142
+  immutable reports, 148 findings, 13 active requirements); setup, format,
+  lint, typecheck; 83 Vitest files / 429 tests; all balance lanes; build;
+  production audit (0 vulnerabilities); 383/383 root browser-PWA tests;
+  and 2/2 Pages-offline tests. The parked D-044 commercial gate was recorded
+  as blocked by the development profile, as designed.
+
 # Candidate handoff — Round 142 durable offline recap acknowledgement
 
 Implementation base: `ca22274a434d2f1a0d8d1d2133605fc9413775ba`. Candidate SHA

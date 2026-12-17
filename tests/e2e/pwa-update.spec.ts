@@ -65,6 +65,8 @@ let failedShellRequests = 0;
 let stalledShellPath: string | null = null;
 let stalledShellRequests = 0;
 let workerInstallTimeoutMs: number | null = null;
+let holdCandidateActivation = false;
+let heldCandidateWorkerRequests = 0;
 let cacheFault: CacheFault | null = null;
 let cacheFaultDelayMs = 0;
 let server: Server;
@@ -156,6 +158,21 @@ function startFixtureServer(): Promise<void> {
             `withInstallDeadline(() => new Promise((resolve) => setTimeout(() => resolve(cache.match(url)), ${cacheFaultDelayMs})),`,
           );
         body = Buffer.from(workerSource);
+      }
+      if (
+        requestUrl.pathname.endsWith("/sw.js") &&
+        deployment === "b" &&
+        holdCandidateActivation
+      ) {
+        heldCandidateWorkerRequests += 1;
+        body = Buffer.from(
+          body
+            .toString("utf8")
+            .replace(
+              "await self.skipWaiting();",
+              "/* fixture holds candidate activation */",
+            ),
+        );
       }
       if (
         scope &&
@@ -572,6 +589,8 @@ test.describe("atomic PWA redeployment contract", () => {
     stalledShellPath = null;
     stalledShellRequests = 0;
     workerInstallTimeoutMs = null;
+    holdCandidateActivation = false;
+    heldCandidateWorkerRequests = 0;
     cacheFault = null;
     cacheFaultDelayMs = 0;
   });
@@ -862,6 +881,25 @@ test.describe("atomic PWA redeployment contract", () => {
     await waitForPackage(pagesClient, pages, pagesA);
     await context.setOffline(false);
     await pagesClient.close();
+  });
+
+  test("activates a verified waiting candidate after install completion", async ({
+    page,
+  }) => {
+    const root = SCOPES[0];
+    const rootA = await fixtureBuildInfo(root, "a");
+    const rootB = await fixtureBuildInfo(root, "b");
+
+    await page.goto(urlFor(root), { waitUntil: "domcontentloaded" });
+    await waitForPackage(page, root, rootA);
+
+    // Hold the candidate in `waiting` after its complete install. The page's
+    // verified activation message must still converge the registration.
+    holdCandidateActivation = true;
+    deployment = "b";
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect.poll(() => heldCandidateWorkerRequests).toBeGreaterThan(0);
+    await waitForPackage(page, root, rootB);
   });
 
   test("root B remains controllable when only a Pages A cache remains", async ({

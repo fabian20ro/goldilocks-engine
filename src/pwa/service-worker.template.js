@@ -298,6 +298,10 @@ self.addEventListener("message", (event) => {
   if (!event.data || typeof event.data !== "object") return;
   if (event.data.type === "GOLDILOCKS_PWA_VERSION") {
     event.ports[0]?.postMessage({ buildId: BUILD_ID, cacheName: CACHE });
+    return;
+  }
+  if (event.data.type === "GOLDILOCKS_PWA_ACTIVATE") {
+    event.waitUntil(self.skipWaiting());
   }
 });
 

@@ -198,6 +198,7 @@ async function registerPwa(): Promise<void> {
   let registrationReconciliationSequence = 0;
   let repairInFlightFor: string | null = null;
   const observedInstallingWorkers = new WeakSet<ServiceWorker>();
+  const requestedWaitingActivations = new WeakSet<ServiceWorker>();
 
   const repairRegistrationIdentity = async (buildId: string): Promise<void> => {
     if (repairInFlightFor === buildId) return;
@@ -220,12 +221,45 @@ async function registerPwa(): Promise<void> {
     }
   };
 
+  const requestVerifiedWaitingActivation = async (
+    registration: ServiceWorkerRegistration,
+  ): Promise<boolean> => {
+    const waiting = registration.waiting;
+    if (!waiting || requestedWaitingActivations.has(waiting)) return false;
+
+    // A stale-host repair can retain the old query while serving new worker
+    // bytes. Leave that worker on the identity-repair path rather than
+    // activating it under the wrong URL.
+    if (workerBuildId(waiting, baseUrl) !== APP_VERSION) return false;
+    const version = await workerVersion(waiting);
+    if (
+      waiting !== registration.waiting ||
+      !version ||
+      version.buildId !== APP_VERSION ||
+      version.cacheName !== cacheNameForBuild(baseUrl, version.buildId)
+    )
+      return false;
+
+    try {
+      requestedWaitingActivations.add(waiting);
+      waiting.postMessage({ type: "GOLDILOCKS_PWA_ACTIVATE" });
+      setPwaDiagnostic("activating", APP_VERSION);
+      return true;
+    } catch {
+      requestedWaitingActivations.delete(waiting);
+      return false;
+    }
+  };
+
   const reconcileRegistration = async (
     registration: ServiceWorkerRegistration,
   ): Promise<void> => {
     const sequence = ++registrationReconciliationSequence;
     const active = registration.active;
-    if (!active) return;
+    if (!active) {
+      await requestVerifiedWaitingActivation(registration);
+      return;
+    }
     const activeBuild = workerBuildId(active, baseUrl);
     const version = await workerVersion(active);
     if (
@@ -241,6 +275,12 @@ async function registerPwa(): Promise<void> {
       await repairRegistrationIdentity(version.buildId);
       return;
     }
+    if (await requestVerifiedWaitingActivation(registration)) return;
+    if (
+      sequence !== registrationReconciliationSequence ||
+      active !== registration.active
+    )
+      return;
 
     // Do not turn a first install into a second navigation. In particular,
     // activation can reach this listener just before `clients.claim()` has
@@ -350,6 +390,11 @@ async function registerPwa(): Promise<void> {
           "update-rejected",
           "candidate worker became redundant",
         );
+      if (
+        worker.state === "installed" &&
+        workerBuildId(worker, baseUrl) === APP_VERSION
+      )
+        void requestVerifiedWaitingActivation(registration);
       if (worker.state === "activated" || worker.state === "redundant")
         void reconcileRegistration(registration);
     });
@@ -357,7 +402,11 @@ async function registerPwa(): Promise<void> {
   const observeRegistration = (): void => {
     if (registration.installing)
       observeInstallingWorker(registration.installing);
-    if (registration.waiting) observeInstallingWorker(registration.waiting);
+    if (registration.waiting) {
+      observeInstallingWorker(registration.waiting);
+      if (workerBuildId(registration.waiting, baseUrl) === APP_VERSION)
+        void requestVerifiedWaitingActivation(registration);
+    }
   };
   registration.addEventListener("updatefound", observeRegistration);
   observeRegistration();
