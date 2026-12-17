@@ -869,6 +869,17 @@
         ".agent/verification/round-139.md"
       ],
       "note": "The failure toast reports configured operating cost instead of the engine's paid operating cost when the cash floor leaves part or all of the cost unpaid."
+    },
+    {
+      "id": "V-141-001",
+      "match": { "exact": ["V-141-001"] },
+      "status": "active",
+      "requirementId": "M7C-EDITORIAL-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-141-adversarial.spec.ts",
+        ".agent/verification/round-141.md"
+      ],
+      "note": "An automatic initial offline completion exposes the Career recap before its Worker response is durably persisted when the save write fails, violating the D-020 acknowledgement boundary."
     }
   ],
   "supersededProbes": [
