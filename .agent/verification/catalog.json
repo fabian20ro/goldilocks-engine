@@ -914,6 +914,17 @@
         ".agent/verification/round-149.md"
       ],
       "note": "Round 150 repairs the strategy Info disclosure target and large-text outcome layout; retain the finding as active until an independent verifier evaluates the repaired candidate."
+    },
+    {
+      "id": "V-151-001",
+      "match": { "exact": ["V-151-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-151-adversarial.spec.ts",
+        ".agent/verification/round-151.md"
+      ],
+      "note": "At 320px and 200% text, the Career specialization chooser hides its required Info disclosure with display:none, violating D-084's presentation contract; retain until an independent candidate repair passes."
     }
   ],
   "supersededProbes": [
