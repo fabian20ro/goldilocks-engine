@@ -1996,6 +1996,7 @@ function BuildView({
   onDragStart,
   onInstall,
   reducedMotion,
+  timeSpeed,
   secondaryControls,
 }: {
   state: SimulationState;
@@ -2018,6 +2019,7 @@ function BuildView({
   ) => void;
   onInstall: (slotId: string) => void;
   reducedMotion: boolean;
+  timeSpeed: TimeSpeed;
   secondaryControls: ReactNode;
 }) {
   const [presentation, setPresentation] = useState<"build" | "run">("build");
@@ -2032,7 +2034,12 @@ function BuildView({
   const focus = investmentFocusOptions(state).find(
     (option) => option.id === investmentFocus,
   );
-  const personal = personalGoalOption(state, personalGoal);
+  const personal = personalGoalOption(
+    state,
+    personalGoal,
+    undefined,
+    timeSpeed,
+  );
   const objective = onboarding.active
     ? onboarding.title
     : personal
@@ -2283,6 +2290,7 @@ function MoneyLoop({
   goalModuleId,
   personalGoalId,
   onPersonalGoalChange,
+  timeSpeed,
   freshSettlementKey,
   onTargetChange,
   onboardingActive,
@@ -2293,6 +2301,7 @@ function MoneyLoop({
   goalModuleId: string | null;
   personalGoalId?: PersonalGoalId | null;
   onPersonalGoalChange?: (goal: PersonalGoalId | null) => void;
+  timeSpeed: TimeSpeed;
   freshSettlementKey?: string | null;
   onTargetChange: (targetId: string | null) => void;
   onboardingActive: boolean;
@@ -2319,7 +2328,12 @@ function MoneyLoop({
   const goalModule = goalModuleId
     ? (modules.find((item) => item.id === goalModuleId) ?? null)
     : null;
-  const personalGoal = personalGoalOption(state, personalGoalId ?? null);
+  const personalGoal = personalGoalOption(
+    state,
+    personalGoalId ?? null,
+    undefined,
+    timeSpeed,
+  );
   const goalOwned = goalModule
     ? state.ownedModuleIds.includes(goalModule.id)
     : false;
@@ -2329,7 +2343,7 @@ function MoneyLoop({
   // A selected personal goal is the single live savings thread. Keep the
   // older coarse useful-target preference intact in storage, but do not show
   // it beside a personal hardware/expansion/module target.
-  const fundingTarget = personalGoal ? null : goalModule ?? target;
+  const fundingTarget = personalGoal ? null : (goalModule ?? target);
   const fundingPercent = fundingTarget
     ? goalModule
       ? goalOwned
@@ -2585,7 +2599,12 @@ function MoneyLoop({
                   }
                 >
                   <option value="">Clear personal goal</option>
-                  {personalGoalOptions(state).map((option) => (
+                  {personalGoalOptions(
+                    state,
+                    undefined,
+                    undefined,
+                    timeSpeed,
+                  ).map((option) => (
                     <option key={option.id} value={option.id}>
                       {option.targetName} · {formatCompactCurrency(option.cost)}
                     </option>
@@ -3370,13 +3389,15 @@ function PersonalGoalPanel({
   state,
   selected,
   onSelect,
+  timeSpeed,
 }: {
   state: SimulationState;
   selected: PersonalGoalId | null;
   onSelect: (goal: PersonalGoalId | null) => void;
+  timeSpeed: TimeSpeed;
 }) {
-  const options = personalGoalOptions(state);
-  const goal = personalGoalOption(state, selected);
+  const options = personalGoalOptions(state, undefined, undefined, timeSpeed);
+  const goal = personalGoalOption(state, selected, undefined, timeSpeed);
   const glyph =
     goal?.kind === "hardware"
       ? glyphs.equipment.rig
@@ -3525,6 +3546,7 @@ function UpgradesView({
   onInvestmentFocusChange,
   personalGoal,
   onPersonalGoalChange,
+  timeSpeed,
 }: {
   state: SimulationState;
   command: (command: SimulationCommand) => void;
@@ -3535,6 +3557,7 @@ function UpgradesView({
   onInvestmentFocusChange: (focus: InvestmentFocusId) => void;
   personalGoal?: PersonalGoalId | null;
   onPersonalGoalChange: (goal: PersonalGoalId | null) => void;
+  timeSpeed: TimeSpeed;
 }) {
   const moduleInventory = selectModuleInventory(state);
   const recommendedEntry = onboarding.recommendedModuleId
@@ -3607,6 +3630,7 @@ function UpgradesView({
             state={state}
             selected={personalGoal ?? null}
             onSelect={onPersonalGoalChange}
+            timeSpeed={timeSpeed}
           />
         </section>
       ) : null}
@@ -4075,6 +4099,7 @@ export function JobsView({
   onUsefulTargetChange,
   personalGoal,
   onPersonalGoalChange,
+  timeSpeed = 1,
   onboarding,
   freshSettlementKey,
 }: {
@@ -4086,6 +4111,7 @@ export function JobsView({
   onUsefulTargetChange: (targetId: string | null) => void;
   personalGoal?: PersonalGoalId | null;
   onPersonalGoalChange?: (goal: PersonalGoalId | null) => void;
+  timeSpeed?: TimeSpeed;
   onboarding: FirstSessionPresentation;
   freshSettlementKey?: string | null;
 }) {
@@ -4150,6 +4176,7 @@ export function JobsView({
       }
       personalGoalId={personalGoal}
       onPersonalGoalChange={onPersonalGoalChange}
+      timeSpeed={timeSpeed}
       freshSettlementKey={freshSettlementKey}
       onTargetChange={onUsefulTargetChange}
       onboardingActive={onboarding.active}
@@ -5033,6 +5060,7 @@ function ReturnBriefing({
   offlineReturnHours,
   offlineAutomationEnabled,
   personalGoalId,
+  timeSpeed,
   onDismiss,
   onOpenCareer,
   onOpenUpgrades,
@@ -5042,6 +5070,7 @@ function ReturnBriefing({
   offlineReturnHours: number;
   offlineAutomationEnabled: boolean;
   personalGoalId: PersonalGoalId | null;
+  timeSpeed: TimeSpeed;
   onDismiss: () => void;
   onOpenCareer: () => void;
   onOpenUpgrades: () => void;
@@ -5053,6 +5082,7 @@ function ReturnBriefing({
     state,
     personalGoalId,
     offlineReturnHours,
+    timeSpeed,
   );
   const progressItems = feedback
     ? returnProgressItems(feedback.projection, money)
@@ -7543,6 +7573,7 @@ export function App() {
               offlineReturnHours={offlineReturnHours}
               offlineAutomationEnabled={offlineAutomationEnabledOnReturn}
               personalGoalId={personalGoal}
+              timeSpeed={timeSpeed}
               onDismiss={dismissReturnBriefing}
               onOpenCareer={openReturnCareer}
               onOpenUpgrades={openReturnUpgrades}
@@ -7572,6 +7603,7 @@ export function App() {
               onDragStart={onDragStart}
               onInstall={onInstall}
               reducedMotion={reducedMotion}
+              timeSpeed={timeSpeed}
               secondaryControls={secondaryControls}
             />
           ) : tab === "jobs" ? (
@@ -7584,6 +7616,7 @@ export function App() {
               onUsefulTargetChange={setUsefulTarget}
               personalGoal={personalGoal}
               onPersonalGoalChange={setPersonalGoal}
+              timeSpeed={timeSpeed}
               onboarding={onboarding}
               freshSettlementKey={
                 progressTransition?.kind === "settlement"
@@ -7614,6 +7647,7 @@ export function App() {
               onInvestmentFocusChange={setInvestmentFocus}
               personalGoal={personalGoal}
               onPersonalGoalChange={setPersonalGoal}
+              timeSpeed={timeSpeed}
               onChooseModule={(moduleId) => {
                 const equippedSlot = state.slots.find(
                   (slot) => slot.moduleId === moduleId,

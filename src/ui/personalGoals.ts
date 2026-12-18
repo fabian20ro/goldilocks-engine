@@ -36,9 +36,23 @@ export interface PersonalGoalOption {
   status: string;
   benefit: string;
   tradeoff: string;
+  /** Engine task time in minutes at the Worker’s 1× clock. */
   etaMinutes: number | null;
+  /** Wall-clock minutes at the currently selected simulation speed. */
+  etaWallMinutes: number | null;
   etaLabel: string;
   offlineLabel: string;
+}
+
+const DEFAULT_TIME_SPEED = 1;
+const SUPPORTED_TIME_SPEEDS = [1, 4, 16, 64] as const;
+
+function safeTimeSpeed(value: number | undefined): number {
+  return SUPPORTED_TIME_SPEEDS.includes(
+    value as (typeof SUPPORTED_TIME_SPEEDS)[number],
+  )
+    ? value!
+    : DEFAULT_TIME_SPEED;
 }
 
 const idFor = (kind: PersonalGoalKind, targetId: string): PersonalGoalId =>
@@ -128,11 +142,17 @@ function estimateEtaMinutes(
     progress = 0,
   ): number | null => {
     const metrics = calculateMetrics({ ...forecastState, workloadId });
-    const guaranteedFailure =
-      metrics.memoryPressure > 1 ||
-      metrics.orderWarnings.includes("no model stage");
-    const successProbability = guaranteedFailure ? 0 : metrics.reliability;
-    const expectedNet = grossQuote * successProbability - metrics.operatingCost;
+    const offer = estimateWorkloadOffer(metrics, {
+      workloadId,
+      grossQuote,
+      demandPercent: 0,
+      trend: "steady",
+      reason: "personal goal forecast",
+    });
+    const successProbability = offer.guaranteedFailure
+      ? 0
+      : metrics.reliability;
+    const expectedNet = offer.expectedNet;
     if (expectedNet <= 0) return null;
     money += expectedNet;
     minutes +=
@@ -174,6 +194,7 @@ function etaLabel(
   state: SimulationState,
   remaining: number,
   etaMinutes: number | null,
+  timeSpeed = DEFAULT_TIME_SPEED,
 ): string {
   if (remaining <= 0) return "READY NOW";
   if (state.jobs.paused) return "PAUSED · resume to fund";
@@ -185,11 +206,17 @@ function etaLabel(
     return "IDLE · queue work to fund";
   if (etaMinutes === null) return "NO SAFE ROUTE NOW";
   const totalMinutes = Math.max(0.1, Math.round(etaMinutes * 10) / 10);
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = Math.round((totalMinutes % 60) * 10) / 10;
-  const duration = hours
-    ? `${hours}h ${minutes.toFixed(1)}m`
-    : `${minutes.toFixed(1)}m`;
+  const wallMinutes = Math.max(0.1, totalMinutes / safeTimeSpeed(timeSpeed));
+  const formatDuration = (minutesValue: number) => {
+    const hours = Math.floor(minutesValue / 60);
+    const minutes = Math.round((minutesValue % 60) * 10) / 10;
+    return hours
+      ? `${hours}h ${minutes.toFixed(1)}m`
+      : `${minutes.toFixed(1)}m`;
+  };
+  const duration = formatDuration(wallMinutes);
+  if (safeTimeSpeed(timeSpeed) !== 1)
+    return `≈ ${duration} @${safeTimeSpeed(timeSpeed)}× · ${formatDuration(totalMinutes)} sim expected`;
   return `≈ ${duration} expected · current work`;
 }
 
@@ -254,18 +281,22 @@ function offlineLabel(
     }
     firstSafe ??= projection;
     lastSafe = projection;
-    if (remaining <= 0 || projection.economicNet >= remaining) {
+    if (remaining <= 0 || projection.cashChange >= remaining) {
       required = projection;
       break;
     }
   }
   if (!firstSafe)
     return `OFFLINE BLOCKED · ${firstBlocked ?? "no safe quarter-hour window"}`;
+  const signedCashChange = (amount: number) =>
+    amount >= 0
+      ? `+${formatCompactCurrency(amount)}`
+      : `−${formatCompactCurrency(Math.abs(amount))}`;
   if (remaining <= 0)
-    return `OFFLINE · +${formatCompactCurrency(firstSafe.economicNet)} buffer / ${firstSafe.hours.toFixed(2)}h`;
+    return `OFFLINE · ${signedCashChange(firstSafe.cashChange)} cash / ${firstSafe.hours.toFixed(2)}h`;
   if (required)
-    return `OFFLINE · needs ${required.hours.toFixed(2)}h · +${formatCompactCurrency(required.economicNet)} expected`;
-  return `OFFLINE · +${formatCompactCurrency(lastSafe?.economicNet ?? 0)} expected / ${lastSafe?.hours.toFixed(2) ?? "0.00"}h · insufficient window`;
+    return `OFFLINE · needs ${required.hours.toFixed(2)}h · ${signedCashChange(required.cashChange)} cash expected`;
+  return `OFFLINE · ${signedCashChange(lastSafe?.cashChange ?? 0)} cash expected / ${lastSafe?.hours.toFixed(2) ?? "0.00"}h · insufficient window`;
 }
 
 function funding(
@@ -286,7 +317,9 @@ export function personalGoalOptions(
   state: SimulationState,
   offlineWindowHours?: number,
   selectedGoalId?: PersonalGoalId | null,
+  timeSpeed?: number,
 ): readonly PersonalGoalOption[] {
+  const selectedTimeSpeed = safeTimeSpeed(timeSpeed);
   const moduleGoals = modules
     .filter((item) => item.purchaseCost > 0)
     .map((item) => {
@@ -313,8 +346,10 @@ export function personalGoalOptions(
         benefit: `${item.description} · ${item.throughput}/m · ${Math.round(item.reliability * 100)}% reliability`,
         tradeoff: `${item.memory} GB memory · ${formatCompactCurrency(item.costPerJob)} per job`,
         etaMinutes: eta,
+        etaWallMinutes:
+          eta === null ? null : Math.ceil((eta / selectedTimeSpeed) * 10) / 10,
         etaLabel: selected
-          ? etaLabel(state, values.remaining, eta)
+          ? etaLabel(state, values.remaining, eta, selectedTimeSpeed)
           : "SELECT TO PREVIEW ETA",
         offlineLabel: selected
           ? offlineLabel(state, values.remaining, offlineWindowHours)
@@ -357,10 +392,12 @@ export function personalGoalOptions(
         benefit: `${item.compute} CU · ${item.memory} GB memory`,
         tradeoff: `${item.watts} W · ${Math.round(item.reliability * 100)}% reliability · ${formatCompactCurrency(item.maintenance)} maintenance`,
         etaMinutes: eta,
+        etaWallMinutes:
+          eta === null ? null : Math.ceil((eta / selectedTimeSpeed) * 10) / 10,
         etaLabel: locked
           ? "LOCKED BY RUN AGE"
           : selected
-            ? etaLabel(state, values.remaining, eta)
+            ? etaLabel(state, values.remaining, eta, selectedTimeSpeed)
             : "SELECT TO PREVIEW ETA",
         offlineLabel: selected
           ? offlineLabel(state, values.remaining, offlineWindowHours)
@@ -400,8 +437,17 @@ export function personalGoalOptions(
       "Adds three process positions for longer, more flexible pipelines.",
     tradeoff: expansion.tradeoff,
     etaMinutes: expansionEta,
+    etaWallMinutes:
+      expansionEta === null
+        ? null
+        : Math.ceil((expansionEta / selectedTimeSpeed) * 10) / 10,
     etaLabel: expansionSelected
-      ? etaLabel(state, expansionValues.remaining, expansionEta)
+      ? etaLabel(
+          state,
+          expansionValues.remaining,
+          expansionEta,
+          selectedTimeSpeed,
+        )
       : "SELECT TO PREVIEW ETA",
     offlineLabel: expansionSelected
       ? offlineLabel(state, expansionValues.remaining, offlineWindowHours)
@@ -415,9 +461,10 @@ export function personalGoalOption(
   state: SimulationState,
   id: PersonalGoalId | null,
   offlineWindowHours?: number,
+  timeSpeed?: number,
 ): PersonalGoalOption | null {
   return id
-    ? (personalGoalOptions(state, offlineWindowHours, id).find(
+    ? (personalGoalOptions(state, offlineWindowHours, id, timeSpeed).find(
         (option) => option.id === id,
       ) ?? null)
     : null;

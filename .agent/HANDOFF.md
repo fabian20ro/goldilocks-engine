@@ -1,46 +1,38 @@
-# Candidate handoff — Round 144 live Jobs market choice
+# Candidate handoff — Round 146 personal savings goals
 
-Implementation base: `83036372451c039df04634ad3d87bc232344bbc4`. Candidate SHA
-is returned separately with the committed handoff. Development candidate only; no
-independent verifier verdict or release/deployment claim.
+Implementation base: `0421f4a465cdf2cd846e2a604ef9f641b1b32f5d`. Candidate SHA
+is returned separately with the committed handoff. Development candidate only;
+no independent verifier verdict or release/deployment claim.
 
 ## Implemented behavior summary
 
-- After the first settlement, Jobs replaces the duplicate selected-work card
-  with two selectable, side-by-side route tiles: Interactive Chat and Batch
-  Classification. Each tile has distinct local cel-shaded SVG art, live quote,
-  expected net, demand/trend, delivery risk, and an estimate toward the real
-  next unowned module.
-- The forecast uses the live quote for the first hypothetical settlement, then
-  applies engine success saturation and recalculates later quotes. Guaranteed
-  failure, non-positive, ready-now, and all-owned states remain explicit.
-- Tiles only issue `SET_WORKLOAD`. Existing Queue 1, Queue 10, Pause, Clear,
-  settlement feedback, quote locking, persistence, offline state, and
-  accessibility contracts remain the authoritative actions; no route auto-
-  queues or auto-purchases.
-- Compact fixed-deck CSS keeps both cards, a funding progress bar, shared queue
-  actions, and settlement feedback visible at 320/393px, desktop, and 200%
-  text. The rail is a fixed two-column grid with no page or nested horizontal
-  scroll.
+- Added one UI-only, independently persisted savings goal for each paid module,
+  hardware rig, and pipeline expansion. Existing Upgrades and Jobs selectors
+  support select/change/clear; Build, Jobs, and the return report reuse the same
+  catalog target and funding state.
+- Kept active and queued task quotes locked in a pure forecast. Forecasts use
+  the engine throughput unit, expected delivery/net, demand saturation, and
+  conditional continuation only while future work remains positive. Active
+  ETA exposes simulation minutes plus wall minutes at 1×/4×/16×/64×.
+- Offline preview reuses `projectCareerRoute`, tests quarter-hour windows from
+  the actual policy/schedule/caps/cash reserve, and reports the shortest safe
+  window that can fund the selected goal. It never issues a command or spends.
+- Preserved compact existing surfaces, D-050 investment focus, no new tabs,
+  no nested scrolling, and the existing 44px/320/393/desktop/200% contracts.
 
 ## Plan requirements covered
 
-- M7C art-first, minimal-copy Jobs presentation; navy/gold visual hierarchy;
-  existing Jobs contextual `ⓘ` remains the explanation route.
-- Live economy readout: quote, demand changes, reliability/risk, configured
-  cost reflected in expected net, declining reservations/saturation, and next
-  upgrade forecast.
-- Existing first-session onboarding, other workloads, settlement recovery,
-  queue 1/10 controls, saves/reload, offline shell, reduced motion, and
-  accessibility remain in scope and are not changed in the simulation engine.
-- `plan.md` and immutable verifier reports untouched. D-079 records the
-  presentation/projection decision.
+- D-081 goal interaction, catalog benefit/tradeoff, status, active ETA, and
+  offline-preview contracts.
+- Existing D-050 investment-focus IDs/storage, simulation engine, Worker,
+  commands, economy, catalog, and save schema remain untouched.
+- `plan.md` and immutable verifier reports untouched.
 
 ## Verifier findings resolved
 
-- No unresolved Round 143 FAIL was present at the supplied base. This candidate
-  adds no verifier-owned production repair and must be independently assessed
-  at its exact committed SHA.
+- No unresolved Round 145 FAIL was present at the supplied base. This candidate
+  resolves the recovered Round 146 personal-goal implementation seam and must
+  be independently assessed at its exact committed SHA.
 
 ## Setup, startup, and verification commands
 
@@ -50,60 +42,67 @@ independent verifier verdict or release/deployment claim.
 npm run format:check
 npm run lint
 npm run typecheck
-npx vitest run --coverage=false src/ui/marketChoices.test.ts
-E2E_PORT=4881 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
-  npm run test:e2e -- tests/e2e/round-144-market.spec.ts
-VERIFY_EVIDENCE_DIR=.cache/verification/round-144-final \
+npx vitest run --coverage=false src/ui/personalGoals.test.ts
+E2E_PORT=4896 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/round-146-personal-goals.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-146-final \
   npm_config_cache="$PWD/.cache/npm" \
   PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" \
   ./scripts/verify --profile=development
 ```
 
-The focused unit suite passed 4/4. Focused browser evidence passed: Round 144
-market 2/2, first-session plus Round 144 13/13, settlement density plus Round
-144 11/11, exact PWA replay 6/6, and verifier-round-003 accessibility 1/1.
-Ignored captures under `output/playwright/round-144/` cover first payment, both
-selections, desktop, 320px/200% text, reload/resume, funding bar, manual Queue
-1, and colored SVG checks.
+Focused personal-goal unit evidence passed 5/5. Focused browser evidence passed
+4/4, including select/change/clear/reload/no-spend, 320/393/desktop/200% text,
+the 4-hour offline return report, speed-aware wall ETA, and 393px Build/Jobs
+captures. Captures are retained under the ignored `output/playwright/round-146/`
+directory.
 
 ## Important architectural decisions
 
-- `src/ui/marketChoices.ts` is a pure projection over authoritative engine
-  quote/metrics/offer functions; forecast simulation clones state and clears
-  reservations for later one-at-a-time hypothetical settlements without
-  mutating the live state.
-- Cards share existing queue actions. The status line names the selected route
-  and locked gross; selecting a tile never queues work.
-- CSS is scoped to the explicit `market-choice-deck` class and existing Jobs
-  surfaces; no new menu, tab, save field, command, asset fetch, or scroll rail.
+- `src/ui/personalGoals.ts` is a pure catalog/engine projection. It uses
+  locked task quotes for active/queued work, `estimateWorkloadOffer` for
+  expected net, and clones only forecast demand state; no Worker command or
+  save field is touched.
+- `etaMinutes` remains the engine's 1× task-time unit. `etaWallMinutes` and the
+  compact label divide by the existing UI speed multiplier, keeping the player
+  view honest without changing simulation time.
+- Offline funding compares `projectCareerRoute(...).cashChange`, not only
+  economic net, so existing unpaid career costs cannot make the preview claim
+  a goal is fundable when the real route would not.
 
 ## Known limitations and risks
 
 - Forecasts are honest expected-value approximations: real RNG outcomes,
-  player queue size, time recovery, and future rig changes can differ. The
-  Jobs `ⓘ` surface describes this boundary.
+  player queue changes, and future rig changes can differ. The existing info
+  surfaces remain the explanation route.
 - Full-release commercial, WebKit/native, physical-performance, memory,
   battery, and thermal lanes remain parked under D-044.
 - No deployment or publish performed by this candidate.
 
 ## Checks not run
 
-- A clean full canonical verdict was not captured. The post-fix development gate
-  reached 383/385 before two timing-sensitive PWA probes failed
-  (`verifier-round-028` stale-worker convergence and `verifier-round-030`
-  offline freelance recovery); their exact focused replay passed 6/6. A later
-  full attempt was stopped by the orchestrator after 208 tests when the same
-  browser lane encountered the known transient `verifier-round-003` hit-area
-  probe; its exact focused replay passed 1/1. No further full gate was run per
-  orchestrator instruction.
+- The first focused browser attempt was blocked by sandbox loopback `EPERM`;
+  the exact command passed with local execution permission.
+- The single final `./scripts/verify --profile=development` reached catalog,
+  setup, format, lint, typecheck, and unit (85 files / 438 tests), then stopped
+  at balance because sandbox IPC creation failed with `listen EPERM` for
+  `.../tsx-501/36306.pipe`. The ignored evidence is in
+  `.cache/verification/round-146-final/`.
+- The same balance lane was rerun separately with local execution permission:
+  numeric prototype, first-session (41), upgrades (20,001), progression (41),
+  career (101), evaluation (121), research (121), hype/fear (121), and
+  laboratory (24/24) all passed. Browser/build/audit tail of the canonical
+  script remains for the independent Verifier to run outside this restriction.
 - Full-release profile and deployment not run; both remain out of scope.
 
 ## Final evidence
 
-- Focused evidence: `src/ui/marketChoices.test.ts` (4/4) and
-  `tests/e2e/round-144-market.spec.ts` (2/2).
-- Captures: ignored `output/playwright/round-144/`.
-- Canonical evidence directory: `.cache/verification/round-144-final` (ignored).
+- Focused evidence: `src/ui/personalGoals.test.ts` (5/5) and
+  `tests/e2e/round-146-personal-goals.spec.ts` (4/4).
+- Captures: ignored `output/playwright/round-146/`.
+- Canonical evidence directory: `.cache/verification/round-146-final` (ignored).
+- Canonical development gate: stopped at balance on sandbox `tsx` IPC `EPERM`;
+  focused escalated balance passed all lanes as listed above.
 - Candidate commit: returned separately with the committed handoff.
 
 # Candidate handoff — Round 143 deterministic PWA waiting-worker activation
@@ -2897,109 +2896,3 @@ plus disabled-policy setup at 320px/200% text.
   (38/38).
 - Ignored captures: `output/playwright/round-145/`, including
   `return-not-funded-393.png`.
-# Candidate handoff — Round 146 personal savings goals
-
-Implementation base: `e6f34bd152bd9ec0f7dbc4afdc5a14dd7386d4b5`. Candidate SHA
-will be recorded after the implementation commit. Development candidate only;
-no independent verifier verdict or release/deployment claim.
-
-## Implemented behavior summary
-
-- Added a catalog-backed personal goal preference for every paid module, paid
-  hardware rig, and pipeline expansion. Upgrades selects/changes/clears it;
-  Jobs exposes the same compact selector; Build, Jobs, and the offline return
-  report show the target, current cash progress, status, and forecast.
-- Added benefit/tradeoff previews sourced from the real catalog. Ownership is
-  separate from place/equip/activate/active state; selecting a goal never
-  spends money or issues a simulation command.
-- Active ETA forecasts queued and active engine tasks using each locked quote,
-  task progress, current throughput, reliability, operating cost, and demand
-  saturation. Idle, paused, and no-safe-route states remain distinct and ETA
-  copy is explicitly expected-value language.
-- Offline preview is presentation-only but reuses `projectCareerRoute` and
-  checks the actual disabled/scheduled/quarter-hour/cap/reliability/safety/
-  cash rules. It reports the shortest safe quarter-hour that can fund the
-  target, or an honest insufficient-window/blocked reason.
-- Added malformed/storage-failure-safe preference handling and reload coverage.
-  Existing D-050 investment-focus IDs and local preference remain compatible
-  and independent. Compact navy/gold styling keeps the goal card inside the
-  fixed 320/393px, desktop, and 200% surfaces.
-
-## Plan requirements covered
-
-- Personal objective gameplay slice: selection, live progress, active/offline
-  forecast, return visibility, meaningful purchase tradeoff, and explicit
-  ownership/equip/activate boundaries.
-- Existing onboarding, Jobs/Build/Upgrades navigation, save schema, economy,
-  Worker protocol, offline commands, and prior investment-focus flow remain
-  unchanged. `plan.md` and immutable verifier reports untouched.
-- D-081 records the product/forecast/persistence boundary.
-
-## Verifier findings resolved
-
-- No unresolved Round 145 FAIL was present at the supplied base. This
-  candidate adds production, unit, and browser evidence for the approved
-  personal-goals slice; independent verification must evaluate this exact
-  committed SHA.
-
-## Setup, startup, and verification commands
-
-```sh
-./scripts/setup
-./scripts/run
-npm run format:check
-npm run lint
-npm run typecheck
-npx vitest run src/ui/personalGoals.test.ts --coverage=false
-npx vitest run src/ui/personalGoals.test.ts src/ui/investmentFocus.test.ts \
-  src/ui/careerView.test.tsx src/simulation/careerProjection.test.ts --coverage=false
-PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test \
-  tests/e2e/round-146-personal-goals.spec.ts --reporter=list
-VERIFY_EVIDENCE_DIR=.cache/verification/round-146-final \
-  npm_config_cache="$PWD/.cache/npm" \
-  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" \
-  ./scripts/verify --profile=development
-```
-
-Focused unit evidence passed 4/4 personal-goal tests and 18/18 related
-simulation/UI tests. Focused browser evidence passed 3/3, with ignored
-captures in `output/playwright/round-146/` for goal selection/clear/reload,
-320/393/desktop/enlarged text, and offline return.
-
-## Important architectural decisions
-
-- `src/ui/personalGoals.ts` is a pure presentation projection over existing
-  catalog and engine functions. `personalGoalOptions` computes catalog/status
-  choices cheaply and forecasts only the currently selected target; no
-  per-target ETA loop runs on every simulation tick.
-- Preference storage is deliberately separate from the durable simulation
-  save. Invalid values and storage exceptions fall back to no goal without
-  touching the save.
-- No purchase/equip/activate shortcut is attached to the selector. Existing
-  Upgrades cards remain the sole mutation path; personal goal state only guides
-  the next explicit action.
-
-## Known limitations and risks
-
-- ETA is a pure expected-value forecast. RNG delivery outcomes, future player
-  queue choices, and configuration changes can differ from it; the UI labels
-  this as expected and shows paused/idle/no-safe-route states.
-- Offline preview cannot predict a future player-authored schedule; it reports
-  the existing scheduled-evening defer rule and uses the actual available
-  return window when present.
-- Full-release commercial, WebKit/native, physical-performance, memory,
-  battery, and thermal lanes remain parked under D-044. No push/deploy done.
-
-## Checks not run
-
-- The canonical development gate is intentionally run once after the final
-  executable edits; its exact result and any parked D-044 lane are recorded
-  below before handoff.
-- Full-release profile and deployment not run; both remain out of scope.
-
-## Final evidence
-
-- Candidate commit: recorded after commit/amend.
-- Focused artifacts: ignored `output/playwright/round-146/` and Playwright
-  output from the exact command above.
-- Canonical evidence directory: `.cache/verification/round-146-final/`.

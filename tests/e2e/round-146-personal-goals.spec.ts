@@ -131,6 +131,10 @@ test.describe("round 146 personal savings goals", () => {
       .click();
     const inline = page.getByTestId("personal-goal-inline");
     await expect(inline).toContainText("Used 12 GB GPU");
+    await page.screenshot({
+      path: `${CAPTURE_DIR}/goal-jobs-active-393.png`,
+      animations: "disabled",
+    });
     await inline
       .getByLabel("Change personal goal")
       .selectOption("expansion:workstation-expansion-i");
@@ -143,6 +147,10 @@ test.describe("round 146 personal savings goals", () => {
     await expect(page.locator(".mission-card")).toContainText(
       "Workstation Expansion I",
     );
+    await page.screenshot({
+      path: `${CAPTURE_DIR}/goal-build-active-393.png`,
+      animations: "disabled",
+    });
     await page.reload({ waitUntil: "domcontentloaded" });
     await expect(page.locator(".mission-card")).toContainText(
       "Workstation Expansion I",
@@ -249,5 +257,27 @@ test.describe("round 146 personal savings goals", () => {
       path: `${CAPTURE_DIR}/goal-return-393.png`,
       animations: "disabled",
     });
+  });
+
+  test("shows wall ETA at the selected simulation speed", async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 742 });
+    await seedEstablished(page, "hardware:used-gpu", "round-146-speed-eta");
+    await page.goto("/");
+    await page
+      .getByRole("navigation", { name: "Primary" })
+      .getByRole("button", { name: "Jobs", exact: true })
+      .click();
+    await page.getByRole("button", { name: "Queue 1", exact: true }).click();
+    const simulation = page.getByTestId("simulation-context");
+    await simulation.locator(":scope > summary").click();
+    await simulation.getByRole("button", { name: "4×", exact: true }).click();
+    await page
+      .getByTestId("surface-pager")
+      .getByRole("tab", { name: "Jobs section 2", exact: true })
+      .click();
+    await expect(page.getByTestId("personal-goal-inline")).toContainText("@4×");
+    await expect(page.getByTestId("personal-goal-inline")).toContainText(
+      "sim expected",
+    );
   });
 });

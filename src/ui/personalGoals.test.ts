@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   applyCommand,
   createEstablishedScenarioState,
+  tick,
 } from "../simulation/engine";
 import {
   loadPersonalGoal,
@@ -142,6 +143,55 @@ describe("personal savings goals", () => {
       active: false,
       ready: true,
     });
+  });
+
+  it("boundary: keeps engine minutes and wall ETA honest at the selected speed", () => {
+    const initial = createEstablishedScenarioState(146_002);
+    const queued = applyCommand(initial, { type: "QUEUE_JOBS", count: 2 });
+    const running = tick(queued, 0.5);
+    expect(running.jobs.activeTask).not.toBeNull();
+    expect(running.jobs.waitingTasks).toHaveLength(1);
+
+    const normal = personalGoalOption(
+      running,
+      "module:adaptive-context",
+      undefined,
+      1,
+    );
+    const accelerated = personalGoalOption(
+      running,
+      "module:adaptive-context",
+      undefined,
+      4,
+    );
+    expect(normal?.etaMinutes).not.toBeNull();
+    expect(accelerated?.etaMinutes).toBe(normal?.etaMinutes);
+    expect(accelerated?.etaWallMinutes).toBe(
+      Math.ceil(((normal?.etaMinutes ?? 0) / 4) * 10) / 10,
+    );
+    expect(accelerated?.etaLabel).toContain("@4×");
+    expect(accelerated?.etaLabel).toContain("sim expected");
+
+    const repriced = {
+      ...running,
+      jobs: {
+        ...running.jobs,
+        activeTask: running.jobs.activeTask
+          ? {
+              ...running.jobs.activeTask,
+              lockedGrossQuote: running.jobs.activeTask.lockedGrossQuote * 4,
+            }
+          : null,
+        waitingTasks: running.jobs.waitingTasks.map((task) => ({
+          ...task,
+          lockedGrossQuote: task.lockedGrossQuote * 4,
+        })),
+      },
+    };
+    expect(
+      personalGoalOption(repriced, "module:adaptive-context", undefined, 1)
+        ?.etaMinutes,
+    ).toBeLessThan(normal?.etaMinutes ?? 0);
   });
 
   it("lifecycle: malformed or storage-failed preferences never alter the save", () => {
