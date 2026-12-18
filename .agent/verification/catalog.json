@@ -936,26 +936,31 @@
     {
       "id": "V-153-001",
       "match": { "exact": ["V-153-001"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-155.md",
       "requirementId": "M7A-ROUTING-001",
       "regressionEvidence": [
         ".agent/verification/round-153.md",
+        ".agent/verification/round-155.md",
         "scripts/verify",
         "src/ui/dispatchPlans.test.ts"
       ],
-      "note": "The exact development verification command stops in the default covered unit lane when the dispatch-plan lifecycle test exceeds its five-second timeout; the same 454-test suite passes with an explicit 20-second timeout, so the repository gate needs a durable timeout/performance repair before PASS."
+      "note": "Resolved in Round 155. The default dispatch-plan lifecycle test passes on the exact candidate and the development gate completes its 454-test unit lane."
     },
     {
       "id": "V-154-001",
       "match": { "exact": ["V-154-001"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-155.md",
       "requirementId": "M7C-PROFILES-001",
       "regressionEvidence": [
         ".agent/verification/round-154.md",
+        ".agent/verification/round-155.md",
         "scripts/verify",
-        "tests/e2e/verifier-round-030.spec.ts"
+        "tests/e2e/verifier-round-030.spec.ts",
+        "tests/e2e/verifier-round-155-status-isolation.spec.ts"
       ],
-      "note": "The exact final development gate reached the root browser/PWA lane but stopped at the restored offline-policy recovery test (426/427 passed; expected freelanceHours=1, observed 0). The exact test passes 1/1 in a clean isolated pinned-browser run, so the failure is a cross-test timing/reliability seam that still prevents the canonical aggregate from completing."
+      "note": "Resolved in Round 155. Status fixtures use independent Playwright contexts, the concurrent Worker persistence probe passes, and the exact development gate completes 428/428 root browser tests plus Pages/offline."
     }
   ],
   "supersededProbes": [
