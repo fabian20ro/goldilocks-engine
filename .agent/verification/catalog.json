@@ -1008,6 +1008,18 @@
         ".agent/verification/round-156.md"
       ],
       "note": "Choices with evaluationCoverageDelta can silently return the original state because direct coverage changes violate the existing coherent private-evaluation invariant. The panel closes without a warning or receipt, leaving research, evidence, rivalry, creator, reliability, and urgent-client evidence choices inert in normal states."
+    },
+    {
+      "id": "V-157-001",
+      "match": { "exact": ["V-157-001"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-028.spec.ts",
+        ".agent/verification/round-157.md",
+        ".cache/verification/round-157-final-verifier/root-browser-pwa.log"
+      ],
+      "note": "The canonical development gate still has one Pages stale-worker identity timeout after the candidate's PWA repair. Focused reruns passed, but the aggregate lane did not complete all 433 browser checks on this candidate."
     }
   ],
   "supersededProbes": [
