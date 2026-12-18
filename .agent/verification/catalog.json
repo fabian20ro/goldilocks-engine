@@ -944,6 +944,18 @@
         "src/ui/dispatchPlans.test.ts"
       ],
       "note": "The exact development verification command stops in the default covered unit lane when the dispatch-plan lifecycle test exceeds its five-second timeout; the same 454-test suite passes with an explicit 20-second timeout, so the repository gate needs a durable timeout/performance repair before PASS."
+    },
+    {
+      "id": "V-154-001",
+      "match": { "exact": ["V-154-001"] },
+      "status": "active",
+      "requirementId": "M7C-PROFILES-001",
+      "regressionEvidence": [
+        ".agent/verification/round-154.md",
+        "scripts/verify",
+        "tests/e2e/verifier-round-030.spec.ts"
+      ],
+      "note": "The exact final development gate reached the root browser/PWA lane but stopped at the restored offline-policy recovery test (426/427 passed; expected freelanceHours=1, observed 0). The exact test passes 1/1 in a clean isolated pinned-browser run, so the failure is a cross-test timing/reliability seam that still prevents the canonical aggregate from completing."
     }
   ],
   "supersededProbes": [
