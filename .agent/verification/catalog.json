@@ -907,24 +907,31 @@
     {
       "id": "V-149-001",
       "match": { "exact": ["V-149-001"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-150.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "tests/e2e/round-150-career-strategies.spec.ts",
-        ".agent/verification/round-149.md"
+        "tests/e2e/verifier-round-149-adversarial.spec.ts",
+        ".agent/verification/round-149.md",
+        ".agent/verification/round-150.md"
       ],
-      "note": "Round 150 repairs the strategy Info disclosure target and large-text outcome layout; retain the finding as active until an independent verifier evaluates the repaired candidate."
+      "note": "Resolved in Round 150. Normal and large-text strategy Info retains its 44px target without clipping or inner scroll."
     },
     {
       "id": "V-151-001",
       "match": { "exact": ["V-151-001"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-152.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "tests/e2e/verifier-round-151-adversarial.spec.ts",
-        ".agent/verification/round-151.md"
+        "tests/e2e/round-152-specialization.spec.ts",
+        "tests/e2e/verifier-round-152-lifecycle.spec.ts",
+        ".agent/verification/round-151.md",
+        ".agent/verification/round-152.md"
       ],
-      "note": "At 320px and 200% text, the Career specialization chooser hides its required Info disclosure with display:none, violating D-084's presentation contract; retain until an independent candidate repair passes."
+      "note": "Resolved in Round 152. At 320px and 200% text, the specialization chooser retains a visible, openable Info disclosure and all required confirmation/cancel actions inside the fixed surface."
     }
   ],
   "supersededProbes": [
