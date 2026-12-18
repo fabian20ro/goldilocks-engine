@@ -3353,3 +3353,104 @@ full-release lanes were not requested or run.
 - output/playwright/round-151/confirmed-393.png
 - Final canonical evidence: `.cache/verification/round-151-final-2`.
 - Candidate commit: returned separately after clean-status verification.
+
+# Candidate handoff — Round 153 hosted-geometry and clock-isolation repair
+
+Implementation base: `b5b6591c13c6b52f5d99f32bf4470b8fd4e67d49`. Candidate SHA
+is returned separately after commit. Development candidate only; no independent
+verifier verdict or release/deployment claim.
+
+## Implemented behavior summary
+
+- Fixed Career overlay intrinsic sizing with explicit `min-width: 0`,
+  `max-width: 100%`, and bounded heading width so Linux/fallback metrics at
+  320px and 200% text cannot push the heading outside the fixed deck.
+- Round-149 strategy probes isolate periodic ticks at the Worker boundary,
+  retaining every sealed-save byte equality assertion through reload/offline
+  lifecycle cases without changing passive play or persistence.
+- Round-058's three-response harness now buffers all Worker messages,
+  including ticks, until the declared command boundary, preserving the offline
+  recap assertion under hosted scheduling.
+
+## Plan requirements covered
+
+- D-082/D-083: presentation-only strategy overlay remains projection-only,
+  explicit Load tonight remains the only draft handoff, no inner scroll, and
+  44px actions remain covered by the existing focused browser matrix.
+- D-084/D-085: specialization chooser remains fixed, visual, no-scroll, and
+  accessible at 320/393px and 200% text.
+- D-062/D-020: ordered Worker evidence retains command/tick ordering and
+  durable offline recap attribution without changing engine or save semantics.
+
+## Verifier findings resolved
+
+- Hosted Linux geometry overflow (`DIV.details-heading`) at round-151 320px /
+  large text and round-149 strategy geometry: fixed overlay min/intrinsic width
+  boundary; existing geometry assertions retained.
+- Round-149 strategy byte equality failures (`tick: 0` → `tick: 500`):
+  deterministic probe clock isolation; production passive ticking remains
+  unchanged.
+- Historic round-058 missing `Latest evening result`: ordered harness now
+  buffers periodic ticks with the three command responses; recap assertions
+  unchanged.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npx vitest run --coverage=false src/ui/useSimulation.test.tsx \
+  src/ui/careerView.test.tsx src/ui/careerFeedbackTransactions.test.ts
+E2E_PORT=4956 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/round-151-specialization.spec.ts \
+  tests/e2e/verifier-round-149-adversarial.spec.ts \
+  tests/e2e/verifier-round-058.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-153-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=4956 \
+  ./scripts/verify --profile=development
+```
+
+Post-delta focused checks passed: typecheck, lint, format, diff check, the
+18-test focused unit set, and 7/7 hosted-failure regression browser probes.
+The interrupted canonical development gate reached 402/424 root browser tests
+before stopping with unrelated historical failures in verifier rounds
+030/141/144, so it is stale evidence for this final delta.
+
+## Important architectural decisions
+
+- Production Worker clock and persistence semantics remain unchanged. The
+  verifier clock isolation is test-only; the test still compares complete
+  serialized sealed saves byte-for-byte and exercises reload/offline paths.
+- The fixed-width CSS guard is scoped to the existing Career Details surface;
+  no new navigation, scroll rail, or hidden action was introduced.
+
+## Known limitations and risks
+
+- Strategy preview probes intentionally isolate the Worker clock in test setup;
+  real players retain passive simulation and persistence while browsing plans.
+- Hosted Linux/browser and Pages lanes depend on the repository-local
+  Playwright cache and may still expose unrelated PWA timing failures; those
+  are not changed by this candidate.
+- No publish/deployment performed by this role.
+
+## Checks not run
+
+- Independent Verifier round and deployment/publication are not run by this
+  role.
+- Full-release M7B WebKit/native/performance lanes are not run unless covered
+  by the final development gate profile.
+
+## Final evidence
+
+- Focused post-delta evidence: 7/7 passed across 320/393 and 200% text seams,
+  strategy byte equality, offline recap, and specialization geometry; 18/18
+  focused unit tests also passed.
+- Canonical evidence: `.cache/verification/round-153-final`; it reached 402/424
+  root-browser tests before interruption, with unrelated historical failures
+  in verifier rounds 030/141/144. This evidence is stale after the final
+  production-clock removal and is not an acceptance claim.
+- Candidate commit: returned separately after clean-status verification.

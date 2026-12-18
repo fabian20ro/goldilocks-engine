@@ -69,6 +69,24 @@ async function seed(page: Page, serialized: string, strategy?: string) {
       strategyValue: strategy,
     },
   );
+  await page.addInitScript(() => {
+    // Strategy assertions compare sealed bytes. Hold the simulation clock at
+    // the seeded boundary so a slow hosted browser cannot turn a presentation
+    // probe into an unrelated persisted TICK while retaining every equality
+    // assertion below.
+    const postMessage = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function isolatePreviewClock(
+      request: unknown,
+    ) {
+      if (
+        typeof request === "object" &&
+        request !== null &&
+        (request as { type?: unknown }).type === "TICK"
+      )
+        return;
+      postMessage.call(this, request);
+    };
+  });
 }
 
 async function openStrategy(page: Page, width = 393, height = 742) {

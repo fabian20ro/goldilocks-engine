@@ -61,6 +61,11 @@ test("verifier round 058: later policy and zero-hour responses cannot hide an ea
         return addEventListener.call(this, type, listener, options);
 
       const pending: MessageEvent[] = [];
+      let commandResponses = 0;
+      let released = false;
+      // D-062: keep periodic ticks in the same ordered batch as the three
+      // command responses; otherwise a slow hosted browser can publish a
+      // later zero-hour state before the recap boundary is observed.
       return addEventListener.call(
         this,
         type,
@@ -68,13 +73,15 @@ test("verifier round 058: later policy and zero-hour responses cannot hide an ea
           this: Worker,
           event: MessageEvent,
         ) {
-          const requestId = (event.data as { requestId?: unknown }).requestId;
-          if (typeof requestId !== "number") {
+          if (released) {
             listener.call(this, event);
             return;
           }
+          const requestId = (event.data as { requestId?: unknown }).requestId;
           pending.push(event);
-          if (pending.length < 3) return;
+          if (typeof requestId === "number") commandResponses += 1;
+          if (commandResponses < 3) return;
+          released = true;
           for (const response of pending.splice(0))
             listener.call(this, response);
         },

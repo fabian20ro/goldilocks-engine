@@ -2271,3 +2271,28 @@
 - **Reversal condition:** Revisit if Info is hidden, clipped, or hit-tested by
   another surface; if a short name becomes ambiguous without its accessible
   full name; or if the selected permanence cue disappears before commit.
+
+## D-086 — Career preview evidence isolates the clock without changing play
+
+- **Decision:** Keep the existing passive simulation clock and persistence
+  semantics while isolating periodic Worker `TICK` messages at the strategy
+  verifier boundary for sealed-byte preview assertions. The fixed Career
+  details surface also has an explicit zero/minimum width boundary so fallback
+  font metrics cannot widen its heading beyond the portrait overlay.
+- **Verification contract:** The round-058 ordered Worker probe buffers every
+  message, including periodic ticks, until its three declared command
+  responses arrive, then releases the original order. The round-149 strategy
+  probe isolates periodic ticks at the Worker boundary for its sealed-byte
+  comparisons. These preserve the existing byte-equality and recap assertions
+  without changing their scope.
+- **Compatibility:** No engine, Worker clock, save schema, command, route,
+  offline policy, or progression semantics change. Fixed-deck controls retain
+  their existing 44px and no-inner-scroll contracts at 320/393 CSS pixels and
+  200% text.
+- **Evidence:** `src/ui/styles.css`,
+  `tests/e2e/verifier-round-058.spec.ts`, and the focused 320/393/200% Career
+  strategy and specialization probes.
+- **Reversal condition:** Revisit if a preview mutates a save despite the
+  test-side clock isolation, an explicit command is delayed or lost, a recap is
+  hidden after ordered batched responses, or fallback metrics still place a
+  heading/control outside the fixed portrait surface.
