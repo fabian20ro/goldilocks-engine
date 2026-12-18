@@ -95,11 +95,15 @@ export function reduceWorkerRequest(
   if (typeof request !== "object" || request === null) return state;
   switch (request.type) {
     case "INIT":
-      if (request.seed !== undefined && !isFiniteNumber(request.seed))
+      if (
+        (request.seed !== undefined && !isFiniteNumber(request.seed)) ||
+        (request.opportunityVariant !== undefined &&
+          !isFiniteNumber(request.opportunityVariant))
+      )
         return state;
       if (request.savedState !== undefined)
         return restoreSimulationState(request.savedState, request.seed);
-      return createInitialState(request.seed);
+      return createInitialState(request.seed, request.opportunityVariant);
     case "COMMAND":
       if (!isRuntimeSimulationCommand(request.command)) return state;
       return applyCommand(state, request.command);

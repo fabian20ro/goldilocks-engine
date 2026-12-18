@@ -162,6 +162,323 @@
   }
 }
 
+/* Dynamic opportunities: a compact, optional header drawer.  The offer is
+ * discoverable in the normal shell, while the panel floats over the current
+ * deck so it never creates a second page or a new scroll surface. */
+.app-header:has(.opportunity-dock) {
+  z-index: 20;
+}
+
+.opportunity-dock {
+  position: fixed;
+  right: 0.65rem;
+  top: 7.65rem;
+  left: 0.65rem;
+  z-index: 80;
+  pointer-events: none;
+}
+
+.opportunity-dock > * {
+  pointer-events: auto;
+}
+
+.opportunity-trigger,
+.opportunity-receipt {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  width: min(100%, 42rem);
+  min-height: 44px;
+  margin: 0 auto;
+  padding: 0.24rem 0.35rem;
+  border: 1px solid #6f6a4e;
+  border-radius: 0.65rem;
+  color: var(--paper, #f5efe5);
+  background: linear-gradient(110deg, #1d334c, #17253a 65%, #3b2e28);
+  box-shadow: 0 0.55rem 1.5rem #050914b8;
+  text-align: left;
+}
+
+.opportunity-trigger {
+  cursor: pointer;
+}
+
+.opportunity-trigger:hover,
+.opportunity-trigger:focus-visible {
+  border-color: var(--focus);
+  background: linear-gradient(110deg, #264462, #1b2c44 65%, #4a352a);
+}
+
+.opportunity-trigger .opportunity-art,
+.opportunity-receipt .opportunity-art {
+  width: 38px;
+  height: 34px;
+}
+
+.opportunity-trigger-copy,
+.opportunity-receipt > span {
+  display: grid;
+  min-width: 0;
+  gap: 0.08rem;
+}
+
+.opportunity-trigger-copy .eyebrow,
+.opportunity-receipt .eyebrow {
+  color: var(--acid);
+  font-size: 0.48rem;
+  letter-spacing: 0.12em;
+}
+
+.opportunity-trigger-copy strong,
+.opportunity-receipt strong {
+  overflow: hidden;
+  color: #fff5df;
+  font-size: 0.74rem;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.opportunity-trigger-mark {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  color: var(--acid);
+  font-size: 1.2rem;
+}
+
+.opportunity-panel {
+  width: min(100%, 42rem);
+  margin: 0.25rem auto 0;
+  padding: 0.7rem;
+  border: 1px solid #6f6a4e;
+  border-radius: 0.75rem;
+  background: linear-gradient(145deg, #172941, #101a2b 68%, #2d2528);
+  box-shadow: 0 0.8rem 2rem #050914d1;
+}
+
+.opportunity-panel-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.opportunity-panel-head h2 {
+  margin: 0.08rem 0 0;
+  color: #fff5df;
+  font-size: 0.9rem;
+  line-height: 1.15;
+}
+
+.opportunity-panel-head .opportunity-art {
+  width: 72px;
+  height: 54px;
+}
+
+.opportunity-details {
+  margin-top: 0.45rem;
+  border-top: 1px solid #465872;
+}
+
+.opportunity-details summary {
+  min-height: 44px;
+  padding: 0.55rem 0.15rem;
+  color: var(--cyan);
+  cursor: pointer;
+  font-size: 0.7rem;
+}
+
+.opportunity-details p {
+  margin: 0 0 0.45rem;
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1.35;
+}
+
+.opportunity-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.opportunity-option {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  min-height: 106px;
+  gap: 0.2rem;
+  padding: 0.55rem;
+  text-align: left;
+}
+
+.opportunity-option strong {
+  font-size: 0.74rem;
+  line-height: 1.1;
+}
+
+.opportunity-option small {
+  color: var(--muted);
+  font-size: 0.62rem;
+  line-height: 1.25;
+}
+
+.opportunity-stakes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.45rem;
+  margin-top: auto;
+  color: #fff5df;
+  font-size: 0.59rem;
+  line-height: 1.2;
+}
+
+.opportunity-stakes span::before {
+  color: var(--acid);
+  content: "• ";
+}
+
+.opportunity-defer {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 0.45rem;
+  font-size: 0.66rem;
+}
+
+.opportunity-warning {
+  margin: 0 0 0.45rem;
+  padding: 0.45rem;
+  border: 1px solid #a9504e;
+  border-radius: 0.45rem;
+  color: #ffd2c9;
+  background: #47252b;
+  font-size: 0.66rem;
+  line-height: 1.25;
+}
+
+.opportunity-receipt {
+  grid-template-columns: 44px minmax(0, 1fr);
+  min-height: 44px;
+  padding-right: 0.7rem;
+  border-color: #547a72;
+  background: linear-gradient(110deg, #173941, #172b3b);
+}
+
+.opportunity-receipt small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.59rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 430px) {
+  .opportunity-dock {
+    right: 0.4rem;
+    top: 7.35rem;
+    left: 0.4rem;
+  }
+
+  .opportunity-panel {
+    padding: 0.5rem;
+  }
+
+  .opportunity-panel-head h2 {
+    font-size: 0.78rem;
+  }
+
+  .opportunity-option {
+    min-height: 118px;
+    padding: 0.45rem;
+  }
+}
+
+html[data-text-scale="large"] .opportunity-panel {
+  padding: 0.5rem;
+}
+
+html[data-text-scale="large"] .opportunity-option {
+  min-height: 124px;
+}
+
+html[data-text-scale="large"] .opportunity-option small,
+html[data-text-scale="large"] .opportunity-details p {
+  font-size: 0.58rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opportunity-dock,
+  .opportunity-panel {
+    transition: none;
+  }
+}
+
+/* Keep the closed offer affordance out of the hit area of existing header
+ * disclosures. The full-width surface is reserved for an intentionally open
+ * panel; in its resting state only the 44px illustrated beacon is interactive. */
+.opportunity-dock {
+  top: 7.35rem;
+  right: 0.65rem;
+  left: auto;
+  width: 44px;
+  bottom: auto;
+}
+
+.opportunity-trigger,
+.opportunity-receipt {
+  width: 44px;
+  grid-template-columns: 44px;
+  overflow: hidden;
+  padding: 0.24rem;
+}
+
+.opportunity-trigger-copy,
+.opportunity-trigger-mark,
+.opportunity-receipt > span {
+  display: none;
+}
+
+.opportunity-receipt {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: min(18rem, calc(100vw - 1rem));
+  grid-template-columns: 44px minmax(0, 1fr);
+  padding-right: 0.55rem;
+  pointer-events: none;
+}
+
+.opportunity-receipt > span {
+  display: grid;
+}
+
+.opportunity-panel {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  right: 0;
+  width: min(calc(100vw - 1rem), 42rem);
+  margin: 0;
+}
+
+.opportunity-option.primary-action {
+  color: #122438;
+}
+
+.opportunity-option.primary-action small,
+.opportunity-option.primary-action .opportunity-stakes {
+  color: #243b55;
+}
+
+@media (max-width: 430px) {
+  .opportunity-dock {
+    top: 7.35rem;
+    right: 0.4rem;
+    left: auto;
+    width: 44px;
+  }
+}
+
 /* Final cascade guard (early): the legacy shell rules above still style the compact
  * header object, while this more-specific stage owns the Build focal area. */
 .build-content > .workstation-stage {

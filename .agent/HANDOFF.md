@@ -107,6 +107,113 @@ browser/verifier tests, typecheck/lint/format, catalog validation, and
   lane, root-browser result described above; not independent acceptance).
 - Candidate commit: returned separately after clean-status verification.
 
+# Candidate handoff — Round 156 dynamic opportunities
+
+Implementation base: `fc8e13f9690320604d5acdc09c0e465853048371`. Candidate SHA
+is returned separately after commit. Development candidate only; no independent
+verifier verdict, publication, or deployment claim.
+
+## Implemented behavior summary
+
+- Added ten authored, playable dynamic opportunities: urgent client, rival Cup,
+  Deskflow popularity/support, discounted used GPU, research lead, creator
+  review, reliability audit, power window, maintainer request, and benchmark
+  anomaly. Each has two contrasting choices, numeric stakes, contextual Info,
+  and a safe Hold for later action.
+- Offers are one optional header dock in the normal shell. The dock has local
+  cel-shaded navy/gold SVG scene art per opportunity, no modal/new tab/external
+  notification, 44px controls, an immediate receipt, and the existing ledger
+  record. It remains usable at 320/393px with no horizontal overflow.
+- The Worker/engine owns eligibility, selection, validation, consequences,
+  ledger, persistence, and reset. Opportunities survive absence/reload/defer,
+  never expire or resolve offline, and resolve only with explicit player
+  choice. Hardware deals record ownership only; equip/install is still explicit.
+- Content variants differ for genuinely new browser runs while remaining
+  persisted/restorable. The variant never touches `rngState`, so existing job
+  settlement RNG remains unchanged. Meaningful-progress markers, recent IDs,
+  and cooldown prevent idle/pass farming and immediate repeats.
+
+## Plan requirements covered
+
+- Owner-approved dynamic opportunity slice; plan §§6, 7, 18, 19, 20, 22, 23,
+  24, 27, and 34: observe/modify/run/interpret decisions, Career/reputation
+  shaping, authored visual hierarchy, authoritative Worker state, deterministic
+  replay, offline safety, and bounded meaningful consequences.
+- D-044 development gate remains the canonical independent verification lane;
+  no `plan.md` or immutable report was edited. D-089 records the product and
+  compatibility contract for this slice.
+
+## Verifier findings resolved
+
+- No unresolved FAIL finding was present at the supplied Round-155 PASS base.
+  Independent verification must evaluate this exact candidate SHA.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck
+npx vitest run --coverage=false src/simulation/opportunities.test.ts
+E2E_PORT=4175 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/round-156-opportunities.spec.ts
+```
+
+Focused evidence: typecheck passed; dynamic opportunity unit suite 9/9 passed;
+Round-156 browser suite 3/3 passed at 393/320px, including organic Jobs
+discovery, offer choice, receipt, reload/resume, local persistence, local
+illustration, and horizontal overflow checks. The existing portrait pipeline
+also passed 11/11 after the final dock-label alignment. Final captures are in
+`output/playwright/round-156/`; the receipt capture shows the selected choice
+and stakes in a readable compact banner rather than an icon-only status.
+
+## Important architectural decisions
+
+- `SimulationState.opportunities` is a schema-7 field with bounded structural
+  validation and migration defaults; schema 3–6 migrations inherit an empty
+  rail. The browser supplies a random content variant only when no save exists;
+  the engine keeps the simulation RNG rail deterministic.
+- `RESOLVE_OPPORTUNITY` validates offer ID, canonical authored content,
+  affordability, ownership, and current state before mutation. Failed/stale,
+  unaffordable, malformed, duplicate, or ended-run choices do not spend or
+  award resources. Deferred offers remain pending and are never touched by
+  offline automation.
+- Repeated-event gating uses a persisted meaningful-progress hash plus recent
+  opportunity IDs and a cooldown. The offer itself cannot change that marker
+  into a second idle offer after resolution.
+
+## Known limitations and risks
+
+- Offer content and local art are authored for the current content version;
+  future content edits need to preserve the canonical ID/options contract or
+  intentionally migrate existing pending offers.
+- The header drawer intentionally overlays the current deck when open to keep
+  the no-new-scroll contract. Its closed state is now a 44px beacon and its
+  primary action uses navy text on gold; independent browser review should
+  still check hit-testing alongside existing Build/Jobs controls at 200% text.
+- Full-release M7B/WebKit/native/performance lanes and publication are not run
+  by this role.
+
+## Checks not run
+
+- The final development gate was run before the last closed-dock/contrast/aria
+  delta with
+  `VERIFY_EVIDENCE_DIR=.cache/verification/round-156-final npm_config_cache="$PWD/.cache/npm" PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=4978 ./scripts/verify --profile=development`.
+  Setup, formatting, lint, typecheck, unit (89 files/463 tests), balance,
+  build, and audit passed. The root browser lane reached 416/431 before
+  stopping on 15 failures, chiefly full-width opportunity-dock hit-testing
+  plus existing race probes; it did not reach Pages/offline. That result is
+  stale because the dock/contrast/label fixes landed afterward, so the
+  canonical gate was not rerun under the one-gate role constraint.
+- No independent Verifier round, publication, or deployment was performed.
+
+## Final evidence
+
+- `output/playwright/round-156/offer-used-gpu-393.png`
+- `output/playwright/round-156/offer-used-gpu-receipt-393.png`
+- `output/playwright/round-156/offer-used-gpu-open-320.png`
+- Candidate commit: returned separately after clean-status verification.
+
 # Candidate handoff — Round 155 status-fixture race repair
 
 Implementation base: `d099cab5b2f4d9e8803157c76e9665163fac76c4`. Candidate SHA

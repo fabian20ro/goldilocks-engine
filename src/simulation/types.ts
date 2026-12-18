@@ -630,6 +630,108 @@ export interface RunEnding {
   reachedAtTick: number;
 }
 
+/**
+ * A small, durable layer of optional in-run offers.  Offers are authored
+ * content, not a second simulation clock: they never expire while a run is
+ * away and every outcome is applied by the engine before the save is sealed.
+ */
+export type OpportunityId =
+  | "urgent-client"
+  | "rival-cup"
+  | "deskflow-popularity"
+  | "used-gpu-deal"
+  | "research-lead"
+  | "creator-review"
+  | "reliability-audit"
+  | "power-window"
+  | "maintainer-request"
+  | "benchmark-anomaly";
+
+export type OpportunityChoiceId = "primary" | "alternative";
+
+export type OpportunityStakeUnit =
+  | "cash"
+  | "reputation"
+  | "progress"
+  | "risk"
+  | "attention"
+  | "coverage"
+  | "debt"
+  | "time"
+  | "hardware";
+
+export interface OpportunityStake {
+  label: string;
+  amount: number;
+  unit: OpportunityStakeUnit;
+}
+
+export interface OpportunityOutcome {
+  cashDelta?: number;
+  reputationDelta?: number;
+  attentionDelta?: number;
+  expectationDebtDelta?: number;
+  competitionProgressDelta?: number;
+  competitionOverfitRiskDelta?: number;
+  productBuildProgressDelta?: number;
+  productServiceDebtDelta?: number;
+  productRevenueDelta?: number;
+  researchInstitutionalKnowledgeDelta?: number;
+  researchRetainedKnowledgeDelta?: number;
+  evaluationCoverageDelta?: number;
+  evaluationWarningDelta?: number;
+  timeHoursDelta?: number;
+  freelanceHoursDelta?: number;
+  maintenanceHoursDelta?: number;
+  hardwarePurchaseId?: string;
+  hardwarePurchaseCost?: number;
+}
+
+export interface OpportunityOption {
+  id: OpportunityChoiceId;
+  label: string;
+  summary: string;
+  stakes: readonly OpportunityStake[];
+  outcome: OpportunityOutcome;
+}
+
+export interface DynamicOpportunity {
+  id: string;
+  opportunityId: OpportunityId;
+  title: string;
+  kicker: string;
+  summary: string;
+  details: string;
+  createdAtTick: number;
+  deferredAtTick: number | null;
+  options: readonly [OpportunityOption, OpportunityOption];
+}
+
+export interface OpportunityResolution {
+  offerId: string;
+  opportunityId: OpportunityId;
+  title: string;
+  choiceId: OpportunityChoiceId;
+  choiceLabel: string;
+  resolvedAtTick: number;
+  summary: string;
+  stakes: readonly OpportunityStake[];
+  outcome: OpportunityOutcome;
+}
+
+export interface OpportunityState {
+  /** Content variation is persisted separately from the simulation RNG rail. */
+  variant: number;
+  pending: DynamicOpportunity | null;
+  recentOpportunityIds: readonly OpportunityId[];
+  resolved: readonly OpportunityResolution[];
+  lastResolution: OpportunityResolution | null;
+  nextEligibleTick: number;
+  sequence: number;
+  /** Hash of meaningful active progress that unlocked the current offer. */
+  progressMarker: number;
+}
+
 /** Information-only institutional memory retained when a player restarts. */
 export interface MetaProgression {
   unlockedDiagnosticIds: readonly DiagnosticUnlockId[];
@@ -893,6 +995,8 @@ export interface SimulationState {
   ledger: readonly LedgerEvent[];
   /** Optional only while restoring schema-7 saves written before checkpoints. */
   causalEvidenceSnapshot?: CausalEvidenceSnapshot;
+  /** Durable authored-opportunity rail; older schema-7 saves receive an empty default. */
+  opportunities: OpportunityState;
 }
 
 export type SimulationCommand =
@@ -976,10 +1080,20 @@ export type SimulationCommand =
       minReliability: number;
     }
   | { type: "APPLY_OFFLINE_POLICY"; requestedHours: number }
-  | { type: "RESET"; seed?: number };
+  | {
+      type: "RESOLVE_OPPORTUNITY";
+      offerId: string;
+      choiceId: OpportunityChoiceId | "defer";
+    }
+  | { type: "RESET"; seed?: number; opportunityVariant?: number };
 
 export type WorkerRequest = (
-  | { type: "INIT"; seed?: number; savedState?: unknown }
+  | {
+      type: "INIT";
+      seed?: number;
+      savedState?: unknown;
+      opportunityVariant?: number;
+    }
   | { type: "COMMAND"; command: SimulationCommand }
   | { type: "COMMAND_BATCH"; commands: readonly SimulationCommand[] }
   | { type: "TICK"; seconds: number }

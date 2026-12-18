@@ -47,6 +47,23 @@ const isTimeSpeed = (value: number): value is TimeSpeed =>
 const isDurableRequestId = (value: unknown): value is number =>
   typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 
+/** New browser runs vary authored offers without touching the simulation RNG rail. */
+export function randomOpportunityVariant(): number {
+  try {
+    const cryptoApi = globalThis.crypto;
+    if (cryptoApi) {
+      const sample = new Uint32Array(1);
+      cryptoApi.getRandomValues(sample);
+      const value = sample[0] ?? 0;
+      return value === 0 ? 0x6d2b79f5 : value;
+    }
+  } catch {
+    // Older/offline WebViews fall through to the local clock sample.
+  }
+  const sample = (Date.now() ^ Math.floor(Math.random() * 0xffff_ffff)) >>> 0;
+  return sample === 0 ? 0x6d2b79f5 : sample;
+}
+
 interface SavedStateRecord {
   value: unknown;
   raw: string | null;
@@ -115,6 +132,7 @@ export function persistBeforePublish<T>(
 export function useSimulation() {
   const savedRecordRef = useRef<SavedStateRecord>(loadSavedState());
   const savedStateRef = useRef<unknown>(savedRecordRef.current.value);
+  const initialOpportunityVariantRef = useRef(randomOpportunityVariant());
   const initialRestoreRef = useRef(
     restoreSimulationStateWithReport(
       savedStateRef.current,
@@ -258,6 +276,10 @@ export function useSimulation() {
     worker.postMessage({
       type: "INIT",
       savedState: savedStateRef.current,
+      opportunityVariant:
+        savedStateRef.current === undefined
+          ? initialOpportunityVariantRef.current
+          : undefined,
     } satisfies WorkerRequest);
     const interval = window.setInterval(() => {
       worker.postMessage({

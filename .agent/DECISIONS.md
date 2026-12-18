@@ -2342,3 +2342,47 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
 - **Reversal condition:** Revisit only if a future status probe intentionally
   requires cross-tab storage/event synchronization; ordinary seeded fixtures
   must remain context-isolated.
+
+## D-089 — Dynamic opportunities are a bounded, authored decision rail
+
+- **Decision:** Add ten optional authored opportunities to the existing run:
+  urgent client, rival Cup, Deskflow popularity/support, discounted used GPU,
+  research lead, creator review, reliability audit, power window, maintainer
+  request, and benchmark anomaly. Each offer has two contrasting choices plus
+  an explicit hold/defer action. The offer is one compact dock in the normal
+  header; it never opens a modal, tab, external notification, or new scroll
+  surface. A contextual info disclosure carries the prose while the visible
+  cards show numeric stakes.
+- **Eligibility and pacing:** Offers are selected only after meaningful active
+  progress (delivery/evening, Cup/product/research/evaluation milestone, or
+  hype unlock), with specialization and reputation changing candidate weight.
+  A persisted progress marker prevents an idle clock or repeated pass from
+  farming a payout. One pending offer survives defer, reload, and absence; it
+  has no expiry or offline consequence. Resolved IDs are recent-history gated
+  and a cooldown separates offers.
+- **Determinism and integrity:** The authored content variant is persisted in
+  schema 7 and is supplied by the browser only for a genuinely new run. It is
+  never mixed into `rngState`, so the same saved state replays identically and
+  existing settlement RNG outcomes remain unchanged. Resolution reconstructs
+  the canonical offer from its stable ID before applying any outcome; forged or
+  stale stored reward payloads fail closed. Hardware offers record ownership
+  only; equip/install remains an explicit existing command.
+- **Compatibility:** `opportunities` is a new schema-7 field with a bounded
+  migration default; schema 3–6 migrations inherit an empty rail. Worker
+  commands remain authoritative, saves remain sealed, offline automation is
+  excluded from offer spawning, and an unaffordable/stale/ended/double choice
+  leaves state unchanged apart from a warning receipt.
+- **Presentation:** Each opportunity has a distinct local SVG scene in the
+  navy/gold cel-shaded art direction. Trigger, options, info, defer, and receipt
+  controls retain 44px targets and were checked at 320/393px with no horizontal
+  overflow. Screenshots live under `output/playwright/round-156/`.
+- **Evidence:** `src/simulation/opportunities.ts`,
+  `src/simulation/opportunities.test.ts`, `src/simulation/engine.ts`,
+  `src/ui/App.tsx`, `src/ui/opportunityIllustrations.tsx`,
+  `tests/e2e/round-156-opportunities.spec.ts`, and the focused type/unit/e2e
+  checks named in `.agent/HANDOFF.md`.
+- **Reversal condition:** Revisit if an event can reappear from idle time,
+  content validation diverges from a visible stake, a specialization/reputation
+  no longer changes the offer mix, the rail creates a second scroll surface,
+  or a future save/content change needs a schema bump rather than a nullable
+  migration.

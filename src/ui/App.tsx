@@ -54,8 +54,14 @@ import type {
   SimulationCommand,
   SimulationState,
   SaveRecoveryStatus,
+  OpportunityStake,
 } from "../simulation/types";
-import { TIME_SPEEDS, useSimulation, type TimeSpeed } from "./useSimulation";
+import {
+  TIME_SPEEDS,
+  randomOpportunityVariant,
+  useSimulation,
+  type TimeSpeed,
+} from "./useSimulation";
 import {
   ComparisonDelta,
   DecisionSummary,
@@ -156,6 +162,7 @@ import workshopArt from "../assets/night-workshop-anime.webp?inline";
 import workshopExpansionArt from "../assets/workshop-stage-expansion.webp?inline";
 import workshopResearchArt from "../assets/workshop-stage-research.webp?inline";
 import workshopLaboratoryArt from "../assets/workshop-stage-laboratory.webp?inline";
+import { OpportunityIllustration } from "./opportunityIllustrations";
 
 type TabId =
   | "build"
@@ -2793,6 +2800,156 @@ function ProgressToast({
   );
 }
 
+function formatOpportunityStake(stake: OpportunityStake): string {
+  const sign = stake.amount > 0 ? "+" : stake.amount < 0 ? "−" : "";
+  const amount = Math.abs(stake.amount);
+  if (stake.unit === "cash") return `${sign}${formatCompactCurrency(amount)}`;
+  if (stake.unit === "reputation") return `${sign}${amount.toFixed(2)} rep`;
+  if (stake.unit === "progress") return `${sign}${amount.toFixed(3)}`;
+  if (stake.unit === "risk") return `${sign}${amount.toFixed(2)} risk`;
+  if (stake.unit === "attention") return `${sign}${amount.toFixed(0)} reach`;
+  if (stake.unit === "coverage") return `${sign}${amount.toFixed(2)} cover`;
+  if (stake.unit === "debt") return `${sign}${amount.toFixed(2)} debt`;
+  if (stake.unit === "time") return `${sign}${amount.toFixed(2)}h`;
+  return amount > 0 ? "owned" : "no spend";
+}
+
+function OpportunityDock({
+  state,
+  command,
+  reducedMotion,
+}: {
+  state: SimulationState;
+  command: (command: SimulationCommand) => void;
+  reducedMotion: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const pending = state.opportunities.pending;
+  const receipt = state.opportunities.lastResolution;
+  if (!pending && !receipt) return null;
+  const warning =
+    pending && state.lastUpgradeNotice?.kind === "warning"
+      ? state.lastUpgradeNotice.message
+      : null;
+  return (
+    <aside
+      className={`opportunity-dock ${open ? "is-open" : ""} ${reducedMotion ? "still" : ""}`}
+      data-testid="opportunity-dock"
+      aria-label="Dynamic opportunities"
+    >
+      {pending ? (
+        <>
+          <button
+            type="button"
+            className="opportunity-trigger"
+            data-testid="opportunity-trigger"
+            aria-expanded={open}
+            aria-controls="opportunity-offer-panel"
+            aria-label="Open optional opportunity"
+            title={pending.title}
+            onClick={() => setOpen((value) => !value)}
+          >
+            <OpportunityIllustration id={pending.opportunityId} />
+            <span className="opportunity-trigger-copy">
+              <span className="eyebrow">{pending.kicker}</span>
+              <strong>{pending.title}</strong>
+            </span>
+            <span className="opportunity-trigger-mark" aria-hidden="true">
+              {open ? "⌃" : "＋"}
+            </span>
+          </button>
+          {open ? (
+            <section
+              id="opportunity-offer-panel"
+              className="opportunity-panel"
+              aria-label={pending.title}
+            >
+              <div className="opportunity-panel-head">
+                <div>
+                  <span className="eyebrow">{pending.kicker}</span>
+                  <h2>{pending.summary}</h2>
+                </div>
+                <OpportunityIllustration id={pending.opportunityId} />
+              </div>
+              <details className="opportunity-details">
+                <summary>ⓘ Context and stakes</summary>
+                <p>{pending.details}</p>
+              </details>
+              {warning ? (
+                <p className="opportunity-warning" role="status">
+                  {warning}
+                </p>
+              ) : null}
+              <div className="opportunity-options">
+                {pending.options.map((option) => (
+                  <button
+                    type="button"
+                    key={option.id}
+                    className={`opportunity-option ${option.id === "primary" ? "primary-action" : "secondary-action"}`}
+                    data-testid={`opportunity-option-${option.id}`}
+                    onClick={() => {
+                      command({
+                        type: "RESOLVE_OPPORTUNITY",
+                        offerId: pending.id,
+                        choiceId: option.id,
+                      });
+                      setOpen(false);
+                    }}
+                  >
+                    <strong>{option.label}</strong>
+                    <small>{option.summary}</small>
+                    <span className="opportunity-stakes">
+                      {option.stakes.length > 0
+                        ? option.stakes.map((stake) => (
+                            <span key={`${stake.label}:${stake.unit}`}>
+                              {stake.label} {formatOpportunityStake(stake)}
+                            </span>
+                          ))
+                        : "No immediate spend"}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="opportunity-defer secondary-action"
+                data-testid="opportunity-defer"
+                onClick={() => {
+                  command({
+                    type: "RESOLVE_OPPORTUNITY",
+                    offerId: pending.id,
+                    choiceId: "defer",
+                  });
+                  setOpen(false);
+                }}
+              >
+                Hold for later · no expiry, no offline penalty
+              </button>
+            </section>
+          ) : null}
+        </>
+      ) : receipt ? (
+        <div
+          className="opportunity-receipt"
+          role="status"
+          aria-live="polite"
+          data-testid="opportunity-receipt"
+        >
+          <OpportunityIllustration id={receipt.opportunityId} />
+          <span>
+            <span className="eyebrow">Opportunity resolved</span>
+            <strong>{receipt.title}</strong>
+            <small>
+              {receipt.choiceLabel}: {receipt.summary} ·{" "}
+              {receipt.stakes.map(formatOpportunityStake).join(" · ")}
+            </small>
+          </span>
+        </div>
+      ) : null}
+    </aside>
+  );
+}
+
 function UpgradeRoute() {
   return (
     <div className="upgrade-route" aria-label="Upgrade journey">
@@ -4930,14 +5087,26 @@ function RunEndingView({
           <button
             type="button"
             className="primary-action"
-            onClick={() => command({ type: "RESET", seed: state.seed })}
+            onClick={() =>
+              command({
+                type: "RESET",
+                seed: state.seed,
+                opportunityVariant: randomOpportunityVariant(),
+              })
+            }
           >
             Restart this scenario
           </button>
           <button
             type="button"
             className="secondary-action"
-            onClick={() => command({ type: "RESET", seed: nextSeed })}
+            onClick={() =>
+              command({
+                type: "RESET",
+                seed: nextSeed,
+                opportunityVariant: randomOpportunityVariant(),
+              })
+            }
           >
             Replay next scenario
           </button>
@@ -8325,6 +8494,11 @@ export function App() {
           <ResourceStrip state={state} />
           <ProgressToast
             transition={progressTransition}
+            reducedMotion={reducedMotion}
+          />
+          <OpportunityDock
+            state={state}
+            command={command}
             reducedMotion={reducedMotion}
           />
         </header>

@@ -113,6 +113,7 @@ import {
   type NarrativePrediction,
   type NarrativeResponseId,
   type ToolId,
+  type OpportunityOutcome,
 } from "./types";
 import { formatCurrency, formatExactCurrency } from "./currency";
 import { allocateNextLedgerEvent } from "./ledgerIdentity";
@@ -123,6 +124,15 @@ import {
   isCareerSpecializationId,
   type CareerSpecializationId,
 } from "./careerSpecializations";
+import {
+  chooseOpportunityId,
+  createInitialOpportunityState,
+  createOpportunityOffer,
+  isOpportunityStateShapeValid,
+  opportunityOption,
+  opportunityProgressMarker,
+  resolutionFromOffer,
+} from "./opportunities";
 
 const MAX_LEDGER_EVENTS = 80;
 const MAX_QUEUED_TASKS = 99;
@@ -456,6 +466,9 @@ export function isRuntimeSimulationCommand(command: unknown): boolean {
     maxOperatingCost?: unknown;
     minReliability?: unknown;
     requestedHours?: unknown;
+    offerId?: unknown;
+    choiceId?: unknown;
+    opportunityVariant?: unknown;
     text?: unknown;
     projectId?: unknown;
     researcherId?: unknown;
@@ -482,7 +495,16 @@ export function isRuntimeSimulationCommand(command: unknown): boolean {
     case "QUEUE_JOBS":
       return isFiniteNumber(input.count);
     case "RESET":
-      return input.seed === undefined || isFiniteNumber(input.seed);
+      return (
+        (input.seed === undefined || isFiniteNumber(input.seed)) &&
+        (input.opportunityVariant === undefined ||
+          isFiniteNumber(input.opportunityVariant))
+      );
+    case "RESOLVE_OPPORTUNITY":
+      return (
+        typeof input.offerId === "string" &&
+        ["primary", "alternative", "defer"].includes(input.choiceId as string)
+      );
     case "CAPTURE_BASELINE":
       return typeof input.label === "string";
     case "SET_EVENING_ALLOCATION":
@@ -962,6 +984,323 @@ function appendEvent(
     },
   ].slice(-MAX_LEDGER_EVENTS);
   return { ...state, eventSequence: allocation.eventSequence, ledger };
+}
+
+const OPPORTUNITY_COOLDOWN_TICKS = 180_000;
+
+function opportunityOutcomeSummary(outcome: OpportunityOutcome): string {
+  const entries: string[] = [];
+  if (outcome.cashDelta)
+    entries.push(`${formatExactCurrency(outcome.cashDelta)} cash`);
+  if (outcome.reputationDelta)
+    entries.push(
+      `${outcome.reputationDelta > 0 ? "+" : "−"}${Math.abs(outcome.reputationDelta).toFixed(2)} standing`,
+    );
+  if (outcome.competitionProgressDelta)
+    entries.push(
+      `${outcome.competitionProgressDelta > 0 ? "+" : "−"}${Math.abs(outcome.competitionProgressDelta).toFixed(3)} Cup progress`,
+    );
+  if (outcome.productRevenueDelta)
+    entries.push(
+      `${formatExactCurrency(outcome.productRevenueDelta)} Deskflow revenue`,
+    );
+  if (outcome.productServiceDebtDelta)
+    entries.push(
+      `${outcome.productServiceDebtDelta > 0 ? "+" : "−"}${Math.abs(outcome.productServiceDebtDelta).toFixed(2)} service debt`,
+    );
+  if (outcome.evaluationCoverageDelta)
+    entries.push(
+      `${outcome.evaluationCoverageDelta > 0 ? "+" : "−"}${Math.abs(outcome.evaluationCoverageDelta).toFixed(2)} evidence coverage`,
+    );
+  if (outcome.researchInstitutionalKnowledgeDelta)
+    entries.push(
+      `+${outcome.researchInstitutionalKnowledgeDelta.toFixed(2)} institutional knowledge`,
+    );
+  if (outcome.researchRetainedKnowledgeDelta)
+    entries.push(
+      `+${outcome.researchRetainedKnowledgeDelta.toFixed(2)} retained knowledge`,
+    );
+  if (outcome.timeHoursDelta)
+    entries.push(
+      `${outcome.timeHoursDelta > 0 ? "+" : "−"}${Math.abs(outcome.timeHoursDelta).toFixed(2)}h available time`,
+    );
+  if (outcome.attentionDelta)
+    entries.push(
+      `${outcome.attentionDelta > 0 ? "+" : "−"}${Math.abs(outcome.attentionDelta).toFixed(0)} attention`,
+    );
+  if (outcome.hardwarePurchaseId)
+    entries.push(`${getHardware(outcome.hardwarePurchaseId).name} owned`);
+  return (
+    entries.join(" · ") || "No resource change; the safer route was recorded."
+  );
+}
+
+function applyOpportunityOutcome(
+  state: SimulationState,
+  outcome: OpportunityOutcome,
+): SimulationState | null {
+  const cashDelta = outcome.cashDelta ?? 0;
+  const hardwareId = outcome.hardwarePurchaseId;
+  const hardwareCost = outcome.hardwarePurchaseCost ?? 0;
+  if (
+    !Number.isFinite(cashDelta) ||
+    state.resources.money + cashDelta < -0.0001
+  )
+    return null;
+  if (hardwareId !== undefined) {
+    const hardware = findHardware(hardwareId);
+    if (
+      !hardware ||
+      state.ownedHardwareIds.includes(hardwareId) ||
+      hardwareCost <= 0 ||
+      Math.abs(hardwareCost + cashDelta) > 0.0001 ||
+      hardwareCost !== 9.8
+    )
+      return null;
+  }
+  const nextWarnings = {
+    ...state.career.evaluation.warnings,
+    reliability: Math.max(
+      0,
+      Math.min(
+        10_000,
+        state.career.evaluation.warnings.reliability +
+          Math.trunc(outcome.evaluationWarningDelta ?? 0),
+      ),
+    ),
+  };
+  const next: SimulationState = {
+    ...state,
+    resources: {
+      ...state.resources,
+      money: round(state.resources.money + cashDelta, 3),
+      timeHours: round(
+        Math.max(0, state.resources.timeHours + (outcome.timeHoursDelta ?? 0)),
+        3,
+      ),
+      reputation: round(
+        Math.max(
+          0,
+          state.resources.reputation + (outcome.reputationDelta ?? 0),
+        ),
+        4,
+      ),
+    },
+    career: {
+      ...state.career,
+      freelanceHours: round(
+        Math.max(
+          0,
+          state.career.freelanceHours + (outcome.freelanceHoursDelta ?? 0),
+        ),
+        2,
+      ),
+      evaluation: {
+        ...state.career.evaluation,
+        coverage: clamp(
+          state.career.evaluation.coverage +
+            (outcome.evaluationCoverageDelta ?? 0),
+          0,
+          1,
+        ),
+        warnings: nextWarnings,
+      },
+      competition: {
+        ...state.career.competition,
+        progress: clamp(
+          state.career.competition.progress +
+            (outcome.competitionProgressDelta ?? 0),
+          0,
+          8,
+        ),
+        overfitRisk: clamp(
+          state.career.competition.overfitRisk +
+            (outcome.competitionOverfitRiskDelta ?? 0),
+          0,
+          1,
+        ),
+      },
+      product: {
+        ...state.career.product,
+        buildProgress: clamp(
+          state.career.product.buildProgress +
+            (outcome.productBuildProgressDelta ?? 0),
+          0,
+          8,
+        ),
+        serviceDebt: clamp(
+          state.career.product.serviceDebt +
+            (outcome.productServiceDebtDelta ?? 0),
+          0,
+          20,
+        ),
+        lifetimeRevenue: round(
+          Math.max(
+            0,
+            state.career.product.lifetimeRevenue +
+              (outcome.productRevenueDelta ?? 0),
+          ),
+          3,
+        ),
+        maintenanceHours: round(
+          Math.max(
+            0,
+            state.career.product.maintenanceHours +
+              (outcome.maintenanceHoursDelta ?? 0),
+          ),
+          2,
+        ),
+      },
+    },
+    research: {
+      ...state.research,
+      institutionalKnowledge: round(
+        Math.max(
+          0,
+          state.research.institutionalKnowledge +
+            (outcome.researchInstitutionalKnowledgeDelta ?? 0),
+        ),
+        3,
+      ),
+      retainedKnowledge: round(
+        Math.max(
+          0,
+          state.research.retainedKnowledge +
+            (outcome.researchRetainedKnowledgeDelta ?? 0),
+        ),
+        3,
+      ),
+    },
+    hypeFear: {
+      ...state.hypeFear,
+      attention: clamp(
+        state.hypeFear.attention + (outcome.attentionDelta ?? 0),
+        0,
+        MAX_ATTENTION,
+      ),
+      expectationDebt: clamp(
+        state.hypeFear.expectationDebt + (outcome.expectationDebtDelta ?? 0),
+        0,
+        MAX_EXPECTATION_DEBT,
+      ),
+    },
+    ownedHardwareIds:
+      hardwareId === undefined
+        ? state.ownedHardwareIds
+        : [...state.ownedHardwareIds, hardwareId],
+  };
+  return recalculate(next);
+}
+
+function resolveOpportunityCommand(
+  state: SimulationState,
+  offerId: string,
+  choiceId: "primary" | "alternative" | "defer",
+): SimulationState {
+  const offer = state.opportunities.pending;
+  if (!offer || offer.id !== offerId) {
+    return withUpgradeNotice(state, {
+      kind: "warning",
+      message: "Opportunity is no longer available. Nothing was changed.",
+    });
+  }
+  if (choiceId === "defer") {
+    if (offer.deferredAtTick !== null) return state;
+    return appendEvent(
+      {
+        ...state,
+        opportunities: {
+          ...state.opportunities,
+          pending: { ...offer, deferredAtTick: state.tick },
+        },
+      },
+      {
+        kind: "info",
+        message: `${offer.title} held for later. It does not expire and will not resolve while you are away.`,
+      },
+    );
+  }
+  const canonicalOffer = createOpportunityOffer(
+    { ...state, tick: offer.createdAtTick },
+    offer.opportunityId,
+  );
+  if (
+    canonicalOffer.id !== offer.id ||
+    canonicalOffer.title !== offer.title ||
+    canonicalOffer.kicker !== offer.kicker ||
+    canonicalOffer.summary !== offer.summary ||
+    canonicalOffer.details !== offer.details ||
+    JSON.stringify(canonicalOffer.options) !== JSON.stringify(offer.options)
+  ) {
+    return withUpgradeNotice(state, {
+      kind: "warning",
+      message: `${offer.title}: this offer failed its content check. No reward was applied; hold it or continue the run.`,
+    });
+  }
+  const selected = opportunityOption(canonicalOffer, choiceId);
+  if (!selected) return state;
+  const outcomeState = applyOpportunityOutcome(state, selected.outcome);
+  if (!outcomeState) {
+    return withUpgradeNotice(state, {
+      kind: "warning",
+      message: `${offer.title}: ${selected.label} is no longer affordable or valid. The offer remains open; choose the other route or hold it.`,
+    });
+  }
+  const resolution = resolutionFromOffer(offer, selected, state.tick);
+  const nextRecent = [
+    ...state.opportunities.recentOpportunityIds.filter(
+      (id) => id !== offer.opportunityId,
+    ),
+    offer.opportunityId,
+  ].slice(-6);
+  const resolved = [...state.opportunities.resolved, resolution].slice(-12);
+  const next = {
+    ...outcomeState,
+    opportunities: {
+      ...state.opportunities,
+      pending: null,
+      recentOpportunityIds: nextRecent,
+      resolved,
+      lastResolution: resolution,
+      nextEligibleTick: state.tick + OPPORTUNITY_COOLDOWN_TICKS,
+      sequence: state.opportunities.sequence + 1,
+      progressMarker: opportunityProgressMarker(outcomeState),
+    },
+  };
+  return appendEvent(next, {
+    kind: "success",
+    message: `${offer.title}: ${selected.label}. ${opportunityOutcomeSummary(selected.outcome)}`,
+  });
+}
+
+function maybeSpawnOpportunity(state: SimulationState): SimulationState {
+  if (
+    state.career.runEnding ||
+    state.opportunities.pending ||
+    state.tick < state.opportunities.nextEligibleTick
+  )
+    return state;
+  const progressMarker = opportunityProgressMarker(state);
+  if (
+    state.opportunities.progressMarker !== 0 &&
+    state.opportunities.progressMarker === progressMarker
+  )
+    return state;
+  const opportunityId = chooseOpportunityId(state);
+  if (!opportunityId)
+    return {
+      ...state,
+      opportunities: { ...state.opportunities, progressMarker },
+    };
+  const offer = createOpportunityOffer(state, opportunityId);
+  return {
+    ...state,
+    opportunities: {
+      ...state.opportunities,
+      pending: offer,
+      progressMarker,
+    },
+  };
 }
 
 type EvaluationWarningKey = keyof EvaluationState["warnings"];
@@ -2656,8 +2995,14 @@ function refreshWorkloadUnlocks(state: SimulationState): SimulationState {
   return next;
 }
 
-export function createInitialState(seed = 20260715): SimulationState {
+export function createInitialState(
+  seed = 20260715,
+  opportunityVariant?: number,
+): SimulationState {
   const normalizedSeed = normalizeSeed(seed);
+  const contentVariant = normalizeSeed(
+    opportunityVariant ?? normalizedSeed ^ 0x9e37_79b9,
+  );
   const base = {
     schemaVersion: SCHEMA_VERSION,
     contentVersion: CONTENT_VERSION,
@@ -2707,6 +3052,7 @@ export function createInitialState(seed = 20260715): SimulationState {
     laboratory: createInitialLaboratoryState(normalizedSeed),
     meta: createInitialMetaProgression(),
     firstSession: createInitialFirstSessionProgress(),
+    opportunities: createInitialOpportunityState(contentVariant),
     jobs: {
       queued: 0,
       completed: 0,
@@ -4155,7 +4501,14 @@ function applyValidCommand(
 ): SimulationState {
   switch (command.type) {
     case "RESET": {
-      const fresh = createInitialState(command.seed ?? state.seed);
+      const fresh = createInitialState(
+        command.seed ?? state.seed,
+        command.opportunityVariant ??
+          normalizeSeed(
+            state.opportunities.variant ^
+              ((state.meta.replayCount + 1) * 0x45d9_f3b),
+          ),
+      );
       return appendEvent(
         {
           ...fresh,
@@ -4171,6 +4524,12 @@ function applyValidCommand(
         },
       );
     }
+    case "RESOLVE_OPPORTUNITY":
+      return resolveOpportunityCommand(
+        state,
+        command.offerId,
+        command.choiceId,
+      );
     case "PLACE_MODULE": {
       const module = findModule(command.moduleId);
       const slot = findSlot(command.slotId);
@@ -5604,11 +5963,25 @@ export function applyCommand(
   if (state.career.runEnding && command.type !== "RESET") return state;
   const applied = advanceHypeFear(applyValidCommand(state, command));
   if (applied === state) return state;
+  const opportunityAware =
+    command.type === "RESET" ||
+    command.type === "RESOLVE_OPPORTUNITY" ||
+    command.type === "SET_OFFLINE_POLICY"
+      ? applied
+      : command.type === "APPLY_OFFLINE_POLICY"
+        ? {
+            ...applied,
+            opportunities: {
+              ...applied.opportunities,
+              progressMarker: opportunityProgressMarker(applied),
+            },
+          }
+        : maybeSpawnOpportunity(applied);
   const next = sealSimulationState(
     resolveRunEnding(
       refreshEvaluationWarnings(
         refreshLaboratoryAccess(
-          refreshCareerUnlocks(refreshWorkloadUnlocks(applied)),
+          refreshCareerUnlocks(refreshWorkloadUnlocks(opportunityAware)),
         ),
       ),
     ),
@@ -5887,6 +6260,7 @@ export function tick(state: SimulationState, seconds: number): SimulationState {
     remaining = round(remaining - quantum, 6);
   }
   next = refreshLaboratoryAccess(advanceHypeFear(next));
+  next = maybeSpawnOpportunity(next);
   next = sealSimulationState(next);
   // See applyCommand: the freshly sealed digest is known-good at this point.
   return isStateStructurallyValid(next) ? next : state;
@@ -6579,6 +6953,7 @@ function isStateStructurallyValid(value: unknown): value is SimulationState {
       isResearchStateShapeValid(state.research, state.tick) &&
       isHypeFearStateShapeValid(state.hypeFear, state.tick) &&
       isLaboratoryStateShapeValid(state.laboratory, state.tick) &&
+      isOpportunityStateShapeValid(state.opportunities, state.tick) &&
       nonnegativeIntegers.every(
         (value) => Number.isSafeInteger(value) && value >= 0,
       ) &&
@@ -6971,6 +7346,7 @@ export function restoreSimulationState(
     const storedResearch = record.research;
     const storedHypeFear = record.hypeFear;
     const storedLaboratory = record.laboratory;
+    const storedOpportunities = record.opportunities;
     const storedCareer = record.career;
     const careerWithSpecialization =
       typeof storedCareer === "object" && storedCareer !== null
@@ -7010,6 +7386,17 @@ export function restoreSimulationState(
             ? normalizeSeed(record.seed)
             : fallback.seed,
         );
+    const opportunitiesShapeValid = isOpportunityStateShapeValid(
+      storedOpportunities,
+      restoreTick,
+    );
+    const opportunities = opportunitiesShapeValid
+      ? storedOpportunities
+      : createInitialOpportunityState(
+          typeof record.seed === "number" && Number.isFinite(record.seed)
+            ? normalizeSeed(record.seed ^ 0x9e37_79b9)
+            : fallback.opportunities.variant,
+        );
     let candidate = {
       ...record,
       contentVersion: CONTENT_VERSION,
@@ -7017,6 +7404,7 @@ export function restoreSimulationState(
       research,
       hypeFear,
       laboratory,
+      opportunities,
       career: careerWithSpecialization,
       migration,
       integrity: isIntegrityShapeValid(record.integrity)
@@ -7062,14 +7450,20 @@ export function restoreSimulationState(
         migration,
         "content-hype-fear-to-local-lab",
       );
+    if (storedOpportunities === undefined || !opportunitiesShapeValid)
+      migration = withMigrationStep(
+        migration,
+        "schema-v7-dynamic-opportunities-added",
+      );
     // The seal authenticates the complete source snapshot. Validate its
     // migrated shape, then refresh only derived metadata before resealing;
     // no mutable ledger reconstruction is permitted at this boundary.
     if (
       !isStateStructurallyValid(candidate) ||
       !isEvaluationStateValid(candidate.career.evaluation)
-    )
+    ) {
       return fallback;
+    }
     candidate = {
       ...candidate,
       causalEvidenceSnapshot: createCausalEvidenceSnapshot(candidate),
@@ -7115,6 +7509,11 @@ export function restoreSimulationState(
           ? normalizeSeed(record.seed)
           : fallback.seed,
       ),
+      opportunities: createInitialOpportunityState(
+        typeof record.seed === "number" && Number.isFinite(record.seed)
+          ? normalizeSeed(record.seed ^ 0x9e37_79b9)
+          : fallback.opportunities.variant,
+      ),
       career: {
         ...legacyCareer,
         evaluation: createInitialEvaluationState(),
@@ -7154,6 +7553,11 @@ export function restoreSimulationState(
         typeof record.seed === "number" && Number.isFinite(record.seed)
           ? normalizeSeed(record.seed)
           : fallback.seed,
+      ),
+      opportunities: createInitialOpportunityState(
+        typeof record.seed === "number" && Number.isFinite(record.seed)
+          ? normalizeSeed(record.seed ^ 0x9e37_79b9)
+          : fallback.opportunities.variant,
       ),
       career: createInitialCareerState(),
       meta: createInitialMetaProgression(),
@@ -7447,15 +7851,26 @@ function recoveryStatusFor(
       nextAction: "Continue the upgraded run and make one normal save.",
     };
   }
+  const isCurrentRecordWithoutOpportunityRail =
+    schemaVersion === SCHEMA_VERSION &&
+    record.contentVersion === CONTENT_VERSION &&
+    record.opportunities === undefined;
   if (
-    hasValidStateIntegrity(record as unknown as SimulationState) &&
-    isStateValid(record as unknown as SimulationState)
+    (hasValidStateIntegrity(record as unknown as SimulationState) &&
+      isStateValid(record as unknown as SimulationState)) ||
+    (isCurrentRecordWithoutOpportunityRail &&
+      !isFallbackState(state, fallbackSeed) &&
+      isStateValid(state))
   )
     return {
       ...base,
       disposition: "none",
-      reason: "sealed-current-save",
-      preserved: ["the complete sealed run"],
+      reason: isCurrentRecordWithoutOpportunityRail
+        ? "sealed-current-save-with-nullable-opportunity-default"
+        : "sealed-current-save",
+      preserved: isCurrentRecordWithoutOpportunityRail
+        ? ["the complete sealed run", "new nullable opportunity rail defaulted"]
+        : ["the complete sealed run"],
       reset: [],
       nextAction: "Continue playing.",
     };
