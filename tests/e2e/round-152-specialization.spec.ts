@@ -6,6 +6,13 @@ import {
 } from "../../src/simulation/engine";
 
 const CAPTURE_DIR = "output/playwright/round-152";
+const FALLBACK_METRIC_FONT_CSS = `
+  html[data-text-scale="large"] .career-specialization-choice-metrics,
+  html[data-text-scale="large"] .career-specialization-comparison dd,
+  html[data-text-scale="large"] .career-specialization-confirm p {
+    font-family: "Courier New", monospace !important;
+  }
+`;
 
 function readyState(): string {
   const state = createInitialState(152_101);
@@ -160,6 +167,23 @@ test.describe("round 152 Career specialization presentation", () => {
           path: `${CAPTURE_DIR}/info-320-large.png`,
           animations: "disabled",
         });
+    }
+  });
+
+  test("keeps the large chooser bounded with fallback metric fonts", async ({
+    page,
+  }) => {
+    await seed(page);
+    for (const width of [320, 393]) {
+      await page.setViewportSize({ width, height: width === 320 ? 693 : 742 });
+      await openChooser(page);
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = "200%";
+        document.documentElement.dataset.textScale = "large";
+      });
+      await page.addStyleTag({ content: FALLBACK_METRIC_FONT_CSS });
+      await assertSelected(page);
+      await assertOpenInfoFits(page);
     }
   });
 });

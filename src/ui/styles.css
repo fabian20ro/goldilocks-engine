@@ -11985,9 +11985,37 @@ html[data-text-scale="large"]
     gap: 3px;
   }
 
+  /* The fixed overlay owns its own width budget. The narrow-screen Career
+   * media rule above adds a card margin for the inline surface; retaining that
+   * margin here makes fallback-font metric rows wrap before the fixed deck's
+   * height budget is applied. */
+  html[data-text-scale="large"]
+    .career-content
+    .career-strategy-overlay
+    .career-strategy-panel {
+    gap: 2px;
+    margin: 0;
+    padding: 2px;
+  }
+
+  html[data-text-scale="large"]
+    .career-content
+    .career-strategy-overlay
+    .details-body {
+    padding: 2px;
+  }
+
   html[data-text-scale="large"] .career-content .career-specialization-panel {
     gap: 4px;
     padding: 4px;
+  }
+
+  html[data-text-scale="large"]
+    .career-content
+    .career-strategy-overlay
+    .career-specialization-panel {
+    gap: 2px;
+    padding: 2px;
   }
 
   html[data-text-scale="large"] .career-content .career-specialization-heading {
@@ -12047,11 +12075,10 @@ html[data-text-scale="large"]
   html[data-text-scale="large"]
     .career-content
     .career-specialization-choice-topline {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
+    display: flex;
+    align-items: center;
     gap: 2px;
-    text-align: center;
+    text-align: left;
   }
 
   html[data-text-scale="large"] .career-content .career-specialization-choice {
@@ -12103,7 +12130,9 @@ html[data-text-scale="large"]
     .career-content
     .career-specialization-choice-metrics {
     gap: 2px;
-    overflow-wrap: normal;
+    font-size: 8px;
+    line-height: 1.05;
+    overflow-wrap: anywhere;
     word-break: normal;
   }
 
@@ -12111,7 +12140,7 @@ html[data-text-scale="large"]
     .career-content
     .career-specialization-choice-metrics
     > span {
-    overflow-wrap: normal;
+    overflow-wrap: anywhere;
     word-break: normal;
   }
 
@@ -12123,12 +12152,60 @@ html[data-text-scale="large"]
 
   html[data-text-scale="large"]
     .career-content
+    .career-specialization-confirm
+    > div:first-child {
+    gap: 2px;
+  }
+
+  html[data-text-scale="large"]
+    .career-content
+    .career-specialization-confirm
+    .semantic-glyph {
+    width: 16px;
+    height: 16px;
+  }
+
+  html[data-text-scale="large"]
+    .career-content
+    .career-specialization-confirm
+    strong {
+    font-size: 10px;
+    line-height: 1.1;
+  }
+
+  html[data-text-scale="large"]
+    .career-content
+    .career-specialization-confirm
+    p {
+    font-size: 9px;
+    line-height: 1.1;
+  }
+
+  html[data-text-scale="large"]
+    .career-content
+    .career-specialization-comparison
+    > div {
+    gap: 1px;
+    padding: 2px;
+  }
+
+  html[data-text-scale="large"]
+    .career-content
+    .career-specialization-comparison
+    dt {
+    font-size: 9px;
+    line-height: 1.1;
+  }
+
+  html[data-text-scale="large"]
+    .career-content
     .career-specialization-actions
     button,
   html[data-text-scale="large"] .career-content .career-specialization-trigger,
   html[data-text-scale="large"] .career-content .career-strategy-path-action {
     min-height: 44px;
     font-size: 10px;
+    white-space: nowrap;
   }
 
   html[data-text-scale="large"] .career-content .career-specialization-info {

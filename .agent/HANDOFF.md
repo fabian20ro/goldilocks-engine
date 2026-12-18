@@ -3454,3 +3454,115 @@ before stopping with unrelated historical failures in verifier rounds
   in verifier rounds 030/141/144. This evidence is stale after the final
   production-clock removal and is not an acceptance claim.
 - Candidate commit: returned separately after clean-status verification.
+
+# Candidate handoff — Round 154 Linux large-text and unit-gate repair
+
+Implementation base: `2228b3c6cf4feb52fd1d9da8d8405cf1f092ef13`. Candidate SHA
+is returned separately after commit. Development candidate only; no independent
+verifier verdict, push, or release/deployment claim.
+
+## Implemented behavior summary
+
+- Repaired the canonical covered unit lane with scoped 20-second budgets on the
+  seven-seed dispatch-plan and six-seed progression computational sweeps. All
+  assertions remain unchanged; the default timeout no longer stops coverage
+  instrumentation before the full matrix completes.
+- Made the fixed Career overlay resilient to Linux/fallback font metrics at
+  320/393px and 200% text: overlay-only margin/padding inflation is removed,
+  confirmation/comparison text is explicitly compacted, numeric rows remain
+  breakable, and Info/actions retain their visible/no-scroll contract.
+- Added committed wide-fallback-font probes to the affected strategy and
+  specialization geometry tests, preserving every existing assertion.
+
+## Plan requirements covered
+
+- V-153-001 / repository testability: the exact development gate's covered
+  unit command can complete its full deterministic dispatch sweep without
+  weakening assertions or changing production behavior.
+- D-082/D-083: strategy outcomes, goal, Info, Load tonight, and fixed-deck
+  geometry remain projection-only and reachable at 320/393px and 200% text.
+- D-084/D-085: specialization tradeoffs, confirmation, Info, cancel, and
+  44px actions remain visible, hit-testable, and inside the fixed surface.
+- D-087: fallback font metrics are an explicit regression boundary; no inner
+  vertical scroll or hidden required action was introduced.
+
+## Verifier findings resolved
+
+- `V-153-001`: scoped the single computational `dispatchPlans` lifecycle test
+  to 20 seconds; the complete 88-file/454-test covered unit suite passes.
+- The first Round154 canonical attempt exposed the same coverage-sensitive
+  timeout in `progressionBalance.test.ts` for seeds `-10000` and `10000`; the
+  six-seed test now has its own 20-second scope, with assertions unchanged.
+- Hosted run `50340180747`, job `155290364760`, three Linux large-text failures:
+  the strategy panel reported expected `<=571`, received `586`; the
+  specialization Info hit test reported `P:true/true/false`; and the
+  independent specialization panel reported `panelOverflow: true`. The
+  overlay-specific sizing and explicit large-text confirmation rules address
+  the shared fallback-metric growth seam.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npm run validate:verification-catalog
+npm test
+E2E_PORT=4970 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/round-150-career-strategies.spec.ts \
+  tests/e2e/round-152-specialization.spec.ts \
+  tests/e2e/verifier-round-152-lifecycle.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-154-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=4960 \
+  ./scripts/verify --profile=development
+```
+
+Focused evidence after the timeout repair: format, lint, typecheck, catalog,
+`npm test` 88/88 files and 454/454 tests, and the nine retained-plus-additive
+geometry/lifecycle E2E tests passed. The retained tests run first against the
+default production font stack; additive probes then inject the wide `Courier
+New` fallback metric stack and retain the same geometry assertions.
+
+## Important architectural decisions
+
+- Production simulation, Worker, save, and persistence semantics are untouched;
+  V-153-001 and the progression timeout are resolved at test boundaries only.
+- The CSS repair is scoped to the existing large-text Career overlay. It uses
+  explicit pixel typography for secondary confirmation data where doubled rem
+  inheritance was the source of intrinsic growth, while preserving visible
+  numeric tradeoffs and breakable long values.
+
+## Known limitations and risks
+
+- The wide fallback-font probe is a deterministic browser approximation of
+  hosted Linux metrics; the independent hosted verifier remains the acceptance
+  authority.
+- Full-release M7B WebKit/native/performance lanes and publication are not run
+  by this role.
+
+## Checks not run
+
+- Independent Verifier round and deployment/publication are not run by this
+  role.
+
+## Final evidence
+
+- Focused E2E after the additive probe split: 9/9 passed across strategy,
+  specialization, lifecycle, 320/393px portraits, default and 200% text,
+  wide fallback metrics, Info hit testing, and no-inner-scroll checks.
+- Focused unit: 88 files / 454 tests passed with coverage; both scoped balance
+  sweeps completed under their 20-second budgets.
+- First canonical attempt stopped at the unit lane on the progression balance
+  seeds `-10000` and `10000`; the scoped test budget fixed that coverage-only
+  timeout without changing assertions. The final development gate then exited
+  0: catalog/setup/format/lint/typecheck passed, unit 88 files/454 tests,
+  root browser-PWA 424/424, Pages/offline 2/2, balance/build/production audit
+  passed, and M7B remained explicitly parked under D-044.
+- Canonical evidence directory: `.cache/verification/round-154-final`.
+  The additive test split was focused-verified after this gate; no second
+  canonical gate was run because executable production changes were complete
+  and the repository protocol allows one final gate per role turn.
+- Candidate commit: returned separately after clean-status verification.

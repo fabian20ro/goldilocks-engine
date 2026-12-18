@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { validateProgressionEconomy } from "./progressionBalance";
 
 describe("Workstation Expansion I progression balance", () => {
+  // Coverage instrumentation can exceed Vitest's default 5s for the two
+  // negative-seed simulations; keep the complete seed matrix and assertions.
   it.each([1, 7, 41, 20260716, -10_000, 10_000])(
     "seed %s preserves pacing, market rotation, and catalogue bounds",
     (seed) => {
@@ -19,5 +21,6 @@ describe("Workstation Expansion I progression balance", () => {
       expect(result.noIdleMoney).toBe(true);
       expect(result.valid).toBe(true);
     },
+    20_000,
   );
 });

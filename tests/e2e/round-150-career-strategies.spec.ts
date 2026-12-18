@@ -9,6 +9,16 @@ const PERSONAL_GOAL_KEY = "goldilocks-personal-goal-v1";
 const STRATEGY_KEY = "goldilocks-career-strategy-v1";
 const TUTORIAL_KEY = "goldilocks-quick-start-dismissed-v1";
 const CAPTURE_DIR = "output/playwright/round-150";
+const FALLBACK_METRIC_FONT_CSS = `
+  html[data-text-scale="large"] .career-strategy-choice small,
+  html[data-text-scale="large"] .career-strategy-outcome strong,
+  html[data-text-scale="large"] .career-strategy-night strong,
+  html[data-text-scale="large"] .career-strategy-night small,
+  html[data-text-scale="large"] .career-strategy-goal,
+  html[data-text-scale="large"] .career-strategy-info p {
+    font-family: "Courier New", monospace !important;
+  }
+`;
 
 function establishedSave(): string {
   const state = createEstablishedScenarioState(150_101);
@@ -219,6 +229,43 @@ test.describe("Round 150 Career strategy outcome board", () => {
       expect(
         (await savedCareer(page)).career?.schedule?.completedEvenings,
       ).toBe(0);
+    }
+  });
+
+  test("keeps the large strategy board bounded with fallback metric fonts", async ({
+    page,
+  }) => {
+    for (const width of [320, 393]) {
+      await openStrategy(page, width, true);
+      await page.addStyleTag({ content: FALLBACK_METRIC_FONT_CSS });
+      const panel = page.getByTestId("career-strategy-panel");
+      const geometry = await strategyGeometry(page);
+      expect(geometry.panel.scrollWidth).toBeLessThanOrEqual(
+        geometry.panel.clientWidth + 1,
+      );
+      expect(geometry.panel.scrollHeight).toBeLessThanOrEqual(
+        geometry.panel.clientHeight + 1,
+      );
+      expect(
+        geometry.controls.every(
+          (control) => control.width >= 44 && control.height >= 44,
+        ),
+      ).toBe(true);
+      expect(
+        geometry.essential.every(
+          (item) =>
+            item.scrollWidth <= item.clientWidth + 1 &&
+            item.right <= (geometry.body?.right ?? width) + 1 &&
+            item.bottom <= (geometry.body?.bottom ?? 742) + 1,
+        ),
+      ).toBe(true);
+      const info = panel.locator(".career-strategy-info");
+      await info.locator("summary").click();
+      await expect(info.locator("p")).toBeVisible();
+      const openGeometry = await strategyGeometry(page);
+      expect(openGeometry.panel.scrollHeight).toBeLessThanOrEqual(
+        openGeometry.panel.clientHeight + 1,
+      );
     }
   });
 

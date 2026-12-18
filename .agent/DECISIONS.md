@@ -2296,3 +2296,31 @@
   test-side clock isolation, an explicit command is delayed or lost, a recap is
   hidden after ordered batched responses, or fallback metrics still place a
   heading/control outside the fixed portrait surface.
+
+## D-087 — Career large-text overlays use a bounded fallback-metric budget
+
+- **Decision:** Keep the existing fixed Career Details surface and no-scroll
+  contract, but give its large-text overlay a dedicated structural budget:
+  remove inline-card margin inflation, compact only secondary/confirmation
+  typography, keep long values breakable, and retain visible Info plus 44px
+  actions. The specialization confirmation and comparison values receive
+  explicit large-text sizes instead of inheriting doubled rem values.
+- **Verification contract:** The dispatch-plan lifecycle sweep and the
+  six-seed progression balance matrix retain every assertion under scoped
+  20-second timeouts because coverage can exceed Vitest's default five
+  seconds. Career strategy and specialization probes inject a wide `Courier
+New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
+  hit-testing, Info, and no-inner-scroll assertions.
+- **Compatibility:** No engine, Worker, save schema, command, route,
+  progression, or persistence behavior changes. Production UI remains the same
+  surface; only large-text fallback metrics and the specific computational test
+  budget are addressed.
+- **Evidence:** `src/ui/styles.css`, `src/ui/dispatchPlans.test.ts`,
+  `src/simulation/progressionBalance.test.ts`,
+  `tests/e2e/round-150-career-strategies.spec.ts`,
+  `tests/e2e/round-152-specialization.spec.ts`, and
+  `tests/e2e/verifier-round-152-lifecycle.spec.ts`.
+- **Reversal condition:** Revisit if wide fallback metrics still cause a
+  required control/Info paragraph to clip or fall outside the fixed surface,
+  if numeric labels lose their visible tradeoff, or if the scoped sweep needs
+  a broader timeout rather than a faster computational path.
