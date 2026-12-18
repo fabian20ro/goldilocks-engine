@@ -932,6 +932,18 @@
         ".agent/verification/round-152.md"
       ],
       "note": "Resolved in Round 152. At 320px and 200% text, the specialization chooser retains a visible, openable Info disclosure and all required confirmation/cancel actions inside the fixed surface."
+    },
+    {
+      "id": "V-153-001",
+      "match": { "exact": ["V-153-001"] },
+      "status": "active",
+      "requirementId": "M7A-ROUTING-001",
+      "regressionEvidence": [
+        ".agent/verification/round-153.md",
+        "scripts/verify",
+        "src/ui/dispatchPlans.test.ts"
+      ],
+      "note": "The exact development verification command stops in the default covered unit lane when the dispatch-plan lifecycle test exceeds its five-second timeout; the same 454-test suite passes with an explicit 20-second timeout, so the repository gate needs a durable timeout/performance repair before PASS."
     }
   ],
   "supersededProbes": [
