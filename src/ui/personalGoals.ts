@@ -36,6 +36,8 @@ export interface PersonalGoalOption {
   status: string;
   benefit: string;
   tradeoff: string;
+  benefitDetail: string;
+  tradeoffDetail: string;
   /** Engine task time in minutes at the Worker’s 1× clock. */
   etaMinutes: number | null;
   /** Wall-clock minutes at the currently selected simulation speed. */
@@ -343,8 +345,10 @@ export function personalGoalOptions(
           : values.ready
             ? "READY TO BUY"
             : "SAVING",
-        benefit: `${item.description} · ${item.throughput}/m · ${Math.round(item.reliability * 100)}% reliability`,
-        tradeoff: `${item.memory} GB memory · ${formatCompactCurrency(item.costPerJob)} per job`,
+        benefit: `${item.throughput}/m · ${Math.round(item.reliability * 100)}% reliable`,
+        tradeoff: `${item.memory} GB · ${formatCompactCurrency(item.costPerJob)}/job`,
+        benefitDetail: `${item.description} · ${item.throughput}/m · ${Math.round(item.reliability * 100)}% reliability`,
+        tradeoffDetail: `${item.memory} GB memory · ${formatCompactCurrency(item.costPerJob)} per job`,
         etaMinutes: eta,
         etaWallMinutes:
           eta === null ? null : Math.ceil((eta / selectedTimeSpeed) * 10) / 10,
@@ -389,8 +393,10 @@ export function personalGoalOptions(
               : values.ready
                 ? "READY TO BUY"
                 : "SAVING",
-        benefit: `${item.compute} CU · ${item.memory} GB memory`,
-        tradeoff: `${item.watts} W · ${Math.round(item.reliability * 100)}% reliability · ${formatCompactCurrency(item.maintenance)} maintenance`,
+        benefit: `${item.compute} CU · ${item.memory} GB`,
+        tradeoff: `${item.watts} W · ${Math.round(item.reliability * 100)}% reliable`,
+        benefitDetail: `${item.description} · ${item.compute} CU · ${item.memory} GB memory`,
+        tradeoffDetail: `${item.watts} W · ${Math.round(item.reliability * 100)}% reliability · ${formatCompactCurrency(item.maintenance)} maintenance`,
         etaMinutes: eta,
         etaWallMinutes:
           eta === null ? null : Math.ceil((eta / selectedTimeSpeed) * 10) / 10,
@@ -433,9 +439,11 @@ export function personalGoalOptions(
         : expansionValues.ready
           ? "READY TO BUY"
           : "SAVING",
-    benefit:
+    benefit: "+3 process positions",
+    tradeoff: "memory · latency · reliability · operating cost",
+    benefitDetail:
       "Adds three process positions for longer, more flexible pipelines.",
-    tradeoff: expansion.tradeoff,
+    tradeoffDetail: expansion.tradeoff,
     etaMinutes: expansionEta,
     etaWallMinutes:
       expansionEta === null

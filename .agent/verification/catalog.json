@@ -891,6 +891,18 @@
         ".agent/verification/round-146.md"
       ],
       "note": "Round 147 repairs the personal-goal page insertion that displaced the established D-050 focus and changed the Upgrades pager geometry; retain the finding as active until an independent verifier evaluates the candidate."
+    },
+    {
+      "id": "V-147-001",
+      "match": { "exact": ["V-147-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/round-148-upgrades-focus-deck.spec.ts",
+        "tests/e2e/verifier-round-147-personal-goal-boundaries.spec.ts",
+        ".agent/verification/round-147.md"
+      ],
+      "note": "Round 148 compacts the embedded goal selector, summary, and D-050 focus cards so selected-goal actions remain above fixed navigation at 320/393 and 200% text; retain the finding as active until an independent verifier evaluates the candidate."
     }
   ],
   "supersededProbes": [

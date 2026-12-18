@@ -3320,23 +3320,23 @@ function InvestmentFocusPanel({
       aria-labelledby="investment-focus-title"
       data-testid="investment-focus"
     >
-      <div className="section-heading compact">
-        <div>
+      <div className="section-heading compact investment-focus-header">
+        <div className="investment-focus-title">
           <span className="eyebrow">Player-directed goal</span>
-          <h2 id="investment-focus-title">Choose what your next $ buys</h2>
+          <h2 id="investment-focus-title">Choose your next investment</h2>
           <p className="section-note">
-            The first paid module is installed. Pick one larger investment and
-            keep its real tradeoff in view while you earn toward it.
+            Pick one lane; purchases stay explicit.
           </p>
         </div>
+        <PersonalGoalPanel
+          state={state}
+          selected={personalGoal}
+          onSelect={onPersonalGoalChange}
+          timeSpeed={timeSpeed}
+          compact
+          header
+        />
       </div>
-      <PersonalGoalPanel
-        state={state}
-        selected={personalGoal}
-        onSelect={onPersonalGoalChange}
-        timeSpeed={timeSpeed}
-        compact
-      />
       <div className="investment-focus-options">
         {options.map((option: InvestmentFocusOption) => {
           const focused = option.id === selected;
@@ -3348,35 +3348,48 @@ function InvestmentFocusPanel({
             >
               <div className="investment-focus-heading">
                 <div>
-                  <span className="equipment-state">{option.status}</span>
-                  <h3>{option.title}</h3>
-                  <strong>{option.targetName}</strong>
+                  <span className="investment-focus-kicker">
+                    {option.title}
+                  </span>
+                  <h3>{option.targetName}</h3>
                 </div>
-                <span className="investment-focus-cost">
-                  {formatCompactCurrency(option.targetCost)}
+                <div className="investment-focus-price">
+                  <span className="equipment-state">
+                    {option.compactStatus}
+                  </span>
+                  <span className="investment-focus-cost">
+                    {formatCompactCurrency(option.targetCost)}
+                  </span>
+                </div>
+              </div>
+              <div className="investment-focus-metrics">
+                <span>
+                  <small>CHANGE</small>
+                  <b>{option.metric}</b>
+                </span>
+                <span>
+                  <small>FUNDING</small>
+                  <b>
+                    {Math.round(option.fundedPercent)}% ·{" "}
+                    {formatCompactCurrency(option.remainingCost)}
+                  </b>
+                  <span
+                    className="progress-track investment-focus-progress"
+                    role="meter"
+                    aria-label={`${option.targetName} funding progress`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round(option.fundedPercent)}
+                  >
+                    <span style={{ width: `${option.fundedPercent}%` }} />
+                  </span>
                 </span>
               </div>
-              <p>{option.summary}</p>
-              <div
-                className="progress-track investment-focus-progress"
-                role="meter"
-                aria-label={`${option.targetName} funding progress`}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(option.fundedPercent)}
-              >
-                <span style={{ width: `${option.fundedPercent}%` }} />
-              </div>
-              <p className="investment-focus-funding">
-                {option.achieved
-                  ? "Completed for this run."
-                  : `${Math.round(option.fundedPercent)}% funded · ${formatCompactCurrency(option.remainingCost)} remaining`}
-              </p>
               <p className="investment-focus-consequence">
-                <strong>Tradeoff</strong> {option.consequence}
+                <strong>Tradeoff</strong> {option.compactConsequence}
               </p>
               <p className="investment-focus-next">
-                <strong>Next action</strong> {option.nextAction}
+                <strong>Next</strong> {option.compactNextAction}
               </p>
               <button
                 type="button"
@@ -3404,12 +3417,14 @@ function PersonalGoalPanel({
   onSelect,
   timeSpeed,
   compact = false,
+  header = false,
 }: {
   state: SimulationState;
   selected: PersonalGoalId | null;
   onSelect: (goal: PersonalGoalId | null) => void;
   timeSpeed: TimeSpeed;
   compact?: boolean;
+  header?: boolean;
 }) {
   const options = personalGoalOptions(state, undefined, undefined, timeSpeed);
   const goal = personalGoalOption(state, selected, undefined, timeSpeed);
@@ -3434,8 +3449,9 @@ function PersonalGoalPanel({
     : "";
   return (
     <section
-      className={`panel personal-goal-panel ${compact ? "personal-goal-panel-compact" : ""}`}
-      aria-labelledby="personal-goal-title"
+      className={`panel personal-goal-panel ${compact ? "personal-goal-panel-compact" : ""} ${header ? "personal-goal-panel-header" : ""}`}
+      aria-label={header ? "Personal savings goal" : undefined}
+      aria-labelledby={header ? undefined : "personal-goal-title"}
       data-testid="personal-goal-panel"
     >
       <div className="section-heading compact">
@@ -3500,7 +3516,7 @@ function PersonalGoalPanel({
       </label>
       {goal ? (
         <article
-          className={`personal-goal-card ${goal.ready ? "is-ready" : ""}`}
+          className={`personal-goal-card ${goal.ready ? "is-ready" : ""} ${header ? "personal-goal-card-header" : ""}`}
           data-testid="personal-goal-card"
         >
           <span className="personal-goal-art" aria-hidden="true">
@@ -3533,11 +3549,11 @@ function PersonalGoalPanel({
             <div className="personal-goal-impact">
               <span>
                 <small>BENEFIT</small>
-                <b>{goal.benefit}</b>
+                <b title={goal.benefitDetail}>{goal.benefit}</b>
               </span>
               <span>
                 <small>TRADEOFF</small>
-                <b>{goal.tradeoff}</b>
+                <b title={goal.tradeoffDetail}>{goal.tradeoff}</b>
               </span>
             </div>
             <small className="personal-goal-offline">{goal.offlineLabel}</small>
@@ -3674,6 +3690,7 @@ function UpgradesView({
             onSelect={onPersonalGoalChange}
             timeSpeed={timeSpeed}
             compact
+            header
           />
           <div className="upgrade-list">
             <ModuleUpgradeCard

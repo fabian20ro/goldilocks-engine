@@ -18,6 +18,10 @@ export interface InvestmentFocusOption {
   fundedPercent: number;
   remainingCost: number;
   status: string;
+  compactStatus: string;
+  metric: string;
+  compactConsequence: string;
+  compactNextAction: string;
   ready: boolean;
   achieved: boolean;
 }
@@ -113,6 +117,23 @@ export function investmentFocusOptions(
           : expansionFunding.ready
             ? "READY TO BUY"
             : `FUNDING · ${formatCompactCurrency(expansionFunding.remainingCost)} TO GO`,
+      compactStatus: expansionAchieved
+        ? "ACTIVE"
+        : expansionOwned
+          ? "OWNED"
+          : expansionFunding.ready
+            ? "READY"
+            : "SAVING",
+      metric: "3 → 6 positions",
+      compactConsequence:
+        "+3 positions · more memory, latency, and failure exposure",
+      compactNextAction: expansionAchieved
+        ? "Build: fill or bypass Process 4–6"
+        : expansionOwned
+          ? "Upgrades: activate expansion"
+          : expansionFunding.ready
+            ? "Buy + activate in Upgrades"
+            : `Save ${formatCompactCurrency(expansionFunding.remainingCost)} → buy + activate`,
       ...expansionFunding,
     },
     {
@@ -139,6 +160,22 @@ export function investmentFocusOptions(
           : gpuFunding.ready
             ? "READY TO BUY"
             : `FUNDING · ${formatCompactCurrency(gpuFunding.remainingCost)} TO GO`,
+      compactStatus: gpuAchieved
+        ? "EQUIPPED"
+        : gpuOwned
+          ? "OWNED"
+          : gpuFunding.ready
+            ? "READY"
+            : "SAVING",
+      metric: `${gpu.compute} CU · ${gpu.memory} GB`,
+      compactConsequence: `+compute/memory · ${gpu.watts} W · ${Math.round(gpu.reliability * 100)}% reliability`,
+      compactNextAction: gpuAchieved
+        ? "Inspect: compare heat + reliability"
+        : gpuOwned
+          ? "Upgrades: equip GPU"
+          : gpuFunding.ready
+            ? "Buy + equip in Upgrades"
+            : `Save ${formatCompactCurrency(gpuFunding.remainingCost)} → buy + equip`,
       ...gpuFunding,
     },
   ];

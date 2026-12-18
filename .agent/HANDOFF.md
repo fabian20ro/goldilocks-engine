@@ -1,43 +1,43 @@
-# Candidate handoff — Round 147 personal savings goal route repair
+# Candidate handoff — Round 148 compact goal/focus deck repair
 
-Implementation base: `9e649bc15c53e3ea667f218c65e00888297bb34f`. Candidate SHA
+Implementation base: `aa2b8e5c23cac7239066d6ec94147a727b06d5b6`. Candidate SHA
 is returned separately after commit. Development candidate only; no independent
 verifier verdict or release/deployment claim.
 
 ## Implemented behavior summary
 
-- Removed the standalone personal-goal pager page that displaced D-050. An
-  established Upgrades surface is again exactly five pages: intro, investment
-  focus, pipeline, rigs, and modules; section positions and initial focus remain
-  unchanged.
-- Embedded the compact savings selector and honest benefit/tradeoff card inside
-  the existing D-050 investment-focus page. The same compact selector is also
-  present inside the early first-session recommendation page, so onboarding
-  can choose a target without adding a tab.
-- Kept the inherited UI-only goal persistence, catalog projections, real task/
-  speed ETA, locked prices, offline preview, no-spend behavior, and Build/Jobs/
-  return target reuse untouched.
-- Added the early-onboarding and route regressions, corrected the route probe's
-  ambiguous heading locator with `exact: true`, and retained the requested
-  ignored 393px active-ETA screenshot at
-  `output/playwright/round-147/goal-cross-page-eta-393.png`.
+- Repaired V-147-001: the D-050 investment-focus surface now uses a compact
+  header with the native personal-goal selector and bounded summary. Cards use
+  short status, price, change, funding, tradeoff, and next-action metrics;
+  long catalog explanations remain available as title details/info surfaces.
+- Kept the established Upgrades deck at exactly five pager positions and kept
+  all D-050 actions, the selected goal, and the fixed navigation above the
+  navigation boundary at 320px, 393px, and enlarged text. The selected goal is
+  visible without a stacked duplicate title/status block.
+- Applied the same bounded header treatment to the early onboarding
+  recommendation. Redundant empty helper copy is hidden only in that compact
+  onboarding layout so Compare/Buy actions remain reachable above fixed nav.
+- Preserved UI-only goal selection/change/clear, catalog projections, real
+  task/speed ETA, locked prices, offline preview, no-spend behavior, and
+  Build/Jobs/return target reuse. No plan, economy, save-schema, or pager
+  changes.
 
 ## Plan requirements covered
 
-- D-081 personal-goal selection/change/clear, catalog benefit/tradeoff, status,
-  active ETA, offline preview, and persistence contracts.
-- D-050 investment-focus visibility/usability and the five-position Upgrades
-  pager contract.
-- Early first-session goal access, 44px controls, 320/393/desktop/200% layout
-  coverage, and no new tab or save/economy/schema changes.
-- `plan.md` and immutable verifier reports remain untouched. The active catalog
-  now routes V-146-001 until independent verification closes it.
+- D-050 investment-focus visibility/usability, fixed five-position Upgrades
+  deck, preserved initial focus, 44px controls, and no hidden/clipped actions.
+- D-081 personal-goal selection/change/clear, compact benefit/tradeoff,
+  active ETA and persistence contracts inherited from the prior route.
+- 320/393 portrait, desktop, 200% text, malformed-storage recovery, reload,
+  offline return, and selected-goal deck coverage.
+- `plan.md` and immutable verifier reports remain untouched. The verification
+  catalog now maps V-147-001 to this candidate's focused regression evidence.
 
 ## Verifier findings resolved
 
-- V-146-001: the personal-goal page no longer inserts a sixth Upgrades page or
-  hide the established focus. The candidate retains the verifier-owned route
-  probe as a regression and leaves the finding active pending a fresh verifier.
+- V-147-001: compacted the D-050 focus/header and onboarding surfaces so every
+  goal and investment action remains usable above fixed navigation. Finding
+  remains active pending a fresh independent verifier report.
 
 ## Setup, startup, and verification commands
 
@@ -47,69 +47,73 @@ verifier verdict or release/deployment claim.
 npm run format:check
 npm run lint
 npm run typecheck
-npx vitest run --coverage=false src/ui/personalGoals.test.ts src/ui/firstSessionPresentation.test.ts
+npx vitest run --coverage=false src/ui/personalGoals.test.ts src/ui/investmentFocus.test.ts src/ui/firstSessionPresentation.test.ts
 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
-  tests/e2e/verifier-round-146-personal-goal-boundaries.spec.ts \
   tests/e2e/round-146-personal-goals.spec.ts \
-  tests/e2e/investment-focus.spec.ts \
-  tests/e2e/dispatch-plans.spec.ts \
-  tests/e2e/first-session.spec.ts
+  tests/e2e/verifier-round-147-personal-goal-boundaries.spec.ts \
+  tests/e2e/verifier-round-133-independent.spec.ts \
+  tests/e2e/round-148-upgrades-focus-deck.spec.ts \
+  tests/e2e/investment-focus.spec.ts
 node scripts/validate-verification-catalog.mjs
-VERIFY_EVIDENCE_DIR=.cache/verification/round-147-final \
+VERIFY_EVIDENCE_DIR=.cache/verification/round-148-final \
   npm_config_cache="$PWD/.cache/npm" \
   PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" \
   ./scripts/verify --profile=development
 ```
 
-Focused static evidence passed: format, lint, typecheck, and 10/10 goal/
-first-session unit tests. Focused browser evidence after the locator repair:
-22/22 product-focused tests plus 2/2 verifier boundary tests. The browser
-matrix covers select/change/clear/reload/no-spend, early onboarding, malformed
-preference recovery, 320/393/desktop/200% text, offline return, D-050 focus,
-stable pager positions, and a running `@4×` ETA. The catalog validator passed
-after V-146-001 was routed as active.
+Focused browser evidence after the final layout repair: 14/14 selected-goal,
+route, malformed-storage, reload/clear, offline, ETA, and D-050 tests passed;
+the onboarding compact-surface regression passed 12/12 separately. Focused
+static formatting passed after the final repair. The new deck test captures
+ignored 320/393 normal and large-text screenshots under
+`output/playwright/round-148/`.
+
+The one permitted final development gate was run before the last onboarding
+empty-helper CSS/prop repair. Catalog, setup, format, lint, typecheck, 85
+Vitest files/438 tests, balance lanes, build, and production audit passed; the
+root browser lane reached 407/408 with one `compact-surfaces.spec.ts` failure
+at 320px. The repair was then checked by the focused 12/12 suite. Because an
+executable change followed the final gate, the canonical gate is stale and the
+independent verifier must rerun the exact command from this clean candidate.
 
 ## Important architectural decisions
 
 - `PersonalGoalPanel` remains a presentation-only projection over the existing
-  `personalGoals.ts` catalog. Compact mode changes only layout/title density;
-  selection still persists in the existing UI preference key.
-- The established focus page owns the selector when the first-session guide is
-  complete; the existing recommendation page owns it while onboarding is
-  active. This keeps one decision surface and avoids contradictory goals or
-  new pager positions.
-- `etaMinutes` remains engine simulation time; wall ETA still uses the selected
-  UI speed. No Worker command, economy event, save field, or schema changed.
+  `personalGoals.ts` catalog. Compact header mode changes density and labels;
+  existing UI preference persistence and selection callbacks remain unchanged.
+- D-050 remains the owner of the goal selector after onboarding, while the
+  existing recommendation owns it during onboarding. No new tab or nested pager
+  was introduced; the native select is the bounded compact control.
+- Compact metrics are derived from the same catalog/engine values as the full
+  projections. `etaMinutes` remains engine simulation time and wall ETA still
+  uses selected UI speed. No Worker command, economy event, save field, or
+  schema changed.
 
 ## Known limitations and risks
 
 - Forecasts remain expected-value projections; real RNG outcomes and later
-  queue/rig changes can differ. Full explanation remains behind existing info
-  surfaces.
+  queue/rig changes can differ. Full explanations remain behind existing info
+  surfaces/title details.
 - Full-release commercial, WebKit/native, physical-performance, memory,
   battery, and thermal lanes remain parked under D-044.
-- No deployment or publish performed by this candidate.
+- No deployment or publish performed by this candidate. Independent verifier
+  must repeat the canonical gate because the last executable repair followed
+  the development gate.
 
 ## Checks not run
 
-- The first combined focused browser run exposed a strict-mode ambiguity in the
-  verifier route assertion after the page geometry was correctly restored; the
-  locator was tightened to `exact: true`, and the focused verifier rerun passed
-  2/2.
-- The one final `./scripts/verify --profile=development` invocation stopped at
-  `verification-catalog` because the recovered immutable V-146-001 report had
-  no catalog status. The candidate adds the correct active routing entry;
-  `node scripts/validate-verification-catalog.mjs` then passes. The canonical
-  gate was not rerun in this role turn; independent verification should rerun
-  the exact command from a clean candidate.
-- Full-release profile and deployment were not run; both remain out of scope.
+- The final canonical gate was not rerun after the onboarding-only CSS/prop
+  repair, by the one-final-gate-per-role rule. Its pre-repair 407/408 browser
+  result is retained in `.cache/verification/round-148-final`.
+- Full-release profile, deployment, and publish were not run; all remain out of
+  scope.
 
 ## Final evidence
 
-- Focused browser captures: ignored `output/playwright/round-146/` and
-  `output/playwright/round-147/`.
-- Canonical evidence directory: `.cache/verification/round-147-final` (ignored;
-  gate stopped at catalog before product lanes).
+- Focused browser captures: ignored `output/playwright/round-146/`,
+  `output/playwright/round-147/`, and `output/playwright/round-148/`.
+- Canonical evidence directory: `.cache/verification/round-148-final` (ignored;
+  pre-repair development gate, one browser failure documented above).
 - Candidate commit: returned separately with the committed handoff.
 
 # Candidate handoff — Round 143 deterministic PWA waiting-worker activation

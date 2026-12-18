@@ -4017,6 +4017,203 @@ h2 {
   background: linear-gradient(135deg, #101a2a, #121b2a);
 }
 
+.investment-focus-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 1.15fr);
+  align-items: start;
+  gap: 0.65rem;
+}
+
+.investment-focus-title {
+  display: grid;
+  min-width: 0;
+  gap: 0.25rem;
+}
+
+.investment-focus-title h2 {
+  margin: 0;
+}
+
+.investment-focus-title .section-note {
+  margin-top: 0;
+}
+
+.investment-focus-kicker {
+  overflow: hidden;
+  color: var(--cyan);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.52rem;
+  letter-spacing: 0.06em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.investment-focus-price {
+  display: grid;
+  flex: 0 0 auto;
+  justify-items: end;
+  gap: 0.25rem;
+}
+
+.investment-focus-metrics {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 0.35rem;
+}
+
+.investment-focus-metrics > span {
+  display: grid;
+  min-width: 0;
+  gap: 0.15rem;
+  padding: 0.3rem;
+  border-left: 2px solid var(--cyan);
+  background: #162438;
+}
+
+.investment-focus-metrics > span:last-child {
+  border-left-color: var(--acid);
+}
+
+.investment-focus-metrics small {
+  color: var(--cyan);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.48rem;
+  letter-spacing: 0.06em;
+}
+
+.investment-focus-metrics > span:last-child small {
+  color: var(--acid);
+}
+
+.investment-focus-metrics b {
+  overflow: hidden;
+  color: #d7e0e8;
+  font-size: 0.58rem;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.investment-focus-metrics .investment-focus-progress {
+  width: 100%;
+  height: 0.22rem;
+  margin-top: 0.08rem;
+}
+
+.personal-goal-panel-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  gap: 0.3rem;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.personal-goal-panel-header > .section-heading {
+  display: contents;
+}
+
+.personal-goal-panel-header > .section-heading > div {
+  display: none;
+}
+
+.personal-goal-panel-header .personal-goal-picker {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  padding: 0;
+}
+
+.personal-goal-panel-header .personal-goal-clear {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.personal-goal-panel-header .personal-goal-card,
+.personal-goal-panel-header .personal-goal-empty {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+.personal-goal-panel-header .personal-goal-card {
+  grid-template-columns: 1.85rem minmax(0, 1fr);
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.38rem;
+}
+
+.personal-goal-panel-header .personal-goal-art {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.personal-goal-panel-header .personal-goal-copy {
+  gap: 0.2rem;
+}
+
+.personal-goal-panel-header .personal-goal-title-row > div {
+  display: flex;
+  align-items: center;
+  gap: 0.28rem;
+}
+
+.personal-goal-panel-header .personal-goal-title-row strong {
+  font-size: 0.68rem;
+  line-height: 1.1;
+}
+
+.personal-goal-panel-header .personal-goal-cost {
+  font-size: 0.58rem;
+}
+
+.personal-goal-panel-header .personal-goal-meta,
+.personal-goal-panel-header .personal-goal-offline {
+  font-size: 0.5rem;
+  line-height: 1.1;
+}
+
+.personal-goal-panel-header .personal-goal-meta span:first-child,
+.personal-goal-panel-header .personal-goal-offline {
+  display: none;
+}
+
+.personal-goal-panel-header .personal-goal-impact {
+  gap: 0.2rem;
+}
+
+.personal-goal-panel-header .personal-goal-impact span {
+  padding: 0.22rem;
+}
+
+.personal-goal-panel-header .personal-goal-impact b {
+  display: block;
+  overflow: hidden;
+  font-size: 0.5rem;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.personal-goal-panel-header .personal-goal-offline {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.personal-goal-panel-header .personal-goal-empty {
+  margin: 0;
+  padding: 0.35rem;
+  overflow: hidden;
+  font-size: 0.56rem;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .investment-focus-options {
   display: grid;
   gap: 0.6rem;
@@ -4107,6 +4304,32 @@ h2 {
   color: var(--muted);
   font-size: 0.6rem;
   line-height: 1.45;
+}
+
+.investment-focus-heading > div {
+  gap: 0.16rem;
+}
+
+.investment-focus-heading h3 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.investment-focus-heading strong {
+  display: none;
+}
+
+.investment-focus-card > p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.investment-focus-consequence,
+.investment-focus-next {
+  font-size: 0.58rem !important;
+  line-height: 1.2 !important;
 }
 
 .personal-goal-panel {
@@ -6472,7 +6695,44 @@ h2 {
   .upgrades-content .investment-focus-card {
     flex: 0 0 88%;
     min-width: 0;
+    height: 11.6rem;
+    max-height: 11.6rem;
+    gap: 0.3rem;
+    padding: 0.45rem;
     scroll-snap-align: start;
+  }
+
+  .upgrades-content .investment-focus-heading {
+    gap: 0.35rem;
+  }
+
+  .upgrades-content .investment-focus-heading h3 {
+    font-size: 0.7rem;
+    line-height: 1.1;
+  }
+
+  .upgrades-content .investment-focus-kicker {
+    font-size: 0.48rem;
+  }
+
+  .upgrades-content .investment-focus-price .equipment-state,
+  .upgrades-content .investment-focus-cost {
+    font-size: 0.55rem;
+    line-height: 1;
+  }
+
+  .upgrades-content .investment-focus-card > p {
+    display: -webkit-box;
+    line-height: 1.15 !important;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+  }
+
+  .upgrades-content .investment-focus-card > button {
+    min-height: 44px;
+    margin-top: auto;
+    padding: 0.25rem;
+    font-size: 0.6rem;
   }
 
   .upgrades-content .investment-focus-note {
@@ -6484,6 +6744,62 @@ h2 {
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
+  }
+
+  .upgrades-content .investment-focus-header {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.3rem;
+    padding: 0.42rem 0.45rem 0.32rem;
+  }
+
+  .upgrades-content .investment-focus-title {
+    gap: 0.12rem;
+  }
+
+  .upgrades-content .investment-focus-title h2 {
+    font-size: 0.76rem;
+    line-height: 1.1;
+  }
+
+  .upgrades-content .investment-focus-title .section-note {
+    display: block;
+    overflow: hidden;
+    font-size: 0.54rem;
+    line-height: 1.15;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .upgrades-content .personal-goal-panel-header {
+    grid-template-rows: 44px auto;
+    gap: 0.25rem;
+  }
+
+  .upgrades-content .personal-goal-panel-header .personal-goal-picker {
+    grid-template-columns: auto minmax(0, 1fr);
+    min-width: 0;
+    padding: 0;
+  }
+
+  .upgrades-content .personal-goal-panel-header .personal-goal-picker select {
+    min-height: 44px;
+    font-size: 0.62rem;
+  }
+
+  .upgrades-content .personal-goal-panel-header .personal-goal-card {
+    max-height: 7.15rem;
+    overflow: hidden;
+  }
+
+  .upgrades-content .personal-goal-panel-header .personal-goal-empty {
+    max-height: 2rem;
+  }
+
+  .upgrades-content
+    .onboarding-recommendation
+    .personal-goal-panel-header
+    .personal-goal-empty {
+    display: none;
   }
 
   .upgrades-content .personal-goal-panel-compact {
@@ -11040,6 +11356,209 @@ html[data-text-scale="large"]
     line-height: 1.1;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .investment-focus-panel
+    .investment-focus-header {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    gap: 4px;
+    padding: 2px;
+  }
+
+  html[data-text-scale="large"] .upgrades-content .investment-focus-title {
+    gap: 2px;
+  }
+
+  html[data-text-scale="large"] .upgrades-content .investment-focus-title h2 {
+    font-size: 18px;
+    line-height: 1.05;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .investment-focus-title
+    .section-note {
+    display: block;
+    overflow: hidden;
+    max-height: 14px;
+    font-size: 11px;
+    line-height: 1.05;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .investment-focus-panel
+    .personal-goal-panel-header {
+    grid-template-rows: 44px 112px;
+    gap: 4px;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .personal-goal-panel-header
+    .personal-goal-picker {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 0;
+    font-size: 10px;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .personal-goal-panel-header
+    .personal-goal-picker
+    select {
+    min-height: 44px;
+    padding: 4px;
+    font-size: 13px;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .personal-goal-panel-header
+    .personal-goal-card {
+    grid-template-columns: 32px minmax(0, 1fr);
+    height: 112px;
+    max-height: 112px;
+    gap: 4px;
+    margin: 0;
+    padding: 4px;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .personal-goal-panel-header
+    .personal-goal-art {
+    width: 32px;
+    height: 32px;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .personal-goal-panel-header
+    .personal-goal-copy {
+    gap: 2px;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .personal-goal-panel-header
+    .personal-goal-title-row
+    strong {
+    font-size: 14px;
+    line-height: 1.05;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .personal-goal-panel-header
+    .personal-goal-meta,
+  html[data-text-scale="large"]
+    .upgrades-content
+    .personal-goal-panel-header
+    .personal-goal-offline {
+    font-size: 10px;
+    line-height: 1.05;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .personal-goal-panel-header
+    .personal-goal-impact {
+    gap: 2px;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .personal-goal-panel-header
+    .personal-goal-impact
+    span {
+    padding: 2px;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .personal-goal-panel-header
+    .personal-goal-impact
+    small,
+  html[data-text-scale="large"]
+    .upgrades-content
+    .personal-goal-panel-header
+    .personal-goal-impact
+    b {
+    font-size: 9px;
+    line-height: 1.05;
+  }
+
+  html[data-text-scale="large"] .upgrades-content .investment-focus-options {
+    height: 168px;
+    max-height: 168px;
+  }
+
+  html[data-text-scale="large"] .upgrades-content .investment-focus-card {
+    height: 160px;
+    max-height: 160px;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .investment-focus-card
+    .investment-focus-kicker {
+    font-size: 10px;
+    line-height: 1;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .investment-focus-card
+    .investment-focus-heading
+    h3 {
+    font-size: 14px;
+    line-height: 1.05;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .investment-focus-card
+    .investment-focus-price
+    .equipment-state,
+  html[data-text-scale="large"]
+    .upgrades-content
+    .investment-focus-card
+    .investment-focus-cost {
+    font-size: 11px;
+    line-height: 1;
+  }
+
+  html[data-text-scale="large"] .upgrades-content .investment-focus-metrics {
+    gap: 4px;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .investment-focus-metrics
+    small,
+  html[data-text-scale="large"] .upgrades-content .investment-focus-metrics b,
+  html[data-text-scale="large"] .upgrades-content .investment-focus-card > p {
+    font-size: 10px !important;
+    line-height: 1.05 !important;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .investment-focus-card
+    > button {
+    min-height: 44px;
+    padding: 4px;
+    font-size: 12px;
+  }
+
+  html[data-text-scale="large"] .upgrades-content .investment-focus-note {
+    display: none;
   }
 
   html[data-text-scale="large"] .upgrades-content .upgrade-list,
