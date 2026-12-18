@@ -1020,6 +1020,19 @@
         ".cache/verification/round-157-final-verifier/root-browser-pwa.log"
       ],
       "note": "The canonical development gate still has one Pages stale-worker identity timeout after the candidate's PWA repair. Focused reruns passed, but the aggregate lane did not complete all 433 browser checks on this candidate."
+    },
+    {
+      "id": "V-158-001",
+      "match": { "exact": ["V-158-001"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "tests/e2e/pwa-update.spec.ts",
+        "tests/e2e/verifier-round-028.spec.ts",
+        ".agent/verification/round-158.md",
+        ".cache/verification/round-158-final-verifier/root-browser-pwa.log"
+      ],
+      "note": "The candidate's serialized PWA barrier passes focused suites but the canonical aggregate still intermittently leaves a root controller/cache on A while a B Worker waits, or leaves the root B shell in activating state."
     }
   ],
   "supersededProbes": [
