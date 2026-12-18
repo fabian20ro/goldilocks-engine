@@ -1,3 +1,112 @@
+# Candidate handoff — Round 150 Career strategy outcome board
+
+Implementation base: `031bc4005434c9c497b7a456ee43856c7f58db01`. Candidate SHA
+is returned separately after commit. Development candidate only; no independent
+verifier verdict or release/deployment claim.
+
+## Implemented behavior summary
+
+- Repaired V-149-001's strategy Info disclosure target; Info, choices, Load
+  tonight, and Close remain at least 44 CSS pixels at supported portraits.
+- Reworked the existing strategy overlay into an outcome board: larger cash and
+  configured-cost values, a catalog-backed cash/Cup/Deskflow/service meter
+  against the relevant milestone, concise route-choice outcome hints, and
+  per-night cumulative cash/cost rows.
+- Removed the repeated inner strategy title. Route tradeoffs and lifecycle
+  prose now live in the existing Info disclosure. Goal runway remains visible
+  in the overlay with its target and projected funding state.
+- At 200% text, essential choice names, allocation, outcome, and goal values
+  wrap vertically instead of ellipsizing or overflowing right. Night rows
+  stack to preserve all values; the overlay and body retain no inner scroll.
+- Added Round-150 browser coverage for 320/393 large text, Cup branch bars,
+  goal and Info coverage, no-overflow geometry, Load-to-editor handoff, and a
+  real manual evening followed by recomputed live-state planning.
+
+## Plan requirements covered
+
+- Resolves `V-149-001` against plan §20.2/§20.4, D-082, and D-083. The
+  immutable Round-149 report remains unchanged; `catalog.json` now routes the
+  finding and keeps it active pending independent PASS evidence.
+- Preserves D-010/D-019/D-021: projection-only preview, explicit Load tonight,
+  Run scheduled evening as the sole Worker transaction, no save/route/purchase/
+  release side effect, and no new page/tab/scroll surface.
+- Preserves D-081 personal-goal preference and the existing Career pager,
+  schedule draft, reload/offline, navigation, and exact route accounting.
+
+## Verifier findings resolved
+
+- `V-149-001`: production repair implemented; focused verifier and Round-150
+  probes pass. Independent verifier must evaluate the committed candidate.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+node scripts/validate-verification-catalog.mjs
+npx vitest run --coverage=false src/ui/careerStrategies.test.ts src/ui/careerView.test.tsx
+E2E_PORT=4919 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/round-149-career-strategies.spec.ts \
+  tests/e2e/verifier-round-149-adversarial.spec.ts \
+  tests/e2e/round-150-career-strategies.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-150-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=4920 \
+  ./scripts/verify --profile=development
+```
+
+Focused evidence after the final label alignment: 12/12 unit/UI, 8/8 Career
+browser/verifier tests, typecheck/lint/format, catalog validation, and
+`git diff --check` passed. Captures are under
+`output/playwright/round-150/` (320/393 large text, Cup, goal, and Info).
+
+## Important architectural decisions
+
+- No engine or Worker behavior changed in Round 150. Bars consume the existing
+  `projectCareerStrategy` clone projection and current Career milestone values.
+- The large-text layout is scoped to the existing strategy panel/overlay. It
+  uses wrapping/stacked rows and short labels, not a second scroll rail or a
+  hidden action. Info remains the prose disclosure and its visible summary is
+  a 44px target.
+- Loading still invokes only the established four-route App-session draft
+  callback. The lifecycle test executes the loaded schedule manually, then
+  reopens the overlay to prove the next projection reads live progress.
+
+## Known limitations and risks
+
+- Projections remain expected-value guidance and can diverge after later
+  purchases, evaluation, release, or route outcomes. Preference remains
+  browser-local and advisory.
+- One final development gate was run at
+  `.cache/verification/round-150-final`: catalog/setup/format/lint/typecheck,
+  86 unit files/442 tests, all balance lanes, build, and audit passed; root
+  browser reached 414/416. The two failures were the historical V-029 PWA
+  nested-shell identity race and a now-repaired verifier text expectation for
+  `Configured cost`; focused 8/8 Career probes pass after that alignment.
+  Canonical evidence is therefore not an acceptance claim; independent
+  verification should rerun it on the final commit.
+- Full-release M7B WebKit/native/performance lanes and deployment were not run.
+
+## Checks not run
+
+- No second canonical `./scripts/verify` run after the final one-line
+  `Configured cost` label alignment, per the one-final-gate protocol. The
+  focused Career regression and verifier probes were rerun successfully.
+- No publish/deployment performed.
+
+## Final evidence
+
+- Ignored captures: `output/playwright/round-150/strategy-320-large.png`,
+  `strategy-393-large.png`, `strategy-320-cup-large.png`,
+  `strategy-393-cup-large.png`, `strategy-320-goal-info.png`, and
+  `strategy-393-goal-info.png`.
+- Canonical evidence: `.cache/verification/round-150-final` (development
+  lane, root-browser result described above; not independent acceptance).
+- Candidate commit: returned separately after clean-status verification.
+
 # Candidate handoff — Round 149 three-night Career strategy arc
 
 Implementation base: `a12ac0edd435e31174664aee30e133e44b1810c5`. Candidate SHA

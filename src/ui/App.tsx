@@ -5426,6 +5426,84 @@ function strategyNightProgress(
   return `build +${productBuildProgress.toFixed(2)} · cash ${signedCareerMoney(cashChange)}`;
 }
 
+function strategyChoiceOutcome(
+  state: SimulationState,
+  id: CareerStrategyId,
+  plan: ReturnType<typeof projectCareerStrategy>,
+): string {
+  if (id === "cash") return signedCareerMoney(plan.cashChange);
+  if (id === "cup") return `+${plan.competitionProgress.toFixed(1)} Cup`;
+  if (state.career.product.released)
+    return `${signedCareerMoney(plan.productRevenue)} rev`;
+  return `+${plan.productBuildProgress.toFixed(1)} build`;
+}
+
+interface CareerStrategyMeter {
+  label: string;
+  value: number;
+  max: number;
+  valueText: string;
+  detail: string;
+}
+
+function careerStrategyMeter(
+  state: SimulationState,
+  id: CareerStrategyId,
+  plan: ReturnType<typeof projectCareerStrategy>,
+  personalGoal: ReturnType<typeof personalGoalOption>,
+  projectedLiquidCash: number,
+): CareerStrategyMeter {
+  if (id === "cash") {
+    const target = personalGoal?.cost ?? BEDROOM_EXIT_SAVINGS_REQUIRED;
+    return {
+      label: personalGoal ? "Goal runway" : "Exit runway",
+      value: projectedLiquidCash,
+      max: target,
+      valueText: `${formatCompactCurrency(projectedLiquidCash)} / ${formatCompactCurrency(target)}`,
+      detail: personalGoal
+        ? `${personalGoal.targetName} target`
+        : "savings milestone",
+    };
+  }
+  if (id === "cup") {
+    const value = state.career.competition.progress + plan.competitionProgress;
+    return {
+      label: "Cup progress",
+      value,
+      max: 8,
+      valueText: `${value.toFixed(2)} / 8.00`,
+      detail: `+${plan.competitionProgress.toFixed(2)} this arc · private coverage risk`,
+    };
+  }
+  if (!state.career.product.released) {
+    const value =
+      state.career.product.buildProgress + plan.productBuildProgress;
+    return {
+      label: "Deskflow build",
+      value,
+      max: 8,
+      valueText: `${value.toFixed(2)} / 8.00`,
+      detail: `+${plan.productBuildProgress.toFixed(2)} this arc · release at 8.00`,
+    };
+  }
+  const startingDebt = state.career.product.serviceDebt;
+  const remainingDebt = Math.max(
+    0,
+    startingDebt - plan.maintenanceDebtReduction,
+  );
+  return {
+    label: "Debt cleared",
+    value: startingDebt - remainingDebt,
+    max: Math.max(1, startingDebt),
+    valueText: `${remainingDebt.toFixed(2)} left`,
+    detail: `−${plan.maintenanceDebtReduction.toFixed(2)} this arc · ${signedCareerMoney(plan.productRevenue)} revenue`,
+  };
+}
+
+function strategyHoursLabel(hours: number): string {
+  return `${Number.isInteger(hours) ? hours : hours.toFixed(2)}h`;
+}
+
 function CareerStrategyPanel({
   state,
   scheduleDraft,
@@ -5457,6 +5535,17 @@ function CareerStrategyPanel({
   const projectedGoalRemaining = personalGoal
     ? Math.max(0, personalGoal.cost - projectedLiquidCash)
     : 0;
+  const meter = careerStrategyMeter(
+    state,
+    selectedStrategy,
+    plan,
+    personalGoal,
+    projectedLiquidCash,
+  );
+  const meterPercent = Math.min(
+    100,
+    Math.max(0, (meter.value / Math.max(0.001, meter.max)) * 100),
+  );
   const tonightAllocation = planEvenings[0]!;
   const draftHasWork = scheduledDraftHours > 0;
   const draftMatchesPlan = CAREER_STRATEGY_ROUTES.every(
@@ -5474,21 +5563,9 @@ function CareerStrategyPanel({
   return (
     <section
       className="career-strategy-panel"
-      aria-labelledby="career-strategy-title"
+      aria-label="Three-night Career strategy preview"
       data-testid="career-strategy-panel"
     >
-      <div className="career-strategy-heading">
-        <div>
-          <span className="eyebrow">Three-night strategy</span>
-          <h3 id="career-strategy-title">Choose the next arc</h3>
-        </div>
-        <span className="career-strategy-badge">PREVIEW</span>
-      </div>
-      <p className="career-strategy-lede">
-        Pick a priority, inspect the real engine projection, then load only
-        tonight's editable draft. Nothing runs, spends, submits, or releases
-        here.
-      </p>
       <div
         className="career-strategy-choices"
         role="radiogroup"
@@ -5520,6 +5597,13 @@ function CareerStrategyPanel({
                 ? allocationLabel
                 : strategy.allocationLabel}
             </small>
+            <span className="career-strategy-choice-outcome">
+              {strategyChoiceOutcome(
+                state,
+                strategy.id,
+                projectCareerStrategy(state, strategy.id),
+              )}
+            </span>
           </button>
         ))}
       </div>
@@ -5529,51 +5613,53 @@ function CareerStrategyPanel({
       >
         <div className="career-strategy-detail-heading">
           <div>
-            <span className="eyebrow">Selected route</span>
+            <span className="eyebrow">3-night outcome</span>
             <h4>{preset.title}</h4>
           </div>
-          <button
-            type="button"
-            className="primary-action career-strategy-load"
-            data-testid="career-strategy-load"
-            onClick={loadTonightDraft}
-          >
-            {draftHasWork && !draftMatchesPlan
-              ? "Replace tonight's draft"
-              : "Load tonight"}
-          </button>
-        </div>
-        <p className="career-strategy-summary">
-          {preset.summary} <span>{preset.tradeoff}</span>
-        </p>
-        <div
-          className="career-strategy-totals"
-          aria-label="Three-night projected totals"
-        >
-          <div>
-            <span>Cash</span>
-            <strong>{signedCareerMoney(plan.cashChange)}</strong>
-            <small>
-              {formatCompactCurrency(projectedLiquidCash)} liquid after arc
-            </small>
+          <div className="career-strategy-detail-actions">
+            <span className="career-strategy-badge">PREVIEW</span>
+            <button
+              type="button"
+              className="primary-action career-strategy-load"
+              data-testid="career-strategy-load"
+              onClick={loadTonightDraft}
+            >
+              {draftHasWork && !draftMatchesPlan
+                ? "Replace tonight's draft"
+                : "Load tonight"}
+            </button>
           </div>
-          <div>
+        </div>
+        <div
+          className="career-strategy-outcomes"
+          aria-label="Three-night outcomes"
+        >
+          <div className="career-strategy-outcome">
+            <span>Cash change</span>
+            <strong>{signedCareerMoney(plan.cashChange)}</strong>
+            <small>{formatCompactCurrency(projectedLiquidCash)} liquid</small>
+          </div>
+          <div className="career-strategy-outcome">
             <span>Configured cost</span>
             <strong>{formatCompactCurrency(plan.totalConfiguredCost)}</strong>
-            <small>{plan.totalHours.toFixed(2)}h across 3 nights</small>
+            <small>3 nights · {plan.totalHours.toFixed(2)}h</small>
           </div>
-          <div>
-            <span>Progress</span>
-            <strong>
-              {selectedStrategy === "cup"
-                ? `+${plan.competitionProgress.toFixed(2)} Cup`
-                : selectedStrategy === "product"
-                  ? state.career.product.released
-                    ? `+${formatCompactCurrency(plan.productRevenue)} rev`
-                    : `+${plan.productBuildProgress.toFixed(2)} build`
-                  : "cash route"}
-            </strong>
-            <small>{plan.constraint}</small>
+          <div className="career-strategy-outcome career-strategy-outcome-meter">
+            <div className="career-strategy-outcome-heading">
+              <span>{meter.label}</span>
+              <strong>{meter.valueText}</strong>
+            </div>
+            <div
+              className="progress-track career-strategy-meter"
+              role="progressbar"
+              aria-label={`${meter.label} after three nights`}
+              aria-valuemin={0}
+              aria-valuemax={meter.max}
+              aria-valuenow={Math.min(meter.max, Math.max(0, meter.value))}
+            >
+              <span style={{ width: `${meterPercent}%` }} />
+            </div>
+            <small>{meter.detail}</small>
           </div>
         </div>
         <div
@@ -5595,9 +5681,9 @@ function CareerStrategyPanel({
             const allocationText = evening.routes
               .map(
                 (route) =>
-                  `${route.hours.toFixed(2)}h ${strategyRouteLabel(route.route)}`,
+                  `${strategyHoursLabel(route.hours)} ${strategyRouteLabel(route.route)}`,
               )
-              .join(" · ");
+              .join(" + ");
             const cumulativeCash = previous.cash + evening.cashChange;
             const cumulativeCost = previous.cost + evening.configuredCost;
             return (
@@ -5622,7 +5708,7 @@ function CareerStrategyPanel({
                     )}
                   </strong>
                   <small>
-                    cumulative {signedCareerMoney(cumulativeCash)} · cost{" "}
+                    to {signedCareerMoney(cumulativeCash)} · cost{" "}
                     {formatCompactCurrency(cumulativeCost)}
                   </small>
                 </div>
@@ -5640,7 +5726,8 @@ function CareerStrategyPanel({
           >
             <DecorativeGlyph>{glyphs.resource.savings}</DecorativeGlyph>
             <span>
-              Goal: <strong>{personalGoal.targetName}</strong> · the arc leaves{" "}
+              <span className="career-strategy-goal-label">GOAL</span>{" "}
+              <strong>{personalGoal.targetName}</strong> ·{" "}
               {personalGoal.ready || projectedGoalRemaining <= 0
                 ? "this target funded now"
                 : `${formatCompactCurrency(projectedGoalRemaining)} still needed if cash stays liquid`}
@@ -5649,12 +5736,11 @@ function CareerStrategyPanel({
           </p>
         ) : null}
         <details className="career-strategy-info">
-          <summary>Info · how to read this</summary>
+          <summary>Info · rules, tradeoffs, and draft handoff</summary>
           <p>
-            Every night is projected sequentially on a cloned state. Costs,
-            cash, Cup progress, build progress, revenue, debt, and constraints
-            carry forward. The load button edits this tab's draft only; Run
-            scheduled evening remains the explicit Worker transaction.
+            {preset.tradeoff} Forecast only. Nights are projected sequentially
+            on a cloned state; Load tonight edits this tab's draft and Run
+            scheduled evening is the only Worker transaction.
           </p>
         </details>
       </div>

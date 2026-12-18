@@ -2189,3 +2189,26 @@
   product plan omits support debt/revenue tradeoffs, reload/offline replays
   progress, or any compact strategy control/third night is clipped at the
   supported portrait/text sizes.
+
+## D-083 — Career strategy board prioritizes outcomes at large text
+
+- **Decision:** Keep the three-night strategy as one contextual overlay, but
+  present it as an outcome board: large cash/cost values, one catalog-backed
+  progress meter against the active milestone, concise per-night rows, and the
+  personal-goal runway when selected. Remove the repeated inner title and move
+  route prose/tradeoffs behind the existing Info disclosure.
+- **Accessibility contract:** The strategy choices, Load tonight action, Close
+  action, and Info disclosure remain at least 44 CSS pixels. At 320/393 and
+  200% text, essential strategy names, allocation, outcome, and goal values may
+  stack vertically but may not ellipsize or overflow right. The overlay keeps
+  the existing no-inner-scroll boundary.
+- **Lifecycle contract:** Loading still edits only the App-session evening
+  draft. A manual Worker run remains the only transaction; revisiting the
+  overlay after each completed evening recomputes the preview from the live
+  state, without auto-running a future night or mutating the save.
+- **Evidence:** `src/ui/App.tsx`, `src/ui/styles.css`,
+  `tests/e2e/round-150-career-strategies.spec.ts`, and ignored captures under
+  `output/playwright/round-150/`.
+- **Reversal condition:** Revisit if large-text names/outcomes clip, Info or
+  goal coverage drops below the portrait target contract, or the outcome board
+  obscures the editable evening handoff or triggers a Worker action.
