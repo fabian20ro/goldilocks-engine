@@ -2809,8 +2809,12 @@ function formatOpportunityStake(stake: OpportunityStake): string {
   if (stake.unit === "risk") return `${sign}${amount.toFixed(2)} risk`;
   if (stake.unit === "attention") return `${sign}${amount.toFixed(0)} reach`;
   if (stake.unit === "coverage") return `${sign}${amount.toFixed(2)} cover`;
+  if (stake.unit === "knowledge")
+    return `${sign}${amount.toFixed(2)} knowledge`;
   if (stake.unit === "debt") return `${sign}${amount.toFixed(2)} debt`;
   if (stake.unit === "time") return `${sign}${amount.toFixed(2)}h`;
+  if (stake.unit === "warning")
+    return `${sign}${amount.toFixed(0)} warning${amount === 1 ? "" : "s"}`;
   return amount > 0 ? "owned" : "no spend";
 }
 

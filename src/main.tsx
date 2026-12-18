@@ -205,13 +205,19 @@ async function registerPwa(): Promise<void> {
     repairInFlightFor = buildId;
     setPwaDiagnostic("repairing", buildId);
     try {
-      await navigator.serviceWorker.register(
+      const registration = await navigator.serviceWorker.register(
         workerUrlForBuild(baseUrl, buildId),
         {
           scope: baseUrl.pathname,
           updateViaCache: "none",
         },
       );
+      // The first register() can only schedule the URL correction while the
+      // stale active worker is still serving the scope. Force the follow-up
+      // update and let the versioned worker reach activation before the next
+      // controller reconciliation; otherwise Chromium may retain the old
+      // query URL while executing the new worker body indefinitely.
+      await registration.update();
     } catch {
       setPwaDiagnostic("repair-failed", buildId);
       // Do not reload into a potentially incomplete deployment when its

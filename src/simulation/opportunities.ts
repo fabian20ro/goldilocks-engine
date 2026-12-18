@@ -40,7 +40,9 @@ function hash32(input: string): number {
     hash ^= input.charCodeAt(index);
     hash = Math.imul(hash, 0x01000193);
   }
-  return hash >>> 0;
+  // Zero is reserved as the pre-rail sentinel. A real progress snapshot must
+  // never look uninitialized, even for the (rare but valid) zero hash.
+  return hash >>> 0 || 1;
 }
 
 function round(value: number, digits = 3): number {
@@ -119,8 +121,10 @@ function validStake(value: unknown): value is OpportunityStake {
       "risk",
       "attention",
       "coverage",
+      "knowledge",
       "debt",
       "time",
+      "warning",
       "hardware",
     ].includes(stake.unit)
   );
@@ -440,9 +444,9 @@ function opportunityOptions(
           "Keep the promise small and bank the reliable finish.",
           [
             stake("standing", 0.01, "reputation"),
-            stake("evidence cover", 0.02, "coverage"),
+            stake("reliability warnings", -1, "warning"),
           ],
-          { reputationDelta: 0.01, evaluationCoverageDelta: 0.02 },
+          { reputationDelta: 0.01, evaluationWarningDelta: -1 },
         ),
       ];
     }
@@ -477,7 +481,6 @@ function opportunityOptions(
             competitionProgressDelta: 0.05,
             competitionOverfitRiskDelta: -0.05,
             reputationDelta: 0.015,
-            evaluationCoverageDelta: 0.04,
           },
         ),
       ];
@@ -555,14 +558,12 @@ function opportunityOptions(
           "Share the lead",
           "A researcher opens a reproducible question if you publish your trail.",
           [
-            stake("institutional knowledge", 0.25, "coverage"),
+            stake("institutional knowledge", 0.25, "knowledge"),
             stake("standing", 0.04, "reputation"),
-            stake("coverage", 0.03, "coverage"),
           ],
           {
             researchInstitutionalKnowledgeDelta: 0.25,
             reputationDelta: 0.04,
-            evaluationCoverageDelta: 0.03,
           },
         ),
         option(
@@ -570,7 +571,7 @@ function opportunityOptions(
           "Keep the notebook",
           "Retain the insight privately and let the next run carry the proof.",
           [
-            stake("retained knowledge", 0.08, "coverage"),
+            stake("retained knowledge", 0.08, "knowledge"),
             stake("standing", 0.01, "reputation"),
           ],
           { researchRetainedKnowledgeDelta: 0.08, reputationDelta: 0.01 },
@@ -601,13 +602,11 @@ function opportunityOptions(
             stake("attention", 2, "attention"),
             stake("expectation debt", -0.03, "debt"),
             stake("standing", 0.02, "reputation"),
-            stake("evidence cover", 0.02, "coverage"),
           ],
           {
             attentionDelta: 2,
             expectationDebtDelta: -0.03,
             reputationDelta: 0.02,
-            evaluationCoverageDelta: 0.02,
           },
         ),
       ];
@@ -619,12 +618,12 @@ function opportunityOptions(
           "Pay for a bounded reliability pass before the next public promise.",
           [
             stake("cash", -1.2, "cash"),
-            stake("coverage", 0.1, "coverage"),
+            stake("reliability warnings", -1, "warning"),
             stake("standing", 0.05, "reputation"),
           ],
           {
             cashDelta: -1.2,
-            evaluationCoverageDelta: 0.1,
+            evaluationWarningDelta: -1,
             reputationDelta: 0.05,
           },
         ),
@@ -673,7 +672,7 @@ function opportunityOptions(
           "Own the maintenance shift and turn a rough edge into durable knowledge.",
           [
             stake("maintenance hours", 0.75, "time"),
-            stake("retained knowledge", 0.16, "coverage"),
+            stake("retained knowledge", 0.16, "knowledge"),
             stake("standing", 0.03, "reputation"),
           ],
           {
@@ -699,13 +698,11 @@ function opportunityOptions(
           [
             stake("Cup progress", 0.04, "progress"),
             stake("overfit risk", -0.12, "risk"),
-            stake("coverage", 0.08, "coverage"),
             stake("standing", 0.02, "reputation"),
           ],
           {
             competitionProgressDelta: 0.04,
             competitionOverfitRiskDelta: -0.12,
-            evaluationCoverageDelta: 0.08,
             reputationDelta: 0.02,
           },
         ),
@@ -741,14 +738,14 @@ export function createOpportunityOffer(
         kicker: "INCOMING BRIEF",
         summary: "One narrow request. A clean win or a protected queue.",
         details:
-          "The scope is fixed at one small delivery. Taking it consumes half an evening of freelance capacity; the alternative protects the queue and trims one evaluation warning.",
+          "The scope is fixed at one small delivery. Taking it consumes half an evening of freelance capacity; the alternative protects the queue and trims one reliability warning.",
       },
       "rival-cup": {
         title: "A rival opens the Cup window",
         kicker: "LEADERBOARD PING",
         summary: "Your competitor posted a score and left one slot open.",
         details:
-          "The sprint is faster but less insulated from overfit. Measuring first is slower, grants evidence coverage, and still moves the submission forward.",
+          "The sprint is faster but less insulated from overfit. Measuring first is slower, reduces the risk, and still moves the submission forward.",
       },
       "deskflow-popularity": {
         title: "Deskflow is suddenly popular",
@@ -770,21 +767,21 @@ export function createOpportunityOffer(
         kicker: "OPEN NOTEBOOK",
         summary: "The next question is useful only if the trail stays visible.",
         details:
-          "Sharing grants institutional knowledge and evidence coverage. Keeping the notebook retains a smaller private insight without changing the public record.",
+          "Sharing grants institutional knowledge and standing. Keeping the notebook retains a smaller private insight without changing the public record.",
       },
       "creator-review": {
         title: "A creator asks for a clean build",
         kicker: "CREATOR REQUEST",
         summary: "The review can widen reach—or keep expectations honest.",
         details:
-          "The full review increases attention and expectation debt. Evidence-only sharing grows more slowly but improves coverage and keeps the promise bounded.",
+          "The full review increases attention and expectation debt. Evidence-only sharing grows more slowly and keeps the promise bounded.",
       },
       "reliability-audit": {
         title: "A reliability audit slot opened",
         kicker: "QUALITY WINDOW",
         summary: "Spend now for evidence, or ship with an explicit warning.",
         details:
-          "The audit costs $1.20 and adds coverage. Shipping with the warning returns $0.80 but records a risk marker and costs a little standing.",
+          "The audit costs $1.20 and clears one reliability warning. Shipping with the warning returns $0.80 but records a risk marker and costs a little standing.",
       },
       "power-window": {
         title: "The grid offers a quiet power window",
@@ -806,7 +803,7 @@ export function createOpportunityOffer(
         kicker: "EVIDENCE ALERT",
         summary: "Investigate the split, or publish the surprising number.",
         details:
-          "Investigation reduces overfit risk and adds coverage with modest Cup progress. The headline route moves faster but makes the risk visible.",
+          "Investigation reduces overfit risk with modest Cup progress. The headline route moves faster but makes the risk visible.",
       },
     } satisfies Record<
       OpportunityId,

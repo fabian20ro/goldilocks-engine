@@ -656,8 +656,10 @@ export type OpportunityStakeUnit =
   | "risk"
   | "attention"
   | "coverage"
+  | "knowledge"
   | "debt"
   | "time"
+  | "warning"
   | "hardware";
 
 export interface OpportunityStake {

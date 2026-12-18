@@ -9,12 +9,13 @@ import {
   tick,
 } from "./engine";
 import {
+  OPPORTUNITY_IDS,
   createOpportunityOffer,
   getEligibleOpportunityIds,
   opportunityWeight,
   opportunityProgressMarker,
 } from "./opportunities";
-import type { SimulationState } from "./types";
+import type { OpportunityOutcome, SimulationState } from "./types";
 
 function progressState(seed: number, variant: number): SimulationState {
   const initial = createInitialState(seed, variant);
@@ -38,6 +39,136 @@ function usedGpuOfferState(money = 20): SimulationState {
       progressMarker: opportunityProgressMarker(initial),
     },
   });
+}
+
+function matrixState(opportunityId: (typeof OPPORTUNITY_IDS)[number]) {
+  const initial = createEstablishedScenarioState(156_408);
+  const offer = createOpportunityOffer(initial, opportunityId);
+  return {
+    state: sealSimulationState({
+      ...initial,
+      resources: { ...initial.resources, money: 20, reputation: 0.5 },
+      jobs: { ...initial.jobs, completed: 4 },
+      career: {
+        ...initial.career,
+        freelanceHours: 1,
+        schedule: { ...initial.career.schedule, completedEvenings: 3 },
+        competition: {
+          ...initial.career.competition,
+          progress: 1,
+          overfitRisk: 0.4,
+        },
+        product: {
+          ...initial.career.product,
+          released: true,
+          buildProgress: 1,
+          serviceDebt: 1,
+          lifetimeRevenue: 1,
+          maintenanceHours: 1,
+        },
+        evaluation: {
+          ...initial.career.evaluation,
+          warnings: { ...initial.career.evaluation.warnings, reliability: 2 },
+        },
+      },
+      research: {
+        ...initial.research,
+        institutionalKnowledge: 0.1,
+        retainedKnowledge: 0.1,
+      },
+      hypeFear: {
+        ...initial.hypeFear,
+        attention: 4,
+        expectationDebt: 0.2,
+      },
+      opportunities: { ...initial.opportunities, pending: offer },
+    }),
+    offer,
+  };
+}
+
+function outcomeChanged(
+  before: SimulationState,
+  after: SimulationState,
+  outcome: OpportunityOutcome,
+): boolean {
+  const deltas = [
+    [after.resources.money - before.resources.money, outcome.cashDelta],
+    [
+      after.resources.reputation - before.resources.reputation,
+      outcome.reputationDelta,
+    ],
+    [
+      after.resources.timeHours - before.resources.timeHours,
+      outcome.timeHoursDelta,
+    ],
+    [
+      after.career.freelanceHours - before.career.freelanceHours,
+      outcome.freelanceHoursDelta,
+    ],
+    [
+      after.career.product.maintenanceHours -
+        before.career.product.maintenanceHours,
+      outcome.maintenanceHoursDelta,
+    ],
+    [
+      after.career.competition.progress - before.career.competition.progress,
+      outcome.competitionProgressDelta,
+    ],
+    [
+      after.career.competition.overfitRisk -
+        before.career.competition.overfitRisk,
+      outcome.competitionOverfitRiskDelta,
+    ],
+    [
+      after.career.product.buildProgress - before.career.product.buildProgress,
+      outcome.productBuildProgressDelta,
+    ],
+    [
+      after.career.product.serviceDebt - before.career.product.serviceDebt,
+      outcome.productServiceDebtDelta,
+    ],
+    [
+      after.career.product.lifetimeRevenue -
+        before.career.product.lifetimeRevenue,
+      outcome.productRevenueDelta,
+    ],
+    [
+      after.research.institutionalKnowledge -
+        before.research.institutionalKnowledge,
+      outcome.researchInstitutionalKnowledgeDelta,
+    ],
+    [
+      after.research.retainedKnowledge - before.research.retainedKnowledge,
+      outcome.researchRetainedKnowledgeDelta,
+    ],
+    [
+      after.career.evaluation.coverage - before.career.evaluation.coverage,
+      outcome.evaluationCoverageDelta,
+    ],
+    [
+      after.career.evaluation.warnings.reliability -
+        before.career.evaluation.warnings.reliability,
+      outcome.evaluationWarningDelta,
+    ],
+    [
+      after.hypeFear.attention - before.hypeFear.attention,
+      outcome.attentionDelta,
+    ],
+    [
+      after.hypeFear.expectationDebt - before.hypeFear.expectationDebt,
+      outcome.expectationDebtDelta,
+    ],
+  ] as const;
+  return (
+    deltas.some(
+      ([actual, expected]) =>
+        expected !== undefined && Math.abs(actual - expected) < 0.001,
+    ) ||
+    (outcome.hardwarePurchaseId !== undefined &&
+      after.ownedHardwareIds.includes(outcome.hardwarePurchaseId) &&
+      !before.ownedHardwareIds.includes(outcome.hardwarePurchaseId))
+  );
 }
 
 describe("dynamic opportunities", () => {
@@ -239,13 +370,29 @@ describe("dynamic opportunities", () => {
 
   it("migrates schema-7 saves written before the nullable opportunity rail", () => {
     const source = createInitialState(156_104);
-    const legacy = { ...source } as Record<string, unknown>;
+    const legacy = {
+      ...source,
+      jobs: { ...source.jobs, completed: 2 },
+    } as Record<string, unknown>;
     delete legacy.opportunities;
     const restored = restoreSimulationState(sealSaveRecord(legacy));
     expect(restored.opportunities.pending).toBeNull();
     expect(restored.migration.steps).toContain(
       "schema-v7-dynamic-opportunities-added",
     );
+    expect(tick(restored, 0.5).opportunities.pending).toBeNull();
+  });
+
+  it("baselines a malformed opportunity rail before the first passive quantum", () => {
+    const source = createInitialState(156_109);
+    const malformed = {
+      ...source,
+      jobs: { ...source.jobs, completed: 2 },
+      opportunities: { pending: "not-an-offer" },
+    } as unknown as Record<string, unknown>;
+    const restored = restoreSimulationState(sealSaveRecord(malformed));
+    expect(restored.opportunities.pending).toBeNull();
+    expect(tick(restored, 0.5).opportunities.pending).toBeNull();
   });
 
   it("does not create an offer from offline automation alone", () => {
@@ -265,4 +412,32 @@ describe("dynamic opportunities", () => {
     expect(next.opportunities.pending).toBeNull();
     expect(tick(next, 60).opportunities.pending).toBeNull();
   });
+
+  for (const opportunityId of OPPORTUNITY_IDS) {
+    for (const choiceId of ["primary", "alternative"] as const) {
+      it(`resolves ${opportunityId}/${choiceId} with a durable applied outcome`, () => {
+        const { state, offer } = matrixState(opportunityId);
+        const selected = offer.options.find(
+          (option) => option.id === choiceId,
+        )!;
+        const resolved = applyCommand(state, {
+          type: "RESOLVE_OPPORTUNITY",
+          offerId: offer.id,
+          choiceId,
+        });
+
+        expect(resolved.opportunities.pending).toBeNull();
+        expect(resolved.opportunities.lastResolution?.choiceId).toBe(choiceId);
+        expect(resolved.opportunities.lastResolution?.outcome).toEqual(
+          selected.outcome,
+        );
+        expect(resolved.ledger.length).toBeGreaterThan(state.ledger.length);
+        expect(
+          resolved.ledger.some((event) => event.message.includes(offer.title)),
+        ).toBe(true);
+        if (Object.keys(selected.outcome).length > 0)
+          expect(outcomeChanged(state, resolved, selected.outcome)).toBe(true);
+      });
+    }
+  }
 });

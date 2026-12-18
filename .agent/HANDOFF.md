@@ -1,3 +1,115 @@
+# Candidate handoff — Round 157 opportunity/PWA repair
+
+Implementation base: `f6d65c5ae319ec90a2c630b50c15c1cd3ec7a1c3`. Candidate SHA
+is returned separately after commit. Development candidate only; no independent
+verifier verdict, publication, or deployment claim.
+
+## Implemented behavior summary
+
+- Repaired `V-156-001`: schema-7 saves missing or carrying a malformed
+  opportunity rail receive a persisted progress baseline derived from the
+  migrated run. Recognition-only Hype/Fear unlock is anticipated for the
+  baseline without mutating narrative state, so the first passive quantum
+  cannot create an offer from old progress.
+- Repaired `V-156-002`: authored opportunities no longer directly mutate
+  private-evaluation coverage outside its coherent evidence invariant. All
+  twenty visible choices (ten templates × primary/alternative) now resolve
+  through the Worker, apply at least one stated consequence except the
+  intentional safe no-change power alternative, clear the offer, append a
+  resolution, and expose the actual warning/knowledge labels where applicable.
+- Repaired retained PWA identity failures in rounds 027/028: static-host
+  A-query/B-body transitions explicitly re-run the matching versioned worker
+  update after identity re-registration. The strict worker build/cache checks
+  remain unchanged; nested Pages isolation still passes round 029. The final
+  post-repair retained matrix is deterministic across 18/18 repeated tests.
+
+## Plan requirements covered
+
+- Resolves `V-156-001` and `V-156-002` under `M7D-OPPORTUNITIES-001` / D-089,
+  preserving authoritative Worker resolution, durable receipts, offline
+  exclusion, portrait UI, and bounded migration behavior.
+- Retains the M7D save-stability and M7C/M7A regression boundaries and repairs
+  the retained PWA identity lane without editing `plan.md` or immutable
+  verifier reports. D-090 records the migration/evidence/PWA decisions.
+
+## Verifier findings resolved
+
+- `V-156-001`: migration baseline now blocks an idle first tick from spawning
+  an offer; normal, malformed, and reload/offline lifecycle probes cover it.
+- `V-156-002`: all-ten/all-twenty matrix test proves every visible choice has
+  a durable resolution and applied consequence; evaluation warnings and
+  research knowledge use coherent existing state fields.
+- Retained PWA identity failures: focused rounds 027/028/029 pass 18/18 with
+  `--repeat-each=3`, after the final repair simplification.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+node scripts/validate-verification-catalog.mjs
+npx vitest run --coverage=false src/simulation/opportunities.test.ts src/simulation/verifier-round-156-opportunities.test.ts
+E2E_PORT=4988 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/verifier-round-027.spec.ts tests/e2e/verifier-round-028.spec.ts \
+  tests/e2e/verifier-round-029.spec.ts --repeat-each=3 --reporter=line
+E2E_PORT=4990 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/round-156-opportunities.spec.ts \
+  tests/e2e/verifier-round-156-opportunities-adversarial.spec.ts --reporter=line
+VERIFY_EVIDENCE_DIR=.cache/verification/round-157-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=4986 \
+  ./scripts/verify --profile=development
+```
+
+Focused evidence: authored opportunity/verifier unit lane 32/32; focused
+opportunity browser lane 5/5; retained PWA rounds 027–029 18/18 over three
+repetitions; format/lint/typecheck and `git diff --check` passed. Final
+screenshots from the prior opportunity slice remain under
+`output/playwright/round-156/`.
+
+## Important architectural decisions
+
+- Migration baselining is a restore-boundary operation only. It does not
+  advance time, resolve narratives, or alter the saved Hype/Fear state.
+- Opportunity choices retain canonical offer validation and existing
+  `isEvaluationStateValid` semantics. Evidence-changing prose was replaced by
+  coherent warning/knowledge/reputation/resource consequences rather than
+  weakening the private-evaluation invariant.
+- PWA identity repair remains event-driven and fail-closed. It explicitly
+  updates the matching versioned registration before controller reconciliation;
+  incomplete shells are still rejected by the service worker.
+
+## Known limitations and risks
+
+- The D-044 development gate ran before the final PWA repair simplification:
+  catalog/setup/format/lint/typecheck, 90 files/486 unit tests, balance lanes,
+  build, and production audit passed; root-browser reached 432/433. The one
+  failure was retained Round-028 Pages identity convergence. The focused
+  post-gate matrix above covers the executable delta; an independent verifier
+  must run the full gate on the committed candidate. M7B WebKit/native/
+  performance evidence remains parked under D-044.
+- The safe `power-window` alternative deliberately records a receipt without a
+  resource delta; it is the explicit no-commitment route.
+- No publish/deployment was performed.
+
+## Checks not run
+
+- The final canonical gate is stale after the post-gate PWA repair
+  simplification and was not rerun in this implementer turn (one final-gate
+  limit). Evidence is retained in
+  `.cache/verification/round-157-final/{summary.txt,root-browser-pwa.log}`;
+  the independent verifier must rerun it from the committed candidate.
+- No independent Verifier round or release/deployment lane was performed.
+
+## Final evidence
+
+- `output/playwright/round-156/offer-used-gpu-open-320.png`
+- `output/playwright/round-156/offer-used-gpu-receipt-393.png`
+- Candidate commit: returned separately after clean-status verification.
+
 # Candidate handoff — Round 150 Career strategy outcome board
 
 Implementation base: `031bc4005434c9c497b7a456ee43856c7f58db01`. Candidate SHA

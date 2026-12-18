@@ -34,10 +34,10 @@ function offerState(forged = false): SimulationState {
 }
 
 async function seed(page: Page, state: SimulationState) {
-  await page.addInitScript(
-    ({ key, save }) => localStorage.setItem(key, save),
-    { key: SAVE_KEY, save: JSON.stringify(state) },
-  );
+  await page.addInitScript(({ key, save }) => localStorage.setItem(key, save), {
+    key: SAVE_KEY,
+    save: JSON.stringify(state),
+  });
   await page.goto("/");
 }
 

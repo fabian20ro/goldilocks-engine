@@ -2386,3 +2386,27 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   no longer changes the offer mix, the rail creates a second scroll surface,
   or a future save/content change needs a schema bump rather than a nullable
   migration.
+
+## D-090 — Opportunity migrations and PWA identity repair stay fail-closed
+
+- **Decision:** A schema-7 save that predates the opportunity rail, or carries
+  a malformed rail, receives a progress baseline computed from its already
+  eligible state. Recognition-only Hype/Fear unlock is included in that
+  baseline without mutating narrative state during restore, so the first
+  passive quantum cannot masquerade as fresh active progress. The authored
+  matrix does not directly mutate private-evaluation coverage; choices use
+  existing coherent evidence, warning, reputation, resource, research,
+  competition, product, attention, and maintenance fields instead.
+- **PWA identity:** When a static host serves new worker bytes at a retained
+  old query URL, the browser re-registers the embedded build under its matching
+  versioned URL and explicitly performs the follow-up update check before the
+  controller reconciliation continues. The worker/cache identity remains
+  strict; no stale controller is treated as current and no incomplete shell is
+  activated.
+- **Verification contract:** Keep the all-ten/all-twenty opportunity choice
+  matrix, migration malformed/normal/idle probes, forged/deferred browser
+  paths, and retained PWA rounds 027–029 in the focused and D-044 lanes.
+- **Reversal condition:** Revisit only if a future authored event needs a new
+  evidence source or if a static host changes service-worker URL semantics;
+  neither case permits weakening the structural evaluation invariant or
+  identity/cache checks.

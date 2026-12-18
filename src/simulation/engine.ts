@@ -1012,6 +1012,10 @@ function opportunityOutcomeSummary(outcome: OpportunityOutcome): string {
     entries.push(
       `${outcome.evaluationCoverageDelta > 0 ? "+" : "−"}${Math.abs(outcome.evaluationCoverageDelta).toFixed(2)} evidence coverage`,
     );
+  if (outcome.evaluationWarningDelta)
+    entries.push(
+      `${outcome.evaluationWarningDelta > 0 ? "+" : "−"}${Math.abs(outcome.evaluationWarningDelta).toFixed(0)} reliability warning${Math.abs(outcome.evaluationWarningDelta) === 1 ? "" : "s"}`,
+    );
   if (outcome.researchInstitutionalKnowledgeDelta)
     entries.push(
       `+${outcome.researchInstitutionalKnowledgeDelta.toFixed(2)} institutional knowledge`,
@@ -7310,6 +7314,25 @@ function withMigrationStep(
   };
 }
 
+function baselineOpportunityProgress(state: SimulationState): SimulationState {
+  // Restore may be followed by the first passive quantum, which can finish a
+  // recognition-only transition (notably Hype/Fear unlock). Include that
+  // already-eligible transition in the migration baseline without mutating
+  // narrative state during restore, so the idle quantum cannot masquerade as
+  // fresh player progress and farm an offer.
+  const baselineState =
+    state.hypeFear.unlocked || hypeFearRecognition(hypeFearContext(state))
+      ? { ...state, hypeFear: { ...state.hypeFear, unlocked: true } }
+      : state;
+  return {
+    ...state,
+    opportunities: {
+      ...state.opportunities,
+      progressMarker: opportunityProgressMarker(baselineState),
+    },
+  };
+}
+
 /** Restores current saves or migrates legacy Pipeline Toy/Career saves safely. */
 export function restoreSimulationState(
   value: unknown,
@@ -7411,6 +7434,8 @@ export function restoreSimulationState(
         ? record.integrity
         : EMPTY_INTEGRITY,
     } as unknown as SimulationState;
+    if (storedOpportunities === undefined || !opportunitiesShapeValid)
+      candidate = baselineOpportunityProgress(candidate);
     if (storedFirstSession === undefined)
       migration = withMigrationStep(
         migration,
@@ -7495,7 +7520,7 @@ export function restoreSimulationState(
       typeof record.career === "object" && record.career !== null
         ? (record.career as Record<string, unknown>)
         : {};
-    const candidate = {
+    const candidate = baselineOpportunityProgress({
       ...record,
       schemaVersion: SCHEMA_VERSION,
       contentVersion: CONTENT_VERSION,
@@ -7521,7 +7546,7 @@ export function restoreSimulationState(
         specialization: null,
       },
       meta: createInitialMetaProgression(),
-    } as unknown as SimulationState;
+    } as unknown as SimulationState);
     if (!isStateStructurallyValid(candidate)) return fallback;
     const migrated = sealSimulationState(recalculate(candidate));
     return isStateValid(migrated) ? migrated : fallback;
@@ -7540,7 +7565,7 @@ export function restoreSimulationState(
       migration,
       "schema-v7-first-session-guide-added",
     );
-    const candidate = {
+    const candidate = baselineOpportunityProgress({
       ...record,
       schemaVersion: SCHEMA_VERSION,
       contentVersion: CONTENT_VERSION,
@@ -7561,7 +7586,7 @@ export function restoreSimulationState(
       ),
       career: createInitialCareerState(),
       meta: createInitialMetaProgression(),
-    } as unknown as SimulationState;
+    } as unknown as SimulationState);
     if (!isStateStructurallyValid(candidate)) return fallback;
     const migrated = sealSimulationState(recalculate(candidate));
     return isStateValid(migrated) ? migrated : fallback;
@@ -7710,7 +7735,9 @@ export function restoreSimulationState(
         "Existing Pipeline Toy state migrated to the ownership economy, per-task quotes, staged demand, and expandable topology; queued work retained its current workload identity.",
     },
   };
-  const migrated = sealSimulationState(recalculate(migratedBase));
+  const migrated = sealSimulationState(
+    recalculate(baselineOpportunityProgress(migratedBase)),
+  );
   return isStateValid(migrated) ? migrated : fallback;
 }
 
