@@ -4114,6 +4114,102 @@ h2 {
   background: linear-gradient(145deg, #142236, #0f1929 78%);
 }
 
+/* The savings target lives inside an existing Upgrades decision page. Keep
+ * the selector and its honest benefit/tradeoff preview visible without making
+ * it read like another destination. */
+.personal-goal-panel-compact {
+  border-color: #536a84;
+  border-radius: 0.48rem;
+  background: #101a2a;
+  box-shadow: none;
+}
+
+.personal-goal-panel-compact > .section-heading {
+  gap: 0.45rem;
+  padding: 0.42rem 0.65rem 0.32rem;
+}
+
+.personal-goal-panel-compact > .section-heading h2 {
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+
+.personal-goal-panel-compact > .section-heading .eyebrow {
+  font-size: 0.5rem;
+}
+
+.personal-goal-panel-compact .personal-goal-picker {
+  gap: 0.35rem;
+  padding: 0.35rem 0.65rem 0.45rem;
+  font-size: 0.52rem;
+}
+
+.personal-goal-panel-compact .personal-goal-picker select {
+  min-height: 44px;
+  padding: 0.3rem 0.45rem;
+  font-size: 0.64rem;
+}
+
+.personal-goal-panel-compact .personal-goal-clear {
+  min-height: 44px;
+  padding: 0.25rem 0.45rem;
+  font-size: 0.58rem;
+}
+
+.personal-goal-panel-compact .personal-goal-card {
+  grid-template-columns: 2.2rem minmax(0, 1fr);
+  gap: 0.45rem;
+  margin: 0 0.65rem 0.5rem;
+  padding: 0.45rem;
+}
+
+.personal-goal-panel-compact .personal-goal-art {
+  width: 2.1rem;
+  height: 2.1rem;
+}
+
+.personal-goal-panel-compact .personal-goal-copy {
+  gap: 0.25rem;
+}
+
+.personal-goal-panel-compact .personal-goal-title-row strong {
+  font-size: 0.72rem;
+  line-height: 1.15;
+}
+
+.personal-goal-panel-compact .personal-goal-cost {
+  font-size: 0.62rem;
+}
+
+.personal-goal-panel-compact .personal-goal-meta,
+.personal-goal-panel-compact .personal-goal-offline {
+  font-size: 0.52rem;
+  line-height: 1.2;
+}
+
+.personal-goal-panel-compact .personal-goal-impact {
+  gap: 0.25rem;
+}
+
+.personal-goal-panel-compact .personal-goal-impact span {
+  padding: 0.28rem;
+}
+
+.personal-goal-panel-compact .personal-goal-impact b {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.52rem;
+  line-height: 1.2;
+}
+
+.personal-goal-panel-compact .personal-goal-empty {
+  margin: 0 0.65rem 0.5rem;
+  padding: 0.45rem;
+  font-size: 0.6rem;
+}
+
 .personal-goal-picker {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -6388,6 +6484,22 @@ h2 {
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
+  }
+
+  .upgrades-content .personal-goal-panel-compact {
+    margin: 0 0.45rem;
+  }
+
+  .upgrades-content .personal-goal-panel-compact .personal-goal-card {
+    margin-inline: 0.45rem;
+  }
+
+  .upgrades-content .personal-goal-panel-compact .personal-goal-picker {
+    padding-inline: 0.45rem;
+  }
+
+  .upgrades-content .personal-goal-panel-compact > .section-heading {
+    padding-inline: 0.45rem;
   }
 
   .upgrades-content .surface-pager-page {

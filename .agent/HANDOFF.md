@@ -1,38 +1,43 @@
-# Candidate handoff — Round 146 personal savings goals
+# Candidate handoff — Round 147 personal savings goal route repair
 
-Implementation base: `0421f4a465cdf2cd846e2a604ef9f641b1b32f5d`. Candidate SHA
-is returned separately with the committed handoff. Development candidate only;
-no independent verifier verdict or release/deployment claim.
+Implementation base: `9e649bc15c53e3ea667f218c65e00888297bb34f`. Candidate SHA
+is returned separately after commit. Development candidate only; no independent
+verifier verdict or release/deployment claim.
 
 ## Implemented behavior summary
 
-- Added one UI-only, independently persisted savings goal for each paid module,
-  hardware rig, and pipeline expansion. Existing Upgrades and Jobs selectors
-  support select/change/clear; Build, Jobs, and the return report reuse the same
-  catalog target and funding state.
-- Kept active and queued task quotes locked in a pure forecast. Forecasts use
-  the engine throughput unit, expected delivery/net, demand saturation, and
-  conditional continuation only while future work remains positive. Active
-  ETA exposes simulation minutes plus wall minutes at 1×/4×/16×/64×.
-- Offline preview reuses `projectCareerRoute`, tests quarter-hour windows from
-  the actual policy/schedule/caps/cash reserve, and reports the shortest safe
-  window that can fund the selected goal. It never issues a command or spends.
-- Preserved compact existing surfaces, D-050 investment focus, no new tabs,
-  no nested scrolling, and the existing 44px/320/393/desktop/200% contracts.
+- Removed the standalone personal-goal pager page that displaced D-050. An
+  established Upgrades surface is again exactly five pages: intro, investment
+  focus, pipeline, rigs, and modules; section positions and initial focus remain
+  unchanged.
+- Embedded the compact savings selector and honest benefit/tradeoff card inside
+  the existing D-050 investment-focus page. The same compact selector is also
+  present inside the early first-session recommendation page, so onboarding
+  can choose a target without adding a tab.
+- Kept the inherited UI-only goal persistence, catalog projections, real task/
+  speed ETA, locked prices, offline preview, no-spend behavior, and Build/Jobs/
+  return target reuse untouched.
+- Added the early-onboarding and route regressions, corrected the route probe's
+  ambiguous heading locator with `exact: true`, and retained the requested
+  ignored 393px active-ETA screenshot at
+  `output/playwright/round-147/goal-cross-page-eta-393.png`.
 
 ## Plan requirements covered
 
-- D-081 goal interaction, catalog benefit/tradeoff, status, active ETA, and
-  offline-preview contracts.
-- Existing D-050 investment-focus IDs/storage, simulation engine, Worker,
-  commands, economy, catalog, and save schema remain untouched.
-- `plan.md` and immutable verifier reports untouched.
+- D-081 personal-goal selection/change/clear, catalog benefit/tradeoff, status,
+  active ETA, offline preview, and persistence contracts.
+- D-050 investment-focus visibility/usability and the five-position Upgrades
+  pager contract.
+- Early first-session goal access, 44px controls, 320/393/desktop/200% layout
+  coverage, and no new tab or save/economy/schema changes.
+- `plan.md` and immutable verifier reports remain untouched. The active catalog
+  now routes V-146-001 until independent verification closes it.
 
 ## Verifier findings resolved
 
-- No unresolved Round 145 FAIL was present at the supplied base. This candidate
-  resolves the recovered Round 146 personal-goal implementation seam and must
-  be independently assessed at its exact committed SHA.
+- V-146-001: the personal-goal page no longer inserts a sixth Upgrades page or
+  hide the established focus. The candidate retains the verifier-owned route
+  probe as a regression and leaves the finding active pending a fresh verifier.
 
 ## Setup, startup, and verification commands
 
@@ -42,67 +47,69 @@ no independent verifier verdict or release/deployment claim.
 npm run format:check
 npm run lint
 npm run typecheck
-npx vitest run --coverage=false src/ui/personalGoals.test.ts
-E2E_PORT=4896 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
-  npm run test:e2e -- tests/e2e/round-146-personal-goals.spec.ts
-VERIFY_EVIDENCE_DIR=.cache/verification/round-146-final \
+npx vitest run --coverage=false src/ui/personalGoals.test.ts src/ui/firstSessionPresentation.test.ts
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/verifier-round-146-personal-goal-boundaries.spec.ts \
+  tests/e2e/round-146-personal-goals.spec.ts \
+  tests/e2e/investment-focus.spec.ts \
+  tests/e2e/dispatch-plans.spec.ts \
+  tests/e2e/first-session.spec.ts
+node scripts/validate-verification-catalog.mjs
+VERIFY_EVIDENCE_DIR=.cache/verification/round-147-final \
   npm_config_cache="$PWD/.cache/npm" \
   PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" \
   ./scripts/verify --profile=development
 ```
 
-Focused personal-goal unit evidence passed 5/5. Focused browser evidence passed
-4/4, including select/change/clear/reload/no-spend, 320/393/desktop/200% text,
-the 4-hour offline return report, speed-aware wall ETA, and 393px Build/Jobs
-captures. Captures are retained under the ignored `output/playwright/round-146/`
-directory.
+Focused static evidence passed: format, lint, typecheck, and 10/10 goal/
+first-session unit tests. Focused browser evidence after the locator repair:
+22/22 product-focused tests plus 2/2 verifier boundary tests. The browser
+matrix covers select/change/clear/reload/no-spend, early onboarding, malformed
+preference recovery, 320/393/desktop/200% text, offline return, D-050 focus,
+stable pager positions, and a running `@4×` ETA. The catalog validator passed
+after V-146-001 was routed as active.
 
 ## Important architectural decisions
 
-- `src/ui/personalGoals.ts` is a pure catalog/engine projection. It uses
-  locked task quotes for active/queued work, `estimateWorkloadOffer` for
-  expected net, and clones only forecast demand state; no Worker command or
-  save field is touched.
-- `etaMinutes` remains the engine's 1× task-time unit. `etaWallMinutes` and the
-  compact label divide by the existing UI speed multiplier, keeping the player
-  view honest without changing simulation time.
-- Offline funding compares `projectCareerRoute(...).cashChange`, not only
-  economic net, so existing unpaid career costs cannot make the preview claim
-  a goal is fundable when the real route would not.
+- `PersonalGoalPanel` remains a presentation-only projection over the existing
+  `personalGoals.ts` catalog. Compact mode changes only layout/title density;
+  selection still persists in the existing UI preference key.
+- The established focus page owns the selector when the first-session guide is
+  complete; the existing recommendation page owns it while onboarding is
+  active. This keeps one decision surface and avoids contradictory goals or
+  new pager positions.
+- `etaMinutes` remains engine simulation time; wall ETA still uses the selected
+  UI speed. No Worker command, economy event, save field, or schema changed.
 
 ## Known limitations and risks
 
-- Forecasts are honest expected-value approximations: real RNG outcomes,
-  player queue changes, and future rig changes can differ. The existing info
-  surfaces remain the explanation route.
+- Forecasts remain expected-value projections; real RNG outcomes and later
+  queue/rig changes can differ. Full explanation remains behind existing info
+  surfaces.
 - Full-release commercial, WebKit/native, physical-performance, memory,
   battery, and thermal lanes remain parked under D-044.
 - No deployment or publish performed by this candidate.
 
 ## Checks not run
 
-- The first focused browser attempt was blocked by sandbox loopback `EPERM`;
-  the exact command passed with local execution permission.
-- The single final `./scripts/verify --profile=development` reached catalog,
-  setup, format, lint, typecheck, and unit (85 files / 438 tests), then stopped
-  at balance because sandbox IPC creation failed with `listen EPERM` for
-  `.../tsx-501/36306.pipe`. The ignored evidence is in
-  `.cache/verification/round-146-final/`.
-- The same balance lane was rerun separately with local execution permission:
-  numeric prototype, first-session (41), upgrades (20,001), progression (41),
-  career (101), evaluation (121), research (121), hype/fear (121), and
-  laboratory (24/24) all passed. Browser/build/audit tail of the canonical
-  script remains for the independent Verifier to run outside this restriction.
-- Full-release profile and deployment not run; both remain out of scope.
+- The first combined focused browser run exposed a strict-mode ambiguity in the
+  verifier route assertion after the page geometry was correctly restored; the
+  locator was tightened to `exact: true`, and the focused verifier rerun passed
+  2/2.
+- The one final `./scripts/verify --profile=development` invocation stopped at
+  `verification-catalog` because the recovered immutable V-146-001 report had
+  no catalog status. The candidate adds the correct active routing entry;
+  `node scripts/validate-verification-catalog.mjs` then passes. The canonical
+  gate was not rerun in this role turn; independent verification should rerun
+  the exact command from a clean candidate.
+- Full-release profile and deployment were not run; both remain out of scope.
 
 ## Final evidence
 
-- Focused evidence: `src/ui/personalGoals.test.ts` (5/5) and
-  `tests/e2e/round-146-personal-goals.spec.ts` (4/4).
-- Captures: ignored `output/playwright/round-146/`.
-- Canonical evidence directory: `.cache/verification/round-146-final` (ignored).
-- Canonical development gate: stopped at balance on sandbox `tsx` IPC `EPERM`;
-  focused escalated balance passed all lanes as listed above.
+- Focused browser captures: ignored `output/playwright/round-146/` and
+  `output/playwright/round-147/`.
+- Canonical evidence directory: `.cache/verification/round-147-final` (ignored;
+  gate stopped at catalog before product lanes).
 - Candidate commit: returned separately with the committed handoff.
 
 # Candidate handoff — Round 143 deterministic PWA waiting-worker activation

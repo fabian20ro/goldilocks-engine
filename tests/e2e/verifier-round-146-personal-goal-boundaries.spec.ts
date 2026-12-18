@@ -48,7 +48,10 @@ test("personal goals preserve the established Upgrades route", async ({
 
   await pager.getByRole("tab").nth(2).click();
   await expect(
-    page.getByRole("heading", { name: "Workstation expansion" }),
+    page.getByRole("heading", {
+      name: "Workstation expansion",
+      exact: true,
+    }),
   ).toBeVisible();
   await pager.getByRole("tab").nth(3).click();
   await expect(page.getByRole("heading", { name: "Rigs" })).toBeVisible();

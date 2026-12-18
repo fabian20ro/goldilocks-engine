@@ -3302,10 +3302,16 @@ function InvestmentFocusPanel({
   state,
   selected,
   onSelect,
+  personalGoal,
+  onPersonalGoalChange,
+  timeSpeed,
 }: {
   state: SimulationState;
   selected: InvestmentFocusId | null;
   onSelect: (focus: InvestmentFocusId) => void;
+  personalGoal: PersonalGoalId | null;
+  onPersonalGoalChange: (goal: PersonalGoalId | null) => void;
+  timeSpeed: TimeSpeed;
 }) {
   const options = investmentFocusOptions(state);
   return (
@@ -3324,6 +3330,13 @@ function InvestmentFocusPanel({
           </p>
         </div>
       </div>
+      <PersonalGoalPanel
+        state={state}
+        selected={personalGoal}
+        onSelect={onPersonalGoalChange}
+        timeSpeed={timeSpeed}
+        compact
+      />
       <div className="investment-focus-options">
         {options.map((option: InvestmentFocusOption) => {
           const focused = option.id === selected;
@@ -3390,11 +3403,13 @@ function PersonalGoalPanel({
   selected,
   onSelect,
   timeSpeed,
+  compact = false,
 }: {
   state: SimulationState;
   selected: PersonalGoalId | null;
   onSelect: (goal: PersonalGoalId | null) => void;
   timeSpeed: TimeSpeed;
+  compact?: boolean;
 }) {
   const options = personalGoalOptions(state, undefined, undefined, timeSpeed);
   const goal = personalGoalOption(state, selected, undefined, timeSpeed);
@@ -3419,14 +3434,16 @@ function PersonalGoalPanel({
     : "";
   return (
     <section
-      className="panel personal-goal-panel"
+      className={`panel personal-goal-panel ${compact ? "personal-goal-panel-compact" : ""}`}
       aria-labelledby="personal-goal-title"
       data-testid="personal-goal-panel"
     >
       <div className="section-heading compact">
         <div>
           <span className="eyebrow">Personal objective</span>
-          <h2 id="personal-goal-title">Choose what you are saving for</h2>
+          <h2 id="personal-goal-title">
+            {compact ? "Savings target" : "Choose what you are saving for"}
+          </h2>
         </div>
         {goal ? (
           <button
@@ -3622,23 +3639,13 @@ function UpgradesView({
         />
       </section>
       {state.firstSession.step === "complete" ? (
-        <section
-          className="personal-goal-page"
-          aria-label="Personal savings goal"
-        >
-          <PersonalGoalPanel
-            state={state}
-            selected={personalGoal ?? null}
-            onSelect={onPersonalGoalChange}
-            timeSpeed={timeSpeed}
-          />
-        </section>
-      ) : null}
-      {state.firstSession.step === "complete" ? (
         <InvestmentFocusPanel
           state={state}
           selected={investmentFocus}
           onSelect={onInvestmentFocusChange}
+          personalGoal={personalGoal ?? null}
+          onPersonalGoalChange={onPersonalGoalChange}
+          timeSpeed={timeSpeed}
         />
       ) : null}
       {onboarding.active && recommendedEntry ? (
@@ -3661,6 +3668,13 @@ function UpgradesView({
               </p>
             </div>
           </div>
+          <PersonalGoalPanel
+            state={state}
+            selected={personalGoal ?? null}
+            onSelect={onPersonalGoalChange}
+            timeSpeed={timeSpeed}
+            compact
+          />
           <div className="upgrade-list">
             <ModuleUpgradeCard
               state={state}

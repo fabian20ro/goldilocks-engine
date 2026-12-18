@@ -880,6 +880,17 @@
         ".agent/verification/round-141.md"
       ],
       "note": "An automatic initial offline completion exposes the Career recap before its Worker response is durably persisted when the save write fails, violating the D-020 acknowledgement boundary."
+    },
+    {
+      "id": "V-146-001",
+      "match": { "exact": ["V-146-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-146-personal-goal-boundaries.spec.ts",
+        ".agent/verification/round-146.md"
+      ],
+      "note": "Round 147 repairs the personal-goal page insertion that displaced the established D-050 focus and changed the Upgrades pager geometry; retain the finding as active until an independent verifier evaluates the candidate."
     }
   ],
   "supersededProbes": [

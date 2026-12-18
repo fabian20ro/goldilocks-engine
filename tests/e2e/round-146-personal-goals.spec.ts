@@ -11,6 +11,7 @@ const PERSONAL_GOAL_KEY = "goldilocks-personal-goal-v1";
 const TUTORIAL_KEY = "goldilocks-quick-start-dismissed-v1";
 const OFFLINE_SAVED_AT_KEY = "goldilocks-simulation-offline-saved-at-v1";
 const CAPTURE_DIR = "output/playwright/round-146";
+const ROUND_147_CAPTURE_DIR = "output/playwright/round-147";
 
 function establishedState(): string {
   const state = createEstablishedScenarioState(146_101);
@@ -83,6 +84,43 @@ async function seedReturn(page: Page) {
 test.describe("round 146 personal savings goals", () => {
   test.beforeAll(async () => {
     await mkdir(CAPTURE_DIR, { recursive: true });
+    await mkdir(ROUND_147_CAPTURE_DIR, { recursive: true });
+  });
+
+  test("keeps the goal selector on the early recommendation page", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 393, height: 742 });
+    const initial = createInitialState(146_147);
+    await page.addInitScript(
+      ({ save, saveKey, tutorialKey, goalKey }) => {
+        localStorage.setItem(saveKey, save);
+        localStorage.setItem(tutorialKey, "true");
+        localStorage.removeItem(goalKey);
+      },
+      {
+        save: JSON.stringify(sealSimulationState(initial)),
+        saveKey: SAVE_KEY,
+        tutorialKey: TUTORIAL_KEY,
+        goalKey: PERSONAL_GOAL_KEY,
+      },
+    );
+    await page.goto("/");
+    await page
+      .getByRole("navigation", { name: "Primary" })
+      .getByRole("button", { name: "Upgrades", exact: true })
+      .click();
+
+    const pager = page.getByTestId("surface-pager");
+    await expect(pager.getByRole("tab")).toHaveCount(5);
+    await expect(page.getByTestId("personal-goal-panel")).toBeVisible();
+    await page
+      .getByTestId("personal-goal-panel")
+      .getByLabel("Personal savings goal")
+      .selectOption("hardware:used-gpu");
+    await expect(page.getByTestId("personal-goal-card")).toContainText(
+      "Used 12 GB GPU",
+    );
   });
 
   test("selects, previews, follows, clears, and reloads a goal without spending", async ({
@@ -279,5 +317,9 @@ test.describe("round 146 personal savings goals", () => {
     await expect(page.getByTestId("personal-goal-inline")).toContainText(
       "sim expected",
     );
+    await page.screenshot({
+      path: `${ROUND_147_CAPTURE_DIR}/goal-cross-page-eta-393.png`,
+      animations: "disabled",
+    });
   });
 });
