@@ -214,6 +214,26 @@
           "tests/e2e/pwa-update.spec.ts",
           "scripts/verify"
         ]
+      },
+      {
+        "id": "M7D-OPPORTUNITIES-001",
+        "status": "active",
+        "intent": "Keep the authored opportunity rail gated by meaningful active progress, make every visible choice an authoritative durable resolution, and preserve the no-offline-farming and portrait presentation contracts.",
+        "sources": [
+          "plan.md",
+          ".agent/DECISIONS.md",
+          ".agent/CURRENT_SCOPE.md",
+          ".agent/RELEASE_ACCEPTANCE.md"
+        ],
+        "checks": [
+          "src/simulation/opportunities.ts",
+          "src/simulation/engine.ts",
+          "src/simulation/opportunities.test.ts",
+          "tests/e2e/round-156-opportunities.spec.ts",
+          "tests/e2e/verifier-round-156-opportunities-adversarial.spec.ts",
+          "src/simulation/verifier-round-156-opportunities.test.ts",
+          "scripts/verify"
+        ]
       }
     ]
   },
@@ -961,6 +981,33 @@
         "tests/e2e/verifier-round-155-status-isolation.spec.ts"
       ],
       "note": "Resolved in Round 155. Status fixtures use independent Playwright contexts, the concurrent Worker persistence probe passes, and the exact development gate completes 428/428 root browser tests plus Pages/offline."
+    },
+    {
+      "id": "V-156-001",
+      "match": { "exact": ["V-156-001"] },
+      "status": "active",
+      "requirementId": "M7D-OPPORTUNITIES-001",
+      "regressionEvidence": [
+        "src/simulation/verifier-round-156-opportunities.test.ts",
+        "src/simulation/engine.ts",
+        "src/simulation/opportunities.ts",
+        ".agent/verification/round-156.md"
+      ],
+      "note": "A schema-7 save migrated into the nullable opportunity rail keeps progressMarker at zero, so the first idle tick can spawn an offer despite D-089 requiring meaningful active progress."
+    },
+    {
+      "id": "V-156-002",
+      "match": { "exact": ["V-156-002"] },
+      "status": "active",
+      "requirementId": "M7D-OPPORTUNITIES-001",
+      "regressionEvidence": [
+        "src/simulation/verifier-round-156-opportunities.test.ts",
+        "tests/e2e/verifier-round-156-opportunities-adversarial.spec.ts",
+        "src/simulation/engine.ts",
+        "src/simulation/opportunities.ts",
+        ".agent/verification/round-156.md"
+      ],
+      "note": "Choices with evaluationCoverageDelta can silently return the original state because direct coverage changes violate the existing coherent private-evaluation invariant. The panel closes without a warning or receipt, leaving research, evidence, rivalry, creator, reliability, and urgent-client evidence choices inert in normal states."
     }
   ],
   "supersededProbes": [
