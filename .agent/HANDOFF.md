@@ -3136,3 +3136,115 @@ plus disabled-policy setup at 320px/200% text.
   (38/38).
 - Ignored captures: `output/playwright/round-145/`, including
   `return-not-funded-393.png`.
+
+# Candidate handoff — Round 151 optional Career specialization
+
+Implementation base: ecfe70cba284c70126d10eaf63fc8918a7a0b520. Candidate SHA
+is returned separately after the final commit. Development candidate only; no
+independent verifier verdict or release/deployment claim.
+
+## Implemented behavior summary
+
+- Added three optional, permanent-for-this-run Career paths after three
+  completed evenings: Client craft, Cup contender, and Product studio.
+- Kept a neutral generalist viable. The choice is not automatic and closes
+  safely without changing the save. One guarded Worker command commits the
+  explicit selection; premature, invalid, repeat, and ended-run attempts are
+  rejected.
+- Routed specialization effects through authoritative Career route execution,
+  evening projections, three-night strategy projections, offline gross/safety
+  checks, and personal-goal route forecasts with existing rounding.
+- Added real comparison cards using the same three-night mixed route plan,
+  visible cash/Cup/Deskflow deltas, selected-path confirmation, Info prose,
+  existing route glyphs, and Plan 3 nights path/effect context.
+- Preserved schema 7. Current schema-7 saves missing the new nullable field
+  restore as neutral and reseal with a migration step. Sealed impossible
+  premature specializations fail closed. New runs reset to neutral.
+- Added focused engine balance, command-boundary, offline, save-compatibility,
+  and responsive Worker-backed Playwright coverage. Captures are under
+  output/playwright/round-151/.
+
+## Plan requirements covered
+
+- User-approved long-term strategy differentiation with meaningful
+  route-specific tradeoffs and no dominant universal upgrade.
+- Career route/evening behavior, strategy projections, offline safety, goal
+  projections, save/reload lifecycle, neutral compatibility, and explicit
+  irreversible confirmation.
+- Existing Career fixed surfaces only. No new tab or scroll rail. Controls
+  remain covered at 320px, 393px, desktop, and 200% text.
+
+## Verifier findings resolved
+
+- No unresolved verifier finding was present at the supplied Round-150 PASS
+  base.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npm test
+npx vitest run --coverage=false src/simulation/careerSpecializations.test.ts \
+  src/ui/careerStrategies.test.ts src/ui/careerView.test.tsx
+E2E_PORT=4922 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/round-150-career-strategies.spec.ts \
+  tests/e2e/round-151-specialization.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-151-final-2 \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=4925 \
+  ./scripts/verify --profile=development
+```
+
+Focused checks: format, lint, typecheck, 87 unit files / 450 tests, Round-150
+Career 2/2, Round-151 specialization 2/2, fixed-deck/hit-testing 10/10, and
+`git diff --check` passed. Captures are under `output/playwright/round-151/`.
+
+Final canonical development gate: exit 0. Evidence is in
+`.cache/verification/round-151-final-2`: catalog valid; format, lint,
+typecheck, 450 unit tests, all balance lanes, build, and production audit
+passed; root browser 418/418 and Pages offline 2/2 passed. The expected
+development-only `m7b-commercial-gate=blocked` remains parked under D-044;
+full-release lanes were not requested or run.
+
+## Important architectural decisions
+
+- CareerState.specialization stays inside schema 7 and accepts missing legacy
+  values only as neutral during structural validation. Restore adds null,
+  records a migration note, and reseals the complete current state.
+- Route modifiers are deterministic multipliers applied at the same point as
+  existing route formulas. The Cup path's ongoing product downside is lower
+  released revenue; no hidden debt multiplier remains.
+- Preview candidates are cloned states only. The Worker/save boundary changes
+  only after the explicit command and durable response.
+- The chooser uses existing navy/gold styling and SVG route glyphs. Large text
+  hides secondary prose, preserves short path names and colored deltas, and
+  keeps confirmation/cancel reachable without an inner scroll surface.
+
+## Known limitations and risks
+
+- Forecasts are expected-value projections and can diverge after later rig,
+  evaluation, release, or economy changes. The UI labels the shared three-night
+  comparison as a forecast.
+- Specialization remains local to one run. It does not add meta-progression,
+  cloud sync, accounts, or a new navigation destination.
+- Full-release M7B WebKit/native/performance lanes and deployment are not run.
+- An earlier pre-fix gate is retained at `.cache/verification/round-151-final`;
+  it exposed the clipped Path trigger and was superseded by the passing
+  post-fix `round-151-final-2` evidence above.
+
+## Checks not run
+
+- No independent Verifier round or deployment was performed by this role.
+- The exploratory npm test -- --runInBand variant was not applicable because
+  Vitest rejects that Jest-only option; canonical npm test passed instead.
+
+## Final evidence
+
+- output/playwright/round-151/chooser-320-large.png
+- output/playwright/round-151/confirmed-393.png
+- Final canonical evidence: `.cache/verification/round-151-final-2`.
+- Candidate commit: returned separately after clean-status verification.

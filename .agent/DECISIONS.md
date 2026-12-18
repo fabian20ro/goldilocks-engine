@@ -2212,3 +2212,39 @@
 - **Reversal condition:** Revisit if large-text names/outcomes clip, Info or
   goal coverage drops below the portrait target contract, or the outcome board
   obscures the editable evening handoff or triggers a Worker action.
+
+## D-084 — Career specialization is an optional run identity
+
+- **Decision:** After three completed evenings, offer one explicit,
+  irreversible specialization for the current run: Client craft improves
+  freelance gross while slowing Cup progress; Cup contender improves Cup
+  progress while slowing Deskflow build and released revenue; Product studio
+  improves Deskflow build and released revenue while reducing freelance gross.
+  The neutral generalist remains viable when the player cancels or never
+  commits.
+- **Interaction contract:** The choice is preview-only until a guarded
+  SELECT_CAREER_SPECIALIZATION Worker command is confirmed. Three cards show
+  live three-night projections against the same neutral mix, including visible
+  cash/Cup/Deskflow deltas. Cancel, repeat, premature, invalid, and ended-run
+  choices do not mutate the identity. Ordinary evening plans, purchases,
+  evaluation, release, and offline policy remain available.
+- **Compatibility:** The nullable field stays in schema 7. Current schema-7
+  saves missing it restore as neutral and reseal with a migration note. A
+  sealed specialization before three completed evenings fails closed. Route
+  effects reuse the authoritative evening projection, offline safety check,
+  and personal-goal/strategy projections with the same rounding.
+- **Presentation contract:** The choice lives in the existing Career surface
+  and Plan 3 nights context. Existing route glyphs and navy/gold surfaces
+  provide the visual distinction. No new tab or scroll rail is introduced;
+  cards, confirmation, cancel, and Info remain usable at 320/393px, desktop,
+  and 200% text.
+- **Evidence:** src/simulation/careerSpecializations.ts,
+  src/simulation/careerSpecializations.test.ts, src/simulation/engine.ts,
+  src/ui/App.tsx, src/ui/styles.css, and
+  tests/e2e/round-151-specialization.spec.ts with ignored captures under
+  output/playwright/round-151/.
+- **Reversal condition:** Revisit if any path dominates the neutral/generalist
+  over its intended route horizon, a projection diverges from a real route or
+  offline result, a legacy save loses progress or accepts an impossible
+  specialization, or the chooser hides a quantitative tradeoff or clips a
+  required action at supported text/portrait sizes.

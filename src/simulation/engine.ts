@@ -117,6 +117,12 @@ import {
 import { formatCurrency, formatExactCurrency } from "./currency";
 import { allocateNextLedgerEvent } from "./ledgerIdentity";
 import { findSupportedSaveGeneration } from "./saveSupport";
+import {
+  careerSpecializationEffects,
+  careerSpecializationSpec,
+  isCareerSpecializationId,
+  type CareerSpecializationId,
+} from "./careerSpecializations";
 
 const MAX_LEDGER_EVENTS = 80;
 const MAX_QUEUED_TASKS = 99;
@@ -466,6 +472,7 @@ export function isRuntimeSimulationCommand(command: unknown): boolean {
     cultureId?: unknown;
     scenarioId?: unknown;
     decision?: unknown;
+    specializationId?: unknown;
   };
 
   switch (input.type) {
@@ -483,6 +490,8 @@ export function isRuntimeSimulationCommand(command: unknown): boolean {
         CAREER_ROUTES.includes(input.route as CareerRoute) &&
         isFiniteNumber(input.hours)
       );
+    case "SELECT_CAREER_SPECIALIZATION":
+      return isCareerSpecializationId(input.specializationId);
     case "DEPOSIT_SAVINGS":
     case "WITHDRAW_SAVINGS":
       return isFiniteNumber(input.amount);
@@ -1714,6 +1723,7 @@ function createInitialCareerState(): CareerState {
     exitAchieved: false,
     evaluation: createInitialEvaluationState(),
     runEnding: null,
+    specialization: null,
   };
 }
 
@@ -1883,6 +1893,15 @@ function freelanceGross(metrics: PipelineMetrics, hours: number): number {
   );
 }
 
+function specializedFreelanceGross(
+  state: SimulationState,
+  metrics: PipelineMetrics,
+  hours: number,
+): number {
+  const effects = careerSpecializationEffects(state.career.specialization);
+  return round(freelanceGross(metrics, hours) * effects.freelanceGross, 3);
+}
+
 interface CareerRouteResult {
   state: SimulationState;
   gross: number;
@@ -1949,7 +1968,7 @@ function runCareerRoute(
 
   switch (route) {
     case "freelance":
-      gross = freelanceGross(metrics, hours);
+      gross = specializedFreelanceGross(state, metrics, hours);
       next = {
         ...next,
         career: {
@@ -1960,6 +1979,9 @@ function runCareerRoute(
       };
       break;
     case "competition": {
+      const specializationEffects = careerSpecializationEffects(
+        state.career.specialization,
+      );
       const progressRate = usable
         ? clamp(
             0.45 +
@@ -1969,6 +1991,8 @@ function runCareerRoute(
             1.65,
           )
         : 0;
+      const specializedProgressRate =
+        progressRate * specializationEffects.competitionProgress;
       const risk = usable
         ? hours * clamp(0.72 - metrics.evaluationCoverage, 0, 0.72) * 0.14
         : 0;
@@ -1979,7 +2003,8 @@ function runCareerRoute(
           competition: {
             ...next.career.competition,
             progress: round(
-              next.career.competition.progress + hours * progressRate,
+              next.career.competition.progress +
+                hours * specializedProgressRate,
               3,
             ),
             overfitRisk: round(
@@ -1992,6 +2017,9 @@ function runCareerRoute(
       break;
     }
     case "product": {
+      const specializationEffects = careerSpecializationEffects(
+        state.career.specialization,
+      );
       if (!next.career.product.released) {
         const buildRate = usable
           ? clamp(0.5 + metrics.predictedQuality / 105, 0.35, 1.5)
@@ -2003,7 +2031,8 @@ function runCareerRoute(
             product: {
               ...next.career.product,
               buildProgress: round(
-                next.career.product.buildProgress + hours * buildRate,
+                next.career.product.buildProgress +
+                  hours * buildRate * specializationEffects.productBuild,
                 3,
               ),
             },
@@ -2022,7 +2051,13 @@ function runCareerRoute(
               1.55,
             )
           : 0;
-        gross = round(hours * (1.25 + serviceFactor * 0.95) * debtFactor, 3);
+        gross = round(
+          hours *
+            (1.25 + serviceFactor * 0.95) *
+            debtFactor *
+            specializationEffects.productRevenue,
+          3,
+        );
         const debtAdded = usable
           ? hours * clamp((0.965 - metrics.reliability) * 9 + 0.08, 0.08, 1.1)
           : hours;
@@ -2443,6 +2478,28 @@ export function projectCareerPlan(
       )?.constraint ??
       "Allocate at least one quarter hour to estimate this evening.",
   };
+}
+
+/**
+ * Pure comparison helper for the Career path chooser. The candidate identity
+ * lives only on the cloned projection state until the guarded Worker command
+ * is confirmed.
+ */
+export function projectCareerPlanWithSpecialization(
+  state: SimulationState,
+  specialization: CareerSpecializationId | null,
+  evenings: readonly Readonly<Record<CareerRoute, number>>[],
+): CareerPlanProjection {
+  return projectCareerPlan(
+    {
+      ...state,
+      career: {
+        ...state.career,
+        specialization,
+      },
+    },
+    evenings,
+  );
 }
 
 function demandFor(
@@ -4614,6 +4671,34 @@ function applyValidCommand(
         },
       );
     }
+    case "SELECT_CAREER_SPECIALIZATION": {
+      const specialization = careerSpecializationSpec(command.specializationId);
+      if (state.career.specialization != null)
+        return appendEvent(state, {
+          kind: "warning",
+          message:
+            "Career path rejected: this run already has an irreversible specialization.",
+        });
+      if (state.career.schedule.completedEvenings < 3)
+        return appendEvent(state, {
+          kind: "warning",
+          message:
+            "Career path rejected: complete three evenings before choosing a specialization.",
+        });
+      return appendEvent(
+        {
+          ...state,
+          career: {
+            ...state.career,
+            specialization: command.specializationId,
+          },
+        },
+        {
+          kind: "success",
+          message: `${specialization.name} locked for this run. Its route tradeoff is now active; ordinary plans remain flexible.`,
+        },
+      );
+    }
     case "RUN_EVENING": {
       const planned = CAREER_ROUTES.filter(
         (route) => state.career.schedule.allocations[route] > 0,
@@ -5440,7 +5525,7 @@ function applyValidCommand(
         });
       const metrics = careerRouteMetrics(state, "freelance");
       const costs = careerCosts(state, metrics, hours);
-      const gross = freelanceGross(metrics, hours);
+      const gross = specializedFreelanceGross(state, metrics, hours);
       const configuredCost = round(
         costs.operatingCost + costs.electricityCost,
         3,
@@ -6170,6 +6255,10 @@ function isCareerStateValid(value: unknown): value is CareerState {
       typeof career.exitAchieved === "boolean" &&
       (!career.exitAchieved || careerExitSatisfied(career)) &&
       isEvaluationStateValid(career.evaluation) &&
+      (career.specialization === undefined ||
+        career.specialization === null ||
+        (isCareerSpecializationId(career.specialization) &&
+          schedule.completedEvenings >= 3)) &&
       (career.runEnding === null ||
         (typeof career.runEnding === "object" && career.runEnding !== null))
     );
@@ -6882,6 +6971,15 @@ export function restoreSimulationState(
     const storedResearch = record.research;
     const storedHypeFear = record.hypeFear;
     const storedLaboratory = record.laboratory;
+    const storedCareer = record.career;
+    const careerWithSpecialization =
+      typeof storedCareer === "object" && storedCareer !== null
+        ? {
+            ...(storedCareer as Record<string, unknown>),
+            specialization:
+              (storedCareer as Record<string, unknown>).specialization ?? null,
+          }
+        : storedCareer;
     const restoreTick =
       typeof record.tick === "number" ? record.tick : Number.NaN;
     const researchShapeValid = isResearchStateShapeValid(
@@ -6919,6 +7017,7 @@ export function restoreSimulationState(
       research,
       hypeFear,
       laboratory,
+      career: careerWithSpecialization,
       migration,
       integrity: isIntegrityShapeValid(record.integrity)
         ? record.integrity
@@ -6928,6 +7027,15 @@ export function restoreSimulationState(
       migration = withMigrationStep(
         migration,
         "schema-v7-first-session-guide-added",
+      );
+    if (
+      typeof storedCareer === "object" &&
+      storedCareer !== null &&
+      !("specialization" in storedCareer)
+    )
+      migration = withMigrationStep(
+        migration,
+        "schema-v7-career-specialization-added",
       );
     if (
       record.contentVersion === PREVIOUS_CONTENT_VERSION ||
@@ -7011,6 +7119,7 @@ export function restoreSimulationState(
         ...legacyCareer,
         evaluation: createInitialEvaluationState(),
         runEnding: null,
+        specialization: null,
       },
       meta: createInitialMetaProgression(),
     } as unknown as SimulationState;

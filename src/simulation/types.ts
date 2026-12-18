@@ -1,3 +1,5 @@
+import type { CareerSpecializationId } from "./careerSpecializations";
+
 export const SCHEMA_VERSION = 7;
 export const CONTENT_VERSION = "local-lab-1";
 export const PREVIOUS_CONTENT_VERSION = "hype-fear-1";
@@ -653,6 +655,8 @@ export interface CareerState {
   exitAchieved: boolean;
   evaluation: EvaluationState;
   runEnding: RunEnding | null;
+  /** Null is the neutral generalist; older schema-7 saves may omit this. */
+  specialization: CareerSpecializationId | null;
 }
 
 export interface PipelineSlotState {
@@ -914,6 +918,10 @@ export type SimulationCommand =
   | { type: "CAPTURE_BASELINE"; label: string }
   | { type: "SET_EVENING_ALLOCATION"; route: CareerRoute; hours: number }
   | { type: "RUN_EVENING" }
+  | {
+      type: "SELECT_CAREER_SPECIALIZATION";
+      specializationId: CareerSpecializationId;
+    }
   | { type: "DEPOSIT_SAVINGS"; amount: number }
   | { type: "WITHDRAW_SAVINGS"; amount: number }
   | { type: "SELECT_LOCAL_MODEL_TIER"; modelTierId: string }

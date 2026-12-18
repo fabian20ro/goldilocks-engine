@@ -34,6 +34,7 @@ import {
   localModelTierUnlockProgress,
   PRIVATE_EVALUATION_COST,
   projectCareerEvening,
+  projectCareerPlanWithSpecialization,
   projectCareerRoute,
   type CareerEveningProjection,
   type CareerRouteProjection,
@@ -118,6 +119,13 @@ import {
   projectCareerStrategy,
   type CareerStrategyId,
 } from "./careerStrategies";
+import {
+  CAREER_SPECIALIZATION_UNLOCK_EVENINGS,
+  CAREER_SPECIALIZATIONS,
+  careerSpecializationAvailable,
+  careerSpecializationSpec,
+  type CareerSpecializationId,
+} from "../simulation/careerSpecializations";
 import {
   claimCareerFeedbackTransaction,
   clearCareerFeedbackTransactions,
@@ -5504,6 +5512,248 @@ function strategyHoursLabel(hours: number): string {
   return `${Number.isInteger(hours) ? hours : hours.toFixed(2)}h`;
 }
 
+const CAREER_SPECIALIZATION_COMPARISON_EVENINGS: readonly Readonly<
+  Record<CareerRoute, number>
+>[] = Array.from({ length: 3 }, () => ({
+  freelance: 1.5,
+  competition: 1.25,
+  product: 1.25,
+  maintenance: 0,
+}));
+
+function signedCareerProgress(amount: number): string {
+  return (amount >= 0 ? "+" : "−") + Math.abs(amount).toFixed(2);
+}
+
+function specializationProductMetric(
+  state: SimulationState,
+  plan: ReturnType<typeof projectCareerPlanWithSpecialization>,
+): string {
+  return state.career.product.released
+    ? "rev " + signedCareerMoney(plan.productRevenue)
+    : "build +" + plan.productBuildProgress.toFixed(2);
+}
+
+function CareerSpecializationChooser({
+  state,
+  command,
+  onClose,
+}: {
+  state: SimulationState;
+  command: (command: SimulationCommand) => void;
+  onClose: () => void;
+}) {
+  const [selectedId, setSelectedId] = useState<CareerSpecializationId | null>(
+    null,
+  );
+  const available = careerSpecializationAvailable(state);
+  const generalistPlan = projectCareerPlanWithSpecialization(
+    state,
+    null,
+    CAREER_SPECIALIZATION_COMPARISON_EVENINGS,
+  );
+  const selected = selectedId ? careerSpecializationSpec(selectedId) : null;
+  const selectedPlan = selectedId
+    ? projectCareerPlanWithSpecialization(
+        state,
+        selectedId,
+        CAREER_SPECIALIZATION_COMPARISON_EVENINGS,
+      )
+    : null;
+
+  return (
+    <section
+      className="career-specialization-panel"
+      aria-label="Career specialization choice"
+      data-testid="career-specialization-panel"
+    >
+      <div className="career-specialization-heading">
+        <div>
+          <span className="eyebrow">Run identity</span>
+          <strong className="career-specialization-heading-label">
+            Compare route tradeoffs
+          </strong>
+        </div>
+        <span className="career-strategy-badge">IRREVERSIBLE</span>
+      </div>
+      <p className="career-specialization-lede">
+        {available
+          ? "Three evenings are complete. Pick one path; the neutral generalist remains available if you close this panel."
+          : "Unlocks after " +
+            CAREER_SPECIALIZATION_UNLOCK_EVENINGS +
+            " completed evenings · " +
+            state.career.schedule.completedEvenings +
+            " complete."}
+      </p>
+      <div
+        className="career-specialization-choices"
+        role="radiogroup"
+        aria-label="Career specialization paths"
+      >
+        {CAREER_SPECIALIZATIONS.map((specialization) => {
+          const plan = projectCareerPlanWithSpecialization(
+            state,
+            specialization.id,
+            CAREER_SPECIALIZATION_COMPARISON_EVENINGS,
+          );
+          const cashDelta = plan.cashChange - generalistPlan.cashChange;
+          const cupDelta =
+            plan.competitionProgress - generalistPlan.competitionProgress;
+          const productDelta = state.career.product.released
+            ? plan.productRevenue - generalistPlan.productRevenue
+            : plan.productBuildProgress - generalistPlan.productBuildProgress;
+          return (
+            <button
+              key={specialization.id}
+              type="button"
+              role="radio"
+              aria-checked={selectedId === specialization.id}
+              className={
+                "career-specialization-choice " +
+                (selectedId === specialization.id ? "selected" : "")
+              }
+              data-testid={"career-specialization-" + specialization.id}
+              onClick={() => setSelectedId(specialization.id)}
+            >
+              <span className="career-specialization-choice-topline">
+                <DecorativeGlyph>
+                  {careerGlyph(specialization.route)}
+                </DecorativeGlyph>
+                <strong>{specialization.name}</strong>
+              </span>
+              <small>{specialization.effectLabel}</small>
+              <span className="career-specialization-choice-metrics">
+                <span>
+                  3n cash {signedCareerMoney(plan.cashChange)} · Δ
+                  <span
+                    className={
+                      cashDelta >= 0
+                        ? "career-specialization-positive"
+                        : "career-specialization-negative"
+                    }
+                  >
+                    {signedCareerMoney(cashDelta)}
+                  </span>
+                </span>
+                <span>
+                  Cup {signedCareerProgress(plan.competitionProgress)} · Δ
+                  <span
+                    className={
+                      cupDelta >= 0
+                        ? "career-specialization-positive"
+                        : "career-specialization-negative"
+                    }
+                  >
+                    {signedCareerProgress(cupDelta)}
+                  </span>
+                </span>
+                <span>
+                  Deskflow{" "}
+                  {state.career.product.released
+                    ? "rev " + signedCareerMoney(plan.productRevenue)
+                    : "build +" + plan.productBuildProgress.toFixed(2)}{" "}
+                  · Δ
+                  <span
+                    className={
+                      productDelta >= 0
+                        ? "career-specialization-positive"
+                        : "career-specialization-negative"
+                    }
+                  >
+                    {state.career.product.released
+                      ? signedCareerMoney(productDelta)
+                      : signedCareerProgress(productDelta)}
+                  </span>
+                </span>
+              </span>
+              <span className="career-specialization-choice-detail">
+                {specialization.summary}
+              </span>
+              <span className="visually-hidden">
+                Compared with the generalist over three nights: cash{" "}
+                {signedCareerMoney(cashDelta)}, Cup{" "}
+                {signedCareerProgress(cupDelta)}, and Deskflow{" "}
+                {signedCareerProgress(productDelta)}.
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {selected && selectedPlan ? (
+        <div
+          className="career-specialization-confirm"
+          data-testid="career-specialization-confirmation"
+        >
+          <div>
+            <span className="eyebrow">Selected path</span>
+            <strong>
+              <DecorativeGlyph>{careerGlyph(selected.route)}</DecorativeGlyph>{" "}
+              {selected.title}
+            </strong>
+            <p>{selected.tradeoff}</p>
+          </div>
+          <dl className="career-specialization-comparison">
+            <div>
+              <dt>3-night cash</dt>
+              <dd>{signedCareerMoney(selectedPlan.cashChange)}</dd>
+            </div>
+            <div>
+              <dt>Cup progress</dt>
+              <dd>+{selectedPlan.competitionProgress.toFixed(2)}</dd>
+            </div>
+            <div>
+              <dt>Deskflow</dt>
+              <dd>{specializationProductMetric(state, selectedPlan)}</dd>
+            </div>
+          </dl>
+        </div>
+      ) : (
+        <p className="career-specialization-placeholder">
+          Select a card to preview the same three-night mix. Nothing is saved
+          until you commit.
+        </p>
+      )}
+      <div className="career-specialization-actions">
+        <button
+          type="button"
+          className="primary-action"
+          data-testid="career-specialization-confirm"
+          disabled={!available || selectedId === null}
+          onClick={() => {
+            if (!selectedId) return;
+            command({
+              type: "SELECT_CAREER_SPECIALIZATION",
+              specializationId: selectedId,
+            });
+            onClose();
+          }}
+        >
+          {selected
+            ? "Commit " + selected.shortName + " path"
+            : "Select a path"}
+        </button>
+        <button
+          type="button"
+          className="secondary-action"
+          data-testid="career-specialization-cancel"
+          onClick={onClose}
+        >
+          Keep generalist
+        </button>
+      </div>
+      <details className="career-specialization-info">
+        <summary>Info · permanent tradeoff</summary>
+        <p>
+          The comparison uses the same 1.50h freelance + 1.25h Cup + 1.25h
+          Deskflow mix for three projected evenings. It is a forecast from the
+          live rig, not a reward or an automatic schedule. Ordinary plans,
+          purchases, evaluation, and release decisions stay open.
+        </p>
+      </details>
+    </section>
+  );
+}
+
 function CareerStrategyPanel({
   state,
   scheduleDraft,
@@ -5551,6 +5801,9 @@ function CareerStrategyPanel({
   const draftMatchesPlan = CAREER_STRATEGY_ROUTES.every(
     (route) => scheduleDraft[route] === tonightAllocation[route],
   );
+  const runPathLabel = state.career.specialization
+    ? `${careerSpecializationSpec(state.career.specialization).name} · ${careerSpecializationSpec(state.career.specialization).effectLabel}`
+    : "Generalist · neutral route values";
 
   const loadTonightDraft = () => {
     // The click is the explicit replacement boundary. Functional updates keep
@@ -5613,7 +5866,12 @@ function CareerStrategyPanel({
       >
         <div className="career-strategy-detail-heading">
           <div>
-            <span className="eyebrow">3-night outcome</span>
+            <span
+              className="eyebrow career-strategy-path-inline"
+              title={runPathLabel}
+            >
+              3-night outcome · {runPathLabel}
+            </span>
             <h4>{preset.title}</h4>
           </div>
           <div className="career-strategy-detail-actions">
@@ -5778,6 +6036,9 @@ export function CareerView({
   const routeDetailsOriginRef = useRef<HTMLElement | null>(null);
   const [strategyOverlayOpen, setStrategyOverlayOpen] = useState(false);
   const strategyTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const [specializationOverlayOpen, setSpecializationOverlayOpen] =
+    useState(false);
+  const specializationTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [savingsAmount, setSavingsAmount] = useState(1);
   const [offlineDraft, setOfflineDraft] = useState(() => ({
     enabled: career.offlinePolicy.enabled,
@@ -5831,20 +6092,68 @@ export function CareerView({
           !projection.constraint.startsWith("Configured operating"),
       )?.constraint ?? completionFeedback.projection.constraint)
     : visibleConstraint;
+  const currentSpecialization = career.specialization
+    ? careerSpecializationSpec(career.specialization)
+    : null;
+  const specializationAvailable = careerSpecializationAvailable(state);
 
   return (
     <SurfacePager label="Career" initialPage={1}>
       <section className="panel career-overview" aria-labelledby="career-title">
-        <div className="section-heading">
+        <div className="section-heading career-overview-heading">
           <div>
             <span className="eyebrow">Bedroom Developer / finite evenings</span>
             <h2 id="career-title">Career loop</h2>
           </div>
-          <span className={career.exitAchieved ? "equipment-state" : "counter"}>
-            {career.exitAchieved
-              ? "EXIT READY"
-              : `Night ${career.schedule.day}`}
-          </span>
+          <div className="career-overview-heading-actions">
+            <span
+              className={career.exitAchieved ? "equipment-state" : "counter"}
+            >
+              {career.exitAchieved
+                ? "EXIT READY"
+                : `Night ${career.schedule.day}`}
+            </span>
+            <div
+              className="career-specialization-banner"
+              aria-label="Career path"
+              data-testid="career-specialization-banner"
+            >
+              <span className="career-path-chip-label">
+                {currentSpecialization?.name ?? "Generalist"}
+              </span>
+              <button
+                ref={specializationTriggerRef}
+                type="button"
+                className="secondary-action career-specialization-trigger"
+                disabled={currentSpecialization !== null}
+                aria-expanded={specializationOverlayOpen}
+                aria-label={
+                  currentSpecialization
+                    ? `Career path locked to ${currentSpecialization.name} for this run`
+                    : specializationAvailable
+                      ? "Choose your path"
+                      : `Path locked until ${CAREER_SPECIALIZATION_UNLOCK_EVENINGS} completed evenings`
+                }
+                title={
+                  currentSpecialization
+                    ? `${currentSpecialization.name} · locked this run`
+                    : specializationAvailable
+                      ? "Choose your path"
+                      : `Unlocks after ${CAREER_SPECIALIZATION_UNLOCK_EVENINGS} completed evenings`
+                }
+                onClick={() => setSpecializationOverlayOpen(true)}
+              >
+                <span aria-hidden="true">Path</span>
+                <span className="visually-hidden">
+                  {currentSpecialization
+                    ? "Locked this run"
+                    : specializationAvailable
+                      ? "Choose your path"
+                      : "Path locked"}
+                </span>
+              </button>
+            </div>
+          </div>
         </div>
         <p className="career-objective" data-testid="career-objective">
           <strong>Tonight:</strong> draft up to four hours; idle time earns
@@ -5883,6 +6192,27 @@ export function CareerView({
             isRunBlocked,
           )}
         />
+        {specializationOverlayOpen ? (
+          <div className="career-strategy-overlay">
+            <DetailsSurface
+              title="Choose your Career path"
+              glyph={careerGlyph("product")}
+              onClose={() => {
+                setSpecializationOverlayOpen(false);
+                requestAnimationFrame(() =>
+                  specializationTriggerRef.current?.focus(),
+                );
+              }}
+              returnFocus={specializationTriggerRef}
+            >
+              <CareerSpecializationChooser
+                state={state}
+                command={command}
+                onClose={() => setSpecializationOverlayOpen(false)}
+              />
+            </DetailsSurface>
+          </div>
+        ) : null}
       </section>
 
       <section
