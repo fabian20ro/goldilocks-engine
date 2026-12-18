@@ -110,6 +110,15 @@ import {
   useCareerScheduleDraft,
 } from "./careerScheduleDraft";
 import {
+  CAREER_STRATEGIES,
+  careerStrategyEvenings,
+  careerStrategyPreset,
+  loadCareerStrategy,
+  persistCareerStrategy,
+  projectCareerStrategy,
+  type CareerStrategyId,
+} from "./careerStrategies";
+import {
   claimCareerFeedbackTransaction,
   clearCareerFeedbackTransactions,
   completeCareerFeedbackTransaction,
@@ -5380,6 +5389,279 @@ function nextCareerDecision(state: SimulationState): string {
   return "Allocate tomorrow's four-hour evening.";
 }
 
+const CAREER_STRATEGY_ROUTES: readonly CareerRoute[] = [
+  "freelance",
+  "competition",
+  "product",
+  "maintenance",
+];
+
+function signedCareerMoney(amount: number): string {
+  return amount >= 0
+    ? `+${formatCompactCurrency(amount)}`
+    : `−${formatCompactCurrency(Math.abs(amount))}`;
+}
+
+function strategyRouteLabel(route: CareerRoute): string {
+  if (route === "freelance") return "freelance";
+  if (route === "competition") return "Cup";
+  if (route === "product") return "Deskflow";
+  return "maint.";
+}
+
+function strategyNightProgress(
+  state: SimulationState,
+  id: CareerStrategyId,
+  cashChange: number,
+  competitionProgress: number,
+  productBuildProgress: number,
+  productRevenue: number,
+  maintenanceDebtReduction: number,
+): string {
+  if (id === "cash") return `cash ${signedCareerMoney(cashChange)}`;
+  if (id === "cup")
+    return `Cup +${competitionProgress.toFixed(2)} · cash ${signedCareerMoney(cashChange)}`;
+  if (state.career.product.released)
+    return `revenue ${signedCareerMoney(productRevenue)} · debt −${maintenanceDebtReduction.toFixed(2)}`;
+  return `build +${productBuildProgress.toFixed(2)} · cash ${signedCareerMoney(cashChange)}`;
+}
+
+function CareerStrategyPanel({
+  state,
+  scheduleDraft,
+  scheduledDraftHours,
+  onScheduleDraftChange,
+  personalGoalId,
+}: {
+  state: SimulationState;
+  scheduleDraft: CareerScheduleDraft;
+  scheduledDraftHours: number;
+  onScheduleDraftChange: (route: CareerRoute, value: number) => void;
+  personalGoalId?: PersonalGoalId | null;
+}) {
+  const [selectedStrategy, setSelectedStrategy] =
+    useState<CareerStrategyId>(loadCareerStrategy);
+  useEffect(() => {
+    persistCareerStrategy(selectedStrategy);
+  }, [selectedStrategy]);
+
+  const preset = careerStrategyPreset(selectedStrategy);
+  const plan = projectCareerStrategy(state, selectedStrategy);
+  const planEvenings = careerStrategyEvenings(state, selectedStrategy);
+  const allocationLabel =
+    selectedStrategy === "product" && state.career.product.released
+      ? "1h freelance · 2h Deskflow · 1h maint."
+      : preset.allocationLabel;
+  const personalGoal = personalGoalOption(state, personalGoalId ?? null);
+  const projectedLiquidCash = state.resources.money + plan.cashChange;
+  const projectedGoalRemaining = personalGoal
+    ? Math.max(0, personalGoal.cost - projectedLiquidCash)
+    : 0;
+  const tonightAllocation = planEvenings[0]!;
+  const draftHasWork = scheduledDraftHours > 0;
+  const draftMatchesPlan = CAREER_STRATEGY_ROUTES.every(
+    (route) => scheduleDraft[route] === tonightAllocation[route],
+  );
+
+  const loadTonightDraft = () => {
+    // The click is the explicit replacement boundary. Functional updates keep
+    // the four route changes coherent without touching the Worker schedule.
+    for (const route of CAREER_STRATEGY_ROUTES) onScheduleDraftChange(route, 0);
+    for (const route of CAREER_STRATEGY_ROUTES)
+      onScheduleDraftChange(route, tonightAllocation[route]);
+  };
+
+  return (
+    <section
+      className="career-strategy-panel"
+      aria-labelledby="career-strategy-title"
+      data-testid="career-strategy-panel"
+    >
+      <div className="career-strategy-heading">
+        <div>
+          <span className="eyebrow">Three-night strategy</span>
+          <h3 id="career-strategy-title">Choose the next arc</h3>
+        </div>
+        <span className="career-strategy-badge">PREVIEW</span>
+      </div>
+      <p className="career-strategy-lede">
+        Pick a priority, inspect the real engine projection, then load only
+        tonight's editable draft. Nothing runs, spends, submits, or releases
+        here.
+      </p>
+      <div
+        className="career-strategy-choices"
+        role="radiogroup"
+        aria-label="Career strategy choices"
+      >
+        {CAREER_STRATEGIES.map((strategy) => (
+          <button
+            key={strategy.id}
+            type="button"
+            className={`career-strategy-choice ${selectedStrategy === strategy.id ? "selected" : ""}`}
+            role="radio"
+            aria-checked={selectedStrategy === strategy.id}
+            onClick={() => setSelectedStrategy(strategy.id)}
+          >
+            <span className="career-strategy-choice-topline">
+              <DecorativeGlyph>
+                {careerGlyph(
+                  strategy.id === "cash"
+                    ? "freelance"
+                    : strategy.id === "cup"
+                      ? "competition"
+                      : "product",
+                )}
+              </DecorativeGlyph>
+              <strong>{strategy.label}</strong>
+            </span>
+            <small>
+              {strategy.id === "product" && state.career.product.released
+                ? allocationLabel
+                : strategy.allocationLabel}
+            </small>
+          </button>
+        ))}
+      </div>
+      <div
+        className="career-strategy-detail"
+        data-testid="career-strategy-detail"
+      >
+        <div className="career-strategy-detail-heading">
+          <div>
+            <span className="eyebrow">Selected route</span>
+            <h4>{preset.title}</h4>
+          </div>
+          <button
+            type="button"
+            className="primary-action career-strategy-load"
+            data-testid="career-strategy-load"
+            onClick={loadTonightDraft}
+          >
+            {draftHasWork && !draftMatchesPlan
+              ? "Replace tonight's draft"
+              : "Load tonight"}
+          </button>
+        </div>
+        <p className="career-strategy-summary">
+          {preset.summary} <span>{preset.tradeoff}</span>
+        </p>
+        <div
+          className="career-strategy-totals"
+          aria-label="Three-night projected totals"
+        >
+          <div>
+            <span>Cash</span>
+            <strong>{signedCareerMoney(plan.cashChange)}</strong>
+            <small>
+              {formatCompactCurrency(projectedLiquidCash)} liquid after arc
+            </small>
+          </div>
+          <div>
+            <span>Configured cost</span>
+            <strong>{formatCompactCurrency(plan.totalConfiguredCost)}</strong>
+            <small>{plan.totalHours.toFixed(2)}h across 3 nights</small>
+          </div>
+          <div>
+            <span>Progress</span>
+            <strong>
+              {selectedStrategy === "cup"
+                ? `+${plan.competitionProgress.toFixed(2)} Cup`
+                : selectedStrategy === "product"
+                  ? state.career.product.released
+                    ? `+${formatCompactCurrency(plan.productRevenue)} rev`
+                    : `+${plan.productBuildProgress.toFixed(2)} build`
+                  : "cash route"}
+            </strong>
+            <small>{plan.constraint}</small>
+          </div>
+        </div>
+        <div
+          className="career-strategy-arc"
+          aria-label="Three-night projection"
+        >
+          {plan.evenings.map((evening, index) => {
+            const previous = plan.evenings.slice(0, index).reduce(
+              (totals, item) => ({
+                cash: totals.cash + item.cashChange,
+                cost: totals.cost + item.configuredCost,
+                cup: totals.cup + item.competitionProgress,
+                build: totals.build + item.productBuildProgress,
+                revenue: totals.revenue + item.productRevenue,
+                debt: totals.debt + item.maintenanceDebtReduction,
+              }),
+              { cash: 0, cost: 0, cup: 0, build: 0, revenue: 0, debt: 0 },
+            );
+            const allocationText = evening.routes
+              .map(
+                (route) =>
+                  `${route.hours.toFixed(2)}h ${strategyRouteLabel(route.route)}`,
+              )
+              .join(" · ");
+            const cumulativeCash = previous.cash + evening.cashChange;
+            const cumulativeCost = previous.cost + evening.configuredCost;
+            return (
+              <div className="career-strategy-night" key={index}>
+                <span className="career-strategy-night-index">
+                  0{index + 1}
+                </span>
+                <div>
+                  <strong>Night {index + 1}</strong>
+                  <small>{allocationText || "idle"}</small>
+                </div>
+                <div className="career-strategy-night-result">
+                  <strong>
+                    {strategyNightProgress(
+                      state,
+                      selectedStrategy,
+                      evening.cashChange,
+                      evening.competitionProgress,
+                      evening.productBuildProgress,
+                      evening.productRevenue,
+                      evening.maintenanceDebtReduction,
+                    )}
+                  </strong>
+                  <small>
+                    cumulative {signedCareerMoney(cumulativeCash)} · cost{" "}
+                    {formatCompactCurrency(cumulativeCost)}
+                  </small>
+                </div>
+                <span className="career-strategy-night-constraint">
+                  {evening.constraint}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+        {personalGoal ? (
+          <p
+            className="career-strategy-goal"
+            data-testid="career-strategy-goal"
+          >
+            <DecorativeGlyph>{glyphs.resource.savings}</DecorativeGlyph>
+            <span>
+              Goal: <strong>{personalGoal.targetName}</strong> · the arc leaves{" "}
+              {personalGoal.ready || projectedGoalRemaining <= 0
+                ? "this target funded now"
+                : `${formatCompactCurrency(projectedGoalRemaining)} still needed if cash stays liquid`}
+              .
+            </span>
+          </p>
+        ) : null}
+        <details className="career-strategy-info">
+          <summary>Info · how to read this</summary>
+          <p>
+            Every night is projected sequentially on a cloned state. Costs,
+            cash, Cup progress, build progress, revenue, debt, and constraints
+            carry forward. The load button edits this tab's draft only; Run
+            scheduled evening remains the explicit Worker transaction.
+          </p>
+        </details>
+      </div>
+    </section>
+  );
+}
+
 export function CareerView({
   state,
   command,
@@ -5391,6 +5673,7 @@ export function CareerView({
   onRunScheduledEvening,
   onApplySafeOfflinePolicyNow,
   completionFeedback,
+  personalGoalId,
 }: {
   state: SimulationState;
   command: (command: SimulationCommand) => void;
@@ -5402,10 +5685,13 @@ export function CareerView({
   onRunScheduledEvening: () => boolean;
   onApplySafeOfflinePolicyNow: () => void;
   completionFeedback?: CareerCompletionFeedback | null;
+  personalGoalId?: PersonalGoalId | null;
 }) {
   const career = state.career;
   const [routeDetails, setRouteDetails] = useState<CareerRoute | null>(null);
   const routeDetailsOriginRef = useRef<HTMLElement | null>(null);
+  const [strategyOverlayOpen, setStrategyOverlayOpen] = useState(false);
+  const strategyTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [savingsAmount, setSavingsAmount] = useState(1);
   const [offlineDraft, setOfflineDraft] = useState(() => ({
     enabled: career.offlinePolicy.enabled,
@@ -5785,7 +6071,39 @@ export function CareerView({
                 Persistent work, not parallel pipelines
               </h2>
             </div>
+            <button
+              ref={strategyTriggerRef}
+              type="button"
+              className="secondary-action career-strategy-trigger"
+              aria-expanded={strategyOverlayOpen}
+              onClick={() => setStrategyOverlayOpen(true)}
+            >
+              Plan 3 nights
+            </button>
           </div>
+          {strategyOverlayOpen ? (
+            <div className="career-strategy-overlay">
+              <DetailsSurface
+                title="Three-night Career strategy"
+                glyph={careerGlyph("product")}
+                onClose={() => {
+                  setStrategyOverlayOpen(false);
+                  requestAnimationFrame(() =>
+                    strategyTriggerRef.current?.focus(),
+                  );
+                }}
+                returnFocus={strategyTriggerRef}
+              >
+                <CareerStrategyPanel
+                  state={state}
+                  scheduleDraft={scheduleDraft}
+                  scheduledDraftHours={scheduledDraftHours}
+                  onScheduleDraftChange={onScheduleDraftChange}
+                  personalGoalId={personalGoalId}
+                />
+              </DetailsSurface>
+            </div>
+          ) : null}
           <div className="career-project-grid">
             <article>
               <span className="eyebrow">Freelance / cash now</span>
@@ -7667,6 +7985,7 @@ export function App() {
               onRunScheduledEvening={runCareerEvening}
               onApplySafeOfflinePolicyNow={applySafeOfflinePolicyNow}
               completionFeedback={careerCompletionFeedback}
+              personalGoalId={personalGoal}
             />
           ) : tab === "upgrades" ? (
             <UpgradesView

@@ -1,3 +1,123 @@
+# Candidate handoff — Round 149 three-night Career strategy arc
+
+Implementation base: `a12ac0edd435e31174664aee30e133e44b1810c5`. Candidate SHA
+is returned separately after commit. Development candidate only; no independent
+verifier verdict or release/deployment claim.
+
+## Implemented behavior summary
+
+- Added three compact Career strategy presets: Cash sprint, Cup push, and
+  Deskflow build. Each has a distinct three-evening allocation and measurable
+  cash/progress tradeoff. Deskflow switches to 1h freelance + 2h product + 1h
+  maintenance after release so revenue and service debt remain visible.
+- Added `projectCareerPlan`, a pure engine projection that applies each manual
+  evening to a cloned prior state. It carries cumulative configured cost, cash,
+  unpaid cost, Cup progress, Deskflow build/revenue, maintenance debt, and
+  constraints without Worker commands, ledger writes, schedule changes, or
+  replayed progress.
+- Added a compact contextual overlay opened from the existing Career funding
+  header with visual preset comparison, three-night rows, cumulative results,
+  milestone/blocked reason, and the selected personal-goal savings link. The
+  overlay is explicit and dismissible; the underlying Submit Cup / Release
+  Deskflow controls remain reachable and unclipped when it is closed. Choice
+  is persisted only as `goldilocks-career-strategy-v1`; Load tonight is the
+  explicit replacement boundary for the App-session editable draft. Run
+  scheduled evening remains unchanged.
+- Added portrait/text-scale CSS and Playwright coverage. The panel stays within
+  the existing Career pager, uses existing SVG glyphs/nav, and adds no tab,
+  command, save field, route, or inner scroll surface.
+
+## Plan requirements covered
+
+- Existing Career route accounting and D-010/D-019/D-021 presentation-only
+  strategy boundary; no new simulation mechanic or automatic action.
+- Three-night manual planning with sequential engine projections, cumulative
+  costs/cash/progress, explicit constraints, post-release support tradeoff,
+  personal-goal connection, explicit draft load, and reload/offline safety.
+- Fixed Career navigation and hit areas at 320px, 393px, desktop, and 200%
+  text. Existing Career schedule, save, Worker, offline, submission, release,
+  and purchase behavior remains authoritative. `plan.md` and immutable reports
+  untouched.
+
+## Verifier findings resolved
+
+- No unresolved verifier finding was present at the supplied Round 148 PASS
+  base. Independent verification must evaluate this exact candidate SHA.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npx vitest run --coverage=false src/ui/careerStrategies.test.ts src/ui/careerView.test.tsx
+E2E_PORT=4919 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/round-149-career-strategies.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-149-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=4920 \
+  ./scripts/verify --profile=development
+```
+
+Focused unit/UI evidence: 12/12 passed. Focused Playwright evidence: 2/2
+passed, including 393px branch/reload/draft persistence, 320px controls,
+200% text, no horizontal overflow, and screenshots under
+`output/playwright/round-149/`. The post-fix fixed-deck probes also passed
+10/10 (4 surface-sweep cases and 4 retained 32px Career deck cases, alongside
+the 2/2 Round-149 suite).
+
+## Important architectural decisions
+
+- `projectCareerPlan` reuses the existing private `projectCareerRouteFromState`
+  accounting through a private evening-with-state helper. Projection clones
+  carry forward route state only inside the returned value; the source state is
+  never mutated and no command is emitted.
+- Strategy choice is a UI preference, not simulation state. Replanning changes
+  only the selected preview. Explicit Load tonight writes the existing draft
+  through the established route-hour callback; reload restores the Worker
+  schedule and does not restore an unsent draft.
+- The strategy card opens from the existing Career progress disclosure in a
+  fixed contextual overlay; pager count/navigation and the closed funding page
+  remain unchanged. Full explanation is behind the compact Info disclosure;
+  normal, portrait, and 200% layouts use scoped navy/gold rules.
+
+## Known limitations and risks
+
+- Projections are configuration-derived expected outcomes. Later manual
+  evenings can differ after purchases, model changes, evaluation, release, or
+  real route outcomes; the card intentionally labels them Preview.
+- A selected strategy preference is browser-local and advisory; clearing site
+  storage resets it to Cash and does not touch the simulation save.
+- Full-release commercial, WebKit/native, physical-performance, memory,
+  battery, and thermal lanes remain parked under D-044. No publish/deployment
+  performed by this candidate.
+
+## Checks not run
+
+- The one canonical D-044 development attempt was run at
+  `.cache/verification/round-149-final` before the overlay repair. Setup,
+  format, lint, typecheck, 86 Vitest files / 442 tests, all balance lanes,
+  build, and production audit passed; root-browser-PWA reached 403 passed but
+  stopped with seven failures: one Hype/Fear lifecycle failure and six Career
+  fixed-deck failures caused by the pre-fix strategy card pushing Submit/Release
+  below the nav. The overlay repair was then checked by the focused 2/2
+  Round-149 suite and 10/10 fixed-deck probes. Do not treat the pre-fix
+  canonical result as acceptance; the independent verifier should run the
+  canonical gate on this exact candidate.
+- Full-release profile and deployment are intentionally not run. Parent asked
+  not to rerun the canonical gate in this role turn after the focused repair.
+
+## Final evidence
+
+- Ignored captures: `output/playwright/round-149/strategy-cup-393.png`,
+  `strategy-320.png`, `strategy-320-text-200.png`, plus the live 393 capture.
+- Canonical evidence directory: `.cache/verification/round-149-final` (pre-fix
+  run; not a final acceptance result).
+- Candidate commit: returned separately after the final gate and clean-status
+  check.
+
 # Candidate handoff — Round 148 compact goal/focus deck repair
 
 Implementation base: `aa2b8e5c23cac7239066d6ec94147a727b06d5b6`. Candidate SHA

@@ -2156,3 +2156,36 @@
   reload drops a valid preference, a legacy focus ID stops working, ETA ignores
   queued locked work or reports a guarantee, offline preview bypasses policy
   bounds, or the compact goal card overlaps at supported portrait/text sizes.
+
+## D-082 — Career strategy is a three-night projection over existing routes
+
+- **Decision:** Add three presentation-only strategy presets to Career: Cash
+  sprint (4h freelance), Cup push (1h freelance + 3h competition), and
+  Deskflow build (1h freelance + 3h product before release; 1h freelance +
+  2h product + 1h maintenance after release). Project all three evenings
+  sequentially on cloned state with the authoritative route accounting.
+- **Interaction contract:** The selected preset is a browser-local UI
+  preference (`goldilocks-career-strategy-v1`). Choosing/revisiting a preset
+  never edits the schedule. A separate explicit Load tonight action replaces
+  only the App-session editable draft; Run scheduled evening remains the sole
+  Worker transaction. No route work, purchase, Cup submission, release,
+  savings transfer, or offline automation is initiated by the preview.
+- **Presentation contract:** Show compact preset comparison, per-night route
+  allocation, cumulative configured cost/cash, route progress, blocked or
+  milestone constraint, and the active personal-goal savings link where one is
+  selected. Reuse existing navy/gold surfaces and glyphs; no new tab, save
+  field, command, route, or scroll surface.
+- **Compatibility:** Pure projections carry forward released-product debt,
+  revenue, maintenance, Cup progress, build progress, costs, and cash across
+  manual evenings. Reload/offline cannot replay preview progress or overwrite a
+  draft. Existing schedule, save, navigation, 320/393px, desktop, and 200%
+  text contracts remain authoritative.
+- **Evidence:** `src/simulation/engine.ts`,
+  `src/ui/careerStrategies.ts`, focused strategy/UI tests,
+  `tests/e2e/round-149-career-strategies.spec.ts`, and ignored captures under
+  `output/playwright/round-149/`.
+- **Reversal condition:** Revisit if a preset changes the Worker/save before
+  explicit load/run, branches disagree with route accounting, a released
+  product plan omits support debt/revenue tradeoffs, reload/offline replays
+  progress, or any compact strategy control/third night is clipped at the
+  supported portrait/text sizes.

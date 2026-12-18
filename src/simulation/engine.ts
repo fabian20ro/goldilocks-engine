@@ -2270,10 +2270,10 @@ export function projectCareerRoute(
  * read: it models the same route accounting but never creates ledger entries,
  * advances time, or changes the durable schedule.
  */
-export function projectCareerEvening(
+function projectCareerEveningFromState(
   state: SimulationState,
   allocations: Readonly<Record<CareerRoute, number>>,
-): CareerEveningProjection {
+): { projection: CareerEveningProjection; state: SimulationState } {
   let remaining = EVENING_HOURS;
   let next = state;
   const routes: CareerRouteProjection[] = [];
@@ -2321,7 +2321,7 @@ export function projectCareerEvening(
     routes.reduce((total, route) => total + route.hours, 0),
     2,
   );
-  return {
+  const projection: CareerEveningProjection = {
     routes,
     hours,
     gross,
@@ -2356,7 +2356,91 @@ export function projectCareerEvening(
       3,
     ),
     constraint:
-      routes.find((route) => route.constraint !== "")?.constraint ??
+      routes.find(
+        (route) => !route.constraint.startsWith("Configured operating"),
+      )?.constraint ??
+      routes[0]?.constraint ??
+      "Allocate at least one quarter hour to estimate this evening.",
+  };
+  return { projection, state: next };
+}
+
+/**
+ * Returns an ordered four-route evening estimate. This is deliberately a pure
+ * read: it models the same route accounting but never creates ledger entries,
+ * advances time, or changes the durable schedule.
+ */
+export function projectCareerEvening(
+  state: SimulationState,
+  allocations: Readonly<Record<CareerRoute, number>>,
+): CareerEveningProjection {
+  return projectCareerEveningFromState(state, allocations).projection;
+}
+
+export interface CareerPlanProjection {
+  evenings: readonly CareerEveningProjection[];
+  totalHours: number;
+  totalGross: number;
+  totalOperatingCost: number;
+  totalElectricityCost: number;
+  totalConfiguredCost: number;
+  totalEconomicNet: number;
+  cashChange: number;
+  unpaidCostChange: number;
+  competitionProgress: number;
+  productBuildProgress: number;
+  productRevenue: number;
+  maintenanceDebtReduction: number;
+  constraint: string;
+}
+
+/**
+ * Projects a sequence of manual evenings on cloned state. The returned
+ * values are presentation-only; no Worker command, ledger write, or schedule
+ * mutation occurs. Each evening is applied to the previous clone so released
+ * product debt, Cup progress, and cumulative accounting remain realistic.
+ */
+export function projectCareerPlan(
+  state: SimulationState,
+  evenings: readonly Readonly<Record<CareerRoute, number>>[],
+): CareerPlanProjection {
+  let next = state;
+  const projections: CareerEveningProjection[] = [];
+  for (const allocations of evenings) {
+    const projected = projectCareerEveningFromState(next, allocations);
+    projections.push(projected.projection);
+    next = projected.state;
+  }
+  const sum = (pick: (projection: CareerEveningProjection) => number) =>
+    round(
+      projections.reduce((total, projection) => total + pick(projection), 0),
+      3,
+    );
+  return {
+    evenings: projections,
+    totalHours: round(
+      sum((projection) => projection.hours),
+      2,
+    ),
+    totalGross: sum((projection) => projection.gross),
+    totalOperatingCost: sum((projection) => projection.operatingCost),
+    totalElectricityCost: sum((projection) => projection.electricityCost),
+    totalConfiguredCost: sum((projection) => projection.configuredCost),
+    totalEconomicNet: sum((projection) => projection.economicNet),
+    cashChange: sum((projection) => projection.cashChange),
+    unpaidCostChange: sum((projection) => projection.unpaidCostChange),
+    competitionProgress: sum((projection) => projection.competitionProgress),
+    productBuildProgress: sum((projection) => projection.productBuildProgress),
+    productRevenue: sum((projection) => projection.productRevenue),
+    maintenanceDebtReduction: sum(
+      (projection) => projection.maintenanceDebtReduction,
+    ),
+    constraint:
+      projections.find(
+        (projection) =>
+          projection.constraint !==
+          "Allocate at least one quarter hour to estimate this evening.",
+      )?.constraint ??
       "Allocate at least one quarter hour to estimate this evening.",
   };
 }

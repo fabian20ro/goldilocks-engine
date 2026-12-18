@@ -128,6 +128,45 @@ describe("Career Phase 2 action hierarchy", () => {
       });
     });
   });
+
+  it("previews three-night branches and loads only the first night on click", () => {
+    const state = createEstablishedScenarioState(149_003);
+    const onScheduleDraftChange = vi.fn();
+    render(
+      <CareerView
+        state={state}
+        command={vi.fn()}
+        scheduleDraft={emptySchedule}
+        scheduledDraftHours={0}
+        onScheduleDraftChange={onScheduleDraftChange}
+        hasDurablePersistenceFailure={false}
+        isRunBlocked={false}
+        onRunScheduledEvening={() => true}
+        onApplySafeOfflinePolicyNow={vi.fn()}
+      />,
+    );
+
+    selectCareerSection(3);
+    fireEvent.click(
+      screen.getByLabelText("Show Career progress and route actions"),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Plan 3 nights" }));
+    expect(screen.getByTestId("career-strategy-panel")).toBeVisible();
+    expect(screen.getByText("Night 1")).toBeVisible();
+    fireEvent.click(screen.getByRole("radio", { name: /^Cup/ }));
+    expect(screen.getByTestId("career-strategy-detail")).toHaveTextContent(
+      /Cup push/,
+    );
+    expect(screen.getByTestId("career-strategy-detail")).toHaveTextContent(
+      /Cup/,
+    );
+
+    fireEvent.click(screen.getByTestId("career-strategy-load"));
+    expect(onScheduleDraftChange).toHaveBeenCalledWith("freelance", 1);
+    expect(onScheduleDraftChange).toHaveBeenCalledWith("competition", 3);
+    expect(onScheduleDraftChange).toHaveBeenCalledWith("product", 0);
+    expect(onScheduleDraftChange).toHaveBeenCalledWith("maintenance", 0);
+  });
 });
 
 describe("Phase 4 compact money boundaries", () => {

@@ -5663,6 +5663,302 @@ h2 {
   font-size: 0.58rem;
 }
 
+/* Three-night Career strategy: a compact projection card, not a second
+ * navigation surface. All values come from the Worker engine's pure clone. */
+.career-content .career-strategy-panel {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.55rem;
+  padding: 0.62rem;
+  border: 1px solid #8a6743;
+  border-radius: 0.5rem;
+  background: #101a2a;
+}
+
+.career-strategy-heading,
+.career-strategy-detail-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.career-strategy-heading h3,
+.career-strategy-detail-heading h4 {
+  margin: 0.12rem 0 0;
+  color: #f0efe8;
+  font-size: 0.78rem;
+}
+
+.career-strategy-badge {
+  flex: 0 0 auto;
+  padding: 0.2rem 0.34rem;
+  border: 1px solid var(--acid-dim);
+  border-radius: 999px;
+  color: var(--acid);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.52rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.career-strategy-lede,
+.career-strategy-summary,
+.career-strategy-info p,
+.career-strategy-goal {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.59rem;
+  line-height: 1.35;
+}
+
+.career-strategy-summary span {
+  color: #d9bc8b;
+}
+
+.career-strategy-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+
+.career-strategy-choice {
+  display: grid;
+  min-width: 0;
+  min-height: 3rem;
+  gap: 0.2rem;
+  padding: 0.4rem;
+  border: 1px solid #40536d;
+  border-radius: 0.4rem;
+  background: #182436;
+  color: #a8b5c5;
+  text-align: left;
+  cursor: pointer;
+}
+
+.career-strategy-choice.selected {
+  border-color: var(--acid);
+  background: #493920;
+  color: var(--acid);
+}
+
+.career-strategy-choice-topline {
+  display: flex;
+  align-items: center;
+  gap: 0.28rem;
+  min-width: 0;
+}
+
+.career-strategy-choice strong,
+.career-strategy-choice small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.career-strategy-choice strong {
+  font-size: 0.65rem;
+}
+
+.career-strategy-choice small {
+  color: inherit;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.5rem;
+}
+
+.career-strategy-detail {
+  display: grid;
+  gap: 0.38rem;
+  min-width: 0;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--line);
+}
+
+.career-strategy-load {
+  min-height: 2.75rem;
+  max-width: 10rem;
+  padding: 0.4rem 0.55rem;
+  font-size: 0.58rem;
+}
+
+.career-strategy-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid var(--line);
+  background: var(--line);
+}
+
+.career-strategy-totals > div {
+  display: grid;
+  min-width: 0;
+  gap: 0.12rem;
+  padding: 0.38rem;
+  background: #142033;
+}
+
+.career-strategy-totals span,
+.career-strategy-totals small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.49rem;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.career-strategy-totals strong {
+  overflow: hidden;
+  color: #f5efe5;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.61rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.career-strategy-arc {
+  display: grid;
+  gap: 1px;
+  border: 1px solid var(--line);
+  background: var(--line);
+}
+
+.career-strategy-night {
+  display: grid;
+  grid-template-columns: 1.35rem minmax(4.5rem, 0.75fr) minmax(7rem, 1fr);
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.34rem;
+  background: #142033;
+}
+
+.career-strategy-night-index {
+  color: var(--acid);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.58rem;
+  font-weight: 800;
+}
+
+.career-strategy-night > div,
+.career-strategy-night-result {
+  display: grid;
+  min-width: 0;
+  gap: 0.1rem;
+}
+
+.career-strategy-night strong,
+.career-strategy-night small,
+.career-strategy-night-constraint {
+  overflow: hidden;
+  font-size: 0.5rem;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.career-strategy-night strong {
+  color: #f0efe8;
+}
+
+.career-strategy-night small,
+.career-strategy-night-constraint {
+  color: var(--muted);
+}
+
+.career-strategy-night-constraint {
+  grid-column: 2 / -1;
+  color: #d9bc8b;
+}
+
+.career-strategy-goal {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.28rem;
+  color: #d9bc8b;
+}
+
+.career-strategy-goal .semantic-glyph {
+  flex: 0 0 auto;
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.career-strategy-goal strong {
+  color: #f0efe8;
+}
+
+.career-strategy-info {
+  color: var(--muted);
+  font-size: 0.55rem;
+}
+
+.career-strategy-info summary {
+  min-height: 2.75rem;
+  padding: 0.35rem 0;
+  color: var(--cyan);
+  cursor: pointer;
+}
+
+.career-content .career-strategy-trigger {
+  flex: 0 0 auto;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.58rem;
+}
+
+.career-strategy-overlay {
+  position: fixed;
+  z-index: 50;
+  top: 0.65rem;
+  right: max(calc((100vw - 31rem) / 2 + 0.65rem), 0.65rem);
+  bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  left: max(calc((100vw - 31rem) / 2 + 0.65rem), 0.65rem);
+  display: grid;
+  min-height: 0;
+  pointer-events: none;
+  background: rgb(3 7 14 / 82%);
+}
+
+.main-content:has(.career-strategy-overlay) {
+  position: relative;
+  z-index: 90;
+}
+
+.career-strategy-overlay > .details-surface {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: min(100%, 30rem);
+  height: 100%;
+  min-height: 0;
+  margin: 0 auto;
+  overflow: hidden;
+  pointer-events: auto;
+  border-color: #e7b45b;
+  background: linear-gradient(145deg, #1b293d, #101a2a 72%);
+}
+
+.career-strategy-overlay .details-heading {
+  min-height: 3.15rem;
+}
+
+.career-strategy-overlay .details-body {
+  min-height: 0;
+  overflow: hidden;
+  padding: 0.45rem;
+}
+
+.career-strategy-overlay .career-strategy-panel {
+  align-content: start;
+  height: 100%;
+  max-height: 100%;
+  margin: 0;
+  overflow: hidden;
+  border: 0;
+  box-shadow: none;
+}
+
 .career-completion-feedback {
   overflow: hidden;
   border: 1px solid var(--acid-dim);
@@ -7334,6 +7630,85 @@ html[style*="font-size"] .surface-pager-page {
   .career-content .career-disclosure {
     max-height: 24rem;
     overflow: hidden;
+  }
+
+  .career-content .career-strategy-panel {
+    gap: 0.3rem;
+    margin: 0.35rem;
+    padding: 0.42rem;
+  }
+
+  .career-content .career-strategy-lede,
+  .career-content .career-strategy-summary {
+    display: none;
+  }
+
+  .career-content .career-strategy-heading h3,
+  .career-content .career-strategy-detail-heading h4 {
+    font-size: 0.7rem;
+  }
+
+  .career-content .career-strategy-choice {
+    min-height: 2.75rem;
+    padding: 0.32rem;
+  }
+
+  .career-content .career-strategy-choice strong {
+    font-size: 0.58rem;
+  }
+
+  .career-content .career-strategy-choice small {
+    font-size: 0.46rem;
+  }
+
+  .career-content .career-strategy-detail {
+    gap: 0.28rem;
+    padding-top: 0.28rem;
+  }
+
+  .career-content .career-strategy-load {
+    min-height: 2.75rem;
+    max-width: 8.5rem;
+    padding: 0.3rem;
+    font-size: 0.52rem;
+  }
+
+  .career-content .career-strategy-totals > div {
+    padding: 0.3rem;
+  }
+
+  .career-content .career-strategy-totals span,
+  .career-content .career-strategy-totals small {
+    font-size: 0.45rem;
+  }
+
+  .career-content .career-strategy-totals strong {
+    font-size: 0.55rem;
+  }
+
+  .career-content .career-strategy-night {
+    grid-template-columns: 1.1rem minmax(4rem, 0.75fr) minmax(6rem, 1fr);
+    gap: 0.25rem;
+    padding: 0.25rem;
+  }
+
+  .career-content .career-strategy-night strong,
+  .career-content .career-strategy-night small {
+    font-size: 0.47rem;
+  }
+
+  .career-content .career-strategy-night-constraint {
+    display: none;
+  }
+
+  .career-content .career-strategy-goal,
+  .career-content .career-strategy-info {
+    font-size: 0.5rem;
+  }
+
+  .career-content .career-strategy-info summary {
+    min-height: 2rem;
+    padding: 0.22rem 0;
   }
 
   .career-content .career-disclosure .concept-note {
@@ -11097,6 +11472,131 @@ html[data-text-scale="large"]
     margin: 0;
     overflow: hidden;
     padding: 6px;
+  }
+
+  html[data-text-scale="large"]
+    .career-content
+    .career-disclosure
+    > .career-strategy-panel {
+    height: calc(100% - 62px);
+    max-height: calc(100% - 62px);
+    margin: 0;
+    overflow: hidden;
+    padding: 6px;
+  }
+
+  html[data-text-scale="large"] .career-content .career-strategy-lede,
+  html[data-text-scale="large"] .career-content .career-strategy-summary,
+  html[data-text-scale="large"]
+    .career-content
+    .career-strategy-night-constraint {
+    display: none;
+  }
+
+  html[data-text-scale="large"] .career-content .career-strategy-panel {
+    gap: 4px;
+  }
+
+  html[data-text-scale="large"]
+    .career-content
+    .career-strategy-heading
+    .eyebrow,
+  html[data-text-scale="large"]
+    .career-content
+    .career-strategy-detail-heading
+    .eyebrow {
+    font-size: 10px;
+    line-height: 1;
+  }
+
+  html[data-text-scale="large"] .career-content .career-strategy-heading h3,
+  html[data-text-scale="large"]
+    .career-content
+    .career-strategy-detail-heading
+    h4 {
+    font-size: 13px;
+    line-height: 1.05;
+  }
+
+  html[data-text-scale="large"] .career-content .career-strategy-choice {
+    min-height: 44px;
+    padding: 4px;
+  }
+
+  html[data-text-scale="large"] .career-content .career-strategy-choice strong {
+    font-size: 11px;
+  }
+
+  html[data-text-scale="large"] .career-content .career-strategy-choice small {
+    font-size: 9px;
+  }
+
+  html[data-text-scale="large"] .career-content .career-strategy-load {
+    min-height: 44px;
+    padding: 4px;
+    font-size: 11px;
+  }
+
+  html[data-text-scale="large"] .career-content .career-strategy-totals > div,
+  html[data-text-scale="large"] .career-content .career-strategy-night {
+    padding: 2px 4px;
+  }
+
+  html[data-text-scale="large"] .career-content .career-strategy-totals span,
+  html[data-text-scale="large"] .career-content .career-strategy-totals small,
+  html[data-text-scale="large"] .career-content .career-strategy-night small,
+  html[data-text-scale="large"] .career-content .career-strategy-night strong,
+  html[data-text-scale="large"] .career-content .career-strategy-goal,
+  html[data-text-scale="large"] .career-content .career-strategy-info {
+    font-size: 10px;
+    line-height: 1.1;
+  }
+
+  html[data-text-scale="large"] .career-content .career-strategy-totals strong {
+    font-size: 11px;
+  }
+
+  html[data-text-scale="large"] .career-content .career-strategy-info {
+    display: none;
+  }
+
+  html[data-text-scale="large"]
+    .career-content
+    .career-strategy-overlay
+    .details-heading {
+    min-height: 48px;
+    gap: 4px;
+    padding: 4px;
+  }
+
+  html[data-text-scale="large"]
+    .career-content
+    .career-strategy-overlay
+    .details-heading
+    strong {
+    overflow: hidden;
+    font-size: 14px;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html[data-text-scale="large"]
+    .career-content
+    .career-strategy-overlay
+    .details-heading
+    button {
+    min-height: 44px;
+    min-width: 56px;
+    padding: 4px;
+    font-size: 11px;
+  }
+
+  html[data-text-scale="large"]
+    .career-content
+    .career-strategy-overlay
+    .details-body {
+    padding: 4px;
   }
 
   html[data-text-scale="large"] .career-content .career-project-grid,
