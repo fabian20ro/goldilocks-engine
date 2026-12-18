@@ -95,6 +95,14 @@ import {
   type InvestmentFocusId,
   type InvestmentFocusOption,
 } from "./investmentFocus";
+import {
+  isPersonalGoalId,
+  loadPersonalGoal,
+  persistPersonalGoal,
+  personalGoalOption,
+  personalGoalOptions,
+  type PersonalGoalId,
+} from "./personalGoals";
 import { dispatchPlanOptions, type DispatchPlanOption } from "./dispatchPlans";
 import {
   latestCareerScheduleWorkerRejection,
@@ -1976,6 +1984,7 @@ function BuildView({
   command,
   onboarding,
   investmentFocus,
+  personalGoal,
   selected,
   selectedStageId,
   detail,
@@ -1993,6 +2002,7 @@ function BuildView({
   command: (command: SimulationCommand) => void;
   onboarding: FirstSessionPresentation;
   investmentFocus: InvestmentFocusId | null;
+  personalGoal: PersonalGoalId | null;
   selected: PendingPlacement | null;
   selectedStageId: string;
   detail: ModuleDetail | null;
@@ -2022,39 +2032,44 @@ function BuildView({
   const focus = investmentFocusOptions(state).find(
     (option) => option.id === investmentFocus,
   );
+  const personal = personalGoalOption(state, personalGoal);
   const objective = onboarding.active
     ? onboarding.title
-    : focus
-      ? focus.achieved
-        ? focus.id === "expand-pipeline"
-          ? "Configure six process positions"
-          : "Inspect the equipped compute ceiling"
-        : focus.title
-      : !expansionOwned
-        ? `Fund ${expansion?.name ?? "pipeline expansion"}`
-        : state.activeExpansionId
-          ? "Configure six process positions"
-          : "Activate the owned expansion";
+    : personal
+      ? personal.targetName
+      : focus
+        ? focus.achieved
+          ? focus.id === "expand-pipeline"
+            ? "Configure six process positions"
+            : "Inspect the equipped compute ceiling"
+          : focus.title
+        : !expansionOwned
+          ? `Fund ${expansion?.name ?? "pipeline expansion"}`
+          : state.activeExpansionId
+            ? "Configure six process positions"
+            : "Activate the owned expansion";
   const objectiveProgress = onboarding.active
     ? onboarding.progressPercent
-    : focus
-      ? focus.fundedPercent
-      : !expansionOwned
-        ? Math.min(
-            100,
-            (state.resources.money / (expansion?.purchaseCost ?? 1)) * 100,
-          )
-        : state.activeExpansionId
+    : personal
+      ? personal.fundedPercent
+      : focus
+        ? focus.fundedPercent
+        : !expansionOwned
           ? Math.min(
               100,
-              (state.slots.filter(
-                (slot) =>
-                  getSlot(slot.slotId).type === "process" && slot.moduleId,
-              ).length /
-                6) *
-                100,
+              (state.resources.money / (expansion?.purchaseCost ?? 1)) * 100,
             )
-          : 0;
+          : state.activeExpansionId
+            ? Math.min(
+                100,
+                (state.slots.filter(
+                  (slot) =>
+                    getSlot(slot.slotId).type === "process" && slot.moduleId,
+                ).length /
+                  6) *
+                  100,
+              )
+            : 0;
   const beginPlacementFromLibrary = (moduleId: string, fromSlotId?: string) => {
     setPlacementSource("library");
     setLibraryOpen(false);
@@ -2121,6 +2136,14 @@ function BuildView({
               }}
             />
           </div>
+          {personal ? (
+            <small
+              className="objective-forecast"
+              data-testid="personal-goal-eta"
+            >
+              {personal.etaLabel} · {personal.offlineLabel}
+            </small>
+          ) : null}
         </div>
         <div>
           <span className="eyebrow">Dominant bottleneck</span>
@@ -2258,6 +2281,8 @@ function MoneyLoop({
   reducedMotion,
   targetId,
   goalModuleId,
+  personalGoalId,
+  onPersonalGoalChange,
   freshSettlementKey,
   onTargetChange,
   onboardingActive,
@@ -2266,6 +2291,8 @@ function MoneyLoop({
   reducedMotion: boolean;
   targetId: string | null;
   goalModuleId: string | null;
+  personalGoalId?: PersonalGoalId | null;
+  onPersonalGoalChange?: (goal: PersonalGoalId | null) => void;
   freshSettlementKey?: string | null;
   onTargetChange: (targetId: string | null) => void;
   onboardingActive: boolean;
@@ -2292,13 +2319,17 @@ function MoneyLoop({
   const goalModule = goalModuleId
     ? (modules.find((item) => item.id === goalModuleId) ?? null)
     : null;
+  const personalGoal = personalGoalOption(state, personalGoalId ?? null);
   const goalOwned = goalModule
     ? state.ownedModuleIds.includes(goalModule.id)
     : false;
   const goalInstalled = goalModule
     ? state.slots.some((slot) => slot.moduleId === goalModule.id)
     : false;
-  const fundingTarget = goalModule ?? target;
+  // A selected personal goal is the single live savings thread. Keep the
+  // older coarse useful-target preference intact in storage, but do not show
+  // it beside a personal hardware/expansion/module target.
+  const fundingTarget = personalGoal ? null : goalModule ?? target;
   const fundingPercent = fundingTarget
     ? goalModule
       ? goalOwned
@@ -2500,6 +2531,69 @@ function MoneyLoop({
               ) : null}
             </div>
           ) : null}
+        </section>
+      ) : null}
+      {personalGoal ? (
+        <section
+          className="personal-goal-inline"
+          aria-label="Personal goal progress"
+          data-testid="personal-goal-inline"
+        >
+          <span className="personal-goal-inline-mark" aria-hidden="true">
+            <DecorativeGlyph>
+              {personalGoal.kind === "hardware"
+                ? glyphs.equipment.rig
+                : personalGoal.kind === "expansion"
+                  ? glyphs.equipment.expansion
+                  : glyphs.equipment.module}
+            </DecorativeGlyph>
+          </span>
+          <div>
+            <span className="eyebrow">
+              Personal goal · {personalGoal.status}
+            </span>
+            <strong>{personalGoal.targetName}</strong>
+            <div
+              className="progress-track personal-goal-inline-track"
+              role="meter"
+              aria-label={`${personalGoal.targetName} personal goal progress`}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(personalGoal.fundedPercent)}
+            >
+              <span style={{ width: `${personalGoal.fundedPercent}%` }} />
+            </div>
+            <small>
+              {personalGoal.ready
+                ? personalGoal.etaLabel
+                : `${formatCompactCurrency(personalGoal.remaining)} to go · ${personalGoal.etaLabel}`}
+              {" · "}
+              {personalGoal.offlineLabel}
+            </small>
+            {onPersonalGoalChange ? (
+              <label className="personal-goal-inline-control">
+                <span className="visually-hidden">Change personal goal</span>
+                <select
+                  aria-label="Change personal goal"
+                  value={personalGoalId ?? ""}
+                  onChange={(event) =>
+                    onPersonalGoalChange(
+                      isPersonalGoalId(event.currentTarget.value)
+                        ? event.currentTarget.value
+                        : null,
+                    )
+                  }
+                >
+                  <option value="">Clear personal goal</option>
+                  {personalGoalOptions(state).map((option) => (
+                    <option key={option.id} value={option.id}>
+                      {option.targetName} · {formatCompactCurrency(option.cost)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+          </div>
         </section>
       ) : null}
       <p className="earnings-total">
@@ -3272,6 +3366,155 @@ function InvestmentFocusPanel({
   );
 }
 
+function PersonalGoalPanel({
+  state,
+  selected,
+  onSelect,
+}: {
+  state: SimulationState;
+  selected: PersonalGoalId | null;
+  onSelect: (goal: PersonalGoalId | null) => void;
+}) {
+  const options = personalGoalOptions(state);
+  const goal = personalGoalOption(state, selected);
+  const glyph =
+    goal?.kind === "hardware"
+      ? glyphs.equipment.rig
+      : goal?.kind === "expansion"
+        ? glyphs.equipment.expansion
+        : glyphs.equipment.module;
+  const readinessCopy = goal
+    ? goal.owned
+      ? goal.active
+        ? "Active now · compare the next bottleneck"
+        : goal.kind === "module"
+          ? "Owned · place it explicitly in Build"
+          : goal.kind === "hardware"
+            ? "Owned · equip it explicitly in Upgrades"
+            : "Owned · activate it explicitly in Upgrades"
+      : goal.ready
+        ? `Ready to buy · ${formatCompactCurrency(goal.cost)} price`
+        : `${Math.round(goal.fundedPercent)}% funded · ${formatCompactCurrency(goal.remaining)} to go`
+    : "";
+  return (
+    <section
+      className="panel personal-goal-panel"
+      aria-labelledby="personal-goal-title"
+      data-testid="personal-goal-panel"
+    >
+      <div className="section-heading compact">
+        <div>
+          <span className="eyebrow">Personal objective</span>
+          <h2 id="personal-goal-title">Choose what you are saving for</h2>
+        </div>
+        {goal ? (
+          <button
+            type="button"
+            className="secondary-action personal-goal-clear"
+            onClick={() => onSelect(null)}
+          >
+            Clear
+          </button>
+        ) : null}
+      </div>
+      <label className="personal-goal-picker">
+        <span>Goal</span>
+        <select
+          aria-label="Personal savings goal"
+          value={selected ?? ""}
+          onChange={(event) =>
+            onSelect(
+              isPersonalGoalId(event.currentTarget.value)
+                ? event.currentTarget.value
+                : null,
+            )
+          }
+        >
+          <option value="">No goal selected</option>
+          <optgroup label="Modules">
+            {options
+              .filter((option) => option.kind === "module")
+              .map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.targetName} · {formatCompactCurrency(option.cost)}
+                </option>
+              ))}
+          </optgroup>
+          <optgroup label="Hardware">
+            {options
+              .filter((option) => option.kind === "hardware")
+              .map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.targetName} · {formatCompactCurrency(option.cost)}
+                </option>
+              ))}
+          </optgroup>
+          <optgroup label="Pipeline">
+            {options
+              .filter((option) => option.kind === "expansion")
+              .map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.targetName} · {formatCompactCurrency(option.cost)}
+                </option>
+              ))}
+          </optgroup>
+        </select>
+      </label>
+      {goal ? (
+        <article
+          className={`personal-goal-card ${goal.ready ? "is-ready" : ""}`}
+          data-testid="personal-goal-card"
+        >
+          <span className="personal-goal-art" aria-hidden="true">
+            <DecorativeGlyph>{glyph}</DecorativeGlyph>
+          </span>
+          <div className="personal-goal-copy">
+            <div className="personal-goal-title-row">
+              <div>
+                <span className="equipment-state">{goal.status}</span>
+                <strong>{goal.targetName}</strong>
+              </div>
+              <span className="personal-goal-cost">
+                {formatCompactCurrency(goal.cost)}
+              </span>
+            </div>
+            <div
+              className="progress-track personal-goal-progress"
+              role="meter"
+              aria-label={`${goal.targetName} personal goal progress`}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(goal.fundedPercent)}
+            >
+              <span style={{ width: `${goal.fundedPercent}%` }} />
+            </div>
+            <div className="personal-goal-meta">
+              <span>{readinessCopy}</span>
+              <span>{goal.etaLabel}</span>
+            </div>
+            <div className="personal-goal-impact">
+              <span>
+                <small>BENEFIT</small>
+                <b>{goal.benefit}</b>
+              </span>
+              <span>
+                <small>TRADEOFF</small>
+                <b>{goal.tradeoff}</b>
+              </span>
+            </div>
+            <small className="personal-goal-offline">{goal.offlineLabel}</small>
+          </div>
+        </article>
+      ) : (
+        <p className="personal-goal-empty">
+          Pick one target. The same goal will follow your Build, Jobs, and
+          return briefings until you clear it.
+        </p>
+      )}
+    </section>
+  );
+}
+
 function UpgradesView({
   state,
   command,
@@ -3280,6 +3523,8 @@ function UpgradesView({
   pendingPlacementModuleId,
   investmentFocus,
   onInvestmentFocusChange,
+  personalGoal,
+  onPersonalGoalChange,
 }: {
   state: SimulationState;
   command: (command: SimulationCommand) => void;
@@ -3288,6 +3533,8 @@ function UpgradesView({
   pendingPlacementModuleId: string | null;
   investmentFocus: InvestmentFocusId | null;
   onInvestmentFocusChange: (focus: InvestmentFocusId) => void;
+  personalGoal?: PersonalGoalId | null;
+  onPersonalGoalChange: (goal: PersonalGoalId | null) => void;
 }) {
   const moduleInventory = selectModuleInventory(state);
   const recommendedEntry = onboarding.recommendedModuleId
@@ -3351,6 +3598,18 @@ function UpgradesView({
           )}
         />
       </section>
+      {state.firstSession.step === "complete" ? (
+        <section
+          className="personal-goal-page"
+          aria-label="Personal savings goal"
+        >
+          <PersonalGoalPanel
+            state={state}
+            selected={personalGoal ?? null}
+            onSelect={onPersonalGoalChange}
+          />
+        </section>
+      ) : null}
       {state.firstSession.step === "complete" ? (
         <InvestmentFocusPanel
           state={state}
@@ -3814,6 +4073,8 @@ export function JobsView({
   reducedMotion,
   usefulTarget,
   onUsefulTargetChange,
+  personalGoal,
+  onPersonalGoalChange,
   onboarding,
   freshSettlementKey,
 }: {
@@ -3823,6 +4084,8 @@ export function JobsView({
   reducedMotion: boolean;
   usefulTarget: string | null;
   onUsefulTargetChange: (targetId: string | null) => void;
+  personalGoal?: PersonalGoalId | null;
+  onPersonalGoalChange?: (goal: PersonalGoalId | null) => void;
   onboarding: FirstSessionPresentation;
   freshSettlementKey?: string | null;
 }) {
@@ -3885,6 +4148,8 @@ export function JobsView({
       goalModuleId={
         onboarding.active ? onboarding.recommendedModuleId : usefulTarget
       }
+      personalGoalId={personalGoal}
+      onPersonalGoalChange={onPersonalGoalChange}
       freshSettlementKey={freshSettlementKey}
       onTargetChange={onUsefulTargetChange}
       onboardingActive={onboarding.active}
@@ -4767,6 +5032,7 @@ function ReturnBriefing({
   feedback,
   offlineReturnHours,
   offlineAutomationEnabled,
+  personalGoalId,
   onDismiss,
   onOpenCareer,
   onOpenUpgrades,
@@ -4775,6 +5041,7 @@ function ReturnBriefing({
   feedback: CareerCompletionFeedback | null;
   offlineReturnHours: number;
   offlineAutomationEnabled: boolean;
+  personalGoalId: PersonalGoalId | null;
   onDismiss: () => void;
   onOpenCareer: () => void;
   onOpenUpgrades: () => void;
@@ -4782,14 +5049,22 @@ function ReturnBriefing({
   const money = (amount: number) => formatCompactCurrency(amount);
   if (!feedback && offlineAutomationEnabled) return null;
   const opportunity = feedback ? returnOpportunity(state, feedback) : null;
+  const personalGoal = personalGoalOption(
+    state,
+    personalGoalId,
+    offlineReturnHours,
+  );
   const progressItems = feedback
     ? returnProgressItems(feedback.projection, money)
     : [];
   const nextTarget =
     opportunity?.newlyAffordable[0] ?? opportunity?.next ?? null;
-  const canOpenUpgrades = nextTarget
-    ? state.resources.money >= nextTarget.purchaseCost
-    : false;
+  const canOpenUpgrades = personalGoal
+    ? true
+    : nextTarget
+      ? state.resources.money >= nextTarget.purchaseCost
+      : false;
+  const compareTargetName = personalGoal?.targetName ?? nextTarget?.name;
   const fundingPercent = nextTarget
     ? Math.min(100, (state.resources.money / nextTarget.purchaseCost) * 100)
     : 100;
@@ -4875,6 +5150,32 @@ function ReturnBriefing({
               <strong>{money(state.resources.money)}</strong>
             </div>
           </div>
+          {personalGoal ? (
+            <div
+              className="return-personal-goal"
+              data-testid="return-personal-goal"
+            >
+              <span className="eyebrow">Your goal · {personalGoal.status}</span>
+              <strong>{personalGoal.targetName}</strong>
+              <span
+                className="return-opportunity-track"
+                role="meter"
+                aria-label={`${personalGoal.targetName} personal goal progress`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(personalGoal.fundedPercent)}
+              >
+                <span style={{ width: `${personalGoal.fundedPercent}%` }} />
+              </span>
+              <small>
+                {personalGoal.ready
+                  ? personalGoal.etaLabel
+                  : `${formatCompactCurrency(personalGoal.remaining)} to go · ${personalGoal.etaLabel}`}
+                {" · "}
+                {personalGoal.offlineLabel}
+              </small>
+            </div>
+          ) : null}
           <div className="return-briefing-opportunity">
             <span className="return-opportunity-art" aria-hidden="true">
               {nextTarget ? (
@@ -4947,7 +5248,7 @@ function ReturnBriefing({
               onClick={canOpenUpgrades ? onOpenUpgrades : onOpenCareer}
             >
               {canOpenUpgrades
-                ? `Compare ${nextTarget?.name ?? "upgrade"}`
+                ? `Compare ${compareTargetName ?? "upgrade"}`
                 : "Plan the next evening"}
             </button>
             <button
@@ -6355,6 +6656,9 @@ export function App() {
   );
   const [investmentFocus, setInvestmentFocus] =
     useState<InvestmentFocusId | null>(loadInvestmentFocus);
+  const [personalGoal, setPersonalGoal] = useState<PersonalGoalId | null>(
+    loadPersonalGoal,
+  );
   const [reducedMotion, setReducedMotion] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
@@ -6727,6 +7031,10 @@ export function App() {
   useEffect(() => {
     persistInvestmentFocus(investmentFocus);
   }, [investmentFocus]);
+
+  useEffect(() => {
+    persistPersonalGoal(personalGoal);
+  }, [personalGoal]);
 
   useEffect(() => {
     if (!usefulTarget || !state.ownedModuleIds.includes(usefulTarget)) return;
@@ -7234,6 +7542,7 @@ export function App() {
               feedback={returnFeedback}
               offlineReturnHours={offlineReturnHours}
               offlineAutomationEnabled={offlineAutomationEnabledOnReturn}
+              personalGoalId={personalGoal}
               onDismiss={dismissReturnBriefing}
               onOpenCareer={openReturnCareer}
               onOpenUpgrades={openReturnUpgrades}
@@ -7251,6 +7560,7 @@ export function App() {
               command={command}
               onboarding={onboarding}
               investmentFocus={investmentFocus}
+              personalGoal={personalGoal}
               selected={selected}
               selectedStageId={selectedStageId}
               detail={moduleDetail}
@@ -7272,6 +7582,8 @@ export function App() {
               reducedMotion={reducedMotion}
               usefulTarget={usefulTarget}
               onUsefulTargetChange={setUsefulTarget}
+              personalGoal={personalGoal}
+              onPersonalGoalChange={setPersonalGoal}
               onboarding={onboarding}
               freshSettlementKey={
                 progressTransition?.kind === "settlement"
@@ -7300,6 +7612,8 @@ export function App() {
               pendingPlacementModuleId={selected?.moduleId ?? null}
               investmentFocus={investmentFocus}
               onInvestmentFocusChange={setInvestmentFocus}
+              personalGoal={personalGoal}
+              onPersonalGoalChange={setPersonalGoal}
               onChooseModule={(moduleId) => {
                 const equippedSlot = state.slots.find(
                   (slot) => slot.moduleId === moduleId,

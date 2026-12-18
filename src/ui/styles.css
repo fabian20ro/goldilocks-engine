@@ -4109,6 +4109,379 @@ h2 {
   line-height: 1.45;
 }
 
+.personal-goal-panel {
+  border-color: #6f7f96;
+  background: linear-gradient(145deg, #142236, #0f1929 78%);
+}
+
+.personal-goal-picker {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.8rem 0.55rem;
+  color: var(--cyan);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.personal-goal-picker select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.45rem 0.55rem;
+  color: #f5efe5;
+  font-family: inherit;
+  font-size: 0.7rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.personal-goal-clear {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.35rem 0.55rem;
+}
+
+.personal-goal-card {
+  display: grid;
+  grid-template-columns: 2.8rem minmax(0, 1fr);
+  gap: 0.65rem;
+  margin: 0 0.8rem 0.75rem;
+  padding: 0.65rem;
+  border: 1px solid #536a84;
+  border-radius: 0.55rem;
+  background: #101b2c;
+}
+
+.personal-goal-card.is-ready {
+  border-color: var(--acid);
+  box-shadow: inset 0 0 0 1px rgb(231 180 91 / 22%);
+}
+
+.personal-goal-art,
+.personal-goal-inline-mark {
+  display: grid;
+  width: 2.7rem;
+  height: 2.7rem;
+  place-items: center;
+  border: 1px solid var(--cyan);
+  border-radius: 0.45rem;
+  background: #16283a;
+  color: var(--acid);
+}
+
+.personal-goal-copy {
+  display: grid;
+  min-width: 0;
+  gap: 0.35rem;
+}
+
+.personal-goal-title-row,
+.personal-goal-meta {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+}
+
+.personal-goal-title-row > div {
+  display: grid;
+  min-width: 0;
+  gap: 0.18rem;
+}
+
+.personal-goal-title-row {
+  overflow: hidden;
+}
+
+.personal-goal-title-row strong {
+  overflow-wrap: anywhere;
+  color: #f5efe5;
+  font-size: 0.83rem;
+}
+
+.personal-goal-cost {
+  flex: 0 0 auto;
+  color: var(--acid);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.7rem;
+}
+
+.personal-goal-progress,
+.personal-goal-inline-track {
+  margin: 0;
+}
+
+.personal-goal-meta,
+.personal-goal-offline {
+  color: var(--muted);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.57rem;
+}
+
+.personal-goal-meta span:last-child {
+  color: var(--acid);
+  text-align: right;
+}
+
+.personal-goal-impact {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.personal-goal-impact span {
+  display: grid;
+  min-width: 0;
+  gap: 0.15rem;
+  padding: 0.35rem;
+  border-left: 2px solid var(--cyan);
+  background: #162438;
+}
+
+.personal-goal-impact span:last-child {
+  border-left-color: var(--acid);
+}
+
+.personal-goal-impact small {
+  color: var(--cyan);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.48rem;
+  letter-spacing: 0.07em;
+}
+
+.personal-goal-impact span:last-child small {
+  color: var(--acid);
+}
+
+.personal-goal-impact b {
+  overflow-wrap: anywhere;
+  color: #d7e0e8;
+  font-size: 0.58rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.personal-goal-offline {
+  overflow-wrap: anywhere;
+}
+
+.personal-goal-empty {
+  margin: 0 0.8rem 0.75rem;
+  padding: 0.65rem;
+  border-left: 2px solid var(--cyan);
+  background: #101e20;
+  color: #c4ccd7;
+  font-size: 0.68rem;
+  line-height: 1.35;
+}
+
+.objective-forecast {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--muted);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.57rem;
+  line-height: 1.3;
+}
+
+.personal-goal-inline {
+  display: grid;
+  grid-template-columns: 2.2rem minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.35rem 0;
+  padding: 0.4rem;
+  border: 1px solid #536a84;
+  border-radius: 0.45rem;
+  background: #101b2c;
+}
+
+.personal-goal-inline-mark {
+  width: 2.1rem;
+  height: 2.1rem;
+}
+
+.personal-goal-inline > div {
+  display: grid;
+  min-width: 0;
+  gap: 0.18rem;
+}
+
+.personal-goal-inline strong {
+  overflow-wrap: anywhere;
+  color: #f5efe5;
+  font-size: 0.7rem;
+}
+
+.personal-goal-inline small {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.54rem;
+  line-height: 1.25;
+}
+
+.personal-goal-inline-control {
+  display: block;
+  min-width: 0;
+}
+
+.personal-goal-inline-control select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.28rem 0.4rem;
+  border: 1px solid #536a84;
+  border-radius: 0.35rem;
+  background: #101a2a;
+  color: var(--cyan);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.57rem;
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) {
+  html[data-text-scale="large"] .upgrades-content .personal-goal-picker {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 4px;
+    padding: 0 6px 6px;
+    font-size: 11px;
+  }
+
+  html[data-text-scale="large"] .upgrades-content .personal-goal-picker select {
+    min-height: 44px;
+    font-size: 14px;
+  }
+
+  html[data-text-scale="large"] .upgrades-content .personal-goal-card {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 6px;
+    margin: 0 6px 6px;
+    padding: 6px;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .personal-goal-panel
+    > .section-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    align-items: start;
+    gap: 4px;
+    min-height: 48px;
+    padding: 6px;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .personal-goal-panel
+    > .section-heading
+    h2 {
+    max-height: 44px;
+    overflow: hidden;
+    font-size: 20px;
+    line-height: 1.05;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .personal-goal-panel
+    .personal-goal-clear {
+    width: 44px;
+    min-width: 44px;
+    max-width: 44px;
+    height: 44px;
+    padding: 0;
+    overflow: hidden;
+    font-size: 0;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .personal-goal-panel
+    .personal-goal-clear::after {
+    content: "×";
+    font-size: 24px;
+    line-height: 1;
+  }
+
+  html[data-text-scale="large"] .upgrades-content .personal-goal-art {
+    width: 44px;
+    height: 44px;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .personal-goal-title-row
+    strong {
+    font-size: 16px;
+    line-height: 1.05;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .personal-goal-title-row
+    .equipment-state {
+    font-size: 11px;
+    line-height: 1;
+  }
+
+  html[data-text-scale="large"] .upgrades-content .personal-goal-cost {
+    font-size: 14px;
+  }
+
+  html[data-text-scale="large"] .upgrades-content .personal-goal-title-row,
+  html[data-text-scale="large"] .upgrades-content .personal-goal-meta {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  html[data-text-scale="large"] .upgrades-content .personal-goal-meta span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .personal-goal-meta
+    span:last-child {
+    text-align: left;
+  }
+
+  html[data-text-scale="large"] .upgrades-content .personal-goal-meta,
+  html[data-text-scale="large"] .upgrades-content .personal-goal-offline {
+    font-size: 11px;
+    line-height: 1.1;
+  }
+
+  html[data-text-scale="large"] .upgrades-content .personal-goal-impact {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  html[data-text-scale="large"] .upgrades-content .personal-goal-copy {
+    gap: 4px;
+  }
+
+  html[data-text-scale="large"] .upgrades-content .personal-goal-impact span {
+    padding: 4px;
+  }
+
+  html[data-text-scale="large"] .upgrades-content .personal-goal-impact small {
+    font-size: 9px;
+  }
+
+  html[data-text-scale="large"] .upgrades-content .personal-goal-impact b {
+    font-size: 11px;
+    line-height: 1.1;
+  }
+}
+
 .placement-handoff {
   padding: 0.6rem;
   border: 1px solid var(--cyan);
@@ -5108,6 +5481,27 @@ h2 {
   font-size: 0.68rem;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.return-personal-goal {
+  display: grid;
+  gap: 0.22rem;
+  padding: 0.42rem 0.55rem;
+  border-left: 2px solid var(--cyan);
+  background: #101e20;
+}
+
+.return-personal-goal strong {
+  overflow-wrap: anywhere;
+  color: #f5efe5;
+  font-size: 0.72rem;
+}
+
+.return-personal-goal small {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.55rem;
 }
 
 .return-briefing-opportunity {

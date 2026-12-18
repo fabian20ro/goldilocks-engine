@@ -2122,3 +2122,37 @@
   appears before durable acknowledgement, repeats after reload, changes policy
   without consent, or clips its next action at the supported portrait/text
   sizes.
+
+## D-081 — Personal goal is an advisory, catalog-backed savings thread
+
+- **Decision:** Add one independently persisted personal goal preference for a
+  paid module, hardware rig, or pipeline expansion. The goal is selectable,
+  changeable, and clearable from the existing Upgrades and Jobs surfaces; Build,
+  Jobs, and the offline return report reuse the same catalog-derived target,
+  funding meter, active ETA, and offline preview.
+- **Interaction contract:** The goal never purchases, equips, activates, or
+  places anything. Preview cards show the real target benefit and tradeoff and
+  distinguish saving, ready-to-buy, owned/place, owned/equip, owned/activate,
+  and active states. Existing D-050 investment-focus IDs and storage remain
+  untouched and continue to own their separate coarse objective summary.
+- **Forecast boundary:** Active ETA replays the authoritative task progress
+  unit, current throughput, reliability, operating cost, demand saturation, and
+  locked queued quotes in a pure local forecast. Paused and idle states are
+  explicit; ETA copy is expected-value language, not a guarantee. Offline
+  preview reuses `projectCareerRoute` and tests quarter-hour windows against
+  the current schedule, policy enabled state, reliability, pipeline safety,
+  cost caps, cash reserve, and the shortest safe window that can fund the goal.
+- **Compatibility:** UI preference only (`goldilocks-personal-goal-v1`),
+  malformed/storage-failure safe, reload-safe, and deliberately outside the
+  simulation save, engine commands, Worker protocol, economy, and catalog.
+  Compact navy/gold presentation remains within existing fixed surfaces; no
+  tabs or new scroll rails are introduced.
+- **Evidence:** `src/ui/personalGoals.ts`, focused unit/lifecycle tests in
+  `src/ui/personalGoals.test.ts`, existing `investmentFocus` regression tests,
+  `src/ui/App.tsx`, and `tests/e2e/round-146-personal-goals.spec.ts` with
+  ignored captures under `output/playwright/round-146/` for 320/393, desktop,
+  enlarged text, reload, clear, no-spend, and offline-return paths.
+- **Reversal condition:** Revisit if a goal can spend or mutate the save,
+  reload drops a valid preference, a legacy focus ID stops working, ETA ignores
+  queued locked work or reports a guarantee, offline preview bypasses policy
+  bounds, or the compact goal card overlaps at supported portrait/text sizes.

@@ -2897,3 +2897,109 @@ plus disabled-policy setup at 320px/200% text.
   (38/38).
 - Ignored captures: `output/playwright/round-145/`, including
   `return-not-funded-393.png`.
+# Candidate handoff — Round 146 personal savings goals
+
+Implementation base: `e6f34bd152bd9ec0f7dbc4afdc5a14dd7386d4b5`. Candidate SHA
+will be recorded after the implementation commit. Development candidate only;
+no independent verifier verdict or release/deployment claim.
+
+## Implemented behavior summary
+
+- Added a catalog-backed personal goal preference for every paid module, paid
+  hardware rig, and pipeline expansion. Upgrades selects/changes/clears it;
+  Jobs exposes the same compact selector; Build, Jobs, and the offline return
+  report show the target, current cash progress, status, and forecast.
+- Added benefit/tradeoff previews sourced from the real catalog. Ownership is
+  separate from place/equip/activate/active state; selecting a goal never
+  spends money or issues a simulation command.
+- Active ETA forecasts queued and active engine tasks using each locked quote,
+  task progress, current throughput, reliability, operating cost, and demand
+  saturation. Idle, paused, and no-safe-route states remain distinct and ETA
+  copy is explicitly expected-value language.
+- Offline preview is presentation-only but reuses `projectCareerRoute` and
+  checks the actual disabled/scheduled/quarter-hour/cap/reliability/safety/
+  cash rules. It reports the shortest safe quarter-hour that can fund the
+  target, or an honest insufficient-window/blocked reason.
+- Added malformed/storage-failure-safe preference handling and reload coverage.
+  Existing D-050 investment-focus IDs and local preference remain compatible
+  and independent. Compact navy/gold styling keeps the goal card inside the
+  fixed 320/393px, desktop, and 200% surfaces.
+
+## Plan requirements covered
+
+- Personal objective gameplay slice: selection, live progress, active/offline
+  forecast, return visibility, meaningful purchase tradeoff, and explicit
+  ownership/equip/activate boundaries.
+- Existing onboarding, Jobs/Build/Upgrades navigation, save schema, economy,
+  Worker protocol, offline commands, and prior investment-focus flow remain
+  unchanged. `plan.md` and immutable verifier reports untouched.
+- D-081 records the product/forecast/persistence boundary.
+
+## Verifier findings resolved
+
+- No unresolved Round 145 FAIL was present at the supplied base. This
+  candidate adds production, unit, and browser evidence for the approved
+  personal-goals slice; independent verification must evaluate this exact
+  committed SHA.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npx vitest run src/ui/personalGoals.test.ts --coverage=false
+npx vitest run src/ui/personalGoals.test.ts src/ui/investmentFocus.test.ts \
+  src/ui/careerView.test.tsx src/simulation/careerProjection.test.ts --coverage=false
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test \
+  tests/e2e/round-146-personal-goals.spec.ts --reporter=list
+VERIFY_EVIDENCE_DIR=.cache/verification/round-146-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" \
+  ./scripts/verify --profile=development
+```
+
+Focused unit evidence passed 4/4 personal-goal tests and 18/18 related
+simulation/UI tests. Focused browser evidence passed 3/3, with ignored
+captures in `output/playwright/round-146/` for goal selection/clear/reload,
+320/393/desktop/enlarged text, and offline return.
+
+## Important architectural decisions
+
+- `src/ui/personalGoals.ts` is a pure presentation projection over existing
+  catalog and engine functions. `personalGoalOptions` computes catalog/status
+  choices cheaply and forecasts only the currently selected target; no
+  per-target ETA loop runs on every simulation tick.
+- Preference storage is deliberately separate from the durable simulation
+  save. Invalid values and storage exceptions fall back to no goal without
+  touching the save.
+- No purchase/equip/activate shortcut is attached to the selector. Existing
+  Upgrades cards remain the sole mutation path; personal goal state only guides
+  the next explicit action.
+
+## Known limitations and risks
+
+- ETA is a pure expected-value forecast. RNG delivery outcomes, future player
+  queue choices, and configuration changes can differ from it; the UI labels
+  this as expected and shows paused/idle/no-safe-route states.
+- Offline preview cannot predict a future player-authored schedule; it reports
+  the existing scheduled-evening defer rule and uses the actual available
+  return window when present.
+- Full-release commercial, WebKit/native, physical-performance, memory,
+  battery, and thermal lanes remain parked under D-044. No push/deploy done.
+
+## Checks not run
+
+- The canonical development gate is intentionally run once after the final
+  executable edits; its exact result and any parked D-044 lane are recorded
+  below before handoff.
+- Full-release profile and deployment not run; both remain out of scope.
+
+## Final evidence
+
+- Candidate commit: recorded after commit/amend.
+- Focused artifacts: ignored `output/playwright/round-146/` and Playwright
+  output from the exact command above.
+- Canonical evidence directory: `.cache/verification/round-146-final/`.
