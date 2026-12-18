@@ -194,6 +194,47 @@ async function waitForIdentity(
     .toEqual(expected);
 }
 
+async function settleControlledWorker(
+  page: Page,
+  scope: ScopeDefinition,
+  expected: BuildInfo,
+): Promise<void> {
+  await page.evaluate(
+    async ({ basePath, expectedBuild }) => {
+      const registration =
+        await navigator.serviceWorker.getRegistration(basePath);
+      const active = registration?.active;
+      if (
+        !active ||
+        active.state !== "activated" ||
+        navigator.serviceWorker.controller !== active
+      )
+        throw new Error("controlled worker is not fully active");
+
+      await new Promise<void>((resolve, reject) => {
+        const channel = new MessageChannel();
+        const timeout = window.setTimeout(() => {
+          channel.port1.close();
+          reject(new Error("controlled worker did not answer"));
+        }, 2_000);
+        channel.port1.onmessage = (event) => {
+          window.clearTimeout(timeout);
+          channel.port1.close();
+          const data = event.data as { buildId?: unknown } | null;
+          if (data?.buildId !== expectedBuild) {
+            reject(new Error("controlled worker identity is not settled"));
+            return;
+          }
+          resolve();
+        };
+        active.postMessage({ type: "GOLDILOCKS_PWA_VERSION" }, [channel.port2]);
+      });
+    },
+    { basePath: scope.basePath, expectedBuild: expected.version },
+  );
+  await page.waitForLoadState("networkidle");
+}
+
 test.describe("verifier round 028: stale worker URL identity", () => {
   test.setTimeout(60_000);
 
@@ -228,6 +269,7 @@ test.describe("verifier round 028: stale worker URL identity", () => {
           cacheNames: [buildA.cacheName],
           reloadMarker: null,
         });
+        await settleControlledWorker(page, scope, buildA);
 
         deployments[scope.name] = "b";
         await page.evaluate(async (basePath) => {

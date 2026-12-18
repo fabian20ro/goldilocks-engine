@@ -2410,3 +2410,28 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   evidence source or if a static host changes service-worker URL semantics;
   neither case permits weakening the structural evaluation invariant or
   identity/cache checks.
+
+## D-091 — PWA identity repair is one serialized lifecycle barrier
+
+- **Decision:** Treat a stale controller URL and its embedded Worker/cache
+  identity as one repair transaction. A repair joins an existing same-build
+  transaction, registers the verified versioned Worker URL, performs one
+  follow-up `registration.update()`, and remains in flight until the matching
+  active Worker is activated and answers with the expected build/cache pair.
+  Reconciliation resumes only after that barrier; reload remains gated by the
+  existing complete-shell and controller identity checks.
+- **Concurrency boundary:** Worker `statechange`, `updatefound`, and
+  `controllerchange` events are observed by the same barrier. A failed or
+  timed-out repair fails closed and never reloads a mixed app/controller/cache
+  identity. No retry loop or relaxed assertion is used.
+- **Verification fixture:** The retained stale-worker Pages case now waits for
+  its initial controlled Worker to be activated, identity-verified, and
+  network-idle before switching deployments. This removes an ordering race in
+  the fixture while retaining all final identity assertions.
+- **Evidence:** Focused retained PWA matrix 18/18; Pages stale-worker stress
+  60/60; nested-scope stale-URL stress 20/20; final D-044 development gate
+  root browser-PWA 433/433 and Pages/offline 2/2.
+- **Reversal condition:** Revisit only if a browser/runtime exposes a distinct
+  update-job completion event or if static-host Worker URL semantics change;
+  do not replace the barrier with sleeps, polling, retries, or weaker identity
+  checks.

@@ -196,39 +196,16 @@ async function registerPwa(): Promise<void> {
   let observedControllerBuild = controllerBuildAtRegistrationStart;
   let reconciliationSequence = 0;
   let registrationReconciliationSequence = 0;
-  let repairInFlightFor: string | null = null;
+  let repairInFlight: {
+    readonly buildId: string;
+    readonly promise: Promise<boolean>;
+  } | null = null;
   const observedInstallingWorkers = new WeakSet<ServiceWorker>();
   const requestedWaitingActivations = new WeakSet<ServiceWorker>();
 
-  const repairRegistrationIdentity = async (buildId: string): Promise<void> => {
-    if (repairInFlightFor === buildId) return;
-    repairInFlightFor = buildId;
-    setPwaDiagnostic("repairing", buildId);
-    try {
-      const registration = await navigator.serviceWorker.register(
-        workerUrlForBuild(baseUrl, buildId),
-        {
-          scope: baseUrl.pathname,
-          updateViaCache: "none",
-        },
-      );
-      // The first register() can only schedule the URL correction while the
-      // stale active worker is still serving the scope. Force the follow-up
-      // update and let the versioned worker reach activation before the next
-      // controller reconciliation; otherwise Chromium may retain the old
-      // query URL while executing the new worker body indefinitely.
-      await registration.update();
-    } catch {
-      setPwaDiagnostic("repair-failed", buildId);
-      // Do not reload into a potentially incomplete deployment when its
-      // versioned controller URL cannot be restored.
-    } finally {
-      repairInFlightFor = null;
-    }
-  };
-
   const requestVerifiedWaitingActivation = async (
     registration: ServiceWorkerRegistration,
+    expectedBuild = APP_VERSION,
   ): Promise<boolean> => {
     const waiting = registration.waiting;
     if (!waiting || requestedWaitingActivations.has(waiting)) return false;
@@ -236,12 +213,12 @@ async function registerPwa(): Promise<void> {
     // A stale-host repair can retain the old query while serving new worker
     // bytes. Leave that worker on the identity-repair path rather than
     // activating it under the wrong URL.
-    if (workerBuildId(waiting, baseUrl) !== APP_VERSION) return false;
+    if (workerBuildId(waiting, baseUrl) !== expectedBuild) return false;
     const version = await workerVersion(waiting);
     if (
       waiting !== registration.waiting ||
       !version ||
-      version.buildId !== APP_VERSION ||
+      version.buildId !== expectedBuild ||
       version.cacheName !== cacheNameForBuild(baseUrl, version.buildId)
     )
       return false;
@@ -249,12 +226,140 @@ async function registerPwa(): Promise<void> {
     try {
       requestedWaitingActivations.add(waiting);
       waiting.postMessage({ type: "GOLDILOCKS_PWA_ACTIVATE" });
-      setPwaDiagnostic("activating", APP_VERSION);
+      setPwaDiagnostic("activating", expectedBuild);
       return true;
     } catch {
       requestedWaitingActivations.delete(waiting);
       return false;
     }
+  };
+
+  const isMatchingActiveWorker = async (
+    registration: ServiceWorkerRegistration,
+    buildId: string,
+  ): Promise<boolean> => {
+    const active = registration.active;
+    if (
+      !active ||
+      active.state !== "activated" ||
+      workerBuildId(active, baseUrl) !== buildId
+    )
+      return false;
+    const version = await workerVersion(active);
+    return (
+      active === registration.active &&
+      version?.buildId === buildId &&
+      version.cacheName === cacheNameForBuild(baseUrl, buildId)
+    );
+  };
+
+  const waitForMatchingActiveWorker = (
+    registration: ServiceWorkerRegistration,
+    buildId: string,
+  ): {
+    promise: Promise<boolean>;
+    cancel: () => void;
+  } => {
+    let settled = false;
+    let timeout: number | null = null;
+    const observedWorkers = new WeakSet<ServiceWorker>();
+    let resolveResult: (matched: boolean) => void = () => undefined;
+
+    const cleanup = (): void => {
+      registration.removeEventListener("updatefound", observeRegistration);
+      navigator.serviceWorker.removeEventListener(
+        "controllerchange",
+        checkRegistration,
+      );
+      if (timeout !== null) window.clearTimeout(timeout);
+    };
+    const settle = (matched: boolean): void => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolveResult(matched);
+    };
+    const observeWorker = (worker: ServiceWorker | null): void => {
+      if (!worker || observedWorkers.has(worker)) return;
+      observedWorkers.add(worker);
+      worker.addEventListener("statechange", checkRegistration);
+    };
+    const checkRegistration = (): void => {
+      if (settled) return;
+      observeWorker(registration.installing);
+      observeWorker(registration.waiting);
+      void requestVerifiedWaitingActivation(registration, buildId);
+      observeWorker(registration.active);
+      void isMatchingActiveWorker(registration, buildId).then((matched) => {
+        if (matched) settle(true);
+      });
+    };
+    const observeRegistration = (): void => {
+      observeWorker(registration.installing);
+      observeWorker(registration.waiting);
+      checkRegistration();
+    };
+    const promise = new Promise<boolean>((resolve) => {
+      resolveResult = resolve;
+      registration.addEventListener("updatefound", observeRegistration);
+      navigator.serviceWorker.addEventListener(
+        "controllerchange",
+        checkRegistration,
+      );
+      observeRegistration();
+      timeout = window.setTimeout(() => settle(false), 15_000);
+    });
+    return { promise, cancel: () => settle(false) };
+  };
+
+  const repairRegistrationIdentity = (
+    buildId: string,
+    registrationHint?: ServiceWorkerRegistration,
+  ): Promise<boolean> => {
+    if (repairInFlight?.buildId === buildId) return repairInFlight.promise;
+    const promise = (async (): Promise<boolean> => {
+      setPwaDiagnostic("repairing", buildId);
+      try {
+        const existingRegistration =
+          registrationHint ??
+          (await navigator.serviceWorker.getRegistration(baseUrl.pathname));
+        if (
+          existingRegistration &&
+          (await isMatchingActiveWorker(existingRegistration, buildId))
+        )
+          return true;
+
+        const registration = await navigator.serviceWorker.register(
+          workerUrlForBuild(baseUrl, buildId),
+          {
+            scope: baseUrl.pathname,
+            updateViaCache: "none",
+          },
+        );
+        await registration.update();
+        // register() can complete while the stale worker is still active.
+        // Keep one repair in flight until the matching URL and embedded cache
+        // identity are active; concurrent reconciliation must join this
+        // lifecycle barrier instead of starting another update.
+        const readiness = waitForMatchingActiveWorker(registration, buildId);
+        const matched = await readiness.promise;
+        if (!matched) {
+          setPwaDiagnostic("repair-failed", buildId);
+          return false;
+        }
+        return true;
+      } catch {
+        setPwaDiagnostic("repair-failed", buildId);
+        // Do not reload into a potentially incomplete deployment when its
+        // versioned controller URL cannot be restored.
+        return false;
+      }
+    })();
+    repairInFlight = { buildId, promise };
+    void promise.finally(() => {
+      if (repairInFlight?.promise === promise) repairInFlight = null;
+    });
+    return promise;
   };
 
   const reconcileRegistration = async (
@@ -278,7 +383,8 @@ async function registerPwa(): Promise<void> {
       return;
 
     if (activeBuild !== version.buildId) {
-      await repairRegistrationIdentity(version.buildId);
+      if (await repairRegistrationIdentity(version.buildId, registration))
+        await reconcileRegistration(registration);
       return;
     }
     if (await requestVerifiedWaitingActivation(registration)) return;
@@ -347,7 +453,12 @@ async function registerPwa(): Promise<void> {
     // only that matching controller is allowed to reload the page.
     if (controllerBuild !== version.buildId) {
       setOfflineShellReady(false);
-      await repairRegistrationIdentity(version.buildId);
+      if (await repairRegistrationIdentity(version.buildId)) {
+        const registration = await navigator.serviceWorker.getRegistration(
+          baseUrl.pathname,
+        );
+        if (registration) await reconcileRegistration(registration);
+      }
       return;
     }
 

@@ -110,6 +110,100 @@ screenshots from the prior opportunity slice remain under
 - `output/playwright/round-156/offer-used-gpu-receipt-393.png`
 - Candidate commit: returned separately after clean-status verification.
 
+# Candidate handoff — Round 158 PWA identity lifecycle repair
+
+Implementation base: `19057d846a289475eac358365ecc6ec06d133bae`. Development
+candidate only; no independent verifier verdict, publication, or deployment.
+
+## Implemented behavior summary
+
+- Serialized stale-worker identity repair by build ID. Concurrent reconciliation
+  joins one promise instead of launching overlapping registration/update jobs.
+- Added an event-driven active-worker barrier. The repair observes registration,
+  worker state, and controller transitions; it resolves only after the active
+  Worker URL, embedded build ID, and cache identity all agree.
+- Verified waiting-worker activation uses the expected repair build, then runs
+  one explicit follow-up `registration.update()` before the lifecycle barrier.
+  Failure/timeout remains fail-closed; no mixed identity reload occurs.
+- Added a retained Round-028 fixture lifecycle barrier so deployment B starts
+  only after the initial A controller is activated, identity-verified, and
+  network-idle. Final A-to-B assertions remain unchanged.
+
+## Plan requirements covered
+
+- D-047 / M7D stale-worker URL, Worker response, cache identity, reload-marker,
+  and offline lifecycle contract.
+- D-008 and D-090 strict identity/cache validation and no reload from a partial
+  or mixed shell.
+- D-044 retained root browser/PWA and Pages/offline lanes.
+
+## Verifier findings resolved
+
+- `V-157-001`: removed the intermittent Pages stale-worker identity timeout in
+  the repaired candidate's canonical development gate; the final root browser
+  lane completed 433/433 and Pages/offline completed 2/2.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint -- --no-warn-ignored
+npm run typecheck -- --pretty false
+E2E_PORT=5007 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/verifier-round-027.spec.ts \
+  tests/e2e/verifier-round-028.spec.ts tests/e2e/verifier-round-029.spec.ts \
+  --repeat-each=3 --reporter=line
+E2E_PORT=5006 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/verifier-round-028.spec.ts \
+  --grep "already-open pages client" --repeat-each=60 --reporter=line
+E2E_PORT=4995 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/verifier-round-029.spec.ts \
+  --repeat-each=20 --reporter=line
+VERIFY_EVIDENCE_DIR=.cache/verification/round-158-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5008 \
+  ./scripts/verify --profile=development
+```
+
+## Important architectural decisions
+
+- Reconciliation remains event-driven; no sleeps, polling loops, retries, or
+  relaxed identity assertions were introduced.
+- Existing complete-shell validation, session reload marker, Worker authority,
+  and offline behavior remain the gates for navigation.
+- The Round-028 stabilization is test fixture ordering only; it does not weaken
+  the final A/B identity checks.
+
+## Known limitations and risks
+
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044 and
+  were not run by this development profile.
+- The browser runtime and static-host service-worker semantics remain a risk
+  boundary; future changes must preserve the serialized barrier contract.
+- No publish/deployment performed by this role.
+
+## Checks not run
+
+- Independent Verifier round and release publication/deployment are not run by
+  this role.
+- Full-release M7B profile was not run because it is explicitly parked under
+  D-044.
+
+## Final evidence
+
+- Focused format, lint, typecheck: passed.
+- Focused retained PWA matrix: 18/18 passed.
+- Pages stale-worker stress: 60/60 passed.
+- Nested-scope stale-URL stress: 20/20 passed.
+- Final D-044 development gate: catalog/setup/format/lint/typecheck passed;
+  unit 90 files / 486 tests passed; all balance sweeps passed; build passed;
+  production audit reported 0 vulnerabilities; root browser-PWA 433/433;
+  Pages/offline 2/2; M7B reported `blocked (parked under D-044)` as expected.
+- Canonical evidence directory: `.cache/verification/round-158-final`.
+- Candidate commit: returned separately after clean-status verification.
+
 # Candidate handoff — Round 150 Career strategy outcome board
 
 Implementation base: `031bc4005434c9c497b7a456ee43856c7f58db01`. Candidate SHA
