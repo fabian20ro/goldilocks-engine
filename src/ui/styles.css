@@ -5717,6 +5717,34 @@ h2 {
   background: #101a2a;
 }
 
+.career-specialization-status {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  color: #d9bc8b;
+  font-size: 0.58rem;
+  line-height: 1.2;
+}
+
+.career-specialization-status > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.career-specialization-status-badge {
+  flex: 0 0 auto;
+  color: var(--acid);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.52rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
 .career-specialization-heading {
   display: flex;
   align-items: center;
@@ -7740,7 +7768,7 @@ h2 {
   }
 
   .career-specialization-actions {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .career-overview-heading {
@@ -11994,9 +12022,31 @@ html[data-text-scale="large"]
     .career-specialization-choice-detail,
   html[data-text-scale="large"]
     .career-content
-    .career-specialization-placeholder,
-  html[data-text-scale="large"] .career-content .career-specialization-info {
+    .career-specialization-placeholder {
     display: none;
+  }
+
+  html[data-text-scale="large"] .career-content .career-specialization-status {
+    min-height: 18px;
+    gap: 4px;
+    font-size: 9px;
+    line-height: 1.1;
+  }
+
+  html[data-text-scale="large"]
+    .career-content
+    .career-specialization-status-badge {
+    font-size: 9px;
+  }
+
+  html[data-text-scale="large"]
+    .career-content
+    .career-specialization-choice-topline {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 2px;
+    text-align: center;
   }
 
   html[data-text-scale="large"] .career-content .career-specialization-choice {
@@ -12024,6 +12074,42 @@ html[data-text-scale="large"]
     overflow-wrap: anywhere;
   }
 
+  html[data-text-scale="large"]
+    .career-content
+    .career-specialization-choice
+    strong {
+    overflow-wrap: normal;
+    word-break: normal;
+    text-align: center;
+  }
+
+  html[data-text-scale="large"]
+    .career-content
+    .career-specialization-choice
+    small {
+    display: -webkit-box;
+    overflow: hidden;
+    text-align: center;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  html[data-text-scale="large"]
+    .career-content
+    .career-specialization-choice-metrics {
+    gap: 2px;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+
+  html[data-text-scale="large"]
+    .career-content
+    .career-specialization-choice-metrics
+    > span {
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+
   html[data-text-scale="large"] .career-content .career-specialization-confirm {
     grid-template-columns: minmax(0, 1fr);
     gap: 3px;
@@ -12038,6 +12124,33 @@ html[data-text-scale="large"]
   html[data-text-scale="large"] .career-content .career-strategy-path-action {
     min-height: 44px;
     font-size: 10px;
+  }
+
+  html[data-text-scale="large"] .career-content .career-specialization-info {
+    display: block;
+    min-height: 44px;
+    font-size: 9px;
+  }
+
+  html[data-text-scale="large"]
+    .career-content
+    .career-specialization-info
+    summary {
+    min-height: 44px;
+    padding: 4px;
+    font-size: 10px;
+    line-height: 1.1;
+  }
+
+  html[data-text-scale="large"] .career-content .career-specialization-info p {
+    display: -webkit-box;
+    max-height: 34px;
+    margin: 0 4px;
+    overflow: hidden;
+    font-size: 9px;
+    line-height: 1.1;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
   }
 
   html[data-text-scale="large"] .career-content .career-strategy-choices {

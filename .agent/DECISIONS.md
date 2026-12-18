@@ -2248,3 +2248,26 @@
   offline result, a legacy save loses progress or accepts an impossible
   specialization, or the chooser hides a quantitative tradeoff or clips a
   required action at supported text/portrait sizes.
+
+## D-085 — Career specialization chooser keeps the decision visual and open
+
+- **Decision:** Keep the existing Career path chooser as one compact Details
+  surface. Render short route names (`Client`, `Cup`, `Studio`) beside their
+  route glyphs, keep the full names/effects in accessible metadata, and use
+  compact quantitative labels so words never split mid-name at narrow widths.
+  Remove the repeated inner heading; the surface title and one-line path
+  status provide the hierarchy.
+- **Interaction contract:** The Info disclosure remains visible at normal and
+  200% text, opens in place without covering confirmation/cancel, and retains
+  a 44px summary. Before the commit action, the selected preview explicitly
+  says `Permanent this run`; cancel remains the neutral generalist boundary.
+- **Presentation contract:** The selected confirmation, Info copy, and both
+  actions remain inside the existing fixed overlay at 320/393px normal and
+  200% text. No inner vertical scroll or new tab is introduced; narrow actions
+  may share one row when both remain 44px targets.
+- **Evidence:** `src/ui/App.tsx`, `src/ui/styles.css`,
+  `tests/e2e/round-152-specialization.spec.ts`, and captures under
+  `output/playwright/round-152/`.
+- **Reversal condition:** Revisit if Info is hidden, clipped, or hit-tested by
+  another surface; if a short name becomes ambiguous without its accessible
+  full name; or if the selected permanence cue disappears before commit.

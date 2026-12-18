@@ -5567,14 +5567,13 @@ function CareerSpecializationChooser({
       aria-label="Career specialization choice"
       data-testid="career-specialization-panel"
     >
-      <div className="career-specialization-heading">
-        <div>
-          <span className="eyebrow">Run identity</span>
-          <strong className="career-specialization-heading-label">
-            Compare route tradeoffs
-          </strong>
-        </div>
-        <span className="career-strategy-badge">IRREVERSIBLE</span>
+      <div className="career-specialization-status" role="status">
+        <span>
+          {available
+            ? "Three evenings complete · one permanent path"
+            : `Unlocks after ${CAREER_SPECIALIZATION_UNLOCK_EVENINGS} completed evenings`}
+        </span>
+        <span className="career-specialization-status-badge">ONE PATH</span>
       </div>
       <p className="career-specialization-lede">
         {available
@@ -5615,16 +5614,21 @@ function CareerSpecializationChooser({
               data-testid={"career-specialization-" + specialization.id}
               onClick={() => setSelectedId(specialization.id)}
             >
-              <span className="career-specialization-choice-topline">
+              <span
+                className="career-specialization-choice-topline"
+                title={specialization.name}
+              >
                 <DecorativeGlyph>
                   {careerGlyph(specialization.route)}
                 </DecorativeGlyph>
-                <strong>{specialization.name}</strong>
+                <strong>{specialization.shortName}</strong>
               </span>
-              <small>{specialization.effectLabel}</small>
+              <small title={specialization.effectLabel}>
+                {specialization.compactEffectLabel}
+              </small>
               <span className="career-specialization-choice-metrics">
                 <span>
-                  3n cash {signedCareerMoney(plan.cashChange)} · Δ
+                  Cash {signedCareerMoney(plan.cashChange)} · Δ
                   <span
                     className={
                       cashDelta >= 0
@@ -5648,10 +5652,10 @@ function CareerSpecializationChooser({
                   </span>
                 </span>
                 <span>
-                  Deskflow{" "}
+                  {state.career.product.released ? "Rev" : "Build"}{" "}
                   {state.career.product.released
-                    ? "rev " + signedCareerMoney(plan.productRevenue)
-                    : "build +" + plan.productBuildProgress.toFixed(2)}{" "}
+                    ? signedCareerMoney(plan.productRevenue)
+                    : "+" + plan.productBuildProgress.toFixed(2)}{" "}
                   · Δ
                   <span
                     className={
@@ -5670,7 +5674,8 @@ function CareerSpecializationChooser({
                 {specialization.summary}
               </span>
               <span className="visually-hidden">
-                Compared with the generalist over three nights: cash{" "}
+                {specialization.name}. {specialization.effectLabel}. Compared
+                with the generalist over three nights: cash{" "}
                 {signedCareerMoney(cashDelta)}, Cup{" "}
                 {signedCareerProgress(cupDelta)}, and Deskflow{" "}
                 {signedCareerProgress(productDelta)}.
@@ -5685,12 +5690,18 @@ function CareerSpecializationChooser({
           data-testid="career-specialization-confirmation"
         >
           <div>
-            <span className="eyebrow">Selected path</span>
-            <strong>
+            <span
+              className="eyebrow"
+              data-testid="career-specialization-permanent"
+            >
+              Permanent this run
+            </span>
+            <strong title={selected.name}>
               <DecorativeGlyph>{careerGlyph(selected.route)}</DecorativeGlyph>{" "}
-              {selected.title}
+              {selected.shortName} path
             </strong>
-            <p>{selected.tradeoff}</p>
+            <p title={selected.tradeoff}>{selected.compactEffectLabel}</p>
+            <span className="visually-hidden">{selected.tradeoff}</span>
           </div>
           <dl className="career-specialization-comparison">
             <div>
@@ -5744,10 +5755,8 @@ function CareerSpecializationChooser({
       <details className="career-specialization-info">
         <summary>Info · permanent tradeoff</summary>
         <p>
-          The comparison uses the same 1.50h freelance + 1.25h Cup + 1.25h
-          Deskflow mix for three projected evenings. It is a forecast from the
-          live rig, not a reward or an automatic schedule. Ordinary plans,
-          purchases, evaluation, and release decisions stay open.
+          Three-night forecast only. Plans, purchases, evaluation, and release
+          stay open.
         </p>
       </details>
     </section>

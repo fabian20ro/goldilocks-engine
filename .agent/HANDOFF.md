@@ -107,6 +107,111 @@ browser/verifier tests, typecheck/lint/format, catalog validation, and
   lane, root-browser result described above; not independent acceptance).
 - Candidate commit: returned separately after clean-status verification.
 
+# Candidate handoff — Round 152 Career specialization presentation repair
+
+Implementation base: 74357af2f913b27ecaf5436cc3c9462cb6ca7bc0. Candidate SHA
+is returned separately after the final commit. Development candidate only; no
+independent verifier verdict or release/deployment claim.
+
+## Implemented behavior summary
+
+- Kept the Career specialization chooser inside its existing fixed surface and
+  removed the repeated inner heading.
+- Replaced narrow-width full route names with short visual labels (`Client`,
+  `Cup`, `Studio`) plus the existing route glyphs. Full names/effects remain in
+  titles and visually-hidden accessible text; compact labels keep the
+  quantitative comparison legible without mid-word wrapping.
+- Restored the Info disclosure at 320px and 393px, both at normal and 200%
+  text. The open copy, confirmation, cancel, and Info hit targets stay inside
+  the viewport without an inner scroll surface. Narrow confirmation/cancel
+  actions share a row while retaining 44px targets.
+- Added an explicit `Permanent this run` cue before commit, while cancel keeps
+  the neutral generalist boundary. No engine, save, command, or balance
+  semantics changed in this presentation repair.
+- Added responsive regression coverage and captures:
+  `tests/e2e/round-152-specialization.spec.ts` and
+  `output/playwright/round-152/selected-393.png`,
+  `output/playwright/round-152/info-320-large.png`.
+
+## Plan requirements covered
+
+- Resolved V-151-001: Info is visible, openable, and non-overlapping at
+  supported 320/393 portrait widths and 200% text.
+- Preserved the Round-151 optional permanent specialization behavior,
+  quantitative comparison, neutral cancel path, existing accessibility
+  metadata, and fixed-deck/no-scroll boundary.
+- Kept existing navy/gold styling and meaningful route glyphs; no new tab,
+  scroll rail, or automatic specialization choice.
+
+## Verifier findings resolved
+
+- V-151-001 from `.agent/verification/round-151.md`: large-text CSS no longer
+  hides `.career-specialization-info`; added layout, viewport, hit-testing,
+  and no-inner-scroll regression assertions.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npx prettier --write src/simulation/careerSpecializations.ts src/ui/App.tsx src/ui/styles.css
+npm run format:check
+npm run lint
+npm run typecheck
+npx vitest run --coverage=false src/simulation/careerSpecializations.test.ts \
+  src/simulation/verifierRound151.test.ts
+E2E_PORT=4956 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/round-152-specialization.spec.ts \
+  tests/e2e/verifier-round-151-adversarial.spec.ts \
+  tests/e2e/round-151-specialization.spec.ts \
+  tests/e2e/round-150-career-strategies.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-152-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=4956 \
+  ./scripts/verify --profile=development
+E2E_PORT=4957 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/pwa-update.spec.ts \
+  tests/e2e/verifier-round-028.spec.ts
+```
+
+Focused executable checks passed: typecheck, lint, focused unit 12/12,
+Round-152 2/2, Round-151 verifier 2/2, Round-151 2/2, and Round-150 2/2.
+The two PWA suites isolated after the canonical attempt passed 25/25.
+
+## Important architectural decisions
+
+- D-085 keeps the chooser visual and open: short names and compact deltas are
+  presentation-only, while full route/effect prose remains available through
+  title and hidden accessible text.
+- Info remains a native disclosure in the existing overlay. Its short forecast
+  copy preserves the actionable surface at 200% without hiding the disclosure.
+- The permanent cue is rendered in the selected preview before the existing
+  guarded commit command; cancel and all engine/save behavior remain unchanged.
+
+## Known limitations and risks
+
+- The single final development gate reached root-browser-pwa after 408 passed,
+  then two unrelated PWA update/worker-identity tests timed out and 12 later
+  tests did not run. Evidence: `.cache/verification/round-152-final`.
+- Those two PWA tests passed in isolation immediately afterward (25/25), which
+  indicates a service-worker timing race rather than a specialization failure;
+  the canonical gate remains recorded as non-zero and is not being relabeled.
+- Full-release M7B WebKit/native/performance lanes and deployment are not run.
+
+## Checks not run
+
+- No independent Verifier round or deployment was performed by this role.
+- The development-only M7B commercial gate and Pages offline tail did not run
+  because the canonical command stopped at root-browser-pwa after its two
+  timeouts; the isolated PWA rerun did not replace that canonical result.
+
+## Final evidence
+
+- `output/playwright/round-152/selected-393.png`
+- `output/playwright/round-152/info-320-large.png`
+- Canonical development evidence: `.cache/verification/round-152-final`.
+- Candidate commit: returned separately after clean-status verification.
+
 # Candidate handoff — Round 149 three-night Career strategy arc
 
 Implementation base: `a12ac0edd435e31174664aee30e133e44b1810c5`. Candidate SHA

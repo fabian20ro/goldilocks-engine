@@ -20,6 +20,7 @@ export interface CareerSpecializationSpec {
   summary: string;
   tradeoff: string;
   effectLabel: string;
+  compactEffectLabel: string;
 }
 
 export const CAREER_SPECIALIZATIONS: readonly CareerSpecializationSpec[] = [
@@ -32,6 +33,7 @@ export const CAREER_SPECIALIZATIONS: readonly CareerSpecializationSpec[] = [
     summary: "Turn the rig into dependable paid delivery.",
     tradeoff: "Cup progress slows while you protect cash work.",
     effectLabel: "+18% freelance gross · −14% Cup progress",
+    compactEffectLabel: "+18% cash · −14% Cup",
   },
   {
     id: "competition-specialist",
@@ -42,6 +44,7 @@ export const CAREER_SPECIALIZATIONS: readonly CareerSpecializationSpec[] = [
     summary: "Push evidence and public reputation further.",
     tradeoff: "Deskflow build and released revenue stay behind.",
     effectLabel: "+22% Cup progress · −16% Deskflow build · −12% revenue",
+    compactEffectLabel: "+22% Cup · −16% build · −12% rev",
   },
   {
     id: "product-specialist",
@@ -52,6 +55,7 @@ export const CAREER_SPECIALIZATIONS: readonly CareerSpecializationSpec[] = [
     summary: "Build a durable Deskflow service from the bedroom.",
     tradeoff: "Freelance gross is lower while product work compounds.",
     effectLabel: "+20% build · +14% released revenue · −16% freelance gross",
+    compactEffectLabel: "+20% build · +14% rev · −16% cash",
   },
 ] as const;
 
