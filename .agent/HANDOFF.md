@@ -107,6 +107,98 @@ browser/verifier tests, typecheck/lint/format, catalog validation, and
   lane, root-browser result described above; not independent acceptance).
 - Candidate commit: returned separately after clean-status verification.
 
+# Candidate handoff — Round 155 status-fixture race repair
+
+Implementation base: `d099cab5b2f4d9e8803157c76e9665163fac76c4`. Candidate SHA
+is returned separately after commit. Development candidate only; no independent
+verifier verdict, push, publication, or deployment claim.
+
+## Implemented behavior summary
+
+- Isolated the queued, running, and paused Round-137 status fixtures in their
+  own Playwright browser contexts. Each context has an independent localStorage
+  and Worker lifecycle; auxiliary contexts are closed in `finally` blocks.
+- Kept every existing queued/running/paused phase, meter-label, paused-copy,
+  and paused-attribute assertion unchanged. Production runtime, passive ticking,
+  persistence, save format, and status rendering are untouched.
+
+## Plan requirements covered
+
+- V-154-001 / D-044: the aggregate browser lane no longer lets one seeded
+  fixture's periodic Worker persistence overwrite a later fixture's save.
+- D-073 and the retained M7C lifecycle boundary: queued, active, and paused
+  status remain truthful; mapped reload/pause/reduced-motion probes stay intact.
+- Repository browser testability: deterministic loopback/base URL, pinned
+  browser cache, and cleanup remain explicit in the focused command.
+
+## Verifier findings resolved
+
+- `V-154-001`: hosted run `50352655602`, job `155333715725`, failed at
+  `tests/e2e/round-137-status.spec.ts:54` because the paused fixture restored as
+  `queued`. Root cause was shared BrowserContext/localStorage: the first queued
+  page's 500ms Worker tick continued persisting while the later paused page was
+  being seeded. Separate contexts remove that race without changing runtime.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint -- --no-warn-ignored
+npm run typecheck -- --pretty false
+E2E_PORT=4972 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/round-137-status.spec.ts \
+  --repeat-each=20 --reporter=line
+E2E_PORT=4973 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/round-137-status.spec.ts \
+  tests/e2e/verifier-round-137-adversarial.spec.ts \
+  tests/e2e/verifier-round-136-independent.spec.ts --reporter=line
+VERIFY_EVIDENCE_DIR=.cache/verification/round-155-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=4974 \
+  ./scripts/verify --profile=development
+```
+
+Focused evidence: repeated Round-137 status 20/20; mapped status/expanded
+lifecycle 6/6; lint and typecheck passed. The D-044 development gate reached
+unit 88 files/454 tests, all balance lanes, build, and production audit; its
+root browser lane reached 426/427 before an unrelated existing
+`verifier-round-145-adversarial.spec.ts:74` return-briefing reload race stopped
+the gate. Pages was not reached by that failed canonical invocation. This
+failure is retained as stale canonical evidence, not silently waived.
+
+## Important architectural decisions
+
+- Test harness isolation only; no production Worker, engine, save, persistence,
+  clock, command, status, or UI implementation change.
+- Separate contexts are the least-surprising lifecycle boundary for independent
+  seeded saves; sharing a context would intentionally couple durable storage.
+
+## Known limitations and risks
+
+- The candidate's own Round-137 seam is focused-verified and passed in the
+  aggregate hosted reproduction shape, but the development gate still has the
+  separate Round-145 aggregate failure described above.
+- Full-release M7B WebKit/native/performance lanes and publication are not run
+  by this role.
+
+## Checks not run
+
+- Fresh independent Verifier round, deployment/publication, and full-release M7B
+  lanes are not run by this role.
+- Canonical Pages/offline step was not reached because root browser stopped at
+  the unrelated Round-145 failure; no Pages result is claimed for this SHA.
+
+## Final evidence
+
+- Candidate source change: `tests/e2e/round-137-status.spec.ts`; decisions and
+  this handoff document updated. No unrelated production changes.
+- Focused status evidence: 20/20 repeated plus 6/6 mapped lifecycle checks.
+- Canonical development evidence: FAIL at 426/427 root browser tests because
+  of Round-145; no acceptance claim.
+- Candidate commit: returned separately after clean-status verification.
+
 # Candidate handoff — Round 152 Career specialization presentation repair
 
 Implementation base: 74357af2f913b27ecaf5436cc3c9462cb6ca7bc0. Candidate SHA

@@ -2324,3 +2324,21 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   required control/Info paragraph to clip or fall outside the fixed surface,
   if numeric labels lose their visible tradeoff, or if the scoped sweep needs
   a broader timeout rather than a faster computational path.
+
+## D-088 — Status-fixture browser pages isolate their durable stores
+
+- **Decision:** Keep the Round-137 queued, running, and paused status probes in
+  separate Playwright browser contexts. Each context gets its own seeded
+  localStorage and Worker lifecycle, so a still-running queued fixture cannot
+  overwrite the paused fixture while the aggregate suite is busy.
+- **Verification contract:** Retain the complete queued/running/paused status
+  assertions and close each auxiliary context in `finally`; the focused status,
+  expanded-state, reload, pause, and reduced-motion probes remain required.
+- **Compatibility:** Test harness isolation only. No runtime Worker, passive
+  ticking, persistence, save, command, status rendering, or production context
+  behavior changes.
+- **Evidence:** `tests/e2e/round-137-status.spec.ts`, Round-137 focused
+  lifecycle probes, and the D-044 development verification profile.
+- **Reversal condition:** Revisit only if a future status probe intentionally
+  requires cross-tab storage/event synchronization; ordinary seeded fixtures
+  must remain context-isolated.

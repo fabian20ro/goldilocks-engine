@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "@playwright/test";
 import {
   applyCommand,
   createEstablishedScenarioState,
@@ -51,7 +51,25 @@ async function seed(page: Page, state: ReturnType<typeof queuedPausedState>) {
   );
 }
 
+async function openIsolatedStatusPage(
+  browser: Browser,
+  state: ReturnType<typeof queuedPausedState>,
+) {
+  const context = await browser.newContext({
+    baseURL: `http://127.0.0.1:${process.env.E2E_PORT ?? "4173"}`,
+    locale: "en-US",
+    serviceWorkers: "allow",
+    timezoneId: "Europe/Bucharest",
+    viewport: { width: 393, height: 742 },
+  });
+  const page = await context.newPage();
+  await seed(page, state);
+  await page.goto("/");
+  return { context, page };
+}
+
 test("hero keeps queued, running, and paused status truthful", async ({
+  browser,
   page,
 }) => {
   await page.setViewportSize({ width: 393, height: 742 });
@@ -68,25 +86,33 @@ test("hero keeps queued, running, and paused status truthful", async ({
     "Paused",
   );
 
-  const activePage = await page.context().newPage();
-  await seed(activePage, activeState());
-  await activePage.goto("/");
-  const activeHero = activePage.getByTestId("workstation-hero");
-  await expect(activeHero).toHaveAttribute("data-workstation-phase", "running");
-  await expect(activeHero.locator(".workshop-art-track")).toHaveAttribute(
-    "data-meter-label",
-    "RUN",
-  );
-  await activePage.close();
+  const active = await openIsolatedStatusPage(browser, activeState());
+  try {
+    const activeHero = active.page.getByTestId("workstation-hero");
+    await expect(activeHero).toHaveAttribute(
+      "data-workstation-phase",
+      "running",
+    );
+    await expect(activeHero.locator(".workshop-art-track")).toHaveAttribute(
+      "data-meter-label",
+      "RUN",
+    );
+  } finally {
+    await active.context.close();
+  }
 
-  const pausedPage = await page.context().newPage();
-  await seed(pausedPage, activeState(true));
-  await pausedPage.goto("/");
-  const pausedHero = pausedPage.getByTestId("workstation-hero");
-  await expect(pausedHero).toHaveAttribute("data-workstation-phase", "paused");
-  await expect(pausedHero.locator(".workshop-art-status")).toContainText(
-    "PAUSED",
-  );
-  await expect(pausedHero).toHaveAttribute("data-workstation-paused", "true");
-  await pausedPage.close();
+  const paused = await openIsolatedStatusPage(browser, activeState(true));
+  try {
+    const pausedHero = paused.page.getByTestId("workstation-hero");
+    await expect(pausedHero).toHaveAttribute(
+      "data-workstation-phase",
+      "paused",
+    );
+    await expect(pausedHero.locator(".workshop-art-status")).toContainText(
+      "PAUSED",
+    );
+    await expect(pausedHero).toHaveAttribute("data-workstation-paused", "true");
+  } finally {
+    await paused.context.close();
+  }
 });
