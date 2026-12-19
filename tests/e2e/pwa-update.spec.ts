@@ -291,15 +291,33 @@ async function packageState(
         assetManifest.clone().json(),
       ])) as [BuildInfo, string[]];
       const controller = navigator.serviceWorker.controller;
+      const controllerVersion = controller
+        ? await new Promise<{ buildId?: unknown } | null>((resolveVersion) => {
+            const channel = new MessageChannel();
+            const timeout = window.setTimeout(() => {
+              channel.port1.close();
+              resolveVersion(null);
+            }, 2_000);
+            channel.port1.onmessage = (event) => {
+              window.clearTimeout(timeout);
+              channel.port1.close();
+              resolveVersion(event.data);
+            };
+            controller.postMessage({ type: "GOLDILOCKS_PWA_VERSION" }, [
+              channel.port2,
+            ]);
+          })
+        : null;
       return {
         appVersion: document.documentElement.dataset.appVersion ?? null,
         offlineReady: document.documentElement.dataset.offlineReady ?? null,
         pwaStage: document.documentElement.dataset.pwaStage ?? null,
         pwaDetail: document.documentElement.dataset.pwaDetail ?? null,
         buildInfo,
-        controllerBuild: controller
-          ? new URL(controller.scriptURL).searchParams.get("build")
-          : null,
+        controllerBuild:
+          controllerVersion && typeof controllerVersion.buildId === "string"
+            ? controllerVersion.buildId
+            : null,
         controllerPath: controller
           ? new URL(controller.scriptURL).pathname
           : null,
@@ -333,15 +351,33 @@ async function packageTransitionState(
 }> {
   return page.evaluate(async (basePath) => {
     const controller = navigator.serviceWorker.controller;
+    const controllerVersion = controller
+      ? await new Promise<{ buildId?: unknown } | null>((resolveVersion) => {
+          const channel = new MessageChannel();
+          const timeout = window.setTimeout(() => {
+            channel.port1.close();
+            resolveVersion(null);
+          }, 2_000);
+          channel.port1.onmessage = (event) => {
+            window.clearTimeout(timeout);
+            channel.port1.close();
+            resolveVersion(event.data);
+          };
+          controller.postMessage({ type: "GOLDILOCKS_PWA_VERSION" }, [
+            channel.port2,
+          ]);
+        })
+      : null;
     const cacheNames = await caches.keys();
     return {
       appVersion: document.documentElement.dataset.appVersion ?? null,
       offlineReady: document.documentElement.dataset.offlineReady ?? null,
       pwaStage: document.documentElement.dataset.pwaStage ?? null,
       pwaDetail: document.documentElement.dataset.pwaDetail ?? null,
-      controllerBuild: controller
-        ? new URL(controller.scriptURL).searchParams.get("build")
-        : null,
+      controllerBuild:
+        controllerVersion && typeof controllerVersion.buildId === "string"
+          ? controllerVersion.buildId
+          : null,
       controllerPath: controller
         ? new URL(controller.scriptURL).pathname
         : null,
@@ -430,6 +466,15 @@ async function waitForPackage(
     cacheName: expected.cacheName,
   });
   return state;
+}
+
+async function applyManualUpdate(page: Page): Promise<void> {
+  const notice = page.getByTestId("pwa-update-notice");
+  await expect(notice).toBeVisible({ timeout: 20_000 });
+  await expect(
+    notice.getByRole("button", { name: /update|retry/i }),
+  ).toBeEnabled();
+  await notice.getByRole("button", { name: /update|retry/i }).click();
 }
 
 async function activeShellState(
@@ -605,6 +650,43 @@ test.describe("atomic PWA redeployment contract", () => {
     cacheFaultDelayMs = 0;
   });
 
+  test("keeps a verified update waiting until the player chooses it", async ({
+    page,
+  }) => {
+    const root = SCOPES[0];
+    const buildA = await fixtureBuildInfo(root, "a");
+    const buildB = await fixtureBuildInfo(root, "b");
+
+    await page.goto(urlFor(root), { waitUntil: "domcontentloaded" });
+    await waitForPackage(page, root, buildA);
+    deployment = "b";
+    await page.reload({ waitUntil: "domcontentloaded" });
+
+    await expect(page.getByTestId("pwa-update-notice")).toBeVisible({
+      timeout: 20_000,
+    });
+    const beforeChoice = await page.evaluate(() => ({
+      marker: (() => {
+        const controller = navigator.serviceWorker.controller;
+        return controller
+          ? sessionStorage.getItem(
+              "goldilocks-pwa-controller-version:" +
+                new URL(controller.scriptURL).searchParams.get("build"),
+            )
+          : null;
+      })(),
+      waiting: Boolean(
+        navigator.serviceWorker.controller &&
+          document.documentElement.dataset.pwaStage === "update-available",
+      ),
+    }));
+    expect(beforeChoice.marker).toBeNull();
+    expect(beforeChoice.waiting).toBe(true);
+
+    await applyManualUpdate(page);
+    await waitForPackage(page, root, buildB);
+  });
+
   for (const scope of SCOPES) {
     test(`installs and atomically refreshes ${scope.name} from A to B`, async ({
       page,
@@ -634,9 +716,11 @@ test.describe("atomic PWA redeployment contract", () => {
 
       deployment = "b";
       await page.reload({ waitUntil: "domcontentloaded" });
+      await applyManualUpdate(page);
       const stateB = await waitForPackage(page, scope, buildB);
       expectCompleteCache(stateB, scope);
 
+      await applyManualUpdate(peer);
       const peerStateB = await waitForPackage(peer, scope, buildB);
       expectCompleteCache(peerStateB, scope);
       expect(await controllerReloadMarker(page, buildB.version)).toBe("1");
@@ -674,6 +758,7 @@ test.describe("atomic PWA redeployment contract", () => {
         await registration.update();
       }, scope.basePath);
 
+      await applyManualUpdate(page);
       const repaired = await waitForPackage(page, scope, buildB);
       expectCompleteCache(repaired, scope);
       expect(await controllerReloadMarker(page, buildB.version)).toBe("1");
@@ -801,6 +886,7 @@ test.describe("atomic PWA redeployment contract", () => {
             throw new Error("missing service-worker registration");
           await registration.update();
         }, scope.basePath);
+        await applyManualUpdate(page);
         const stateB = await waitForPackage(page, scope, buildB);
         expectCompleteCache(stateB, scope);
         expect(await savedProjection(page)).toEqual(savedBeforeUpdate);
@@ -883,6 +969,7 @@ test.describe("atomic PWA redeployment contract", () => {
 
     deployment = "b";
     await page.reload({ waitUntil: "domcontentloaded" });
+    await applyManualUpdate(page);
     await waitForPackage(page, root, rootB);
     await expectActiveShell(pagesClient, pages, pagesA);
 
@@ -909,6 +996,7 @@ test.describe("atomic PWA redeployment contract", () => {
     deployment = "b";
     await page.reload({ waitUntil: "domcontentloaded" });
     await expect.poll(() => heldCandidateWorkerRequests).toBeGreaterThan(0);
+    await applyManualUpdate(page);
     await waitForPackage(page, root, rootB);
   });
 
@@ -931,6 +1019,7 @@ test.describe("atomic PWA redeployment contract", () => {
 
     deployment = "b";
     await page.reload({ waitUntil: "domcontentloaded" });
+    await applyManualUpdate(page);
     const rootState = await waitForPackage(page, root, rootB);
     expectCompleteCache(rootState, root);
 

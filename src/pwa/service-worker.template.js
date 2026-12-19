@@ -273,7 +273,9 @@ self.addEventListener("install", (event) => {
       await notifyClients("installing");
       try {
         await precacheCompleteShell();
-        await self.skipWaiting();
+        // Keep the new shell waiting until the player explicitly chooses the
+        // in-game update action. This prevents a background deployment from
+        // interrupting a run or leaving an open tab between app versions.
         await notifyClients("installed");
       } catch (error) {
         await caches.delete(CACHE);

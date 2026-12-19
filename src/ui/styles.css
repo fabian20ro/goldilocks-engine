@@ -1996,6 +1996,93 @@ button,
   pointer-events: none;
 }
 
+.pwa-update-notice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  width: min(100%, 28rem);
+  margin-left: auto;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid #6f6a4e;
+  border-radius: 0.65rem;
+  color: #f5efe5;
+  background: linear-gradient(110deg, #1d334c, #17253a 65%, #3b2e28);
+  box-shadow: 0 0.55rem 1.5rem #050914b8;
+  pointer-events: auto;
+}
+
+.pwa-update-notice-compact {
+  position: absolute;
+  z-index: 4;
+  top: 0.58rem;
+  /* The header controls stay physically compact when the browser enlarges the
+   * root font. Reserve their two 44px slots in CSS pixels, rather than letting
+   * a rem offset push this action outside a 320px viewport. */
+  right: 108px;
+  display: block;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+  box-shadow: none;
+}
+
+.pwa-update-notice-compact .pwa-update-action {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0.25rem;
+  border-radius: 0.45rem;
+  font-size: 0.65rem;
+}
+
+/* The native settings disclosure expands across the header at 200% text. It
+ * owns that temporary hit surface; the player can close it to reveal the
+ * update action again, so the notice never covers Help/Motion controls. */
+.app-shell:has(.header-settings[open]) .pwa-update-notice-compact {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.pwa-update-copy {
+  display: grid;
+  min-width: 0;
+  gap: 0.14rem;
+}
+
+.pwa-update-copy strong {
+  color: var(--acid);
+  font-size: 0.72rem;
+}
+
+.pwa-update-copy small {
+  color: var(--muted);
+  font-size: 0.62rem;
+  line-height: 1.25;
+}
+
+.pwa-update-action {
+  min-width: 5.2rem;
+  min-height: 44px;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--acid);
+  border-radius: 0.45rem;
+  color: #172235;
+  background: var(--acid);
+  font-weight: 800;
+}
+
+.pwa-update-action:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
+
 /* Recovery can arrive on the first boot while the help surface is open. Park
  * the status in the navigation clear band and give its one explicit control
  * priority; either surface can then be dismissed without a deadlock. */

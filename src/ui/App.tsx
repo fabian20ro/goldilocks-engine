@@ -163,6 +163,11 @@ import workshopExpansionArt from "../assets/workshop-stage-expansion.webp?inline
 import workshopResearchArt from "../assets/workshop-stage-research.webp?inline";
 import workshopLaboratoryArt from "../assets/workshop-stage-laboratory.webp?inline";
 import { OpportunityIllustration } from "./opportunityIllustrations";
+import {
+  PWA_UPDATE_REQUEST_EVENT,
+  PWA_UPDATE_STATE_EVENT,
+  type PwaUpdateAvailableDetail,
+} from "../pwa/updateEvents";
 
 type TabId =
   | "build"
@@ -202,6 +207,22 @@ interface PendingPlacement {
 interface ModuleDetail {
   moduleId: string;
   fromSlotId?: string;
+}
+
+function readInitialPwaUpdate(): PwaUpdateAvailableDetail | null {
+  const root = document.documentElement;
+  const status = root.dataset.pwaUpdateStatus;
+  const buildId = root.dataset.pwaUpdateBuild;
+  if (
+    !buildId ||
+    !/^[a-f0-9]{20}$/.test(buildId) ||
+    !["available", "activating", "failed"].includes(status ?? "")
+  )
+    return null;
+  return {
+    buildId,
+    status: status as PwaUpdateAvailableDetail["status"],
+  };
 }
 
 /**
@@ -1402,6 +1423,48 @@ function SaveRecoveryNotice({
             : " No raw backup was available."}
         </p>
       </div>
+    </aside>
+  );
+}
+
+function PwaUpdateNotice({
+  state,
+  onUpdate,
+  compact = false,
+}: {
+  state: PwaUpdateAvailableDetail;
+  onUpdate: () => void;
+  compact?: boolean;
+}) {
+  const activating = state.status === "activating";
+  const failed = state.status === "failed";
+  return (
+    <aside
+      className={`pwa-update-notice${compact ? " pwa-update-notice-compact" : ""}`}
+      data-testid="pwa-update-notice"
+      role="status"
+      aria-live="polite"
+      aria-label="Game update"
+    >
+      {!compact ? (
+        <div className="pwa-update-copy">
+          <strong>{failed ? "Update paused" : "Update available"}</strong>
+          <small>
+            {failed
+              ? "The current shell is still safe. Try again when ready."
+              : "Your current run stays safe. Apply it when you choose."}
+          </small>
+        </div>
+      ) : null}
+      <button
+        type="button"
+        className="pwa-update-action"
+        onClick={onUpdate}
+        disabled={activating}
+        aria-label={activating ? "Applying game update" : "Apply game update"}
+      >
+        {compact ? "↻" : activating ? "Updating…" : failed ? "Retry" : "Update"}
+      </button>
     </aside>
   );
 }
@@ -7641,8 +7704,31 @@ export function App() {
   );
   const [progressTransition, setProgressTransition] =
     useState<ProgressTransition | null>(null);
+  const [pwaUpdate, setPwaUpdate] = useState<PwaUpdateAvailableDetail | null>(
+    readInitialPwaUpdate,
+  );
   const progressToastTimerRef = useRef<number | null>(null);
   const progressStateRef = useRef<SimulationState | null>(null);
+
+  useEffect(() => {
+    const onPwaUpdateState = (event: Event): void => {
+      const detail = (event as CustomEvent<PwaUpdateAvailableDetail>).detail;
+      if (
+        !detail ||
+        typeof detail.buildId !== "string" ||
+        !["available", "activating", "failed"].includes(detail.status)
+      )
+        return;
+      setPwaUpdate(detail);
+    };
+    window.addEventListener(PWA_UPDATE_STATE_EVENT, onPwaUpdateState);
+    return () =>
+      window.removeEventListener(PWA_UPDATE_STATE_EVENT, onPwaUpdateState);
+  }, []);
+
+  const requestPwaUpdate = useCallback(() => {
+    window.dispatchEvent(new Event(PWA_UPDATE_REQUEST_EVENT));
+  }, []);
 
   // Keep a small layout hint for browser text zoom. Compact command decks stay
   // fixed at normal text; enlarged text gets an explicit bounded fallback for
@@ -8442,6 +8528,13 @@ export function App() {
             onDismiss={dismissSaveRecoveryStatus}
           />
         </div>
+      ) : null}
+      {pwaUpdate ? (
+        <PwaUpdateNotice
+          state={pwaUpdate}
+          onUpdate={requestPwaUpdate}
+          compact
+        />
       ) : null}
       <div className="app-scroll-region" ref={scrollRegionRef}>
         <header className="app-header">

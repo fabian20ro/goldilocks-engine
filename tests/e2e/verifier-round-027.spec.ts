@@ -147,6 +147,14 @@ async function waitForWorker(
     });
 }
 
+async function applyManualUpdate(page: Page): Promise<void> {
+  const notice = page.getByTestId("pwa-update-notice");
+  await expect(notice).toBeVisible({ timeout: 20_000 });
+  const action = notice.getByRole("button", { name: /update|retry/i });
+  await expect(action).toBeEnabled();
+  await action.click();
+}
+
 async function startFixtureServer(): Promise<void> {
   server = createServer(async (request, response) => {
     const requestUrl = new URL(request.url ?? "/", `http://${HOST}:${PORT}`);
@@ -273,6 +281,7 @@ test.describe("verifier round 027: redeploy safety boundaries", () => {
 
     deployments.root = "b";
     await page.reload({ waitUntil: "domcontentloaded" });
+    await applyManualUpdate(page);
     await waitForWorker(page, root, rootB);
     await waitForWorker(pagesClient, pages, pagesA);
 

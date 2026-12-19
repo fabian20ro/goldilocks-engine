@@ -2623,3 +2623,29 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   update-job completion/slot primitive; do not restore competing update jobs,
   generated repair aliases, global API mutation, sleeps, polling, retries, or
   relaxed identity checks.
+
+## D-099 — PWA updates are explicit player actions
+
+- **Decision:** A fully installed newer shell remains in `registration.waiting`
+  and the game shows one compact `Update available` notice. The player chooses
+  when to activate it. The click sends `GOLDILOCKS_PWA_ACTIVATE`, waits for the
+  selected Worker to activate, records the explicit reload marker, and reloads
+  once. Background registration never navigates the page or interrupts a run.
+- **Save/offline boundary:** Deferring the notice leaves the current controller,
+  durable save, and cached shell untouched. A failed or incomplete candidate
+  remains waiting or redundant while the active shell stays usable offline.
+  Readiness trusts the active Worker's validated embedded build/cache identity
+  and its build-specific cache. No save is called complete because an update is
+  merely available.
+- **Identity boundary:** Static hosts may preserve an older query string on the
+  Worker URL while serving the newer validated Worker bytes. Embedded build,
+  cache identity, and shell contents remain authoritative. URL repair aliases,
+  automatic activation, global browser API patches, and competing reconciliation
+  transactions are removed from the browser entrypoint.
+- **Verification boundary:** Root/Pages A→B→C, failed-install, offline, save,
+  multi-client, and narrow-screen checks now activate updates through the
+  explicit notice. Historical automatic-reload probes remain immutable and are
+  adapted only in their executable test callers to exercise the player action.
+- **Reversal condition:** Revisit only if a future product decision requires
+  unattended update activation. Preserve the explicit action while runs or
+  unsaved commands can be interrupted.

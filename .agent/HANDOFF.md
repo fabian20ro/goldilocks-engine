@@ -1,3 +1,128 @@
+# Candidate handoff — Round 165 explicit PWA update action
+
+Implementation base: `1c95f9f13f574f61e0a258faa44f2727ca94606d`. Development
+candidate only; no independent verifier verdict, publication, or deployment.
+
+## Implemented behavior summary
+
+- Replaced the previous PWA repair/reconciliation machinery with one
+  deterministic lifecycle: a verified installed candidate stays waiting, the
+  UI shows a compact `Update available` notice, and only the player's click
+  sends `GOLDILOCKS_PWA_ACTIVATE` and requests one reload after activation.
+- Background registration, controller changes, and update discovery never
+  navigate or interrupt gameplay. A stale notice cannot fall back to an
+  unverified reload when another tab has already consumed the waiting Worker;
+  it becomes a retryable failure state instead.
+- The notice state is persisted in the document dataset as well as dispatched
+  as an event, so a very fast Worker install cannot publish the offer before
+  React mounts. Existing installed clients, multi-tab update discovery, and
+  root/Pages scope isolation continue to use validated embedded Worker build
+  and cache identities.
+- The notice is rendered as a compact 44px shell-level action aligned with the
+  header controls; it is outside the scroll region, adds no layout height, and
+  never sits as a pointer-blocking overlay over gameplay controls at narrow
+  widths or enlarged root text.
+- While the large-text Help/Motion disclosure is open, the compact action
+  yields that temporary hit surface and reappears when the disclosure closes.
+- The active shell remains offline-ready only when its validated Worker cache
+  exists. Save/offline state is not changed by update discovery or deferral;
+  failed/incomplete candidates leave the prior usable shell in control.
+
+## Plan requirements covered
+
+- User-approved D-099 explicit player-triggered update behavior, superseding
+  automatic activation/reload expectations only for this PWA seam.
+- D-047 / M7D PWA update, reload, offline, save-stability, and root/Pages
+  scope-isolation contract.
+- Strict embedded Worker identity/cache validation and no unsolicited reload;
+  no `plan.md` or immutable verification report edits.
+
+## Verifier findings resolved
+
+- `V-164-001`: removed the automatic reload race and the competing repair
+  lifecycle. Updates remain visibly available until the player chooses them;
+  activation and navigation are explicit, bounded, and target-validated.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+E2E_PORT=5226 npm run test:e2e -- \
+  tests/e2e/pwa-update.spec.ts \
+  tests/e2e/verifier-round-026.spec.ts \
+  tests/e2e/verifier-round-027.spec.ts \
+  tests/e2e/verifier-round-028.spec.ts \
+  tests/e2e/verifier-round-029.spec.ts \
+  tests/e2e/verifier-round-129-pwa-boundary.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-165-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5225 \
+  ./scripts/verify --profile=development
+```
+
+Focused evidence before the final gate: typecheck, lint, format, and diff
+checks passed; the career narrow-layout and PWA lifecycle set passed 43/43,
+then the compact-header regression checks passed 4/4 (320px career, 320/393px
+no-scroll, explicit waiting update). The complete PWA/update/scope lane passed
+31/31 (`pwa-update`, adapted Round-027, Round-028, Round-029, and Round-129).
+The independent Round-028 root A→B stress passed 3/3 after the activation wait
+began rereading the scoped registration, including exact scope, `sw.js` path,
+retained versioned URL query, and controller/active equality. The 320px/32px
+hit-testing probe passed after moving the shell-level action outside the app
+scroll region; the retained scaled-header Round-026 pair also passed after the
+action yields to the open settings disclosure.
+
+## Important architectural decisions
+
+- `src/main.tsx` owns one registration observer and one explicit activation
+  handler. It does not patch browser registration APIs, create repair aliases,
+  poll, retry, or reload on background lifecycle events. After the player's
+  click, activation confirmation rereads the registration for the exact scope
+  and accepts only the validated target build across a bounded six-turn event
+  loop; an old active slot becomes a retryable failure, never an unverified
+  reload.
+- The service Worker intentionally omits `skipWaiting()` during install. Only
+  the explicit `GOLDILOCKS_PWA_ACTIVATE` message can activate a validated
+  waiting candidate.
+- App startup reads the update dataset before installing the React event
+  listener, closing the pre-mount notification gap. The UI action is compact,
+  accessible, and non-modal so it cannot obstruct the run.
+- Archived identity probes read controller and `registration.active` through
+  separate Worker messages and assert both URL paths, scopes, URL build query,
+  and object equality; the embedded build remains the authoritative byte
+  identity when a static host retains an older query.
+- Round-027's retained root/Pages probe now clicks the explicit update action
+  before asserting root B, preserving its independent nested-shell assertion
+  without assuming automatic activation.
+
+## Known limitations and risks
+
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- Browser service-worker ordering remains the lifecycle risk boundary; the
+  independent verifier must exercise this exact committed SHA and retain the
+  archived offline/save/multi-tab/scope probes.
+- No publish/deployment performed by this role.
+
+## Checks not run
+
+- No independent Verifier round or release/deployment lane was run by this
+  role. The M7B commercial/native/performance lane remains intentionally
+  parked under D-044; no publish/deployment was attempted.
+
+## Final evidence
+
+- Focused PWA lifecycle/regression suite: 31/31 passed (`pwa-update`, adapted
+  Round 027, Round 028, Round 029, and Round 129 boundary).
+- Final D-044 development gate: completed as `verification=development-candidate`;
+  catalog/setup/format/lint/typecheck/unit (487/487), balance, build,
+  production audit, root browser PWA (434/434), and Pages offline (2/2) passed.
+  The expected parked `m7b-commercial-gate=blocked` status remained unchanged.
+- Candidate commit: returned separately after clean-status verification.
+
 # Candidate handoff — Round 160 PWA lifecycle race repair
 
 Implementation base: `bd2d6817cf3d376cb66485cd0c871bc657310bee`. Development

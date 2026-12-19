@@ -92,11 +92,27 @@ async function packageState(page: Page): Promise<{
 }> {
   return page.evaluate(async () => {
     const controller = navigator.serviceWorker.controller;
+    const message = controller
+      ? await new Promise<{ buildId?: unknown } | null>((resolveMessage) => {
+          const channel = new MessageChannel();
+          const timeout = window.setTimeout(() => {
+            channel.port1.close();
+            resolveMessage(null);
+          }, 2_000);
+          channel.port1.onmessage = (event) => {
+            window.clearTimeout(timeout);
+            channel.port1.close();
+            resolveMessage(event.data);
+          };
+          controller.postMessage({ type: "GOLDILOCKS_PWA_VERSION" }, [
+            channel.port2,
+          ]);
+        })
+      : null;
     return {
       appVersion: document.documentElement.dataset.appVersion ?? null,
-      controllerBuild: controller
-        ? new URL(controller.scriptURL).searchParams.get("build")
-        : null,
+      controllerBuild:
+        message && typeof message.buildId === "string" ? message.buildId : null,
       caches: (await caches.keys())
         .filter((name) => name.startsWith("goldilocks-shell:/"))
         .sort(),

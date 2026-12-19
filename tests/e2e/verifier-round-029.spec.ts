@@ -26,6 +26,12 @@ interface Identity {
   readonly offlineReady: string | null;
   readonly controllerBuild: string | null;
   readonly workerBuild: string | null;
+  readonly controllerPath: string | null;
+  readonly activePath: string | null;
+  readonly controllerUrlBuild: string | null;
+  readonly activeUrlBuild: string | null;
+  readonly registrationScope: string | null;
+  readonly controllerMatchesActive: boolean;
   readonly cacheNames: readonly string[];
   readonly reloadMarker: string | null;
 }
@@ -133,35 +139,53 @@ async function stopFixtureServer(): Promise<void> {
 async function identity(page: Page, scope: ScopeDefinition): Promise<Identity> {
   return page.evaluate(async (basePath) => {
     const controller = navigator.serviceWorker.controller;
-    const controllerBuild = controller
-      ? new URL(controller.scriptURL).searchParams.get("build")
-      : null;
-    const workerBuild = controller
-      ? await new Promise<string | null>((resolveMessage) => {
-          const channel = new MessageChannel();
-          const timeout = window.setTimeout(() => {
-            channel.port1.close();
-            resolveMessage(null);
-          }, 2_000);
-          channel.port1.onmessage = (event) => {
-            window.clearTimeout(timeout);
-            channel.port1.close();
-            const data = event.data as { buildId?: unknown } | null;
-            resolveMessage(
-              data && typeof data.buildId === "string" ? data.buildId : null,
-            );
-          };
-          controller.postMessage({ type: "GOLDILOCKS_PWA_VERSION" }, [
-            channel.port2,
-          ]);
-        })
-      : null;
+    const registration =
+      await navigator.serviceWorker.getRegistration(basePath);
+    const active = registration?.active ?? null;
+    const readVersion = (worker: ServiceWorker | null) =>
+      worker
+        ? new Promise<{ buildId?: unknown } | null>((resolveMessage) => {
+            const channel = new MessageChannel();
+            const timeout = window.setTimeout(() => {
+              channel.port1.close();
+              resolveMessage(null);
+            }, 2_000);
+            channel.port1.onmessage = (event) => {
+              window.clearTimeout(timeout);
+              channel.port1.close();
+              resolveMessage(event.data);
+            };
+            worker.postMessage({ type: "GOLDILOCKS_PWA_VERSION" }, [
+              channel.port2,
+            ]);
+          })
+        : Promise.resolve(null);
+    const controllerMessage = await readVersion(controller);
+    const activeMessage = await readVersion(active);
+    const controllerBuild =
+      controllerMessage && typeof controllerMessage.buildId === "string"
+        ? controllerMessage.buildId
+        : null;
+    const workerBuild =
+      activeMessage && typeof activeMessage.buildId === "string"
+        ? activeMessage.buildId
+        : null;
+    const controllerUrl = controller ? new URL(controller.scriptURL) : null;
+    const activeUrl = active ? new URL(active.scriptURL) : null;
     const cacheNames = await caches.keys();
     return {
       appVersion: document.documentElement.dataset.appVersion ?? null,
       offlineReady: document.documentElement.dataset.offlineReady ?? null,
       controllerBuild,
       workerBuild,
+      controllerPath: controllerUrl?.pathname ?? null,
+      activePath: activeUrl?.pathname ?? null,
+      controllerUrlBuild: controllerUrl?.searchParams.get("build") ?? null,
+      activeUrlBuild: activeUrl?.searchParams.get("build") ?? null,
+      registrationScope: registration?.scope ?? null,
+      controllerMatchesActive: Boolean(
+        controller && active && controller === active,
+      ),
       cacheNames: cacheNames
         .filter((name) => name.startsWith(`goldilocks-shell:${basePath}:`))
         .sort(),
@@ -241,12 +265,29 @@ async function settleControlledWorker(
   await page.waitForLoadState("networkidle");
 }
 
-function expectedIdentity(build: BuildInfo, marker: string | null): Identity {
+async function applyManualUpdate(page: Page): Promise<void> {
+  const notice = page.getByTestId("pwa-update-notice");
+  await expect(notice).toBeVisible({ timeout: 20_000 });
+  await notice.getByRole("button", { name: /update|retry/i }).click();
+}
+
+function expectedIdentity(
+  scope: ScopeDefinition,
+  build: BuildInfo,
+  marker: string | null,
+  scriptUrlBuild = build.version,
+): Identity {
   return {
     appVersion: build.version,
     offlineReady: "true",
     controllerBuild: build.version,
     workerBuild: build.version,
+    controllerPath: `${scope.basePath}sw.js`,
+    activePath: `${scope.basePath}sw.js`,
+    controllerUrlBuild: scriptUrlBuild,
+    activeUrlBuild: scriptUrlBuild,
+    registrationScope: `http://${HOST}:${PORT}${scope.basePath}`,
+    controllerMatchesActive: true,
     cacheNames: [build.cacheName],
     reloadMarker: marker,
   };
@@ -288,7 +329,7 @@ test.describe("verifier round 029: live nested shell during stale-URL repair", (
     });
 
     await page.goto(urlFor(root), { waitUntil: "domcontentloaded" });
-    await waitForIdentity(page, root, expectedIdentity(rootA, null));
+    await waitForIdentity(page, root, expectedIdentity(root, rootA, null));
     // Complete the root A registration lifecycle before opening the nested
     // scope. Without this barrier, a fast initial install and the explicit
     // stale-URL update can share one update check; Chromium may then retain A
@@ -301,7 +342,11 @@ test.describe("verifier round 029: live nested shell during stale-URL repair", (
 
     const pagesClient = await context.newPage();
     await pagesClient.goto(urlFor(pages), { waitUntil: "domcontentloaded" });
-    await waitForIdentity(pagesClient, pages, expectedIdentity(pagesA, null));
+    await waitForIdentity(
+      pagesClient,
+      pages,
+      expectedIdentity(pages, pagesA, null),
+    );
     // Let the controlled Pages client settle before the root worker's activate
     // handler snapshots nested clients. This is a fixture lifecycle barrier,
     // not a product delay: the assertion below still requires Pages A to stay
@@ -310,7 +355,8 @@ test.describe("verifier round 029: live nested shell during stale-URL repair", (
 
     // The server deliberately ignores the retained A query, like a static host:
     // root's A registration therefore receives B worker bytes while Pages A is
-    // alive. The root page must repair the URL/worker/cache identity itself.
+    // alive. The root page keeps the old shell in control until the player
+    // explicitly applies the validated waiting candidate.
     deployments.root = "b";
     await page.evaluate(async (basePath) => {
       const registration =
@@ -319,15 +365,24 @@ test.describe("verifier round 029: live nested shell during stale-URL repair", (
       await registration.update();
     }, root.basePath);
 
-    await waitForIdentity(page, root, expectedIdentity(rootB, "1"));
+    await applyManualUpdate(page);
+    await waitForIdentity(
+      page,
+      root,
+      expectedIdentity(root, rootB, "1", rootA.version),
+    );
     await expect(
       page.evaluate(() => localStorage.getItem("verifier-round-029")),
     ).resolves.toBe("keep");
-    await waitForIdentity(pagesClient, pages, expectedIdentity(pagesA, null));
+    await waitForIdentity(
+      pagesClient,
+      pages,
+      expectedIdentity(pages, pagesA, null),
+    );
 
-    // A later deployment no longer hosts the B repair alias. The B page must
-    // update through its canonical sw.js URL, discover C, and use only the C
-    // alias for the next URL repair.
+    // A later deployment is discovered through the canonical sw.js URL. The
+    // B page keeps running until the player explicitly applies C, while the
+    // independently controlled Pages A scope remains untouched.
     deployments.root = "c";
     await page.evaluate(async (basePath) => {
       const registration =
@@ -336,15 +391,28 @@ test.describe("verifier round 029: live nested shell during stale-URL repair", (
       await registration.update();
     }, root.basePath);
 
-    await waitForIdentity(page, root, expectedIdentity(rootC, "1"));
+    await applyManualUpdate(page);
+    await waitForIdentity(
+      page,
+      root,
+      expectedIdentity(root, rootC, "1", rootB.version),
+    );
     await expect(
       page.evaluate(() => localStorage.getItem("verifier-round-029")),
     ).resolves.toBe("keep");
-    await waitForIdentity(pagesClient, pages, expectedIdentity(pagesA, null));
+    await waitForIdentity(
+      pagesClient,
+      pages,
+      expectedIdentity(pages, pagesA, null),
+    );
 
     await context.setOffline(true);
     await pagesClient.reload({ waitUntil: "domcontentloaded" });
-    await waitForIdentity(pagesClient, pages, expectedIdentity(pagesA, null));
+    await waitForIdentity(
+      pagesClient,
+      pages,
+      expectedIdentity(pages, pagesA, null),
+    );
     await context.setOffline(false);
     await pagesClient.close();
     expect(errors).toEqual([]);

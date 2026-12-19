@@ -25,6 +25,12 @@ interface Identity {
   readonly appVersion: string | null;
   readonly controllerBuild: string | null;
   readonly workerBuild: string | null;
+  readonly controllerPath: string | null;
+  readonly activePath: string | null;
+  readonly controllerUrlBuild: string | null;
+  readonly activeUrlBuild: string | null;
+  readonly registrationScope: string | null;
+  readonly controllerMatchesActive: boolean;
   readonly cacheNames: readonly string[];
   readonly reloadMarker: string | null;
 }
@@ -134,23 +140,39 @@ async function stopFixtureServer(): Promise<void> {
 async function identity(page: Page, scope: ScopeDefinition): Promise<Identity> {
   return page.evaluate(async (basePath) => {
     const controller = navigator.serviceWorker.controller;
-    const message = controller
-      ? await new Promise<{ buildId?: unknown } | null>((resolveMessage) => {
-          const channel = new MessageChannel();
-          const timeout = window.setTimeout(() => resolveMessage(null), 2_000);
-          channel.port1.onmessage = (event) => {
-            window.clearTimeout(timeout);
-            resolveMessage(event.data);
-          };
-          controller.postMessage({ type: "GOLDILOCKS_PWA_VERSION" }, [
-            channel.port2,
-          ]);
-        })
-      : null;
+    const registration =
+      await navigator.serviceWorker.getRegistration(basePath);
+    const active = registration?.active ?? null;
+    const readVersion = (worker: ServiceWorker | null) =>
+      worker
+        ? new Promise<{ buildId?: unknown } | null>((resolveMessage) => {
+            const channel = new MessageChannel();
+            const timeout = window.setTimeout(
+              () => resolveMessage(null),
+              2_000,
+            );
+            channel.port1.onmessage = (event) => {
+              window.clearTimeout(timeout);
+              resolveMessage(event.data);
+            };
+            worker.postMessage({ type: "GOLDILOCKS_PWA_VERSION" }, [
+              channel.port2,
+            ]);
+          })
+        : Promise.resolve(null);
+    const controllerMessage = await readVersion(controller);
+    const activeMessage = await readVersion(active);
     const cacheNames = await caches.keys();
-    const controllerBuild = controller
-      ? new URL(controller.scriptURL).searchParams.get("build")
-      : null;
+    const controllerBuild =
+      controllerMessage && typeof controllerMessage.buildId === "string"
+        ? controllerMessage.buildId
+        : null;
+    const workerBuild =
+      activeMessage && typeof activeMessage.buildId === "string"
+        ? activeMessage.buildId
+        : null;
+    const controllerUrl = controller ? new URL(controller.scriptURL) : null;
+    const activeUrl = active ? new URL(active.scriptURL) : null;
     const prefix = "goldilocks-shell:" + basePath + ":";
     const marker = controllerBuild
       ? sessionStorage.getItem(
@@ -160,12 +182,41 @@ async function identity(page: Page, scope: ScopeDefinition): Promise<Identity> {
     return {
       appVersion: document.documentElement.dataset.appVersion ?? null,
       controllerBuild,
-      workerBuild:
-        message && typeof message.buildId === "string" ? message.buildId : null,
+      workerBuild,
+      controllerPath: controllerUrl?.pathname ?? null,
+      activePath: activeUrl?.pathname ?? null,
+      controllerUrlBuild: controllerUrl?.searchParams.get("build") ?? null,
+      activeUrlBuild: activeUrl?.searchParams.get("build") ?? null,
+      registrationScope: registration?.scope ?? null,
+      controllerMatchesActive: Boolean(
+        controller && active && controller === active,
+      ),
       cacheNames: cacheNames.filter((name) => name.startsWith(prefix)).sort(),
       reloadMarker: marker,
     };
   }, scope.basePath);
+}
+
+function expectedIdentity(
+  scope: ScopeDefinition,
+  build: BuildInfo,
+  marker: string | null,
+  scriptUrlBuild = build.version,
+): Identity {
+  const workerPath = `${scope.basePath}sw.js`;
+  return {
+    appVersion: build.version,
+    controllerBuild: build.version,
+    workerBuild: build.version,
+    controllerPath: workerPath,
+    activePath: workerPath,
+    controllerUrlBuild: scriptUrlBuild,
+    activeUrlBuild: scriptUrlBuild,
+    registrationScope: `http://${HOST}:${PORT}${scope.basePath}`,
+    controllerMatchesActive: true,
+    cacheNames: [build.cacheName],
+    reloadMarker: marker,
+  };
 }
 
 async function waitForIdentity(
@@ -235,6 +286,12 @@ async function settleControlledWorker(
   await page.waitForLoadState("networkidle");
 }
 
+async function applyManualUpdate(page: Page): Promise<void> {
+  const notice = page.getByTestId("pwa-update-notice");
+  await expect(notice).toBeVisible({ timeout: 20_000 });
+  await notice.getByRole("button", { name: /update|retry/i }).click();
+}
+
 test.describe("verifier round 028: stale worker URL identity", () => {
   test.setTimeout(60_000);
 
@@ -262,13 +319,11 @@ test.describe("verifier round 028: stale worker URL identity", () => {
         const buildB = await buildInfo(scope, "b");
 
         await page.goto(urlFor(scope), { waitUntil: "domcontentloaded" });
-        await waitForIdentity(page, scope, {
-          appVersion: buildA.version,
-          controllerBuild: buildA.version,
-          workerBuild: buildA.version,
-          cacheNames: [buildA.cacheName],
-          reloadMarker: null,
-        });
+        await waitForIdentity(
+          page,
+          scope,
+          expectedIdentity(scope, buildA, null),
+        );
         await settleControlledWorker(page, scope, buildA);
 
         deployments[scope.name] = "b";
@@ -280,23 +335,20 @@ test.describe("verifier round 028: stale worker URL identity", () => {
           await registration.update();
         }, scope.basePath);
 
-        await waitForIdentity(page, scope, {
-          appVersion: buildB.version,
-          controllerBuild: buildB.version,
-          workerBuild: buildB.version,
-          cacheNames: [buildB.cacheName],
-          reloadMarker: "1",
-        });
+        await applyManualUpdate(page);
+        await waitForIdentity(
+          page,
+          scope,
+          expectedIdentity(scope, buildB, "1", buildA.version),
+        );
 
         await context.setOffline(true);
         await page.reload({ waitUntil: "domcontentloaded" });
-        await waitForIdentity(page, scope, {
-          appVersion: buildB.version,
-          controllerBuild: buildB.version,
-          workerBuild: buildB.version,
-          cacheNames: [buildB.cacheName],
-          reloadMarker: "1",
-        });
+        await waitForIdentity(
+          page,
+          scope,
+          expectedIdentity(scope, buildB, "1", buildA.version),
+        );
         await context.setOffline(false);
       },
     );
