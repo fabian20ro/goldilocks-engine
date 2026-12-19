@@ -1,3 +1,105 @@
+# Candidate handoff — Round 166 validated explicit PWA reload
+
+Implementation base: `74dafc98d3ca3201a5daac875c59b3f2f7dcb18e`. Development
+candidate only; no independent verifier verdict, publication, or deployment.
+
+## Implemented behavior summary
+
+- Removed the early `controllerchange` navigation. The only reload is reached
+  after a fresh scoped registration read, active-worker identity/path/cache
+  validation, post-activation cache-retirement diagnostic, and durable-save
+  watermark check.
+- A save with an in-flight or failed persistence acknowledgement blocks the
+  update without changing the current shell; the notice remains retryable.
+  Another tab that already activated the validated build can use the same
+  guarded reload path.
+- Compact update controls visibly say `Update`, `Updating…`, or `Retry` and
+  carry a truthful tooltip. Save-pending failures explain that the save is
+  still being written. The notice remains outside the scroll region.
+- Scoped cache validation requires exactly one cache for the active scope while
+  preserving independent nested Pages caches.
+
+## Plan requirements covered
+
+- User-approved D-099 explicit player-triggered update behavior, refined by
+  D-100 for validated completion and durable-save gating.
+- D-047 / M7D PWA update, reload, offline, save-stability, and root/Pages
+  scope-isolation contract.
+- Strict embedded Worker identity/cache validation and no unsolicited reload;
+  no `plan.md` or immutable verification report edits.
+
+## Verifier findings resolved
+
+- `V-165-001`: removed the early controllerchange reload race and added an
+  event-driven activation-completion boundary before the single validated
+  reload. Root/Pages stale-URL identity now passes repeated Round-028/029
+  probes.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npx vitest run --coverage=false src/ui/verifierRound022.test.ts
+E2E_PORT=5240 npm run test:e2e -- tests/e2e/pwa-update.spec.ts \
+  -g 'repairs a stale root worker URL identity' --repeat-each=5 --reporter=line
+E2E_PORT=5246 npm run test:e2e -- tests/e2e/verifier-round-028.spec.ts \
+  --repeat-each=5 --reporter=line
+E2E_PORT=5245 npm run test:e2e -- tests/e2e/verifier-round-029.spec.ts \
+  --repeat-each=5 --reporter=line
+VERIFY_EVIDENCE_DIR=.cache/verification/round-166-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5247 \
+  ./scripts/verify --profile=development
+```
+
+## Important architectural decisions
+
+- `src/main.tsx` owns one registration observer and one explicit activation
+  handler. `controllerchange` only updates shell readiness. The selected
+  install's existing `activated` diagnostic is the completion signal for cache
+  retirement; no second reload fallback, global API patch, or background retry
+  was added.
+- `src/ui/offlineReadiness.ts` exposes the durable-save watermark separately
+  from shell readiness so the update path checks actual persistence state rather
+  than trusting a document dataset alone.
+- The update notice keeps its compact shell-level placement, but uses visible
+  text labels and title/ARIA state for available, progress, save-pending, and
+  failure states.
+
+## Known limitations and risks
+
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- Browser service-worker ordering remains the lifecycle risk boundary; the
+  independent verifier must exercise this exact committed SHA and retain the
+  archived offline/save/multi-tab/scope probes.
+- No publish/deployment performed by this role.
+
+## Checks not run
+
+- No independent Verifier round or release/deployment lane was run by this
+  role. The one D-044 development gate was run before the final compact-header
+  CSS repair and therefore is stale for the final candidate: it stopped at the
+  root-browser lane with 430 passed and 4 failures because the new visible
+  Update label covered contextual Info at 393px/32px in a live update state.
+  The failure was repaired; protocol prohibits looping the canonical gate in
+  this role after that executable delta.
+
+## Final evidence
+
+- Focused static/readiness checks passed; stale root URL stress passed 5/5,
+  Round-028 passed 10/10, and Round-029 passed 5/5 after the lifecycle
+  changes. The final D-044 attempt passed catalog/setup/format/lint/typecheck,
+  unit 488/488, balance, build, production audit, and 430 root-browser checks;
+  it exposed four compact-header hit-testing failures at 393px/32px. The
+  post-gate repair moves the large-text notice to a non-overlapping header slot;
+  the exact regression set (Round-030, 126, 128, 133) passed 8/8, with a direct
+  320/393 geometry probe confirming no overlap or horizontal overflow. A fresh
+  independent verifier must rerun the canonical gate on this committed SHA.
+
 # Candidate handoff — Round 165 explicit PWA update action
 
 Implementation base: `1c95f9f13f574f61e0a258faa44f2727ca94606d`. Development

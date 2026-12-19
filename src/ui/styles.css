@@ -2021,7 +2021,7 @@ button,
    * a rem offset push this action outside a 320px viewport. */
   right: 108px;
   display: block;
-  width: 44px;
+  width: max-content;
   min-width: 44px;
   height: 44px;
   min-height: 44px;
@@ -2033,13 +2033,27 @@ button,
 }
 
 .pwa-update-notice-compact .pwa-update-action {
-  width: 44px;
+  width: auto;
   min-width: 44px;
   height: 44px;
   min-height: 44px;
-  padding: 0.25rem;
+  padding: 0.25rem 0.55rem;
   border-radius: 0.45rem;
   font-size: 0.65rem;
+  white-space: nowrap;
+}
+
+/* At 200% text the header's info and settings controls move apart. The
+ * expanded label belongs in that clear middle slot instead of covering the
+ * info hit target reserved by the normal 108px offset. */
+html[data-text-scale="large"] .pwa-update-notice-compact {
+  right: 64px;
+}
+
+@media (max-width: 350px) {
+  html[data-text-scale="large"] .pwa-update-notice-compact {
+    right: 110px;
+  }
 }
 
 /* The native settings disclosure expands across the header at 200% text. It

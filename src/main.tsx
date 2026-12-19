@@ -2,7 +2,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { APP_VERSION } from "virtual:goldilocks-build-info";
 import { App } from "./ui/App";
-import { setOfflineShellReady } from "./ui/offlineReadiness";
+import {
+  isDurableStateReady,
+  setOfflineShellReady,
+} from "./ui/offlineReadiness";
 import {
   PWA_UPDATE_REQUEST_EVENT,
   PWA_UPDATE_STATE_EVENT,
@@ -102,16 +105,19 @@ async function workerVersion(
 function publishUpdateState(
   status: PwaUpdateAvailableDetail["status"],
   buildId: string,
+  reason?: PwaUpdateAvailableDetail["reason"],
 ): void {
   document.documentElement.dataset.pwaUpdateStatus = status;
   document.documentElement.dataset.pwaUpdateBuild = buildId;
+  if (reason) document.documentElement.dataset.pwaUpdateReason = reason;
+  else delete document.documentElement.dataset.pwaUpdateReason;
   setPwaDiagnostic(
     status === "available" ? "update-available" : status,
     buildId,
   );
   window.dispatchEvent(
     new CustomEvent<PwaUpdateAvailableDetail>(PWA_UPDATE_STATE_EVENT, {
-      detail: { status, buildId },
+      detail: { status, buildId, ...(reason ? { reason } : {}) },
     }),
   );
 }
@@ -149,10 +155,48 @@ function waitForActivated(worker: ServiceWorker): Promise<boolean> {
   });
 }
 
+interface ActivationDiagnosticWait {
+  readonly promise: Promise<boolean>;
+  readonly cancel: () => void;
+}
+
+function waitForActivationDiagnostic(
+  expectedBuild: string,
+): ActivationDiagnosticWait {
+  let resolveResult: (result: boolean) => void = () => undefined;
+  let settled = false;
+  let timeout = 0;
+  const onMessage = (event: MessageEvent<unknown>): void => {
+    const message = event.data;
+    if (
+      !message ||
+      typeof message !== "object" ||
+      (message as { type?: unknown }).type !== PWA_DIAGNOSTIC_EVENT ||
+      (message as { stage?: unknown }).stage !== "activated" ||
+      (message as { buildId?: unknown }).buildId !== expectedBuild
+    )
+      return;
+    finish(true);
+  };
+  const finish = (result: boolean): void => {
+    if (settled) return;
+    settled = true;
+    navigator.serviceWorker.removeEventListener("message", onMessage);
+    window.clearTimeout(timeout);
+    resolveResult(result);
+  };
+  const promise = new Promise<boolean>((resolve) => {
+    resolveResult = resolve;
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    timeout = window.setTimeout(() => finish(false), INSTALL_SETTLE_TIMEOUT_MS);
+  });
+  return { promise, cancel: () => finish(false) };
+}
+
 async function waitForActiveWorker(
   registration: ServiceWorkerRegistration,
-  target: ServiceWorker,
   expectedBuild: string,
+  baseUrl: URL,
 ): Promise<boolean> {
   // `statechange(activated)` can precede the registration.active slot update
   // by a task. Give that native handoff a small, bounded event-loop window and
@@ -168,14 +212,47 @@ async function waitForActiveWorker(
       (await navigator.serviceWorker.getRegistration(scopePath)) ??
       registration;
     const active = observedRegistration.active;
-    if (active?.state === "activated") {
-      if (active === target) return true;
-      const version = await workerVersion(active);
-      if (version?.buildId === expectedBuild) return true;
-    }
+    if (
+      await isValidatedActiveWorker(
+        observedRegistration,
+        active,
+        expectedBuild,
+        baseUrl,
+      )
+    )
+      return true;
     await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
   }
   return false;
+}
+
+async function isValidatedActiveWorker(
+  registration: ServiceWorkerRegistration,
+  worker: ServiceWorker | null,
+  expectedBuild: string,
+  baseUrl: URL,
+): Promise<boolean> {
+  if (!worker || worker.state !== "activated") return false;
+  const expectedPath = new URL(workerUrlForBuild(baseUrl, expectedBuild))
+    .pathname;
+  if (new URL(worker.scriptURL).pathname !== expectedPath) return false;
+  const version = await workerVersion(worker);
+  if (
+    !version ||
+    version.buildId !== expectedBuild ||
+    version.cacheName !== cacheNameForBuild(baseUrl, expectedBuild)
+  )
+    return false;
+  const cacheNames = await caches.keys();
+  const scopedCachePrefix = `goldilocks-shell:${baseUrl.pathname}:`;
+  const scopedCacheNames = cacheNames.filter((name) =>
+    name.startsWith(scopedCachePrefix),
+  );
+  return (
+    scopedCacheNames.length === 1 &&
+    scopedCacheNames[0] === version.cacheName &&
+    registration.active === worker
+  );
 }
 
 async function registerPwa(): Promise<void> {
@@ -242,11 +319,6 @@ async function registerPwa(): Promise<void> {
   observeRegistration();
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     void updateOfflineReadiness();
-    if (activationRequested && !reloadIssued) {
-      reloadIssued = true;
-      markExplicitReload(updateBuild || APP_VERSION);
-      window.location.reload();
-    }
   });
   navigator.serviceWorker.addEventListener(
     "message",
@@ -262,48 +334,89 @@ async function registerPwa(): Promise<void> {
     },
   );
 
+  const reloadAfterValidatedUpdate = async (
+    expectedBuild: string,
+  ): Promise<boolean> => {
+    if (reloadIssued) return true;
+    const scopePath = new URL(registration.scope).pathname;
+    const observedRegistration =
+      (await navigator.serviceWorker.getRegistration(scopePath)) ??
+      registration;
+    if (
+      !(await isValidatedActiveWorker(
+        observedRegistration,
+        observedRegistration.active,
+        expectedBuild,
+        baseUrl,
+      )) ||
+      !isDurableStateReady()
+    )
+      return false;
+    reloadIssued = true;
+    markExplicitReload(expectedBuild);
+    window.location.reload();
+    return true;
+  };
+
   window.addEventListener(PWA_UPDATE_REQUEST_EVENT, () => {
-    if (activationRequested) return;
+    if (activationRequested || reloadIssued) return;
     activationRequested = true;
-    const worker = updateWorker ?? registration.waiting;
-    if (!worker) {
-      // A stale notice must never become an unverified reload. The worker may
-      // have been replaced by another tab; keep the current shell usable and
-      // let the player retry after registration observation catches up.
-      activationRequested = false;
-      publishUpdateState("failed", updateBuild || APP_VERSION);
-      return;
-    }
-    publishUpdateState("activating", updateBuild || APP_VERSION);
-    try {
-      worker.postMessage({ type: "GOLDILOCKS_PWA_ACTIVATE" });
-    } catch {
-      activationRequested = false;
-      publishUpdateState("failed", updateBuild || APP_VERSION);
-      return;
-    }
-    void waitForActivated(worker).then(async (activated) => {
-      if (!activated) {
-        activationRequested = false;
-        publishUpdateState("failed", updateBuild || APP_VERSION);
-        return;
-      }
+    void (async () => {
       const expectedBuild = updateBuild || APP_VERSION;
-      if (!(await waitForActiveWorker(registration, worker, expectedBuild))) {
+      const fail = (
+        reason: PwaUpdateAvailableDetail["reason"] = "activation",
+      ) => {
         activationRequested = false;
-        publishUpdateState("failed", expectedBuild);
+        publishUpdateState("failed", expectedBuild, reason);
+      };
+
+      // Do not switch shells while a command is still awaiting a durable save.
+      // The notice remains retryable and the current shell keeps running.
+      if (!isDurableStateReady()) {
+        fail("save-pending");
         return;
       }
-      // Let the activation event finish its claim transaction before the
-      // navigation requested by the player. This is one lifecycle handoff,
-      // not a background retry or an automatic reload.
-      await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
-      if (!reloadIssued) {
-        reloadIssued = true;
-        markExplicitReload(expectedBuild);
-        window.location.reload();
+
+      const worker = updateWorker ?? registration.waiting;
+      if (!worker) {
+        // Another tab may already have activated this build. Re-read and
+        // validate the registration before offering the one reload path.
+        if (await reloadAfterValidatedUpdate(expectedBuild)) return;
+        fail();
+        return;
       }
-    });
+
+      publishUpdateState("activating", expectedBuild);
+      const activationDiagnostic =
+        worker.state === "activated"
+          ? null
+          : waitForActivationDiagnostic(expectedBuild);
+      try {
+        worker.postMessage({ type: "GOLDILOCKS_PWA_ACTIVATE" });
+      } catch {
+        activationDiagnostic?.cancel();
+        fail();
+        return;
+      }
+      if (!(await waitForActivated(worker))) {
+        activationDiagnostic?.cancel();
+        fail();
+        return;
+      }
+      if (activationDiagnostic && !(await activationDiagnostic.promise)) {
+        fail();
+        return;
+      }
+      if (!(await waitForActiveWorker(registration, expectedBuild, baseUrl))) {
+        fail();
+        return;
+      }
+      // The final check re-reads both the registration and save watermark.
+      // `controllerchange` only updates readiness; it never navigates.
+      if (!(await reloadAfterValidatedUpdate(expectedBuild))) {
+        fail(isDurableStateReady() ? "activation" : "save-pending");
+      }
+    })();
   });
 
   await navigator.serviceWorker.ready;

@@ -213,6 +213,7 @@ function readInitialPwaUpdate(): PwaUpdateAvailableDetail | null {
   const root = document.documentElement;
   const status = root.dataset.pwaUpdateStatus;
   const buildId = root.dataset.pwaUpdateBuild;
+  const reason = root.dataset.pwaUpdateReason;
   if (
     !buildId ||
     !/^[a-f0-9]{20}$/.test(buildId) ||
@@ -222,6 +223,7 @@ function readInitialPwaUpdate(): PwaUpdateAvailableDetail | null {
   return {
     buildId,
     status: status as PwaUpdateAvailableDetail["status"],
+    ...(reason === "activation" || reason === "save-pending" ? { reason } : {}),
   };
 }
 
@@ -1438,10 +1440,21 @@ function PwaUpdateNotice({
 }) {
   const activating = state.status === "activating";
   const failed = state.status === "failed";
+  const savePending = failed && state.reason === "save-pending";
+  const actionLabel = activating ? "Updating…" : failed ? "Retry" : "Update";
+  const actionTitle = activating
+    ? "Applying game update"
+    : savePending
+      ? "Update paused: save pending"
+      : failed
+        ? "Update failed — Retry"
+        : "Update available";
   return (
     <aside
       className={`pwa-update-notice${compact ? " pwa-update-notice-compact" : ""}`}
       data-testid="pwa-update-notice"
+      data-pwa-update-status={state.status}
+      data-pwa-update-reason={state.reason ?? ""}
       role="status"
       aria-live="polite"
       aria-label="Game update"
@@ -1450,9 +1463,11 @@ function PwaUpdateNotice({
         <div className="pwa-update-copy">
           <strong>{failed ? "Update paused" : "Update available"}</strong>
           <small>
-            {failed
-              ? "The current shell is still safe. Try again when ready."
-              : "Your current run stays safe. Apply it when you choose."}
+            {savePending
+              ? "Your save is still being written. Try again when it is safe."
+              : failed
+                ? "The current shell is still safe. Try again when ready."
+                : "Your current run stays safe. Apply it when you choose."}
           </small>
         </div>
       ) : null}
@@ -1461,9 +1476,10 @@ function PwaUpdateNotice({
         className="pwa-update-action"
         onClick={onUpdate}
         disabled={activating}
-        aria-label={activating ? "Applying game update" : "Apply game update"}
+        aria-label={actionTitle}
+        title={actionTitle}
       >
-        {compact ? "↻" : activating ? "Updating…" : failed ? "Retry" : "Update"}
+        {actionLabel}
       </button>
     </aside>
   );
@@ -7719,7 +7735,12 @@ export function App() {
         !["available", "activating", "failed"].includes(detail.status)
       )
         return;
-      setPwaUpdate(detail);
+      setPwaUpdate({
+        ...detail,
+        ...(detail.reason === "activation" || detail.reason === "save-pending"
+          ? { reason: detail.reason }
+          : {}),
+      });
     };
     window.addEventListener(PWA_UPDATE_STATE_EVENT, onPwaUpdateState);
     return () =>

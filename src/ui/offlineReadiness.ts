@@ -3,10 +3,18 @@ const pendingDurableCommands = new Set<number>();
 let shellReady = false;
 let latestStateDurable = true;
 
+/** True only when the latest simulation publication has no unacknowledged or failed save. */
+export function isDurableStateReady(): boolean {
+  return latestStateDurable && pendingDurableCommands.size === 0;
+}
+
+/** True when both the offline shell and the latest simulation state are safe. */
+export function isOfflineReady(): boolean {
+  return shellReady && isDurableStateReady();
+}
+
 function publishReadiness(): void {
-  document.documentElement.dataset.offlineReady = String(
-    shellReady && latestStateDurable && pendingDurableCommands.size === 0,
-  );
+  document.documentElement.dataset.offlineReady = String(isOfflineReady());
 }
 
 export function setOfflineShellReady(ready: boolean): void {

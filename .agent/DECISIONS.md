@@ -2649,3 +2649,22 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
 - **Reversal condition:** Revisit only if a future product decision requires
   unattended update activation. Preserve the explicit action while runs or
   unsaved commands can be interrupted.
+
+## D-100 — Manual PWA reload waits for validated completion and durable saves
+
+- **Decision:** Keep exactly one player-triggered reload path. It rereads the
+  scoped registration, validates the active Worker's embedded build, canonical
+  script path, and complete build-specific cache, then checks the durable-save
+  watermark before navigating. `controllerchange` and install diagnostics only
+  refresh readiness; neither can navigate.
+- **Save/UI boundary:** A pending or failed save blocks activation/reload and
+  leaves a retryable notice with truthful `Update`, `Updating…`, and `Retry`
+  labels. Compact mode keeps the text label and a tooltip, so progress and
+  failure remain visible without adding a scroll surface.
+- **Lifecycle boundary:** The selected install waits for the Worker's existing
+  post-activation diagnostic so cache retirement is complete before the one
+  validated reload. Repeated clicks are guarded while activation is pending;
+  another tab's already-active validated build may use the same path.
+- **Reversal condition:** Revisit only if the platform supplies a stronger
+  scoped activation-completion primitive; do not restore early controllerchange
+  navigation or a second fallback reload.

@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   acknowledgeDurableState,
+  isDurableStateReady,
   markDurableCommandPending,
   resetOfflineReadinessForTest,
   setOfflineShellReady,
@@ -39,5 +40,16 @@ describe("verifier round 022 durable readiness boundary", () => {
 
     acknowledgeDurableState(undefined, true);
     expect(document.documentElement.dataset.offlineReady).toBe("true");
+  });
+
+  it("exposes the save watermark independently of shell readiness", () => {
+    setOfflineShellReady(true);
+    expect(isDurableStateReady()).toBe(true);
+
+    markDurableCommandPending(91);
+    expect(isDurableStateReady()).toBe(false);
+
+    acknowledgeDurableState(91, true);
+    expect(isDurableStateReady()).toBe(true);
   });
 });

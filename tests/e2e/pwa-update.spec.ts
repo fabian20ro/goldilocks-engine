@@ -665,6 +665,11 @@ test.describe("atomic PWA redeployment contract", () => {
     await expect(page.getByTestId("pwa-update-notice")).toBeVisible({
       timeout: 20_000,
     });
+    const updateAction = page
+      .getByTestId("pwa-update-notice")
+      .getByRole("button", { name: "Update available" });
+    await expect(updateAction).toHaveText("Update");
+    await expect(updateAction).toHaveAttribute("title", "Update available");
     const beforeChoice = await page.evaluate(() => ({
       marker: (() => {
         const controller = navigator.serviceWorker.controller;
