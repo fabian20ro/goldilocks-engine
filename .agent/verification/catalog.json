@@ -1096,6 +1096,20 @@
         ".cache/verification/round-163-final/root-browser-pwa.log"
       ],
       "note": "A 100-case independent root/Pages A-to-B stress run left the Pages document on app A while its controller, Worker, and cache were B, with no reload marker. The controllerchange replay repair remains intermittent under repeated lifecycle load."
+    },
+    {
+      "id": "V-164-001",
+      "match": { "exact": ["V-164-001"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "tests/e2e/pwa-update.spec.ts",
+        "tests/e2e/verifier-round-028.spec.ts",
+        "tests/e2e/verifier-round-029.spec.ts",
+        ".agent/verification/round-164.md",
+        ".cache/verification/round-164-final-verifier/root-browser-pwa.log"
+      ],
+      "note": "The native handoff repair still has an intermittent lifecycle race. Repeated root/Pages A-to-B checks fail during offline reload, nested A-to-B-to-C checks can leave app/controller on B with Worker/cache on C, and the canonical root B plus Pages-A-cache case can navigate while its identity probe is running."
     }
   ],
   "supersededProbes": [
