@@ -2592,3 +2592,34 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
 - **Reversal condition:** Revisit only if browsers expose a reliable
   cross-document update completion primitive; do not drop controllerchange
   observations while repair is active or restore concurrent completion fan-out.
+
+## D-098 — Native worker handoff drains queued update ordering
+
+- **Decision:** When repair observes a concrete native worker candidate, accept
+  it only after strict embedded build, canonical script path, and cache identity
+  validation. Send one explicit `GOLDILOCKS_PWA_ACTIVATE` message to a valid
+  stale-URL candidate, await its event-driven activation, and allow one
+  next-task registration-slot handoff. Then perform one app-scoped native
+  `registration.update()` check before alias fallback so a queued canonical
+  update is drained before the retained alias can replace it.
+- **Identity/lifecycle boundary:** Readiness still requires the target build,
+  canonical URL, active registration slot, complete shell, and strict cache
+  marker. Incumbent-worker redundancy is a normal handoff; candidate
+  redundancy is rejected. No global `ServiceWorkerRegistration.prototype`
+  patch, polling, retry loop, timeout masking, or weakened URL/cache/controller
+  assertion is allowed.
+- **Root/nested boundary:** If root activation is verified while a nested Pages
+  owner prevents origin-wide `clients.claim()`, root repair may reload from the
+  verified active registration even while its incumbent controller is stale.
+  Navigation is the scoped handoff; nested ownership remains isolated under
+  D-096.
+- **Evidence:** `npm run format:check`, `npm run typecheck -- --pretty false`,
+  and clean Round-029 repeat-each 5/5 passed after the final completion-reload
+  change. A temporary in-memory causal-trace run passed 20/20 and all trace
+  instrumentation was removed before handoff. A prior clean high-repeat run
+  was 18/20 before the final completion-reload change; independent verification
+  must retain repeated A→B→C, save/offline, and nested ownership assertions.
+- **Reversal condition:** Revisit only if browsers expose a reliable native
+  update-job completion/slot primitive; do not restore competing update jobs,
+  generated repair aliases, global API mutation, sleeps, polling, retries, or
+  relaxed identity checks.

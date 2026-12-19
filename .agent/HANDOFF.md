@@ -4505,3 +4505,74 @@ VERIFY_EVIDENCE_DIR=.cache/verification/round-163-final \
   recorded `m7b-commercial-gate=blocked (parked under D-044)` and exited 0.
 - Candidate commit: returned separately after final gate and clean-status
   verification.
+
+## Round 164 — native PWA lifecycle handoff candidate
+
+### Implemented behavior summary
+
+- Repaired the V-163-001 A-document/B-controller race by validating concrete
+  native worker candidates, explicitly draining a valid stale-URL candidate,
+  awaiting activation and one registration-slot handoff, then performing one
+  scoped native update check before alias fallback.
+- Completion can reload the root document from a verified active registration
+  when nested Pages ownership prevents an origin-wide root `clients.claim()`;
+  nested scope ownership remains isolated.
+- Removed all temporary lifecycle trace instrumentation before handoff.
+
+### Plan requirements covered
+
+- D-044 / D-047 / M7D PWA update, reload, offline, save, and scope isolation.
+- D-090–D-098 strict identity/cache/path guards, native update behavior, bounded
+  repair, nested ownership, and ordered lifecycle completion.
+
+### Verifier findings resolved
+
+- V-163-001: resolves the mixed A-document/B-controller state by reloading only
+  after verified target activation and completion reconciliation.
+
+### Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run typecheck -- --pretty false
+E2E_PORT=5337 VERIFY_EVIDENCE_DIR=.cache/verification/round-164-round029-final-clean \
+  npm run test:e2e -- tests/e2e/verifier-round-029.spec.ts \
+  --repeat-each=5 --workers=1 --reporter=line
+VERIFY_EVIDENCE_DIR=.cache/verification/round-164-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5332 \
+  ./scripts/verify --profile=development
+```
+
+Focused results before the final gate: format and typecheck passed; clean
+Round-029 passed 5/5. A temporary in-memory trace comparison passed 20/20 and
+was deleted before this handoff.
+
+### Important architectural decisions
+
+- Repair uses scoped helpers and leaves the native registration API untouched.
+- Worker readiness is event-driven and strict: one explicit activation request,
+  one registration-slot task handoff, and one scoped update check; no polling or
+  retry masking.
+- Root completion may use a verified navigation handoff when a nested owner
+  makes `clients.claim()` unsafe.
+
+### Known limitations and risks
+
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- Browser scheduling remains the platform boundary. The prior clean high-repeat
+  probe was 18/20 before the final completion-reload delta; independent
+  verification should repeat Round-029 and neighboring root/Pages checks.
+- No publication or deployment was performed.
+
+### Checks not run
+
+- No independent Verifier round or release/WebKit/native/commercial lane; those
+  require the Orchestrator/Verifier and remain outside this development handoff.
+- Final development gate passed: `./scripts/verify --profile=development`
+  completed verification-catalog validation, format, lint, typecheck, unit
+  487/487, all balance lanes, build, production audit, root browser/PWA
+  433/433, and Pages/offline 2/2. It recorded
+  `m7b-commercial-gate=blocked (parked under D-044)` and exited 0.
