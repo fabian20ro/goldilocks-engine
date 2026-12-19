@@ -5,6 +5,7 @@ import { App } from "./ui/App";
 import {
   isDurableStateReady,
   setOfflineShellReady,
+  waitForDurableStateReady,
 } from "./ui/offlineReadiness";
 import {
   PWA_UPDATE_REQUEST_EVENT,
@@ -16,6 +17,17 @@ import "./ui/styles.css";
 const PWA_DIAGNOSTIC_EVENT = "GOLDILOCKS_PWA_DIAGNOSTIC";
 const INSTALL_SETTLE_TIMEOUT_MS = 15_000;
 const ACTIVE_SLOT_HANDOFF_TURNS = 6;
+const UPDATE_DIAGNOSTIC_STAGES = new Set([
+  "update-available",
+  "activating",
+  "failed",
+]);
+const UPDATE_FAILURE_DIAGNOSTIC_STAGES = new Set([
+  "install-failed",
+  "update-rejected",
+]);
+
+let pwaUpdateStatus: PwaUpdateAvailableDetail["status"] | null = null;
 
 interface WorkerVersion {
   readonly buildId: string;
@@ -23,6 +35,15 @@ interface WorkerVersion {
 }
 
 function setPwaDiagnostic(stage: string, detail = ""): void {
+  // Registration readiness is a late lifecycle signal. Once a concrete update
+  // offer or activation result is visible, it must not erase that player-facing
+  // state before React or a browser probe can observe it.
+  if (
+    pwaUpdateStatus &&
+    !UPDATE_DIAGNOSTIC_STAGES.has(stage) &&
+    !UPDATE_FAILURE_DIAGNOSTIC_STAGES.has(stage)
+  )
+    return;
   document.documentElement.dataset.pwaStage = stage;
   if (detail) {
     document.documentElement.dataset.pwaDetail = detail
@@ -107,6 +128,7 @@ function publishUpdateState(
   buildId: string,
   reason?: PwaUpdateAvailableDetail["reason"],
 ): void {
+  pwaUpdateStatus = status;
   document.documentElement.dataset.pwaUpdateStatus = status;
   document.documentElement.dataset.pwaUpdateBuild = buildId;
   if (reason) document.documentElement.dataset.pwaUpdateReason = reason;
@@ -155,15 +177,20 @@ function waitForActivated(worker: ServiceWorker): Promise<boolean> {
   });
 }
 
+interface ActivationCompletion {
+  readonly claimed: boolean;
+}
+
 interface ActivationDiagnosticWait {
-  readonly promise: Promise<boolean>;
+  readonly promise: Promise<ActivationCompletion | null>;
   readonly cancel: () => void;
 }
 
 function waitForActivationDiagnostic(
   expectedBuild: string,
 ): ActivationDiagnosticWait {
-  let resolveResult: (result: boolean) => void = () => undefined;
+  let resolveResult: (result: ActivationCompletion | null) => void = () =>
+    undefined;
   let settled = false;
   let timeout = 0;
   const onMessage = (event: MessageEvent<unknown>): void => {
@@ -176,21 +203,27 @@ function waitForActivationDiagnostic(
       (message as { buildId?: unknown }).buildId !== expectedBuild
     )
       return;
-    finish(true);
+    finish({
+      // Root activation claims the current client. A live nested Pages client
+      // deliberately suppresses that claim so its more-specific owner remains
+      // isolated; the root page still reloads from the validated registration.
+      claimed:
+        (message as { detail?: unknown }).detail !== "nested-scope-preserved",
+    });
   };
-  const finish = (result: boolean): void => {
+  const finish = (result: ActivationCompletion | null): void => {
     if (settled) return;
     settled = true;
     navigator.serviceWorker.removeEventListener("message", onMessage);
     window.clearTimeout(timeout);
     resolveResult(result);
   };
-  const promise = new Promise<boolean>((resolve) => {
+  const promise = new Promise<ActivationCompletion | null>((resolve) => {
     resolveResult = resolve;
     navigator.serviceWorker.addEventListener("message", onMessage);
-    timeout = window.setTimeout(() => finish(false), INSTALL_SETTLE_TIMEOUT_MS);
+    timeout = window.setTimeout(() => finish(null), INSTALL_SETTLE_TIMEOUT_MS);
   });
-  return { promise, cancel: () => finish(false) };
+  return { promise, cancel: () => finish(null) };
 }
 
 async function waitForActiveWorker(
@@ -255,6 +288,63 @@ async function isValidatedActiveWorker(
   );
 }
 
+async function isValidatedController(
+  expectedBuild: string,
+  baseUrl: URL,
+): Promise<boolean> {
+  const controller = navigator.serviceWorker.controller;
+  if (!controller) return false;
+  const scopePath = baseUrl.pathname;
+  const registration =
+    (await navigator.serviceWorker.getRegistration(scopePath)) ?? null;
+  return Boolean(
+    registration &&
+      controller === registration.active &&
+      (await isValidatedActiveWorker(
+        registration,
+        controller,
+        expectedBuild,
+        baseUrl,
+      )),
+  );
+}
+
+function waitForValidatedController(
+  expectedBuild: string,
+  baseUrl: URL,
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (valid: boolean): void => {
+      if (settled) return;
+      settled = true;
+      navigator.serviceWorker.removeEventListener(
+        "controllerchange",
+        onControllerChange,
+      );
+      window.clearTimeout(timeout);
+      resolve(valid);
+    };
+    const check = async (): Promise<void> => {
+      if (await isValidatedController(expectedBuild, baseUrl)) finish(true);
+    };
+    const onControllerChange = (): void => {
+      // Let the browser finish the registration-slot handoff before reading
+      // the controller identity; one event is enough, with no polling loop.
+      window.setTimeout(() => void check(), 0);
+    };
+    const timeout = window.setTimeout(
+      () => finish(false),
+      INSTALL_SETTLE_TIMEOUT_MS,
+    );
+    navigator.serviceWorker.addEventListener(
+      "controllerchange",
+      onControllerChange,
+    );
+    void check();
+  });
+}
+
 async function registerPwa(): Promise<void> {
   const baseUrl = new URL(import.meta.env.BASE_URL, window.location.origin);
   const registration = await navigator.serviceWorker.register(
@@ -288,6 +378,7 @@ async function registerPwa(): Promise<void> {
     if (
       !version ||
       version.cacheName !== cacheNameForBuild(baseUrl, version.buildId) ||
+      (!controllerVersion && version.buildId === APP_VERSION) ||
       version.buildId === controllerVersion?.buildId
     )
       return;
@@ -336,6 +427,7 @@ async function registerPwa(): Promise<void> {
 
   const reloadAfterValidatedUpdate = async (
     expectedBuild: string,
+    requireController: boolean,
   ): Promise<boolean> => {
     if (reloadIssued) return true;
     const scopePath = new URL(registration.scope).pathname;
@@ -349,6 +441,8 @@ async function registerPwa(): Promise<void> {
         expectedBuild,
         baseUrl,
       )) ||
+      (requireController &&
+        !(await isValidatedController(expectedBuild, baseUrl))) ||
       !isDurableStateReady()
     )
       return false;
@@ -362,7 +456,10 @@ async function registerPwa(): Promise<void> {
     if (activationRequested || reloadIssued) return;
     activationRequested = true;
     void (async () => {
-      const expectedBuild = updateBuild || APP_VERSION;
+      const offeredBuild = document.documentElement.dataset.pwaUpdateBuild;
+      const expectedBuild = isBuildId(offeredBuild)
+        ? offeredBuild
+        : updateBuild || APP_VERSION;
       const fail = (
         reason: PwaUpdateAvailableDetail["reason"] = "activation",
       ) => {
@@ -370,23 +467,33 @@ async function registerPwa(): Promise<void> {
         publishUpdateState("failed", expectedBuild, reason);
       };
 
-      // Do not switch shells while a command is still awaiting a durable save.
-      // The notice remains retryable and the current shell keeps running.
-      if (!isDurableStateReady()) {
+      // Capture the candidate at click time. A later update may be discovered
+      // while this save settles; never silently switch the user's click to it.
+      const selectedWorker =
+        updateWorker && updateWorker.state !== "redundant"
+          ? updateWorker
+          : registration.waiting;
+      publishUpdateState("activating", expectedBuild);
+
+      // A normal in-flight save is allowed to finish before activation. A
+      // failed storage path remains protected and becomes an explicit retry.
+      if (
+        !isDurableStateReady() &&
+        !(await waitForDurableStateReady(INSTALL_SETTLE_TIMEOUT_MS))
+      ) {
         fail("save-pending");
         return;
       }
 
-      const worker = updateWorker ?? registration.waiting;
+      const worker = selectedWorker ?? updateWorker ?? registration.waiting;
       if (!worker) {
         // Another tab may already have activated this build. Re-read and
         // validate the registration before offering the one reload path.
-        if (await reloadAfterValidatedUpdate(expectedBuild)) return;
+        if (await reloadAfterValidatedUpdate(expectedBuild, false)) return;
         fail();
         return;
       }
 
-      publishUpdateState("activating", expectedBuild);
       const activationDiagnostic =
         worker.state === "activated"
           ? null
@@ -403,17 +510,30 @@ async function registerPwa(): Promise<void> {
         fail();
         return;
       }
-      if (activationDiagnostic && !(await activationDiagnostic.promise)) {
+      const activationCompletion = activationDiagnostic
+        ? await activationDiagnostic.promise
+        : null;
+      if (activationDiagnostic && !activationCompletion) {
         fail();
         return;
       }
+      const requireController = activationCompletion?.claimed ?? false;
       if (!(await waitForActiveWorker(registration, expectedBuild, baseUrl))) {
+        fail();
+        return;
+      }
+      if (
+        requireController &&
+        !(await waitForValidatedController(expectedBuild, baseUrl))
+      ) {
         fail();
         return;
       }
       // The final check re-reads both the registration and save watermark.
       // `controllerchange` only updates readiness; it never navigates.
-      if (!(await reloadAfterValidatedUpdate(expectedBuild))) {
+      if (
+        !(await reloadAfterValidatedUpdate(expectedBuild, requireController))
+      ) {
         fail(isDurableStateReady() ? "activation" : "save-pending");
       }
     })();

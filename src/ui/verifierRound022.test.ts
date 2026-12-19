@@ -7,6 +7,7 @@ import {
   markDurableCommandPending,
   resetOfflineReadinessForTest,
   setOfflineShellReady,
+  waitForDurableStateReady,
 } from "./offlineReadiness";
 
 describe("verifier round 022 durable readiness boundary", () => {
@@ -51,5 +52,26 @@ describe("verifier round 022 durable readiness boundary", () => {
 
     acknowledgeDurableState(91, true);
     expect(isDurableStateReady()).toBe(true);
+  });
+
+  it("keeps a transient update click waiting for the durable publication", async () => {
+    setOfflineShellReady(true);
+    markDurableCommandPending(92);
+    const waiting = waitForDurableStateReady(100);
+
+    acknowledgeDurableState(92, true);
+
+    await expect(waiting).resolves.toBe(true);
+  });
+
+  it("does not turn a failed save into update readiness", async () => {
+    setOfflineShellReady(true);
+    markDurableCommandPending(93);
+    const waiting = waitForDurableStateReady(1);
+
+    acknowledgeDurableState(93, false);
+
+    await expect(waiting).resolves.toBe(false);
+    expect(isDurableStateReady()).toBe(false);
   });
 });

@@ -2668,3 +2668,33 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
 - **Reversal condition:** Revisit only if the platform supplies a stronger
   scoped activation-completion primitive; do not restore early controllerchange
   navigation or a second fallback reload.
+
+## D-101 — Manual update preserves transient save intent and activation identity
+
+- **Decision:** A player click received while a normal Worker command is still
+  awaiting durable storage remains in progress until that command publishes a
+  successful acknowledgement. The update path waits on the durable readiness
+  event with the existing bounded timeout; a failed or timed-out save keeps the
+  current shell protected and exposes a retryable failure instead of claiming
+  the save is safe.
+- **Candidate boundary:** Capture the waiting Worker selected at click time;
+  later discovery cannot silently replace the player's target. The update
+  diagnostic remains `update-available`/`activating`/`failed` while late
+  registration readiness completes, so a `ready` signal cannot erase the
+  player-facing notice before React or a probe observes it.
+- **Activation boundary:** Root activation reports whether it successfully
+  claimed the current client. The one reload path requires a validated
+  controller only for a claimed activation, while nested Pages ownership keeps
+  its explicit no-claim behavior; all paths still validate active Worker,
+  embedded build, scope, complete cache, and durable readiness before reload.
+- **Evidence:** Focused readiness unit tests cover successful transient and
+  failed persistence; the PWA manual-save integration flow passes 10/10; root
+  stale identity and nested-scope Round-029 stress each pass 10/10; Round-129
+  late-candidate cleanup passes 1/1; and Round-141 readiness repetitions pass
+  10/10. The D-044 gate was run before the final narrow initial-worker filter
+  and stopped in root-browser with 411 passed, 3 failures, and 21 not run;
+  independent verification must run the full suite on the committed candidate.
+- **Reversal condition:** Revisit only if the platform exposes a stronger
+  durable-save completion and scoped claim primitive. Do not drop a pending
+  player action, let late readiness overwrite an update notice, or navigate
+  before the selected target and save watermark are validated.

@@ -7091,7 +7091,12 @@ h2 {
   font-size: 0.74rem;
 }
 
-.app-shell.has-return-briefing .main-content > :not(.return-briefing) {
+/* A startup return report and first-run help can arrive in either order. Keep
+ * the explicit tutorial surface reachable while the report settles; the
+ * tutorial owns its own pointer layer and the report remains underneath it. */
+.app-shell.has-return-briefing
+  .main-content
+  > :not(.return-briefing):not(.quick-start-host) {
   display: none;
 }
 

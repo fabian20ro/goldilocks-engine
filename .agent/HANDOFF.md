@@ -1,3 +1,118 @@
+# Candidate handoff — Round 167 durable-save/update lifecycle
+
+Implementation base: `5468ba90b468c6b288177ac8d315c87daccd15e0`. Development
+candidate only; no independent Verifier verdict, publication, or deployment.
+
+## Implemented behavior summary
+
+- A player-triggered update click now waits for a transient in-flight save to
+  publish durable storage instead of dropping the click. A failed/timeout save
+  keeps the current shell protected and exposes a retryable failure.
+- The selected waiting Worker is captured at click time. Late registration
+  readiness cannot replace the selected target, and late `ready` diagnostics
+  cannot overwrite an `update-available`, `activating`, or `failed` notice.
+- Service-worker activation reports whether the root client was claimed. The
+  single reload path requires a validated controller when claimed, while live
+  nested Pages ownership retains its no-claim isolation; all reloads still
+  require strict active Worker/build/scope/cache and durable-save validation.
+- Added a browser integration probe for a held simulation command, deferred
+  update click, and eventual durable release. Kept the Quick Start reachable
+  when a startup return report arrives during first render, removing the
+  Round-141 tutorial actionability race without weakening the test.
+- Initial no-controller registration no longer advertises the current
+  `APP_VERSION` as an update; a real controller may still present the newly
+  deployed shell for the player to choose.
+
+## Plan requirements covered
+
+- User-approved D-099 explicit player-triggered update behavior, refined by
+  D-100 and D-101 for durable saves, late readiness, claim timing, and scope.
+- D-047 / M7D PWA update, reload, offline, save-stability, and root/Pages
+  isolation contract. No `plan.md` or immutable verification report edits.
+
+## Verifier findings resolved
+
+- `V-166-001`: explicit update no longer loses a normal pending save or
+  reloads an unvalidated controller/build after activation.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npx vitest run --coverage=false src/ui/verifierRound022.test.ts
+E2E_PORT=5266 npm run test:e2e -- \
+  tests/e2e/pwa-update.spec.ts tests/e2e/verifier-round-027.spec.ts \
+  tests/e2e/verifier-round-028.spec.ts tests/e2e/verifier-round-029.spec.ts \
+  tests/e2e/verifier-round-129-pwa-boundary.spec.ts --reporter=line
+E2E_PORT=5268 npm run test:e2e -- \
+  tests/e2e/verifier-round-141-adversarial.spec.ts \
+  -g 'shows the initial offline recap after its durable Worker publication' \
+  --repeat-each=10 --reporter=line
+E2E_PORT=5279 npm run test:e2e -- \
+  tests/e2e/pwa-update.spec.ts \
+  -g 'waits for a transient save before applying a manually requested update' \
+  --repeat-each=10 --reporter=line
+E2E_PORT=5280 npm run test:e2e -- tests/e2e/verifier-round-029.spec.ts \
+  -g 'repairs root A-query/B-body' --repeat-each=10 --reporter=line
+E2E_PORT=5281 npm run test:e2e -- tests/e2e/pwa-update.spec.ts \
+  -g 'repairs a stale root worker URL identity' --repeat-each=10 --reporter=line
+E2E_PORT=5276 npm run test:e2e -- \
+  tests/e2e/verifier-round-129-pwa-boundary.spec.ts --reporter=line
+VERIFY_EVIDENCE_DIR=.cache/verification/round-167-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5269 \
+  ./scripts/verify --profile=development
+```
+
+Focused evidence: format/typecheck/lint passed; durable-readiness unit tests
+passed 5/5; transient-save/manual-update passed 10/10; root stale identity
+passed 10/10; nested-scope Round-029 passed 10/10; Round-129 passed 1/1; the
+retained PWA/scope matrix passed 32/32; and Round-141 tutorial/readiness passed
+10/10 after the layering fix.
+
+## Important architectural decisions
+
+- `src/main.tsx` remains the sole PWA registration/update owner. There is one
+  validated reload path; `controllerchange` only refreshes readiness.
+- `src/ui/offlineReadiness.ts` publishes a local durable-readiness event. The
+  update path waits on that event with a bounded timeout and never treats a
+  failed acknowledgement as saved.
+- `src/pwa/service-worker.template.js` claims root clients only when no live
+  nested Pages owner requires isolation, and reports claim status explicitly.
+- Quick Start keeps its pointer layer above the startup return report so the
+  first-run dismissal action remains reachable while offline-return state is
+  arriving.
+- `inspectWorker` ignores only a same-build waiting worker with no controller;
+  once a controller exists, the deployed build remains a valid explicit offer.
+
+## Known limitations and risks
+
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- Browser service-worker ordering remains the lifecycle risk boundary; the
+  independent verifier must exercise this exact committed SHA and retain the
+  archived offline/save/multi-tab/scope probes.
+- No publish/deployment performed by this role.
+
+## Checks not run
+
+- No independent Verifier round or release/deployment lane was run by this
+  role. The one D-044 development gate was run before the final narrow
+  `inspectWorker` adjustment and stopped at root-browser: 411 passed, 3
+  failures, 21 not run. Its failures were the stale A/B root identity probe
+  (PWA update and Round-028) and Round-129 late-candidate cleanup. The focused
+  checks above pass after the adjustment; no second canonical gate was run
+  under the one-final-gate protocol. Independent verification must run the
+  full suite on the committed SHA.
+
+## Final evidence
+
+- Candidate-wide D-044 result: stopped at root-browser with 411 passed, 3
+  failures, and 21 not run; post-gate focused repairs/checks are listed above.
+
 # Candidate handoff — Round 166 validated explicit PWA reload
 
 Implementation base: `74dafc98d3ca3201a5daac875c59b3f2f7dcb18e`. Development

@@ -304,9 +304,20 @@ self.addEventListener("activate", (event) => {
       // stop the root worker from controlling a new root install. The root
       // page observes its registration activation and reloads without a global
       // claim when a nested client is present.
-      if (!(await hasLiveNestedGoldilocksClient(cacheNames)))
-        void self.clients.claim().catch(() => undefined);
-      await notifyClients("activated");
+      let claimed = false;
+      if (!(await hasLiveNestedGoldilocksClient(cacheNames))) {
+        try {
+          await self.clients.claim();
+          claimed = true;
+        } catch {
+          // The page still has a validated active registration; it can use the
+          // scoped reload path even when this optional claim is unavailable.
+        }
+      }
+      await notifyClients(
+        "activated",
+        claimed ? "claimed" : "nested-scope-preserved",
+      );
     })(),
   );
 });

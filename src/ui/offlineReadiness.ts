@@ -1,4 +1,5 @@
 const pendingDurableCommands = new Set<number>();
+const DURABLE_READINESS_EVENT = "goldilocks-durable-readiness";
 
 let shellReady = false;
 let latestStateDurable = true;
@@ -14,7 +15,15 @@ export function isOfflineReady(): boolean {
 }
 
 function publishReadiness(): void {
-  document.documentElement.dataset.offlineReady = String(isOfflineReady());
+  const durable = isDurableStateReady();
+  document.documentElement.dataset.offlineReady = String(shellReady && durable);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent<{ durable: boolean }>(DURABLE_READINESS_EVENT, {
+        detail: { durable },
+      }),
+    );
+  }
 }
 
 export function setOfflineShellReady(ready: boolean): void {
@@ -34,6 +43,35 @@ export function acknowledgeDurableState(
   latestStateDurable = durable;
   if (requestId !== undefined) pendingDurableCommands.delete(requestId);
   publishReadiness();
+}
+
+/**
+ * Wait for a current in-flight save to publish durably. A transient pending
+ * command is normal; a bounded timeout keeps a failed storage path protected
+ * instead of converting it into an unsafe update.
+ */
+export function waitForDurableStateReady(timeoutMs = 15_000): Promise<boolean> {
+  if (isDurableStateReady()) return Promise.resolve(true);
+  if (typeof window === "undefined") return Promise.resolve(false);
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (ready: boolean): void => {
+      if (settled) return;
+      settled = true;
+      window.removeEventListener(DURABLE_READINESS_EVENT, onReadiness);
+      window.clearTimeout(timeout);
+      resolve(ready);
+    };
+    const onReadiness = (event: Event): void => {
+      const detail = (event as CustomEvent<{ durable?: unknown }>).detail;
+      if (detail?.durable === true || isDurableStateReady()) finish(true);
+    };
+    const timeout = window.setTimeout(() => finish(false), timeoutMs);
+    window.addEventListener(DURABLE_READINESS_EVENT, onReadiness);
+    // Close the check/listener race if the acknowledgement landed between the
+    // initial fast path and listener registration.
+    if (isDurableStateReady()) finish(true);
+  });
 }
 
 export function resetOfflineReadinessForTest(): void {

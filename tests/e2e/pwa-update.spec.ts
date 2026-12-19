@@ -692,6 +692,76 @@ test.describe("atomic PWA redeployment contract", () => {
     await waitForPackage(page, root, buildB);
   });
 
+  test("waits for a transient save before applying a manually requested update", async ({
+    page,
+  }) => {
+    const root = SCOPES[0];
+    const buildA = await fixtureBuildInfo(root, "a");
+    const buildB = await fixtureBuildInfo(root, "b");
+
+    await page.goto(urlFor(root), { waitUntil: "domcontentloaded" });
+    await waitForPackage(page, root, buildA);
+    deployment = "b";
+    await page.reload({ waitUntil: "domcontentloaded" });
+
+    const notice = page.getByTestId("pwa-update-notice");
+    await expect(notice).toBeVisible({ timeout: 20_000 });
+    await page
+      .getByRole("navigation", { name: "Primary" })
+      .getByRole("button", { name: "Jobs", exact: true })
+      .click();
+
+    // Hold the next simulation command after the app marks it pending. This
+    // models a normal in-flight save without changing the PWA worker or the
+    // persisted record; the release below is the eventual durable response.
+    await page.evaluate(() => {
+      type WorkerCall = Parameters<Worker["postMessage"]>;
+      const original = Worker.prototype.postMessage;
+      let held: { worker: Worker; args: WorkerCall } | null = null;
+      const patchedPostMessage = function (
+        this: Worker,
+        ...args: WorkerCall
+      ): void {
+        const message = args[0] as { type?: unknown } | undefined;
+        if (!held && message?.type === "COMMAND") {
+          held = { worker: this, args };
+          return;
+        }
+        original.apply(this, args);
+      };
+      Worker.prototype.postMessage = patchedPostMessage as typeof original;
+      (window as Window & { releaseHeldSave?: () => void }).releaseHeldSave =
+        () => {
+          if (!held) throw new Error("Expected a held simulation command");
+          const current = held;
+          held = null;
+          original.apply(current.worker, current.args);
+        };
+    });
+
+    await page.getByRole("button", { name: "Pause", exact: true }).click();
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.documentElement.dataset.offlineReady),
+      )
+      .toBe("false");
+
+    await notice.getByRole("button", { name: "Update available" }).click();
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.documentElement.dataset.pwaUpdateStatus),
+      )
+      .toBe("activating");
+
+    await page.evaluate(() => {
+      const release = (window as Window & { releaseHeldSave?: () => void })
+        .releaseHeldSave;
+      if (!release) throw new Error("Save release bridge is absent");
+      release();
+    });
+    await waitForPackage(page, root, buildB);
+  });
+
   for (const scope of SCOPES) {
     test(`installs and atomically refreshes ${scope.name} from A to B`, async ({
       page,
