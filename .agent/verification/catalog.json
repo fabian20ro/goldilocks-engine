@@ -1084,6 +1084,18 @@
         ".cache/verification/round-162-final-verifier/root-browser-pwa.log"
       ],
       "note": "Pages A-to-B repair remains intermittent: one repeated run leaves the Pages document on app A while its controller and Worker are B, with no reload marker. Root/Pages scope isolation is therefore not deterministic under repeated lifecycle checks."
+    },
+    {
+      "id": "V-163-001",
+      "match": { "exact": ["V-163-001"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-028.spec.ts",
+        ".agent/verification/round-163.md",
+        ".cache/verification/round-163-final/root-browser-pwa.log"
+      ],
+      "note": "A 100-case independent root/Pages A-to-B stress run left the Pages document on app A while its controller, Worker, and cache were B, with no reload marker. The controllerchange replay repair remains intermittent under repeated lifecycle load."
     }
   ],
   "supersededProbes": [
