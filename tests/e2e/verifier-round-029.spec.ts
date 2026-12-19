@@ -9,7 +9,7 @@ const FIXTURE_ROOT = resolve(ROOT, ".cache/pwa-update");
 const HOST = "127.0.0.1";
 const PORT = 4184;
 
-type Deployment = "a" | "b";
+type Deployment = "a" | "b" | "c";
 
 interface ScopeDefinition {
   readonly name: "root" | "pages";
@@ -279,6 +279,7 @@ test.describe("verifier round 029: live nested shell during stale-URL repair", (
     const pages = SCOPES[1];
     const rootA = await readBuild(root, "a");
     const rootB = await readBuild(root, "b");
+    const rootC = await readBuild(root, "c");
     const pagesA = await readBuild(pages, "a");
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
@@ -319,6 +320,23 @@ test.describe("verifier round 029: live nested shell during stale-URL repair", (
     }, root.basePath);
 
     await waitForIdentity(page, root, expectedIdentity(rootB, "1"));
+    await expect(
+      page.evaluate(() => localStorage.getItem("verifier-round-029")),
+    ).resolves.toBe("keep");
+    await waitForIdentity(pagesClient, pages, expectedIdentity(pagesA, null));
+
+    // A later deployment no longer hosts the B repair alias. The B page must
+    // update through its canonical sw.js URL, discover C, and use only the C
+    // alias for the next URL repair.
+    deployments.root = "c";
+    await page.evaluate(async (basePath) => {
+      const registration =
+        await navigator.serviceWorker.getRegistration(basePath);
+      if (!registration) throw new Error("missing root registration");
+      await registration.update();
+    }, root.basePath);
+
+    await waitForIdentity(page, root, expectedIdentity(rootC, "1"));
     await expect(
       page.evaluate(() => localStorage.getItem("verifier-round-029")),
     ).resolves.toBe("keep");

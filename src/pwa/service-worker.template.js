@@ -258,8 +258,8 @@ self.addEventListener("install", (event) => {
       await notifyClients("installing");
       try {
         await precacheCompleteShell();
-        await notifyClients("installed");
         await self.skipWaiting();
+        await notifyClients("installed");
       } catch (error) {
         await caches.delete(CACHE);
         await notifyClients("install-failed", error);
@@ -287,8 +287,11 @@ self.addEventListener("activate", (event) => {
       // stop the root worker from controlling a new root install. The root
       // page observes its registration activation and reloads without a global
       // claim when a nested client is present.
-      if (!(await hasLiveNestedGoldilocksClient(cacheNames)))
-        await self.clients.claim();
+      const isRepairAlias = /\/sw-[a-f0-9]{20}\.js$/.test(
+        new URL(self.location.href).pathname,
+      );
+      if (isRepairAlias || !(await hasLiveNestedGoldilocksClient(cacheNames)))
+        void self.clients.claim().catch(() => undefined);
       await notifyClients("activated");
     })(),
   );

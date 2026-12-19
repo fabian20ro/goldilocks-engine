@@ -11,6 +11,7 @@ const stampPath = resolve(outputRoot, ".build-stamp.json");
 const deployments = [
   { name: "root-a", base: "/", marker: "pwa-update-a" },
   { name: "root-b", base: "/", marker: "pwa-update-b" },
+  { name: "root-c", base: "/", marker: "pwa-update-c" },
   {
     name: "pages-a",
     base: "/goldilocks-engine/",
@@ -20,6 +21,11 @@ const deployments = [
     name: "pages-b",
     base: "/goldilocks-engine/",
     marker: "pwa-update-b",
+  },
+  {
+    name: "pages-c",
+    base: "/goldilocks-engine/",
+    marker: "pwa-update-c",
   },
 ];
 
@@ -103,6 +109,7 @@ function fixtureIsComplete(deployment) {
       !buildInfo ||
       buildInfo.scope !== deployment.base ||
       typeof buildInfo.version !== "string" ||
+      !existsSync(resolve(directory, `sw-${buildInfo.version}.js`)) ||
       buildInfo.cacheName !==
         `goldilocks-shell:${deployment.base}:${buildInfo.version}` ||
       !Array.isArray(assets) ||

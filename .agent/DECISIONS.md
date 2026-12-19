@@ -2435,3 +2435,49 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   update-job completion event or if static-host Worker URL semantics change;
   do not replace the barrier with sleeps, polling, retries, or weaker identity
   checks.
+
+## D-092 — Static-host URL repair uses a byte-distinct build alias
+
+- **Decision:** When a static host serves B bytes through an incumbent
+  `sw.js?build=A` URL, repair registers `sw-{B}.js?build=B`, whose generated
+  source carries one harmless alias comment. A byte-distinct resource forces
+  the browser to replace the stale script URL while preserving strict embedded
+  build and cache validation.
+- **Lifecycle boundary:** An `installed` Worker is passed directly to the
+  activation request when the browser has not populated `registration.waiting`
+  yet. The barrier is attached before `registration.update()` so an incumbent
+  stale-URL Worker cannot transition unseen. If that incumbent reaches
+  `activated` while the verified alias remains installed, one bounded,
+  event-driven activation handoff is issued; the registration-slot ordering
+  gap gets one next-task handoff only. The barrier still requires the Worker to
+  be installed, identity-verified, and active before reconciliation can reload;
+  no unbounded polling, timeout retry, or relaxed identity assertion is used.
+- **Steady state:** The normal registration remains `sw.js?build=<current>`.
+  The alias exists only for a forced identity repair and is accepted by the
+  identity parser during that transition. Offline reload continues through the
+  active alias and its complete shell cache.
+- **Evidence:** Root stale-worker stress 20/20, retained rounds 027–029 18/18,
+  full `pwa-update` contract 23/23 after the repair, and a retained nested
+  scope A→B→C lifecycle where the B alias is no longer hosted during C.
+
+## D-093 — Round 159 repair candidate keeps alias activation bounded
+
+- **Decision:** A verified future worker is repaired through a byte-distinct
+  alias first, with the incumbent registration's matching waiting worker
+  drained before unregister/re-register. The alias claims the root client for
+  the mixed nested-scope case, then a second verified transition restores the
+  canonical `sw.js` registration so a later deployment does not require the
+  prior alias file. If the alias cannot activate, the canonical path remains a
+  fail-closed fallback.
+- **Lifecycle boundary:** Waiting-worker requests carry the expected script
+  path, build, and cache identity; one next-task handoff plus lifecycle events
+  are bounded to three posts per Worker. Reconciliation and reload are held
+  while the repair transaction is in flight. No polling or relaxed identity
+  check was added.
+- **Fixture:** Round 029 now covers root A→B→C with a live Pages-A client,
+  offline Pages-A reload, save retention, and a C deployment that does not
+  host the B alias.
+- **Evidence:** Format/typecheck passed. The focused Round-029 repeat was
+  3/5 after the final executable delta; two runs retained a mixed controller
+  and waiting worker. The canonical development gate is stale from before
+  these final lifecycle edits and must be rerun by the verifier.

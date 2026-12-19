@@ -105,15 +105,24 @@ function pwaDeploymentArtifacts(): Plugin {
           cacheName,
         }),
       });
+      const workerSource = serviceWorkerTemplate
+        .replaceAll("__GOLDILOCKS_BUILD_ID__", buildId)
+        .replaceAll(
+          "__GOLDILOCKS_EXPECTED_ASSETS_JSON__",
+          JSON.stringify(assets),
+        );
       this.emitFile({
         type: "asset",
         fileName: "sw.js",
-        source: serviceWorkerTemplate
-          .replaceAll("__GOLDILOCKS_BUILD_ID__", buildId)
-          .replaceAll(
-            "__GOLDILOCKS_EXPECTED_ASSETS_JSON__",
-            JSON.stringify(assets),
-          ),
+        source: workerSource,
+      });
+      this.emitFile({
+        type: "asset",
+        fileName: `sw-${buildId}.js`,
+        // Keep this repair resource byte-distinct from sw.js. Browsers can
+        // skip an update when a new script URL returns identical bytes, which
+        // would leave a stale sw.js?build=A URL in place.
+        source: `${workerSource}\n// Goldilocks repair alias ${buildId}\n`,
       });
     },
   };

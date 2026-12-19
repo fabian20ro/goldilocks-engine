@@ -360,6 +360,16 @@ function isTransientPwaTransitionError(error: unknown): boolean {
   );
 }
 
+function isAcceptedWorkerPath(
+  pathname: string | null,
+  basePath: string,
+): boolean {
+  return (
+    pathname === `${basePath}sw.js` ||
+    new RegExp(`^${basePath}sw-[a-f0-9]{20}\\.js$`).test(pathname ?? "")
+  );
+}
+
 async function waitForPackage(
   page: Page,
   scope: ScopeDefinition,
@@ -377,7 +387,7 @@ async function waitForPackage(
               state.appVersion === expected.version &&
               state.offlineReady === "true" &&
               state.controllerBuild === expected.version &&
-              state.controllerPath === `${scope.basePath}sw.js` &&
+              isAcceptedWorkerPath(state.controllerPath, scope.basePath) &&
               state.scopedCacheNames.length === 1 &&
               state.scopedCacheNames[0] === expected.cacheName
             );
