@@ -2514,3 +2514,28 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   completion/redundancy event that makes the lifecycle settle barrier
   unnecessary; do not restore competing update calls, generated repair aliases,
   unregister races, sleeps, polling, retries, or weaker identity checks.
+
+## D-095 — PWA repair is scoped and target-active aware
+
+- **Decision:** Leave `ServiceWorkerRegistration.prototype.update` native.
+  App-owned repair calls use a local event-driven update barrier; callers that
+  invoke `registration.update()` outside the app retain the native return value
+  and timing. A repair starts with registration and target-worker identity
+  checks, not a global API interception.
+- **Lifecycle boundary:** If another document already made the target worker
+  active or is activating it, the repair waits for that worker's verified
+  lifecycle instead of registering another same-scope alias. Valid active
+  future deployments are not repaired backward by stale app documents; the
+  controller reconciliation reloads those documents into the active build.
+  Alias-first repair has a canonical fallback for hosts that do not publish
+  alias files, and redundant workers settle false immediately.
+- **Evidence:** Round-161 focused post-fix checks: atomic A→B 20/20,
+  Round-028 20/20, Round-029 native A→B→C 10/10, failed-install/offline
+  20/20, and Round-141 readiness 10/10 (80/80 focused browser test cases).
+  The pre-fix D-044 gate failed one
+  root A→B transition and is retained as stale evidence; no assertion was
+  weakened.
+- **Reversal condition:** Revisit only if the platform exposes a reliable
+  cross-document update-job completion primitive; do not restore prototype
+  monkeypatching, duplicate update jobs, polling, retries, or weaker identity
+  checks.

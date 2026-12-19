@@ -47,6 +47,16 @@ function workerUrlForBuild(baseUrl: URL, buildId: string): URL {
   return workerUrl;
 }
 
+// Static hosts can serve the newest bytes for an incumbent sw.js?build=A URL.
+// The build-specific path is a byte-distinct repair resource and lets the
+// repaired worker claim the root client without taking over a more-specific
+// nested Pages client.
+function repairWorkerUrlForBuild(baseUrl: URL, buildId: string): URL {
+  const workerUrl = new URL(`sw-${buildId}.js`, baseUrl);
+  workerUrl.searchParams.set("build", buildId);
+  return workerUrl;
+}
+
 function canonicalWorkerPath(baseUrl: URL): string {
   return new URL("sw.js", baseUrl).pathname;
 }
@@ -77,73 +87,6 @@ function workerBuildId(
 
 function cacheNameForBuild(baseUrl: URL, buildId: string): string {
   return `goldilocks-shell:${baseUrl.pathname}:${buildId}`;
-}
-
-function installRegistrationUpdateLock(): void {
-  const registrationPrototype = ServiceWorkerRegistration.prototype;
-  const nativeUpdate = registrationPrototype.update;
-  const waitForSettledUpdate = (
-    registration: ServiceWorkerRegistration,
-  ): Promise<void> =>
-    new Promise((resolveSettled) => {
-      let timeout: number | null = null;
-      let settled = false;
-      const observedWorkers = new WeakSet<ServiceWorker>();
-      const workerListeners = new Map<ServiceWorker, () => void>();
-      const cleanup = (): void => {
-        registration.removeEventListener("updatefound", observeRegistration);
-        for (const [worker, listener] of workerListeners)
-          worker.removeEventListener("statechange", listener);
-        if (timeout !== null) window.clearTimeout(timeout);
-      };
-      const settle = (): void => {
-        if (settled) return;
-        settled = true;
-        cleanup();
-        resolveSettled();
-      };
-      const check = (): void => {
-        if (
-          !registration.installing &&
-          !registration.waiting &&
-          registration.active?.state === "activated"
-        )
-          settle();
-      };
-      const observe = (worker: ServiceWorker | null): void => {
-        if (!worker || observedWorkers.has(worker)) return;
-        observedWorkers.add(worker);
-        const listener = (): void => check();
-        workerListeners.set(worker, listener);
-        worker.addEventListener("statechange", listener);
-      };
-      const observeRegistration = (): void => {
-        observe(registration.installing);
-        observe(registration.waiting);
-        observe(registration.active);
-        check();
-      };
-      registration.addEventListener("updatefound", observeRegistration);
-      observeRegistration();
-      // A rejected install can leave the old active worker in place without
-      // another lifecycle event. Release the cross-tab lock after the same
-      // bounded browser lifecycle window used by the repair barrier; this is
-      // recovery from a failed update, not a retry or polling loop.
-      timeout = window.setTimeout(settle, 15_000);
-    });
-  registrationPrototype.update = function updateWithPwaLock(
-    this: ServiceWorkerRegistration,
-  ): Promise<void> {
-    const scopePath = new URL(this.scope).pathname;
-    const lockName = `goldilocks-pwa-registration:${scopePath}`;
-    const update = async (): Promise<void> => {
-      await nativeUpdate.call(this);
-      await waitForSettledUpdate(this);
-    };
-    return typeof navigator.locks?.request === "function"
-      ? navigator.locks.request(lockName, update)
-      : update();
-  };
 }
 
 function isBuildId(value: unknown): value is string {
@@ -284,6 +227,7 @@ async function registerPwa(): Promise<void> {
     readonly buildId: string;
     readonly promise: Promise<boolean>;
   } | null = null;
+  const queuedRepairs = new Map<string, Promise<boolean>>();
   const registrationLockName = `goldilocks-pwa-registration:${baseUrl.pathname}`;
   const withRegistrationLock = async <T,>(
     work: () => Promise<T>,
@@ -291,6 +235,86 @@ async function registerPwa(): Promise<void> {
     typeof navigator.locks?.request === "function"
       ? navigator.locks.request(registrationLockName, work)
       : work();
+  const waitForSettledRegistrationUpdate = (
+    registration: ServiceWorkerRegistration,
+  ): {
+    promise: Promise<boolean>;
+    complete: () => void;
+  } => {
+    let settled = false;
+    let sawLifecycle = false;
+    let timeout: number | null = null;
+    const observedWorkers = new WeakSet<ServiceWorker>();
+    const workerListeners = new Map<ServiceWorker, () => void>();
+    let resolveResult: (settled: boolean) => void = () => undefined;
+    const cleanup = (): void => {
+      registration.removeEventListener("updatefound", observeRegistration);
+      for (const [worker, listener] of workerListeners)
+        worker.removeEventListener("statechange", listener);
+      if (timeout !== null) window.clearTimeout(timeout);
+    };
+    const settle = (result: boolean): void => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolveResult(result);
+    };
+    const check = (): void => {
+      if (
+        sawLifecycle &&
+        !registration.installing &&
+        !registration.waiting &&
+        registration.active?.state === "activated"
+      )
+        settle(true);
+    };
+    const observeWorker = (worker: ServiceWorker | null): void => {
+      if (!worker || observedWorkers.has(worker)) return;
+      observedWorkers.add(worker);
+      sawLifecycle = true;
+      const listener = (): void => check();
+      workerListeners.set(worker, listener);
+      worker.addEventListener("statechange", listener);
+    };
+    const observeRegistration = (): void => {
+      observeWorker(registration.installing);
+      observeWorker(registration.waiting);
+      check();
+    };
+    const promise = new Promise<boolean>((resolve) => {
+      resolveResult = resolve;
+      registration.addEventListener("updatefound", observeRegistration);
+      observeRegistration();
+      timeout = window.setTimeout(() => settle(false), 15_000);
+    });
+    return {
+      promise,
+      complete: (): void => {
+        // A no-op update has no worker lifecycle to observe. Only the caller,
+        // after the native update() promise settles, may close that case.
+        if (!sawLifecycle) settle(true);
+        else check();
+      },
+    };
+  };
+  const updateRegistrationForRepair = async (
+    registration: ServiceWorkerRegistration,
+  ): Promise<void> => {
+    // This is the app-owned update seam. It serializes only repair calls and
+    // leaves ServiceWorkerRegistration.prototype.update and external callers
+    // unchanged.
+    const settledUpdate = waitForSettledRegistrationUpdate(registration);
+    let updateError: unknown = null;
+    try {
+      await registration.update();
+    } catch (error) {
+      updateError = error;
+    }
+    settledUpdate.complete();
+    if (!(await settledUpdate.promise))
+      throw new Error("service worker update did not settle");
+    if (updateError) throw updateError;
+  };
   const observedInstallingWorkers = new WeakSet<ServiceWorker>();
   const requestedWaitingActivations = new WeakSet<ServiceWorker>();
   const activationAttempts = new WeakMap<ServiceWorker, number>();
@@ -476,6 +500,10 @@ async function registerPwa(): Promise<void> {
       if (!worker || observedWorkers.has(worker)) return;
       observedWorkers.add(worker);
       worker.addEventListener("statechange", () => {
+        if (worker.state === "redundant") {
+          settle(false);
+          return;
+        }
         checkRegistration();
         if (worker.state === "installed")
           void requestVerifiedWaitingActivation(
@@ -530,23 +558,71 @@ async function registerPwa(): Promise<void> {
     // A repair replaces the registration and therefore produces temporary
     // URL/embedded-version combinations while the replacement worker becomes
     // active. Never let one of those lifecycle events start a competing repair
-    // back to the transient version.
-    if (repairInFlight) return repairInFlight.promise;
+    // back to the transient version. Queue a later observed build behind the
+    // owner instead of losing it when its worker reaches `installed` during
+    // the owner's transaction.
+    if (repairInFlight?.buildId === buildId) return repairInFlight.promise;
+    const queued = queuedRepairs.get(buildId);
+    if (queued) return queued;
+    if (repairInFlight) {
+      const owner = repairInFlight.promise;
+      const next = owner.then(() => {
+        queuedRepairs.delete(buildId);
+        return repairRegistrationIdentity(buildId, registrationHint);
+      });
+      queuedRepairs.set(buildId, next);
+      return next;
+    }
     const repair = async (): Promise<boolean> => {
       setPwaDiagnostic("repairing", buildId);
       try {
         const existingRegistration =
           registrationHint ??
           (await navigator.serviceWorker.getRegistration(baseUrl.pathname));
+
+        // A sibling document can finish the same repair between this call and
+        // the cross-document lock. If the target identity is already active,
+        // wait for its current activation rather than starting another alias
+        // install. This is the lifecycle handoff that keeps one registration
+        // from accumulating duplicate installing workers.
+        const existingActive = existingRegistration?.active;
         if (
           existingRegistration &&
-          (await isMatchingActiveWorker(
+          existingActive &&
+          workerBuildId(existingActive, baseUrl) === buildId
+        ) {
+          const activeReadiness = waitForMatchingActiveWorker(
             existingRegistration,
             buildId,
-            canonicalWorkerPath(baseUrl),
-          ))
-        )
-          return true;
+            new URL(existingActive.scriptURL).pathname,
+          );
+          if (await activeReadiness.promise) return true;
+        }
+        const activeMatches =
+          existingRegistration &&
+          (await isMatchingActiveWorker(existingRegistration, buildId));
+        if (activeMatches) return true;
+
+        if (existingRegistration) {
+          const waiting = existingRegistration.waiting;
+          if (waiting && waiting.state === "installed") {
+            const waitingVersion = await workerVersion(waiting);
+            if (waitingVersion?.buildId === buildId)
+              await requestVerifiedWaitingActivation(
+                existingRegistration,
+                buildId,
+                waiting,
+                new URL(waiting.scriptURL).pathname,
+              );
+          }
+          // A native registration.update() may still be completing when its
+          // updatefound/statechange events reach this document. Keep the
+          // browser's native update contract untouched, but make the app's
+          // own repair call wait for that update job before replacing the
+          // retained URL with the repair alias. This helper is deliberately
+          // scoped to this repair transaction; no prototype is patched.
+          await updateRegistrationForRepair(existingRegistration);
+        }
 
         const activateRepairWorker = async (
           targetUrl: URL,
@@ -569,23 +645,29 @@ async function registerPwa(): Promise<void> {
           // register() already runs the update algorithm for this URL. A
           // second immediate update() can compete with that install and leave
           // the verified worker waiting until the readiness timeout.
-          return await readiness.promise;
+          const result = await readiness.promise;
+          return result;
         };
 
-        const canonicalUrl = workerUrlForBuild(baseUrl, buildId);
-        // One canonical registration is enough to repair a retained query or
-        // an old alias. Keeping the transaction to one URL avoids the browser
-        // having two same-scope update jobs competing for the waiting slot;
-        // the active worker's embedded build/cache metadata still gates every
-        // activation and reload.
-        if (
-          !(await activateRepairWorker(
-            canonicalUrl,
-            canonicalWorkerPath(baseUrl),
-          ))
-        ) {
-          setPwaDiagnostic("repair-failed", buildId);
-          return false;
+        const repairUrl = repairWorkerUrlForBuild(baseUrl, buildId);
+        // A byte-distinct alias is required when a root worker shares a live
+        // nested Pages client. The alias worker's activation claims the root
+        // client while the more-specific Pages registration stays isolated.
+        // Normal startup canonicalizes the registration on the next page
+        // lifecycle, so this repair itself owns one update job only. Hosts
+        // that do not publish aliases use the canonical path as a bounded
+        // fallback; a redundant alias worker is rejected immediately.
+        if (!(await activateRepairWorker(repairUrl, repairUrl.pathname))) {
+          const canonicalUrl = workerUrlForBuild(baseUrl, buildId);
+          if (
+            !(await activateRepairWorker(
+              canonicalUrl,
+              canonicalWorkerPath(baseUrl),
+            ))
+          ) {
+            setPwaDiagnostic("repair-failed", buildId);
+            return false;
+          }
         }
         return true;
       } catch {
@@ -611,8 +693,14 @@ async function registerPwa(): Promise<void> {
       void navigator.serviceWorker
         .getRegistration(baseUrl.pathname)
         .then((currentRegistration) => {
-          if (currentRegistration)
+          if (currentRegistration) {
+            // A later native update can install while this repair owns the
+            // registration. Its waiting-state callback joins the in-flight
+            // repair and cannot launch the next build itself; replay that
+            // one lifecycle observation after the owner clears.
+            void reconcileWaitingIdentity(currentRegistration);
             void reconcileRegistration(currentRegistration);
+          }
         });
       void reconcileController();
     });
@@ -783,15 +871,15 @@ async function registerPwa(): Promise<void> {
     void reconcileController();
   });
 
+  // Start the browser update job before requesting the cross-document lock.
+  // The lock callback is asynchronous when Web Locks are available; deferring
+  // register() into it lets a reload expose the old shell before a failed
+  // candidate manifest request is even scheduled.
+  const registrationPromise = navigator.serviceWorker.register(workerUrl, {
+    scope: baseUrl.pathname,
+    updateViaCache: "none",
+  });
   const registration = await withRegistrationLock(async () => {
-    // Start the browser update job before any diagnostic/version reads. On a
-    // reload the old worker can answer those reads on a later task, letting a
-    // caller observe the old complete cache before a failed candidate request
-    // has even reached the host.
-    const registrationPromise = navigator.serviceWorker.register(workerUrl, {
-      scope: baseUrl.pathname,
-      updateViaCache: "none",
-    });
     const existingRegistration = await navigator.serviceWorker.getRegistration(
       baseUrl.pathname,
     );
@@ -881,7 +969,6 @@ async function registerPwa(): Promise<void> {
 }
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
-  installRegistrationUpdateLock();
   navigator.serviceWorker.addEventListener("message", observePwaDiagnostic);
   setOfflineShellReady(false);
   // Start before `load`: a reload must begin its update check while the

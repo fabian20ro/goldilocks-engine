@@ -4190,3 +4190,112 @@ New` fallback metric stack and retain the same geometry assertions.
   canonical gate was run because executable production changes were complete
   and the repository protocol allows one final gate per role turn.
 - Candidate commit: returned separately after clean-status verification.
+
+# Candidate handoff — Round 161 PWA lifecycle handoff repair
+
+Implementation base: `d32ba7c818b092dec4c5bc9b31f99e5875db9cfc`. Development
+candidate only; no independent verifier verdict, publication, or deployment.
+
+## Implemented behavior summary
+
+- Resolved `V-160-001` while retaining `V-159-001`, `V-158-001`, and
+  `V-157-001`: startup registration begins before the per-scope lock, so a
+  failed manifest request is observable without a lock-induced delay.
+- Removed the global `ServiceWorkerRegistration.prototype.update` mutation.
+  App-owned repair calls use a local, event-driven settle barrier; external
+  native `registration.update()` callers retain the browser API and timing.
+- Repair uses the byte-distinct alias first, falls back to canonical `sw.js`
+  when the host does not publish aliases, and rejects redundant candidates
+  immediately. Later observed builds queue behind the current repair.
+- A sibling document that finds the target worker already active/activating
+  waits for that lifecycle instead of starting another install. A stale page
+  no longer repairs a valid active future deployment backward to its own app
+  build; controller reconciliation performs the normal update reload.
+- Strict embedded build, URL, cache, complete-shell, controller, save, and
+  offline assertions remain unchanged. No retry loop, polling, sleep, or
+  weakened assertion was added.
+
+## Plan requirements covered
+
+- D-044 / D-047 / M7D: PWA update, reload, offline, save stability, and
+  root/Pages scope isolation.
+- D-090–D-095: strict identity and cache validation, bounded alias repair,
+  native external-update contract, and cross-document lifecycle handoff.
+- No `plan.md` or immutable verification report edits.
+
+## Verifier findings resolved
+
+- `V-160-001`: failed-manifest observation is no longer deferred by the lock;
+  duplicate same-target installs no longer strand the registration in
+  `installing` during A→B refresh.
+- Prior `V-159-001`, `V-158-001`, and `V-157-001` behavior retained.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+E2E_PORT=5232 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/pwa-update.spec.ts \
+  --grep "installs and atomically refreshes" --repeat-each=10
+E2E_PORT=5233 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/verifier-round-029.spec.ts --repeat-each=10
+E2E_PORT=5234 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/verifier-round-028.spec.ts --repeat-each=10
+E2E_PORT=5235 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/pwa-update.spec.ts \
+  --grep "keeps (root|pages) version A usable when version B cannot complete its cache" \
+  --repeat-each=10
+E2E_PORT=5236 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/verifier-round-141-adversarial.spec.ts \
+  --repeat-each=5
+VERIFY_EVIDENCE_DIR=.cache/verification/round-161-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5225 \
+  ./scripts/verify --profile=development
+```
+
+Focused post-fix evidence: format/lint/typecheck passed; atomic A→B 20/20;
+Round 029 native external-update A→B→C 10/10; Round 028 stale-URL 20/20;
+failed-install/offline recovery 20/20; and Round 141 readiness 10/10.
+
+The one canonical development gate was run before the final handoff guard and
+failed one root A→B browser test after 410 passes (the failing state had both
+caches and a target `installing` worker); no second canonical gate was run
+after the executable repair because the role protocol permits one final gate
+per turn. The verifier should rerun the canonical command on this candidate.
+
+## Important architectural decisions
+
+- `ServiceWorkerRegistration.prototype` is untouched. Only the app's repair
+  transaction waits for update lifecycle completion.
+- Alias repair is bounded and event-driven. Canonical fallback supports hosts
+  that omit generated alias files. A target active worker is a handoff, not a
+  trigger for another update job.
+- A valid active future deployment is allowed to win across stale documents;
+  stale documents reload through controller reconciliation instead of
+  fighting it with a backward repair.
+
+## Known limitations and risks
+
+- The canonical D-044 gate result above is pre-fix and therefore stale; it is
+  explicitly not an acceptance claim.
+- Independent verifier, release verification, publication, and deployment are
+  not run by this role.
+- M7B remains parked under D-044.
+
+## Checks not run
+
+- No independent Verifier round or publication/deployment.
+- No second `./scripts/verify` invocation after the final executable delta;
+  rerun it in the independent verification turn.
+
+## Final evidence
+
+- Focused post-fix lifecycle matrix: 80/80 focused browser test cases passed across
+  atomic refresh, nested stale-URL repair, native external updates, failed
+  install/offline recovery, and readiness persistence.
+- Candidate commit: returned separately after clean-status verification.
