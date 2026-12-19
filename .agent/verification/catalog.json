@@ -1047,6 +1047,18 @@
         ".cache/verification/round-159-final-verifier/root-browser-pwa.log"
       ],
       "note": "The alias and activation-barrier repair still permits mixed app/controller/Worker/cache identities under repeated and canonical A-to-B updates."
+    },
+    {
+      "id": "V-160-001",
+      "match": { "exact": ["V-160-001"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "tests/e2e/pwa-update.spec.ts",
+        ".agent/verification/round-160.md",
+        ".cache/verification/round-160-final/root-browser-pwa.log"
+      ],
+      "note": "The failed-candidate-manifest recovery path is not deterministic under the canonical browser lane: the old shell remains usable, but the test sometimes observes an install-failed B worker without observing the expected failed manifest request."
     }
   ],
   "supersededProbes": [
