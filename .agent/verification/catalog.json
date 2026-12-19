@@ -1123,6 +1123,19 @@
         ".cache/verification/round-165-verifier/root-browser-pwa.log"
       ],
       "note": "The explicit manual-update flow does not deterministically converge after a stale worker URL update. The notice click can reload the new app while the old worker remains active and the new worker remains waiting, producing a mixed app/controller/cache identity in focused and canonical browser checks."
+    },
+    {
+      "id": "V-166-001",
+      "match": { "exact": ["V-166-001"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "tests/e2e/pwa-update.spec.ts",
+        "tests/e2e/verifier-round-028.spec.ts",
+        ".agent/verification/round-166.md",
+        ".cache/verification/round-166-final-verifier/root-browser-pwa.log"
+      ],
+      "note": "The explicit manual-update candidate remains nondeterministic under repetition. One run can show the notice while the document diagnostic stage has already been overwritten to ready, and stale-worker repetition can reload the old build while retaining the new candidate cache."
     }
   ],
   "supersededProbes": [
