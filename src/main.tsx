@@ -691,20 +691,23 @@ async function registerPwa(): Promise<void> {
       if (repairInFlight?.promise !== promise) return;
       repairInFlight = null;
       // Reconcile only after the repair promise clears so the page cannot
-      // reload while registration identity is still transient.
+      // reload while registration identity is still transient. Keep the
+      // lifecycle observations ordered: a controllerchange can arrive while
+      // repairInFlight is set, and concurrent callbacks can otherwise advance
+      // their sequence guards independently and lose the only reload wakeup.
       void navigator.serviceWorker
         .getRegistration(baseUrl.pathname)
-        .then((currentRegistration) => {
+        .then(async (currentRegistration) => {
           if (currentRegistration) {
             // A later native update can install while this repair owns the
             // registration. Its waiting-state callback joins the in-flight
             // repair and cannot launch the next build itself; replay that
             // one lifecycle observation after the owner clears.
-            void reconcileWaitingIdentity(currentRegistration);
-            void reconcileRegistration(currentRegistration);
+            await reconcileWaitingIdentity(currentRegistration);
+            await reconcileRegistration(currentRegistration);
           }
+          await reconcileController();
         });
-      void reconcileController();
     });
     return promise;
   };
@@ -807,6 +810,19 @@ async function registerPwa(): Promise<void> {
   };
 
   const reconcileController = async (): Promise<void> => {
+    // A controllerchange can be delivered during identity repair. Waiting for
+    // that existing lifecycle transaction preserves the event as a deferred
+    // observation instead of dropping it behind the repair guard below. A
+    // later queued repair owns its own completion replay.
+    const pendingRepair = repairInFlight;
+    if (pendingRepair) {
+      await pendingRepair.promise;
+      if (repairInFlight?.promise === pendingRepair.promise) return;
+      if (repairInFlight) {
+        await reconcileController();
+        return;
+      }
+    }
     const sequence = ++reconciliationSequence;
     const controller = navigator.serviceWorker.controller;
     if (!controller) {

@@ -2569,3 +2569,26 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
 - **Reversal condition:** Revisit only if the platform provides a reliable
   selective client-claim primitive or an explicit cross-registration
   ownership API; do not restore unconditional root alias claiming.
+
+## D-097 — Controller transitions replay after repair ownership clears
+
+- **Decision:** Treat a `controllerchange` observed during an identity repair
+  as a deferred lifecycle observation, not a disposable callback. The handler
+  waits for the existing repair transaction to finish, then re-reads the
+  registration and controller. Repair completion runs the waiting-identity,
+  registration, and controller reconciliations in that order so sequence
+  guards cannot cancel the only reload handoff.
+- **Identity boundary:** If a document still has app A while its verified
+  controller/Worker is B, the post-repair controller reconciliation must reach
+  the existing one-shot reload marker path. No document/controller mismatch is
+  accepted as settled, and nested Pages ownership remains governed by D-096.
+- **Lifecycle boundary:** This is one event-driven completion handoff for the
+  already-running repair; it adds no timeout, polling, retry loop, relaxed
+  identity check, or global browser API mutation. A later queued repair retains
+  ownership of its own completion replay.
+- **Evidence:** Round-163 focused Round-028 root/Pages stress 100/100,
+  Round-029 nested A→B→C/save/offline stress 20/20, and the full atomic PWA
+  contract 23/23. The prior Round-162 failure trace remains immutable.
+- **Reversal condition:** Revisit only if browsers expose a reliable
+  cross-document update completion primitive; do not drop controllerchange
+  observations while repair is active or restore concurrent completion fan-out.

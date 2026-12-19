@@ -4403,3 +4403,105 @@ VERIFY_EVIDENCE_DIR=.cache/verification/round-162-final \
   audit, root browser/PWA 433/433, and Pages/offline 2/2 passed. The gate
   recorded `m7b-commercial-gate=blocked (parked under D-044)` and exited 0.
 - Candidate commit: returned separately after clean-status verification.
+
+# Candidate handoff — Round 163 controllerchange wakeup repair
+
+Implementation base: `930487ebab93f2d6d1e2786e7eef92d8de48c8a3`. Development
+candidate only; no independent verifier verdict, publication, or deployment.
+
+## Implemented behavior summary
+
+- Resolved `V-162-001` while retaining `V-161-001` and all prior PWA findings:
+  a `controllerchange` delivered during identity repair now waits for that
+  existing repair transaction instead of returning behind `repairInFlight`.
+- Repair completion no longer fans out waiting, registration, and controller
+  reconciliation concurrently. It replays them in order, then performs one
+  controller read, preventing sequence guards from cancelling the only reload
+  wakeup.
+- A Pages document that is still app A while its verified controller/Worker is
+  B reaches the existing one-shot reload-marker path. Nested root/Pages
+  ownership, strict identity/cache checks, save retention, offline reload, and
+  native external-update behavior remain unchanged.
+
+## Plan requirements covered
+
+- D-044 / D-047 / M7D: PWA update, reload, offline, save stability, and
+  root/Pages scope isolation.
+- D-090–D-097: strict identity/cache validation, bounded alias repair,
+  native external-update contract, nested ownership, and deferred controller
+  lifecycle reconciliation.
+- No `plan.md` or immutable verification report edits. M7B remains parked.
+
+## Verifier findings resolved
+
+- `V-162-001`: closes the lost wakeup where Pages app A remained visible after
+  controller/Worker B became active without the reload marker. The repair
+  completion path is ordered and controllerchange is deferred to the existing
+  lifecycle transaction; no retry or timeout masking was added.
+- `V-161-001` and prior findings retained, including nested scope isolation and
+  the native `ServiceWorkerRegistration.prototype.update` contract.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint -- --no-warn-ignored
+npm run typecheck -- --pretty false
+E2E_PORT=5311 npm run test:e2e -- tests/e2e/verifier-round-028.spec.ts \
+  --repeat-each=20 --reporter=line
+E2E_PORT=5312 npm run test:e2e -- tests/e2e/verifier-round-028.spec.ts \
+  --repeat-each=50 --reporter=line
+E2E_PORT=5313 npm run test:e2e -- tests/e2e/verifier-round-028.spec.ts \
+  --repeat-each=50 --reporter=line
+E2E_PORT=5314 npm run test:e2e -- tests/e2e/verifier-round-029.spec.ts \
+  --repeat-each=20 --reporter=line
+E2E_PORT=5315 npm run test:e2e -- tests/e2e/pwa-update.spec.ts --reporter=line
+VERIFY_EVIDENCE_DIR=.cache/verification/round-163-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5316 \
+  ./scripts/verify --profile=development
+```
+
+## Important architectural decisions
+
+- The repair promise is the lifecycle ownership boundary. A controllerchange
+  arriving inside it awaits that promise; it does not start a competing update
+  or silently disappear.
+- Completion replay is explicitly ordered: waiting identity, registration
+  state, controller identity/reload. This is a one-shot event handoff, not a
+  polling or retry loop, and queued later repairs retain their own completion
+  replay.
+
+## Known limitations and risks
+
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- Browser scheduling remains the platform boundary; independent verification
+  should retain the repeated Pages A→B identity assertion and nested
+  root/Pages/offline checks.
+- No independent Verifier round, publication, or deployment was run by this
+  role.
+
+## Checks not run
+
+- Full-release/WebKit/native/performance lanes were not run because they are
+  parked under D-044; this is a development candidate, not commercial-release
+  evidence.
+- No independent Verifier or release/deployment lane.
+
+## Focused evidence
+
+- Pre-patch trace comparison: unpatched Round 028 40/40 and widened 100/100
+  clean runs; immutable Round 162 records the intermittent A-document/B-
+  controller failure tuple.
+- Post-patch Round 028 root/Pages stress: 100/100.
+- Post-patch Round 029 nested A→B→C/save/offline stress: 20/20.
+- Full atomic PWA install/repair/failure/recovery/waiting/nested-cache lane:
+  23/23.
+- Final development gate: `.cache/verification/round-163-final`; catalog,
+  setup, format, lint, typecheck, unit 487/487, balances, build, production
+  audit, root browser/PWA 433/433, and Pages/offline 2/2 passed. The gate
+  recorded `m7b-commercial-gate=blocked (parked under D-044)` and exited 0.
+- Candidate commit: returned separately after final gate and clean-status
+  verification.
