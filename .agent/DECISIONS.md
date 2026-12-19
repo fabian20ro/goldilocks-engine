@@ -2481,3 +2481,36 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   3/5 after the final executable delta; two runs retained a mixed controller
   and waiting worker. The canonical development gate is stale from before
   these final lifecycle edits and must be rerun by the verifier.
+
+## D-094 — PWA identity repair serializes the canonical lifecycle
+
+- **Decision:** A stale-worker repair owns one canonical registration lifecycle
+  from the first `sw.js?build=<id>` registration until the matching active
+  Worker is verified. New build-specific repair aliases are not generated;
+  legacy aliases are recognized only so a later canonical repair can retire
+  them. `repairInFlight` and the per-scope Web Lock defer same-document and
+  cross-document reconciliation callbacks, so no callback can launch a repair
+  for a transient URL/build pair. The repair uses the existing registration;
+  it does not unregister and immediately re-register, and it does not issue a
+  duplicate `registration.update()` after `register()`.
+- **Concurrency boundary:** The startup hook also wraps the native
+  `ServiceWorkerRegistration.prototype.update` for this document. External
+  update callers use the same per-scope Web Lock and hold it through an
+  event-driven settle barrier: no installing or waiting Worker remains and the
+  active Worker is activated. A 15-second bound releases a failed/never-ending
+  browser update for recovery; it is not a retry or polling loop. The fallback
+  without Web Locks remains single-document safe.
+- **Boundary:** Strict embedded build, canonical script path, cache,
+  complete-shell, controller, reload-marker, save, and offline checks remain
+  unchanged. A matching active legacy alias is not accepted as canonical by
+  repair; it must pass the canonical-path check. No relaxed identity assertion,
+  unregister gap, or reload during a transient lifecycle is permitted.
+- **Evidence:** Focused nested A→B→C/save/offline stress 20/20, open root and
+  Pages-A stale-worker stress 20/20, and typecheck/lint/format checks passed.
+  The prior D-044 development gate is retained as stale evidence from before
+  the final canonical-only and prototype update-lock edits; an independent
+  verifier must run the committed candidate.
+- **Reversal condition:** Revisit only if a browser exposes an explicit update
+  completion/redundancy event that makes the lifecycle settle barrier
+  unnecessary; do not restore competing update calls, generated repair aliases,
+  unregister races, sleeps, polling, retries, or weaker identity checks.

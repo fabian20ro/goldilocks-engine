@@ -1,3 +1,115 @@
+# Candidate handoff — Round 160 PWA lifecycle race repair
+
+Implementation base: `bd2d6817cf3d376cb66485cd0c871bc657310bee`. Development
+candidate only; no independent verifier verdict, publication, or deployment.
+
+## Implemented behavior summary
+
+- Resolved `V-159-001` while retaining `V-158-001` and `V-157-001`: stale
+  worker identity repair is now one serialized canonical transaction. New
+  build-specific repair aliases are not generated; legacy aliases remain
+  recognizable only so a later canonical repair can retire them.
+- Same-scope updates are serialized across open documents. The per-scope Web
+  Lock covers app repair, and a startup `ServiceWorkerRegistration.prototype.update`
+  wrapper covers external update callers until an event-driven lifecycle
+  settle barrier observes no installing/waiting Worker and an activated active
+  Worker. The bounded 15-second release is failed-update recovery, not retry or
+  polling.
+- Removed the immediate duplicate `registration.update()` after `register()`;
+  the browser's registration update is the sole update job for that URL. Repair
+  uses the existing scope without an unregister/re-register gap, and a matching
+  active legacy alias cannot skip the canonical-path check.
+- Kept strict URL, embedded build, cache, complete-shell, controller,
+  reload-marker, save, and offline checks. Canonical activation and restoration
+  remain bounded and event-driven; no retry/poll/sleep or relaxed identity
+  assertion was added.
+
+## Plan requirements covered
+
+- D-047 / M7D PWA update, reload, offline, save-stability, and root/Pages
+  scope-isolation contract.
+- D-090–D-094 strict identity/cache validation and serialized static-host URL
+  repair. No `plan.md` or immutable verification report edits.
+- Existing M7C/M7A navigation and M7B parked commercial boundary retained.
+
+## Verifier findings resolved
+
+- `V-159-001`: removes the competing lifecycle repair and waiting-slot race
+  that produced mixed app/controller/worker/cache identities after A→B by
+  serializing both app-owned and external update jobs.
+- `V-158-001` and `V-157-001`: retained static-host identity repair,
+  canonical restoration, and nested Pages isolation remain covered by the same
+  barrier; legacy alias recognition is retained for already-installed workers.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint -- --no-warn-ignored
+npm run typecheck -- --pretty false
+E2E_PORT=5196 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/verifier-round-028.spec.ts --grep "already-open (root|pages) client" \
+  --repeat-each=10 --reporter=line
+E2E_PORT=5195 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/verifier-round-029.spec.ts --repeat-each=20 --reporter=line
+E2E_PORT=5197 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/pwa-update.spec.ts --grep \
+  "installs and atomically|repairs a stale|root B activation|activates a verified waiting" \
+  --repeat-each=3 --reporter=line
+VERIFY_EVIDENCE_DIR=.cache/verification/round-160-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5167 \
+  ./scripts/verify --profile=development
+```
+
+Focused evidence: stale root/Pages 20/20; nested A→B→C/save/offline 20/20;
+typecheck, lint, format, and `git diff --check` passed. The final D-044
+development gate below was run before the last canonical-only/update-lock edits;
+it is retained as stale evidence and is not an acceptance result.
+
+## Important architectural decisions
+
+- `repairInFlight` is the sole lifecycle transaction owner. Registration,
+  controller, and update-found reconciliation callbacks return while it is
+  active; the completion hook performs one fresh reconciliation after the
+  canonical URL is restored.
+- Repair registration is canonical-only (`sw.js?build=<id>`). The identity
+  parser recognizes an older `sw-<id>.js` repair alias so the next canonical
+  repair can retire it, but no new alias is generated and no alias is required
+  for steady state.
+
+## Known limitations and risks
+
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- Browser service-worker update ordering remains the risk boundary; the
+  independent verifier must exercise the committed SHA and a fresh canonical
+  gate. The retained failed-manifest observation can be timing-sensitive when
+  the verifier reads its request list immediately after the response begins;
+  no retry or test weakening was added.
+- No publish/deployment performed by this role.
+
+## Checks not run
+
+- No independent Verifier round or release/deployment lane was run by this
+  role.
+
+## Final evidence
+
+- Focused stale-worker stress: 20/20 passed (`verifier-round-028`, root and
+  Pages already-open clients).
+- Nested-scope A→B→C/save/offline fixture: 20/20 passed
+  (`verifier-round-029`).
+- Focused PWA atomic/stale/cross-scope/waiting lane: 18/18 passed
+  (`pwa-update.spec.ts`, repeat-each=3).
+- Prior D-044 development gate: `.cache/verification/round-160-final`; setup,
+  catalog, formatting, lint, typecheck, unit, balance, build, and audit phases
+  passed; browser phase stopped at 408/433 with three pre-final-edit failures
+  and 22 not run. This gate predates the final canonical-only/update-lock
+  edits and must be rerun independently.
+- Candidate commit: returned separately after clean-status verification.
+
 # Candidate handoff — Round 159 PWA activation race repair
 
 Implementation base: `f9111d4282084322d4fb1bd039474ccb24c147a7`. Development
