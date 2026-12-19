@@ -72,12 +72,17 @@ function cacheScope(cacheName) {
   return cacheName.slice("goldilocks-shell:".length, buildSeparator);
 }
 
+function pathWithinScope(pathname, scopePath) {
+  const normalizedScope = scopePath.endsWith("/") ? scopePath : `${scopePath}/`;
+  return pathname === scopePath || pathname.startsWith(normalizedScope);
+}
+
 function nestedGoldilocksScopes(cacheNames) {
   return cacheNames.flatMap((cacheName) => {
     const scope = cacheScope(cacheName);
     return scope !== null &&
       scope !== SCOPE_URL.pathname &&
-      scope.startsWith(SCOPE_URL.pathname)
+      pathWithinScope(scope, SCOPE_URL.pathname)
       ? [scope]
       : [];
   });
@@ -85,14 +90,24 @@ function nestedGoldilocksScopes(cacheNames) {
 
 async function hasLiveNestedGoldilocksClient(cacheNames) {
   const nestedScopes = nestedGoldilocksScopes(cacheNames);
-  if (nestedScopes.length === 0) return false;
   const clients = await self.clients.matchAll({
     type: "window",
     includeUncontrolled: true,
   });
   return clients.some((client) => {
-    const pathname = new URL(client.url).pathname;
-    return nestedScopes.some((scope) => pathname.startsWith(scope));
+    const clientUrl = new URL(client.url);
+    if (clientUrl.origin !== SCOPE_URL.origin) return false;
+    const pathname = clientUrl.pathname;
+    // Cache names can lag a fresh nested registration. A URL below this
+    // worker's scope is enough to preserve the more-specific owner while its
+    // shell cache is still being populated.
+    const nestedByLiveUrl =
+      pathname !== SCOPE_URL.pathname &&
+      pathWithinScope(pathname, SCOPE_URL.pathname);
+    return (
+      nestedByLiveUrl ||
+      nestedScopes.some((scope) => pathWithinScope(pathname, scope))
+    );
   });
 }
 
@@ -287,10 +302,7 @@ self.addEventListener("activate", (event) => {
       // stop the root worker from controlling a new root install. The root
       // page observes its registration activation and reloads without a global
       // claim when a nested client is present.
-      const isRepairAlias = /\/sw-[a-f0-9]{20}\.js$/.test(
-        new URL(self.location.href).pathname,
-      );
-      if (isRepairAlias || !(await hasLiveNestedGoldilocksClient(cacheNames)))
+      if (!(await hasLiveNestedGoldilocksClient(cacheNames)))
         void self.clients.claim().catch(() => undefined);
       await notifyClients("activated");
     })(),

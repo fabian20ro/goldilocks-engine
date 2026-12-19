@@ -650,13 +650,15 @@ async function registerPwa(): Promise<void> {
         };
 
         const repairUrl = repairWorkerUrlForBuild(baseUrl, buildId);
-        // A byte-distinct alias is required when a root worker shares a live
-        // nested Pages client. The alias worker's activation claims the root
-        // client while the more-specific Pages registration stays isolated.
-        // Normal startup canonicalizes the registration on the next page
-        // lifecycle, so this repair itself owns one update job only. Hosts
-        // that do not publish aliases use the canonical path as a bounded
-        // fallback; a redundant alias worker is rejected immediately.
+        // A byte-distinct alias forces static-host URL identity when a root
+        // worker shares a live nested Pages client. Its activation deliberately
+        // avoids origin-wide clients.claim() in that case; the root page
+        // converges through its verified lifecycle and navigation while the
+        // more-specific Pages registration stays isolated. Normal startup
+        // canonicalizes the registration on the next page lifecycle, so this
+        // repair itself owns one update job only. Hosts that do not publish
+        // aliases use the canonical path as a bounded fallback; a redundant
+        // alias worker is rejected immediately.
         if (!(await activateRepairWorker(repairUrl, repairUrl.pathname))) {
           const canonicalUrl = workerUrlForBuild(baseUrl, buildId);
           if (

@@ -2539,3 +2539,33 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   cross-document update-job completion primitive; do not restore prototype
   monkeypatching, duplicate update jobs, polling, retries, or weaker identity
   checks.
+
+## D-096 — Root activation preserves live nested ownership by URL
+
+- **Decision:** A root service worker must not call `clients.claim()` from a
+  repair alias while a live same-origin window is inside a more-specific
+  deployment path. `clients.claim()` is origin-wide for the root scope, so the
+  alias cannot selectively claim only the root page. A root page instead
+  converges through its verified registration lifecycle and reload/navigation;
+  the nested registration remains the owner of its path.
+- **Fresh-registration boundary:** Cache names are not sufficient ownership
+  evidence because a newly registered nested worker may not have populated its
+  shell cache when the root worker activates. Activation checks live window
+  URLs against the normalized registration scope, with exact-scope exclusion
+  and same-scope path containment, before deciding whether a root claim is
+  safe. Existing cache-derived nested scopes remain a retained signal for
+  already-populated nested deployments.
+- **Fetch/lifecycle boundary:** Preventing the root claim is the ownership
+  guard; root fetch fallback remains limited to requests under the root scope
+  and does not become a substitute controller for the nested page. Strict
+  embedded build, script URL, cache, complete-shell, controller, save, and
+  offline assertions remain unchanged. No global browser API mutation,
+  polling, retry masking, or weakened assertion is permitted.
+- **Evidence:** Round-162 focused Round-029 A→B→C/save/offline stress 20/20,
+  Round-028 neighboring lifecycle stress 20/20, and the focused atomic,
+  stale-URL, failed-install/offline, nested-cache, and waiting-worker lane
+  16/16. This decision supersedes only D-093's origin-wide alias-claim
+  clause; its bounded alias identity and canonical fallback remain in force.
+- **Reversal condition:** Revisit only if the platform provides a reliable
+  selective client-claim primitive or an explicit cross-registration
+  ownership API; do not restore unconditional root alias claiming.

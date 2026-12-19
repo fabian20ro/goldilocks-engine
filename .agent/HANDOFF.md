@@ -4299,3 +4299,107 @@ per turn. The verifier should rerun the canonical command on this candidate.
   atomic refresh, nested stale-URL repair, native external updates, failed
   install/offline recovery, and readiness persistence.
 - Candidate commit: returned separately after clean-status verification.
+
+# Candidate handoff — Round 162 nested PWA ownership repair
+
+Implementation base: `fe85634b1ea6abb05c27644ddddaf39261c27019`. Development
+candidate only; no independent verifier verdict, publication, or deployment.
+
+## Implemented behavior summary
+
+- Resolved `V-161-001` while retaining `V-160-001`, `V-159-001`,
+  `V-158-001`, and `V-157-001`: root service-worker activation no longer
+  unconditionally calls `clients.claim()` for a repair alias. A root claim is
+  skipped whenever a live same-origin window is inside a more-specific path,
+  so the nested Pages registration keeps ownership.
+- Nested ownership detection no longer depends solely on cache names. It
+  checks live client URLs against the active registration scope before the
+  nested worker has populated its first shell cache, while retaining the
+  existing populated-cache scope signal.
+- Root controller convergence remains lifecycle-driven: the root page
+  observes its verified active worker and reloads/navigation acquires it; the
+  root fetch handler does not become a fallback controller for the nested
+  Pages client. Strict URL, embedded build, cache, complete-shell, controller,
+  save, and offline assertions remain unchanged.
+
+## Plan requirements covered
+
+- D-044 / D-047 / M7D: PWA update, reload, offline, save stability, and
+  root/Pages scope isolation.
+- D-090–D-096: strict identity/cache validation, bounded alias repair,
+  native external-update contract, cross-document lifecycle handoff, and
+  URL-based fresh-registration ownership.
+- No `plan.md` or immutable verification report edits. M7B remains parked.
+
+## Verifier findings resolved
+
+- `V-161-001`: removes the origin-wide alias claim that could replace a live
+  Pages A client with the root B application/controller/cache. Fresh nested
+  registrations are protected even before their cache name is observable;
+  root A→B→C, save retention, and offline Pages A reload assertions remain
+  active.
+- Prior `V-160-001`, `V-159-001`, `V-158-001`, and `V-157-001` behavior is
+  retained; no global `ServiceWorkerRegistration.prototype` patch was added.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint -- --no-warn-ignored
+npm run typecheck -- --pretty false
+E2E_PORT=5239 npm run test:e2e -- tests/e2e/verifier-round-029.spec.ts \
+  --repeat-each=5 --reporter=line
+E2E_PORT=5240 npm run test:e2e -- tests/e2e/verifier-round-028.spec.ts \
+  --repeat-each=10 --reporter=line
+E2E_PORT=5241 npm run test:e2e -- tests/e2e/pwa-update.spec.ts --grep \
+  "installs and atomically|repairs a stale|root B activation|cannot complete its cache|activates a verified waiting" \
+  --repeat-each=2 --reporter=line
+E2E_PORT=5242 npm run test:e2e -- tests/e2e/verifier-round-029.spec.ts \
+  --repeat-each=20 --reporter=line
+VERIFY_EVIDENCE_DIR=.cache/verification/round-162-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5243 \
+  ./scripts/verify --profile=development
+```
+
+## Important architectural decisions
+
+- `clients.claim()` is origin-wide for a root registration and therefore is
+  not a valid selective handoff mechanism. The root alias is allowed to
+  activate without claiming any client when live nested ownership is present;
+  the app's existing verified lifecycle reconciliation handles the root page.
+- Cache inventory is retained as historical nested-scope evidence, but live
+  URL inspection is authoritative for the fresh-registration gap. The code
+  does not alter the browser's native `registration.update()` API.
+
+## Known limitations and risks
+
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- The live URL guard conservatively protects any non-root window beneath a
+  root scope because a service worker cannot enumerate sibling registrations;
+  this favors nested ownership over immediate claim and normal navigation still
+  acquires the root worker. Independent verification should retain the
+  malformed/sibling-path and fresh-registration probes.
+- No independent Verifier round, publication, or deployment was run by this
+  role.
+
+## Checks not run
+
+- Full-release/WebKit/native/performance lanes were not run because they are
+  parked under D-044; this is a development candidate, not commercial-release
+  evidence.
+- No independent Verifier or release/deployment lane.
+
+## Focused evidence
+
+- Round-029 nested A→B→C/save/offline stress: 20/20.
+- Round-028 neighboring root/Pages lifecycle stress: 20/20.
+- Focused atomic/stale-URL/failed-install/offline/nested-cache/waiting-worker
+  lane: 16/16.
+- Final development gate: `.cache/verification/round-162-final`; catalog,
+  setup, format, lint, typecheck, unit 487/487, balances, build, production
+  audit, root browser/PWA 433/433, and Pages/offline 2/2 passed. The gate
+  recorded `m7b-commercial-gate=blocked (parked under D-044)` and exited 0.
+- Candidate commit: returned separately after clean-status verification.
