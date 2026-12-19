@@ -1033,6 +1033,20 @@
         ".cache/verification/round-158-final-verifier/root-browser-pwa.log"
       ],
       "note": "The candidate's serialized PWA barrier passes focused suites but the canonical aggregate still intermittently leaves a root controller/cache on A while a B Worker waits, or leaves the root B shell in activating state."
+    },
+    {
+      "id": "V-159-001",
+      "match": { "exact": ["V-159-001"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "tests/e2e/pwa-update.spec.ts",
+        "tests/e2e/verifier-round-028.spec.ts",
+        "tests/e2e/verifier-round-029.spec.ts",
+        ".agent/verification/round-159.md",
+        ".cache/verification/round-159-final-verifier/root-browser-pwa.log"
+      ],
+      "note": "The alias and activation-barrier repair still permits mixed app/controller/Worker/cache identities under repeated and canonical A-to-B updates."
     }
   ],
   "supersededProbes": [
