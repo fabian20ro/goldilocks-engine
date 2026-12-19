@@ -1059,6 +1059,18 @@
         ".cache/verification/round-160-final/root-browser-pwa.log"
       ],
       "note": "The failed-candidate-manifest recovery path is not deterministic under the canonical browser lane: the old shell remains usable, but the test sometimes observes an install-failed B worker without observing the expected failed manifest request."
+    },
+    {
+      "id": "V-161-001",
+      "match": { "exact": ["V-161-001"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-029.spec.ts",
+        "tests/e2e/verifier-round-028.spec.ts",
+        ".agent/verification/round-161.md"
+      ],
+      "note": "Nested root/Pages A-to-B repair intermittently lets the root worker claim the Pages client. The canonical gate passed, but the independent ten-run nested-scope stress had one failure with root B identity on the Pages client."
     }
   ],
   "supersededProbes": [
