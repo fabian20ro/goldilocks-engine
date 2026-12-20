@@ -1,3 +1,124 @@
+# Candidate handoff — Round 168 relationships/consequences
+
+Implementation base: `4843bef0419fd20ba3a52c8f2bce53188f585cb0`. Development
+candidate only; no independent Verifier verdict, publication, or deployment.
+
+## Implemented behavior summary
+
+- Added five recurring contacts with distinct names, roles, remembered trust,
+  branching stages, local SVG portraits, and compact immediate/later status in
+  the existing Dynamic Opportunities rail.
+- Connected each contact to authored follow-ups. Mara’s path is urgent brief →
+  larger contract → permanent retainer → explicit optional exclusive fork;
+  retainer pays `$0.90` per simulated hour and the exclusive route visibly
+  locks Deskflow popularity and creator review while the alternative preserves
+  both lanes. Oren, Ivo, Sana, and Celia have separate collaboration paths and
+  lasting simulation outcomes.
+- Added canonical sub-tick retainer accounting with carried remainder, passive
+  online/offline income, idempotent retainer creation, and stale/forged/locked
+  opportunity rejection without reward or pending-offer loss.
+- Kept schema 7 and old saves intact: absent or malformed optional relationship
+  state migrates to five zeroed contacts with a migration step. Existing
+  opportunity content, seals, Worker authority, bounded offline economics, and
+  PWA behavior remain unchanged.
+- Kept the drawer dense and non-scrolling: local portraits, all choices, Hold,
+  and Info remain reachable at 320px/200% text; resolved receipts show the
+  consequence instead of truncating it. Added follow-up SVG artwork so every
+  authored opportunity has a visible illustration.
+
+## Plan requirements covered
+
+- User-approved relationships/consequences slice: five named recurring
+  contacts, memory, branching arcs, visible precedents, Mara retainer/exclusive
+  fork, distinct non-Mara outcomes, no new navigation/tab/scroll surface.
+- Save/recovery, validation, Worker-authority, bounded online/offline economy,
+  duplicate/stale/tampered-choice fail-closed, and existing opportunity/save
+  compatibility boundaries retained. No `plan.md` or immutable report edits.
+
+## Verifier findings resolved
+
+- No unresolved verifier finding IDs were present at round start (Round 167
+  PASS). This candidate adds regression coverage for ineligible/locked/stale
+  choices and the optional schema-7 relationship migration.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npx prettier --write src/simulation/types.ts src/simulation/opportunities.ts \
+  src/simulation/relationships.ts src/simulation/relationships.test.ts \
+  src/simulation/opportunities.test.ts src/simulation/engine.ts \
+  src/ui/App.tsx src/ui/styles.css src/ui/opportunityIllustrations.tsx \
+  tests/e2e/round-168-relationships.spec.ts
+npm run typecheck -- --pretty false
+npm run lint -- --quiet
+npm run build
+npx vitest run --coverage=false src/simulation/relationships.test.ts \
+  src/simulation/opportunities.test.ts
+E2E_PORT=5293 npm run test:e2e -- tests/e2e/round-168-relationships.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-168-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" \
+  E2E_PORT=5294 ./scripts/verify --profile=development
+```
+
+## Important architectural decisions
+
+- Relationship state is optional on the existing `SimulationState`; restore
+  defaults it before structural validation and records
+  `schema-v7-relationship-rail-added` without a schema bump.
+- Follow-up eligibility is stage-based and deterministic. The engine rechecks
+  relationship eligibility and exclusive locks at resolution time, while
+  canonical offer content and existing save seals remain authoritative.
+- Passive income uses simulated seconds and a bounded three-decimal remainder;
+  money is credited only by the earned delta, so sub-tick calls and reloads do
+  not double-pay.
+- The portrait and Info/status are mounted inside the existing opportunity
+  dock. CSS reserves a fixed compact relationship band and fixed navigation
+  band at large text instead of adding document or nested scrolling.
+
+## Known limitations and risks
+
+- The five portraits are bespoke local SVG busts, not external raster/anime
+  assets; independent visual review should confirm the desired art direction.
+- The exclusive fork currently locks exactly two authored public opportunity
+  IDs; future opportunity content must preserve that lock validation.
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- No publication, deployment, or independent Verifier verdict was run by this
+  role.
+
+## Checks not run
+
+- Full-release/WebKit/native/performance lanes remain outside this development
+  candidate because they are parked under D-044.
+
+## Focused evidence
+
+- Relationship unit/opportunity matrix: 52/52 passed, including migration,
+  exact simulated-hour/sub-tick income, reload continuation, stale replay,
+  forged ineligible path, and locked-lane rejection.
+- Typecheck, lint, and production build passed.
+- Round-168 browser suite: 3/3 passed at 393px, 320px, 200% text, reload,
+  Info disclosure, Hold, alternative fork, and no document overflow. Captures:
+  `output/playwright/round-168/mara-retainer-393.png` and
+  `output/playwright/round-168/mara-exclusive-320-large.png`.
+- The first canonical attempt stopped at three legacy-save idempotency failures
+  because schema 5/6 migration did not yet persist the optional rail. The
+  repair added the migration step/state to every supported legacy branch.
+- Final canonical `./scripts/verify --profile=development` passed from
+  `.cache/verification/round-168-final-2`: catalog, setup, format, lint,
+  typecheck, unit `512/512`, all balance lanes, build, production audit
+  (`0 vulnerabilities`), root browser/PWA `438/438`, and Pages/offline `2/2`.
+  The parked M7B commercial gate was recorded as `blocked` under D-044; the
+  development profile completed successfully.
+
+## Candidate commit
+
+- Exact SHA returned separately with the final clean-status check.
+
+---
+
 # Candidate handoff — Round 167 durable-save/update lifecycle
 
 Implementation base: `5468ba90b468c6b288177ac8d315c87daccd15e0`. Development

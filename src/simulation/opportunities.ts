@@ -11,18 +11,26 @@ import type {
   OpportunityState,
   SimulationState,
 } from "./types";
+import { relationshipEligible, relationshipWeight } from "./relationships";
 
 /** Content IDs are deliberately stable: they are also the art and ledger keys. */
 export const OPPORTUNITY_IDS: readonly OpportunityId[] = [
   "urgent-client",
+  "client-contract",
+  "client-retainer",
+  "client-exclusive",
   "rival-cup",
+  "rival-ally",
   "deskflow-popularity",
   "used-gpu-deal",
   "research-lead",
+  "research-collab",
   "creator-review",
+  "creator-studio",
   "reliability-audit",
   "power-window",
   "maintainer-request",
+  "maintainer-covenant",
   "benchmark-anomaly",
 ] as const;
 
@@ -125,6 +133,7 @@ function validStake(value: unknown): value is OpportunityStake {
       "debt",
       "time",
       "warning",
+      "lock",
       "hardware",
     ].includes(stake.unit)
   );
@@ -258,6 +267,8 @@ function hasSpecialization(
 }
 
 function eligible(state: SimulationState, id: OpportunityId): boolean {
+  if (state.relationships?.contract?.lockedOpportunityIds.includes(id))
+    return false;
   switch (id) {
     case "urgent-client":
       return state.jobs.completed >= 1;
@@ -302,6 +313,8 @@ function eligible(state: SimulationState, id: OpportunityId): boolean {
         state.career.competition.submissions >= 1 ||
         state.career.competition.progress >= 0.15
       );
+    default:
+      return relationshipEligible(state.relationships, id);
   }
 }
 
@@ -332,7 +345,7 @@ export function opportunityWeight(
     value += 1.4;
   if (id === "benchmark-anomaly" && state.career.competition.overfitRisk > 0.25)
     value += 1.2;
-  return value;
+  return value * relationshipWeight(state.relationships, id);
 }
 
 export function getEligibleOpportunityIds(
@@ -372,6 +385,13 @@ export function opportunityProgressMarker(state: SimulationState): number {
       Math.round(state.research.institutionalKnowledge * 100),
       Math.round(state.career.evaluation.coverage * 100),
       state.hypeFear.unlocked ? 1 : 0,
+      ...(state.relationships?.records.flatMap((record) => [
+        record.id,
+        record.affinity,
+        record.stage,
+        record.encounters,
+      ]) ?? []),
+      state.relationships?.contract?.exclusive ? 1 : 0,
     ].join(":"),
   );
 }
@@ -450,6 +470,63 @@ function opportunityOptions(
         ),
       ];
     }
+    case "client-contract":
+      return [
+        option(
+          "primary",
+          "Take the larger contract",
+          "Mara expands the brief because the first delivery held up.",
+          [stake("cash", 5.2, "cash"), stake("standing", 0.05, "reputation")],
+          { cashDelta: 5.2, reputationDelta: 0.05, freelanceHoursDelta: 0.75 },
+        ),
+        option(
+          "alternative",
+          "Keep it scoped",
+          "Take a smaller renewal and keep room for other clients.",
+          [stake("cash", 1.6, "cash"), stake("standing", 0.02, "reputation")],
+          { cashDelta: 1.6, reputationDelta: 0.02, freelanceHoursDelta: 0.25 },
+        ),
+      ];
+    case "client-retainer":
+      return [
+        option(
+          "primary",
+          "Accept the retainer",
+          "Reserve a small maintenance window each week for Mara’s team.",
+          [
+            stake("standing", 0.08, "reputation"),
+            stake("locked time", 0.5, "time"),
+          ],
+          { reputationDelta: 0.08, freelanceHoursDelta: 0.5 },
+        ),
+        option(
+          "alternative",
+          "Stay project-based",
+          "Keep the relationship warm without reserving your calendar.",
+          [stake("standing", 0.03, "reputation")],
+          { reputationDelta: 0.03 },
+        ),
+      ];
+    case "client-exclusive":
+      return [
+        option(
+          "primary",
+          "Take the exclusive lane",
+          "Mara guarantees the retainer, but asks you to skip two public lanes.",
+          [
+            stake("standing", 0.12, "reputation"),
+            stake("public lanes", 2, "lock"),
+          ],
+          { reputationDelta: 0.12 },
+        ),
+        option(
+          "alternative",
+          "Keep your independence",
+          "Keep the retainer and leave the public opportunities open.",
+          [stake("standing", 0.04, "reputation")],
+          { reputationDelta: 0.04 },
+        ),
+      ];
     case "rival-cup": {
       const progress = 0.16;
       return [
@@ -485,6 +562,34 @@ function opportunityOptions(
         ),
       ];
     }
+    case "rival-ally":
+      return [
+        option(
+          "primary",
+          "Share the test harness",
+          "Oren trades a private benchmark fixture for a joint Cup route.",
+          [
+            stake("Cup progress", 0.08, "progress"),
+            stake("overfit risk", -0.08, "risk"),
+            stake("standing", 0.04, "reputation"),
+          ],
+          {
+            competitionProgressDelta: 0.08,
+            competitionOverfitRiskDelta: -0.08,
+            reputationDelta: 0.04,
+          },
+        ),
+        option(
+          "alternative",
+          "Keep the rivalry clean",
+          "Decline the shared fixture and earn respect for the boundary.",
+          [
+            stake("Cup progress", 0.03, "progress"),
+            stake("standing", 0.02, "reputation"),
+          ],
+          { competitionProgressDelta: 0.03, reputationDelta: 0.02 },
+        ),
+      ];
     case "deskflow-popularity": {
       const revenue = 2.8;
       return [
@@ -577,6 +682,34 @@ function opportunityOptions(
           { researchRetainedKnowledgeDelta: 0.08, reputationDelta: 0.01 },
         ),
       ];
+    case "research-collab":
+      return [
+        option(
+          "primary",
+          "Open the shared notebook",
+          "Ivo joins the next question and leaves a reproducible tool behind.",
+          [
+            stake("institutional knowledge", 0.35, "knowledge"),
+            stake("retained knowledge", 0.1, "knowledge"),
+            stake("standing", 0.06, "reputation"),
+          ],
+          {
+            researchInstitutionalKnowledgeDelta: 0.35,
+            researchRetainedKnowledgeDelta: 0.1,
+            reputationDelta: 0.06,
+          },
+        ),
+        option(
+          "alternative",
+          "Keep the question private",
+          "You keep authorship and a smaller insight for the next run.",
+          [
+            stake("retained knowledge", 0.18, "knowledge"),
+            stake("standing", 0.02, "reputation"),
+          ],
+          { researchRetainedKnowledgeDelta: 0.18, reputationDelta: 0.02 },
+        ),
+      ];
     case "creator-review":
       return [
         option(
@@ -607,6 +740,39 @@ function opportunityOptions(
             attentionDelta: 2,
             expectationDebtDelta: -0.03,
             reputationDelta: 0.02,
+          },
+        ),
+      ];
+    case "creator-studio":
+      return [
+        option(
+          "primary",
+          "Build the studio piece",
+          "Sana turns the review into a measured series with shared credit.",
+          [
+            stake("attention", 6, "attention"),
+            stake("standing", 0.07, "reputation"),
+            stake("expectation debt", 0.04, "debt"),
+          ],
+          {
+            attentionDelta: 6,
+            expectationDebtDelta: 0.04,
+            reputationDelta: 0.07,
+          },
+        ),
+        option(
+          "alternative",
+          "Keep the channel small",
+          "Share one careful episode and protect the evidence pace.",
+          [
+            stake("attention", 2, "attention"),
+            stake("expectation debt", -0.02, "debt"),
+            stake("standing", 0.03, "reputation"),
+          ],
+          {
+            attentionDelta: 2,
+            expectationDebtDelta: -0.02,
+            reputationDelta: 0.03,
           },
         ),
       ];
@@ -689,6 +855,31 @@ function opportunityOptions(
           { cashDelta: 0.6, reputationDelta: -0.02 },
         ),
       ];
+    case "maintainer-covenant":
+      return [
+        option(
+          "primary",
+          "Join the quiet channel",
+          "Celia gives you a durable maintenance seat and shared runbooks.",
+          [
+            stake("maintenance hours", 0.5, "time"),
+            stake("retained knowledge", 0.25, "knowledge"),
+            stake("standing", 0.06, "reputation"),
+          ],
+          {
+            maintenanceHoursDelta: 0.5,
+            researchRetainedKnowledgeDelta: 0.25,
+            reputationDelta: 0.06,
+          },
+        ),
+        option(
+          "alternative",
+          "Keep the roadmap yours",
+          "Share one runbook and leave the recurring slot open.",
+          [stake("cash", 0.8, "cash"), stake("standing", 0.02, "reputation")],
+          { cashDelta: 0.8, reputationDelta: 0.02 },
+        ),
+      ];
     case "benchmark-anomaly":
       return [
         option(
@@ -740,12 +931,41 @@ export function createOpportunityOffer(
         details:
           "The scope is fixed at one small delivery. Taking it consumes half an evening of freelance capacity; the alternative protects the queue and trims one reliability warning.",
       },
+      "client-contract": {
+        title: "Mara has a larger brief",
+        kicker: "CLIENT THREAD",
+        summary: "The first delivery held. The next one has a real budget.",
+        details:
+          "A larger contract pays more and opens a path toward a permanent retainer. Keep it scoped if reserving more freelance time would close a better route.",
+      },
+      "client-retainer": {
+        title: "Mara offers a permanent retainer",
+        kicker: "TRUSTED CLIENT",
+        summary:
+          "Reliable weekly income, in exchange for a small reserved window.",
+        details:
+          "Accepting the retainer starts $0.90 per simulated hour of passive income and unlocks a later exclusive decision. The project-based route keeps every public lane open.",
+      },
+      "client-exclusive": {
+        title: "Mara asks for the exclusive lane",
+        kicker: "CONTRACT FORK",
+        summary: "Guaranteed retainer income, with two public lanes closed.",
+        details:
+          "The exclusive route locks future Deskflow popularity and creator review opportunities. Keeping independence preserves those routes while retaining the smaller retainer.",
+      },
       "rival-cup": {
         title: "A rival opens the Cup window",
         kicker: "LEADERBOARD PING",
         summary: "Your competitor posted a score and left one slot open.",
         details:
           "The sprint is faster but less insulated from overfit. Measuring first is slower, reduces the risk, and still moves the submission forward.",
+      },
+      "rival-ally": {
+        title: "Oren offers a private fixture",
+        kicker: "RIVAL CHANNEL",
+        summary: "The rivalry can become a measured collaboration.",
+        details:
+          "Share the test harness to reduce overfit risk and move the Cup route. Keep the boundary if your evidence should remain fully independent.",
       },
       "deskflow-popularity": {
         title: "Deskflow is suddenly popular",
@@ -769,12 +989,26 @@ export function createOpportunityOffer(
         details:
           "Sharing grants institutional knowledge and standing. Keeping the notebook retains a smaller private insight without changing the public record.",
       },
+      "research-collab": {
+        title: "Ivo opens a shared notebook",
+        kicker: "RESEARCH THREAD",
+        summary: "A private lead has become a reproducible question.",
+        details:
+          "The shared route grows institutional knowledge and leaves a tool behind. Keeping authorship grants less knowledge but preserves a private line of inquiry.",
+      },
       "creator-review": {
         title: "A creator asks for a clean build",
         kicker: "CREATOR REQUEST",
         summary: "The review can widen reach—or keep expectations honest.",
         details:
           "The full review increases attention and expectation debt. Evidence-only sharing grows more slowly and keeps the promise bounded.",
+      },
+      "creator-studio": {
+        title: "Sana proposes a studio series",
+        kicker: "CREATOR THREAD",
+        summary: "One review can become a recurring evidence-led series.",
+        details:
+          "The studio route brings reach and shared credit with more expectation debt. A small channel keeps the pace and promise bounded.",
       },
       "reliability-audit": {
         title: "A reliability audit slot opened",
@@ -797,6 +1031,13 @@ export function createOpportunityOffer(
         summary: "Own the rough edge, or sell the slot back to the roadmap.",
         details:
           "Taking the pager creates 0.75 maintenance hours and 0.16 retained knowledge. Selling it pays $0.60 and gives up a little standing.",
+      },
+      "maintainer-covenant": {
+        title: "Celia offers a quiet channel",
+        kicker: "MAINTAINER THREAD",
+        summary: "A rough edge can become a durable maintenance partnership.",
+        details:
+          "Join the channel to gain runbooks and a recurring maintenance seat. Keep the roadmap yours for a small cash handoff and a lighter obligation.",
       },
       "benchmark-anomaly": {
         title: "The benchmark has an odd spike",

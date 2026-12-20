@@ -2698,3 +2698,27 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   durable-save completion and scoped claim primitive. Do not drop a pending
   player action, let late readiness overwrite an update notice, or navigate
   before the selected target and save watermark are validated.
+
+## D-102 — Relationships live inside the opportunity rail
+
+- **Decision:** Add five named contacts (Mara Venn, Oren Vale, Ivo Sato, Sana
+  Reyes, and Celia Noor) as a compact layer inside the existing opportunity
+  surface. Each has a local illustrated portrait, remembered affinity/stage,
+  distinct follow-up choices, and visible immediate/later consequences. No new
+  tab, menu, command, scroll surface, schema version, or offline pressure.
+- **Branching boundary:** Mara’s urgent brief can become a larger contract, a
+  permanent `$0.90`/simulated-hour retainer, and an explicit optional exclusive
+  fork that locks Deskflow popularity and creator review. The independence
+  alternative keeps the retainer and both public lanes. Oren, Ivo, Sana, and
+  Celia each have separate collaboration follow-ups with lasting state and
+  distinct simulation outcomes; one base encounter opens each follow-up, so
+  the rail is paced without affinity farming.
+- **Economy/save boundary:** Retainer income is Worker-authoritative, bounded
+  by canonical simulated seconds, carries sub-cent remainder, and cannot reset
+  on duplicate resolution. Relationship state is optional on schema-7 restore;
+  old sealed saves receive five zeroed contacts, while malformed/ineligible,
+  stale, duplicate, or locked choices fail closed and leave the offer open.
+- **Presentation boundary:** Offer context remains in the existing Info
+  disclosure. At 320px/200% text the portrait, both choices, Hold, and Info
+  stay above the fixed nav; resolved receipts show the full consequence rather
+  than ellipsizing it.

@@ -55,6 +55,7 @@ import type {
   SimulationState,
   SaveRecoveryStatus,
   OpportunityStake,
+  OpportunityId,
 } from "../simulation/types";
 import {
   TIME_SPEEDS,
@@ -163,6 +164,12 @@ import workshopExpansionArt from "../assets/workshop-stage-expansion.webp?inline
 import workshopResearchArt from "../assets/workshop-stage-research.webp?inline";
 import workshopLaboratoryArt from "../assets/workshop-stage-laboratory.webp?inline";
 import { OpportunityIllustration } from "./opportunityIllustrations";
+import { RelationshipPortrait } from "./relationshipIllustrations";
+import {
+  relationshipForOpportunity,
+  relationshipRecord,
+  relationshipSpec,
+} from "../simulation/relationships";
 import {
   PWA_UPDATE_REQUEST_EVENT,
   PWA_UPDATE_STATE_EVENT,
@@ -2894,7 +2901,64 @@ function formatOpportunityStake(stake: OpportunityStake): string {
   if (stake.unit === "time") return `${sign}${amount.toFixed(2)}h`;
   if (stake.unit === "warning")
     return `${sign}${amount.toFixed(0)} warning${amount === 1 ? "" : "s"}`;
+  if (stake.unit === "lock")
+    return `${sign}${amount.toFixed(0)} locked lane${amount === 1 ? "" : "s"}`;
   return amount > 0 ? "owned" : "no spend";
+}
+
+function RelationshipRail({
+  state,
+  opportunityId,
+}: {
+  state: SimulationState;
+  opportunityId?: OpportunityId;
+}) {
+  const relationshipId =
+    (opportunityId ? relationshipForOpportunity(opportunityId) : null) ??
+    state.relationships?.lastUpdate?.relationshipId;
+  if (!relationshipId || !state.relationships) return null;
+  const record = relationshipRecord(state.relationships, relationshipId);
+  const spec = relationshipSpec(relationshipId);
+  const stage =
+    [
+      "new contact",
+      "working trust",
+      "trusted channel",
+      "partner",
+      "exclusive ally",
+    ][record.stage] ?? "new contact";
+  return (
+    <div className="relationship-rail" data-testid="relationship-rail">
+      <RelationshipPortrait id={relationshipId} />
+      <div className="relationship-rail-copy">
+        <span className="eyebrow">Relationship · {stage}</span>
+        <strong>{spec.name}</strong>
+        <small>
+          {spec.role} · {record.affinity}/100 trust
+        </small>
+        {state.relationships.lastUpdate?.relationshipId === relationshipId ? (
+          <small className="relationship-rail-update">
+            {state.relationships.lastUpdate.title} ·{" "}
+            {state.relationships.lastUpdate.summary}
+          </small>
+        ) : null}
+        {state.relationships.contract?.id === "mara-retainer" &&
+        relationshipId === "mara-client" ? (
+          <small className="relationship-rail-contract">
+            {state.relationships.contract.exclusive
+              ? "Exclusive retainer"
+              : "Permanent retainer"}{" "}
+            · +{formatCompactCurrency(state.relationships.contract.cashPerHour)}
+            /h ·{" "}
+            {formatCompactCurrency(
+              state.relationships.contract.totalEarned,
+            )}{" "}
+            earned
+          </small>
+        ) : null}
+      </div>
+    </div>
+  );
 }
 
 function OpportunityDock({
@@ -2909,7 +2973,13 @@ function OpportunityDock({
   const [open, setOpen] = useState(false);
   const pending = state.opportunities.pending;
   const receipt = state.opportunities.lastResolution;
-  if (!pending && !receipt) return null;
+  if (
+    !pending &&
+    !receipt &&
+    !state.relationships?.lastUpdate &&
+    !state.relationships?.contract
+  )
+    return null;
   const warning =
     pending && state.lastUpgradeNotice?.kind === "warning"
       ? state.lastUpgradeNotice.message
@@ -2920,6 +2990,10 @@ function OpportunityDock({
       data-testid="opportunity-dock"
       aria-label="Dynamic opportunities"
     >
+      <RelationshipRail
+        state={state}
+        opportunityId={pending?.opportunityId ?? receipt?.opportunityId}
+      />
       {pending ? (
         <>
           <button
@@ -2945,6 +3019,7 @@ function OpportunityDock({
             <section
               id="opportunity-offer-panel"
               className="opportunity-panel"
+              data-testid="opportunity-panel"
               aria-label={pending.title}
             >
               <div className="opportunity-panel-head">

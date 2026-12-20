@@ -637,14 +637,21 @@ export interface RunEnding {
  */
 export type OpportunityId =
   | "urgent-client"
+  | "client-contract"
+  | "client-retainer"
+  | "client-exclusive"
   | "rival-cup"
+  | "rival-ally"
   | "deskflow-popularity"
   | "used-gpu-deal"
   | "research-lead"
+  | "research-collab"
   | "creator-review"
+  | "creator-studio"
   | "reliability-audit"
   | "power-window"
   | "maintainer-request"
+  | "maintainer-covenant"
   | "benchmark-anomaly";
 
 export type OpportunityChoiceId = "primary" | "alternative";
@@ -660,6 +667,7 @@ export type OpportunityStakeUnit =
   | "debt"
   | "time"
   | "warning"
+  | "lock"
   | "hardware";
 
 export interface OpportunityStake {
@@ -687,6 +695,50 @@ export interface OpportunityOutcome {
   maintenanceHoursDelta?: number;
   hardwarePurchaseId?: string;
   hardwarePurchaseCost?: number;
+}
+
+export type RelationshipId =
+  | "mara-client"
+  | "oren-rival"
+  | "ivo-researcher"
+  | "sana-creator"
+  | "celia-maintainer";
+
+export type RelationshipStage = 0 | 1 | 2 | 3 | 4;
+
+export interface RelationshipRecord {
+  id: RelationshipId;
+  affinity: number;
+  encounters: number;
+  stage: RelationshipStage;
+  lastOpportunityId: OpportunityId | null;
+  lastChoiceId: OpportunityChoiceId | null;
+  lastUpdatedTick: number;
+}
+
+export interface RelationshipContract {
+  id: "mara-retainer";
+  title: string;
+  cashPerHour: number;
+  totalEarned: number;
+  cashRemainder: number;
+  startedAtTick: number;
+  exclusive: boolean;
+  lockedOpportunityIds: readonly OpportunityId[];
+}
+
+export interface RelationshipUpdate {
+  relationshipId: RelationshipId;
+  characterName: string;
+  title: string;
+  summary: string;
+  updatedAtTick: number;
+}
+
+export interface RelationshipState {
+  records: readonly RelationshipRecord[];
+  contract: RelationshipContract | null;
+  lastUpdate: RelationshipUpdate | null;
 }
 
 export interface OpportunityOption {
@@ -999,6 +1051,8 @@ export interface SimulationState {
   causalEvidenceSnapshot?: CausalEvidenceSnapshot;
   /** Durable authored-opportunity rail; older schema-7 saves receive an empty default. */
   opportunities: OpportunityState;
+  /** Optional schema-7 relationship rail. Older sealed saves receive defaults. */
+  relationships?: RelationshipState;
 }
 
 export type SimulationCommand =

@@ -125,6 +125,7 @@ import {
   type CareerSpecializationId,
 } from "./careerSpecializations";
 import {
+  OPPORTUNITY_IDS,
   chooseOpportunityId,
   createInitialOpportunityState,
   createOpportunityOffer,
@@ -133,6 +134,15 @@ import {
   opportunityProgressMarker,
   resolutionFromOffer,
 } from "./opportunities";
+import {
+  applyRelationshipChoice,
+  applyRetainerIncome,
+  createInitialRelationshipState,
+  isRelationshipFollowupOpportunity,
+  isRelationshipStateShapeValid,
+  relationshipEligible,
+  relationshipForOpportunity,
+} from "./relationships";
 
 const MAX_LEDGER_EVENTS = 80;
 const MAX_QUEUED_TASKS = 99;
@@ -1243,6 +1253,20 @@ function resolveOpportunityCommand(
   }
   const selected = opportunityOption(canonicalOffer, choiceId);
   if (!selected) return state;
+  if (
+    state.relationships?.contract?.lockedOpportunityIds.includes(
+      offer.opportunityId,
+    ) ||
+    (isRelationshipFollowupOpportunity(offer.opportunityId) &&
+      !relationshipEligible(state.relationships, offer.opportunityId))
+  ) {
+    return withUpgradeNotice(state, {
+      kind: "warning",
+      message:
+        offer.title +
+        ": this relationship path is no longer available. No reward was applied; the offer remains open.",
+    });
+  }
   const outcomeState = applyOpportunityOutcome(state, selected.outcome);
   if (!outcomeState) {
     return withUpgradeNotice(state, {
@@ -1250,6 +1274,12 @@ function resolveOpportunityCommand(
       message: `${offer.title}: ${selected.label} is no longer affordable or valid. The offer remains open; choose the other route or hold it.`,
     });
   }
+  const relationshipState = applyRelationshipChoice(
+    state.relationships,
+    offer.opportunityId,
+    selected.id,
+    state.tick,
+  );
   const resolution = resolutionFromOffer(offer, selected, state.tick);
   const nextRecent = [
     ...state.opportunities.recentOpportunityIds.filter(
@@ -1260,6 +1290,7 @@ function resolveOpportunityCommand(
   const resolved = [...state.opportunities.resolved, resolution].slice(-12);
   const next = {
     ...outcomeState,
+    relationships: relationshipState,
     opportunities: {
       ...state.opportunities,
       pending: null,
@@ -1290,6 +1321,29 @@ function maybeSpawnOpportunity(state: SimulationState): SimulationState {
     state.opportunities.progressMarker === progressMarker
   )
     return state;
+  const lastRelationship = state.opportunities.lastResolution
+    ? relationshipForOpportunity(
+        state.opportunities.lastResolution.opportunityId,
+      )
+    : null;
+  if (
+    lastRelationship &&
+    state.opportunities.lastResolution &&
+    state.opportunities.lastResolution.resolvedAtTick < state.tick
+  ) {
+    const hasFollowup = OPPORTUNITY_IDS.some(
+      (id) =>
+        isRelationshipFollowupOpportunity(id) &&
+        relationshipForOpportunity(id) === lastRelationship &&
+        relationshipEligible(state.relationships, id),
+    );
+    if (!hasFollowup) {
+      return {
+        ...state,
+        opportunities: { ...state.opportunities, progressMarker },
+      };
+    }
+  }
   const opportunityId = chooseOpportunityId(state);
   if (!opportunityId)
     return {
@@ -3078,6 +3132,7 @@ export function createInitialState(
     lastUpgradeNotice: null,
     eventSequence: 0,
     ledger: [],
+    relationships: createInitialRelationshipState(),
   } satisfies SimulationState;
   return sealSimulationState(
     appendEvent(recalculate(base), {
@@ -5913,8 +5968,24 @@ function applyValidCommand(
           message: `Offline policy stopped safely: ${unsafeReason}. No route progress, spending, purchase, release, or submission occurred.`,
         });
       let next = runCareerRoute(state, "freelance", hours).state;
+      const contractBefore = state.relationships?.contract?.totalEarned ?? 0;
+      const offlineRelationshipState = applyRetainerIncome(
+        state.relationships,
+        (hours * 3600) / SIMULATION_TIME_SCALE,
+        state.tick + Math.round((hours * 3_600_000) / SIMULATION_TIME_SCALE),
+      );
+      const retainerIncome = round(
+        (offlineRelationshipState.contract?.totalEarned ?? contractBefore) -
+          contractBefore,
+        3,
+      );
       next = {
         ...next,
+        relationships: offlineRelationshipState,
+        resources: {
+          ...next.resources,
+          money: round(next.resources.money + retainerIncome, 3),
+        },
         career: {
           ...next.career,
           schedule: {
@@ -5939,7 +6010,7 @@ function applyValidCommand(
       };
       return appendEvent(next, {
         kind: "success",
-        message: `Offline policy completed ${hours.toFixed(2)}h of bounded freelance only. It did not purchase, submit, release, or alter product/competition progress.`,
+        message: `Offline policy completed ${hours.toFixed(2)}h of bounded freelance only${retainerIncome > 0 ? ` and collected ${formatExactCurrency(retainerIncome)} retainer income` : ""}. It did not purchase, submit, release, or alter product/competition progress.`,
       });
     }
     case "CAPTURE_BASELINE":
@@ -6074,6 +6145,29 @@ function advanceTickQuantum(
           3_600_000,
     },
   };
+  const relationshipState = applyRetainerIncome(
+    state.relationships,
+    elapsed,
+    next.tick,
+  );
+  if (
+    relationshipState.contract?.totalEarned !==
+    state.relationships?.contract?.totalEarned
+  ) {
+    const earned =
+      relationshipState.contract!.totalEarned -
+      (state.relationships?.contract?.totalEarned ?? 0);
+    next = {
+      ...next,
+      relationships: relationshipState,
+      resources: {
+        ...next.resources,
+        money: round(next.resources.money + earned, 3),
+      },
+    };
+  } else if (state.relationships && relationshipState !== state.relationships) {
+    next = { ...next, relationships: relationshipState };
+  }
   next = advanceResearch(next, elapsed);
   next = advanceLaboratory(next, elapsed);
   if (next.jobs.paused) return recalculate(next);
@@ -6958,6 +7052,8 @@ function isStateStructurallyValid(value: unknown): value is SimulationState {
       isHypeFearStateShapeValid(state.hypeFear, state.tick) &&
       isLaboratoryStateShapeValid(state.laboratory, state.tick) &&
       isOpportunityStateShapeValid(state.opportunities, state.tick) &&
+      (state.relationships === undefined ||
+        isRelationshipStateShapeValid(state.relationships, state.tick)) &&
       nonnegativeIntegers.every(
         (value) => Number.isSafeInteger(value) && value >= 0,
       ) &&
@@ -7370,6 +7466,7 @@ export function restoreSimulationState(
     const storedHypeFear = record.hypeFear;
     const storedLaboratory = record.laboratory;
     const storedOpportunities = record.opportunities;
+    const storedRelationships = record.relationships;
     const storedCareer = record.career;
     const careerWithSpecialization =
       typeof storedCareer === "object" && storedCareer !== null
@@ -7420,6 +7517,13 @@ export function restoreSimulationState(
             ? normalizeSeed(record.seed ^ 0x9e37_79b9)
             : fallback.opportunities.variant,
         );
+    const relationshipsShapeValid = isRelationshipStateShapeValid(
+      storedRelationships,
+      restoreTick,
+    );
+    const relationships = relationshipsShapeValid
+      ? storedRelationships
+      : createInitialRelationshipState();
     let candidate = {
       ...record,
       contentVersion: CONTENT_VERSION,
@@ -7428,6 +7532,7 @@ export function restoreSimulationState(
       hypeFear,
       laboratory,
       opportunities,
+      relationships,
       career: careerWithSpecialization,
       migration,
       integrity: isIntegrityShapeValid(record.integrity)
@@ -7436,6 +7541,11 @@ export function restoreSimulationState(
     } as unknown as SimulationState;
     if (storedOpportunities === undefined || !opportunitiesShapeValid)
       candidate = baselineOpportunityProgress(candidate);
+    if (storedRelationships === undefined || !relationshipsShapeValid)
+      migration = withMigrationStep(
+        migration,
+        "schema-v7-relationship-rail-added",
+      );
     if (storedFirstSession === undefined)
       migration = withMigrationStep(
         migration,
@@ -7516,6 +7626,10 @@ export function restoreSimulationState(
       migration,
       "schema-v7-first-session-guide-added",
     );
+    migration = withMigrationStep(
+      migration,
+      "schema-v7-relationship-rail-added",
+    );
     const legacyCareer =
       typeof record.career === "object" && record.career !== null
         ? (record.career as Record<string, unknown>)
@@ -7527,6 +7641,7 @@ export function restoreSimulationState(
       migration,
       integrity: EMPTY_INTEGRITY,
       firstSession: legacyFirstSessionProgress(),
+      relationships: createInitialRelationshipState(),
       research: createInitialResearchState(),
       hypeFear: createInitialHypeFearState(),
       laboratory: createInitialLaboratoryState(
@@ -7565,6 +7680,10 @@ export function restoreSimulationState(
       migration,
       "schema-v7-first-session-guide-added",
     );
+    migration = withMigrationStep(
+      migration,
+      "schema-v7-relationship-rail-added",
+    );
     const candidate = baselineOpportunityProgress({
       ...record,
       schemaVersion: SCHEMA_VERSION,
@@ -7572,6 +7691,7 @@ export function restoreSimulationState(
       migration,
       integrity: EMPTY_INTEGRITY,
       firstSession: legacyFirstSessionProgress(),
+      relationships: createInitialRelationshipState(),
       research: createInitialResearchState(),
       hypeFear: createInitialHypeFearState(),
       laboratory: createInitialLaboratoryState(
@@ -7655,6 +7775,7 @@ export function restoreSimulationState(
         `schema-${legacySchema}-to-6-bedroom-career`,
         "schema-6-to-7-evaluation-replay",
         "schema-v7-first-session-guide-added",
+        "schema-v7-relationship-rail-added",
       ],
     },
     firstSession: legacyFirstSessionProgress(),

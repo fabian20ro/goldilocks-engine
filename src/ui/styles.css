@@ -178,6 +178,10 @@
   pointer-events: none;
 }
 
+.opportunity-dock:not(.is-open) .relationship-rail {
+  display: none;
+}
+
 .opportunity-dock > * {
   pointer-events: auto;
 }
@@ -256,6 +260,60 @@
   border-radius: 0.75rem;
   background: linear-gradient(145deg, #172941, #101a2b 68%, #2d2528);
   box-shadow: 0 0.8rem 2rem #050914d1;
+}
+
+.relationship-rail {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 0.55rem;
+  width: min(100%, 42rem);
+  margin: 0 auto 0.35rem;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid #536b86;
+  border-radius: 0.65rem;
+  color: #fff5df;
+  background: linear-gradient(110deg, #1a304a, #17253a 65%, #263b3b);
+}
+
+.relationship-portrait {
+  display: block;
+  width: 44px;
+  height: 44px;
+}
+
+.relationship-rail-copy {
+  display: grid;
+  min-width: 0;
+  gap: 0.08rem;
+}
+
+.relationship-rail-copy strong {
+  font-size: 0.76rem;
+  line-height: 1.1;
+}
+
+.relationship-rail-copy small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.59rem;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.relationship-rail-copy .eyebrow {
+  color: var(--acid);
+  font-size: 0.47rem;
+  letter-spacing: 0.12em;
+}
+
+.relationship-rail-update {
+  color: #d7eff0 !important;
+}
+
+.relationship-rail-contract {
+  color: var(--acid) !important;
 }
 
 .opportunity-panel-head {
@@ -477,6 +535,18 @@ html[data-text-scale="large"] .opportunity-details p {
     left: auto;
     width: 44px;
   }
+
+  .relationship-rail {
+    position: absolute;
+    top: calc(100% + 0.25rem);
+    right: 0;
+    width: min(19rem, calc(100vw - 1rem));
+    margin: 0;
+  }
+}
+
+html[data-text-scale="large"] .relationship-rail-copy small {
+  white-space: normal;
 }
 
 /* Final cascade guard (early): the legacy shell rules above still style the compact
@@ -11226,6 +11296,13 @@ html[data-text-scale="large"]
     line-height: 1.05;
   }
 
+  /* The opportunity drawer floats over the deck. At 200% text the normal rem
+   * offset would park its actions under the fixed navigation; reserve the
+   * compact header band in CSS pixels so both choices stay tappable. */
+  html[data-text-scale="large"] .opportunity-dock {
+    top: 112px;
+  }
+
   html[data-text-scale="large"] .brand-row {
     height: 44px;
     flex-wrap: nowrap;
@@ -21500,5 +21577,87 @@ html[data-text-scale="large"]
     max-height: 44px;
     padding: 3px 6px;
     font-size: 10px !important;
+  }
+}
+
+/* Final cascade for the relationship drawer. These declarations intentionally
+ * sit after the legacy shell layers so the consequence remains readable in a
+ * compact receipt and the portrait remains above its offer panel. */
+.app-shell .opportunity-dock.is-open .opportunity-panel {
+  padding-top: 60px;
+}
+
+.app-shell .opportunity-dock.is-open .relationship-rail {
+  z-index: 2;
+}
+
+.app-shell .opportunity-receipt strong,
+.app-shell .opportunity-receipt small {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.app-shell .opportunity-receipt small {
+  line-height: 1.2;
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) {
+  html[data-text-scale="large"] .app-shell .opportunity-panel {
+    padding: 60px 8px 8px;
+  }
+
+  html[data-text-scale="large"] .app-shell .opportunity-panel-head h2 {
+    font-size: 18px;
+    line-height: 1.12;
+  }
+
+  html[data-text-scale="large"] .app-shell .opportunity-details summary {
+    min-height: 40px;
+    padding: 8px 2px;
+    font-size: 14px;
+  }
+
+  html[data-text-scale="large"] .app-shell .opportunity-option {
+    min-height: 84px;
+    padding: 8px;
+  }
+
+  html[data-text-scale="large"] .app-shell .opportunity-option strong {
+    font-size: 16px;
+    line-height: 1.1;
+  }
+
+  html[data-text-scale="large"] .app-shell .opportunity-option small {
+    display: none;
+  }
+
+  html[data-text-scale="large"] .app-shell .opportunity-stakes {
+    font-size: 12px;
+  }
+
+  html[data-text-scale="large"] .app-shell .opportunity-defer {
+    min-height: 44px;
+    margin-top: 6px;
+    font-size: 14px;
+  }
+
+  html[data-text-scale="large"] .app-shell .relationship-rail {
+    min-height: 52px;
+    padding: 4px;
+  }
+
+  html[data-text-scale="large"] .app-shell .relationship-rail-copy .eyebrow {
+    font-size: 11px;
+  }
+
+  html[data-text-scale="large"] .app-shell .relationship-rail-copy strong {
+    font-size: 15px;
+  }
+
+  html[data-text-scale="large"] .app-shell .relationship-rail-copy small {
+    max-height: 15px;
+    overflow: hidden;
+    font-size: 11px;
   }
 }

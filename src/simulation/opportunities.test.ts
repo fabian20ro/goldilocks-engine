@@ -15,6 +15,7 @@ import {
   opportunityWeight,
   opportunityProgressMarker,
 } from "./opportunities";
+import { applyRelationshipChoice } from "./relationships";
 import type { OpportunityOutcome, SimulationState } from "./types";
 
 function progressState(seed: number, variant: number): SimulationState {
@@ -44,9 +45,66 @@ function usedGpuOfferState(money = 20): SimulationState {
 function matrixState(opportunityId: (typeof OPPORTUNITY_IDS)[number]) {
   const initial = createEstablishedScenarioState(156_408);
   const offer = createOpportunityOffer(initial, opportunityId);
+  let relationships = initial.relationships;
+  if (opportunityId === "client-contract") {
+    relationships = applyRelationshipChoice(
+      relationships,
+      "urgent-client",
+      "primary",
+      1,
+    );
+  } else if (opportunityId === "client-retainer") {
+    relationships = applyRelationshipChoice(
+      applyRelationshipChoice(relationships, "urgent-client", "primary", 1),
+      "client-contract",
+      "primary",
+      2,
+    );
+  } else if (opportunityId === "client-exclusive") {
+    relationships = applyRelationshipChoice(
+      applyRelationshipChoice(
+        applyRelationshipChoice(relationships, "urgent-client", "primary", 1),
+        "client-contract",
+        "primary",
+        2,
+      ),
+      "client-retainer",
+      "primary",
+      3,
+    );
+  } else if (opportunityId === "rival-ally") {
+    relationships = applyRelationshipChoice(
+      relationships,
+      "rival-cup",
+      "primary",
+      1,
+    );
+  } else if (opportunityId === "research-collab") {
+    relationships = applyRelationshipChoice(
+      relationships,
+      "research-lead",
+      "primary",
+      1,
+    );
+  } else if (opportunityId === "creator-studio") {
+    relationships = applyRelationshipChoice(
+      relationships,
+      "creator-review",
+      "primary",
+      1,
+    );
+  } else if (opportunityId === "maintainer-covenant") {
+    relationships = applyRelationshipChoice(
+      relationships,
+      "maintainer-request",
+      "primary",
+      1,
+    );
+  }
   return {
     state: sealSimulationState({
       ...initial,
+      tick: 3,
       resources: { ...initial.resources, money: 20, reputation: 0.5 },
       jobs: { ...initial.jobs, completed: 4 },
       career: {
@@ -81,6 +139,7 @@ function matrixState(opportunityId: (typeof OPPORTUNITY_IDS)[number]) {
         attention: 4,
         expectationDebt: 0.2,
       },
+      relationships,
       opportunities: { ...initial.opportunities, pending: offer },
     }),
     offer,
@@ -411,6 +470,67 @@ describe("dynamic opportunities", () => {
     });
     expect(next.opportunities.pending).toBeNull();
     expect(tick(next, 60).opportunities.pending).toBeNull();
+  });
+
+  it("keeps forged relationship paths and locked lanes fail-closed", () => {
+    const initial = createEstablishedScenarioState(156_106);
+    const ineligibleOffer = createOpportunityOffer(initial, "client-retainer");
+    const forged = sealSimulationState({
+      ...initial,
+      opportunities: { ...initial.opportunities, pending: ineligibleOffer },
+    });
+    const ineligible = applyCommand(forged, {
+      type: "RESOLVE_OPPORTUNITY",
+      offerId: ineligibleOffer.id,
+      choiceId: "primary",
+    });
+    expect(ineligible.opportunities.pending).not.toBeNull();
+    expect(ineligible.resources.money).toBe(forged.resources.money);
+    expect(ineligible.lastUpgradeNotice?.kind).toBe("warning");
+
+    let exclusiveRelationships = initial.relationships;
+    exclusiveRelationships = applyRelationshipChoice(
+      exclusiveRelationships,
+      "urgent-client",
+      "primary",
+      1,
+    );
+    exclusiveRelationships = applyRelationshipChoice(
+      exclusiveRelationships,
+      "client-contract",
+      "primary",
+      2,
+    );
+    exclusiveRelationships = applyRelationshipChoice(
+      exclusiveRelationships,
+      "client-retainer",
+      "primary",
+      3,
+    );
+    exclusiveRelationships = applyRelationshipChoice(
+      exclusiveRelationships,
+      "client-exclusive",
+      "primary",
+      4,
+    );
+    const lockedOffer = createOpportunityOffer(
+      { ...initial, tick: 4, relationships: exclusiveRelationships },
+      "deskflow-popularity",
+    );
+    const locked = sealSimulationState({
+      ...initial,
+      tick: 4,
+      relationships: exclusiveRelationships,
+      opportunities: { ...initial.opportunities, pending: lockedOffer },
+    });
+    const lockedResult = applyCommand(locked, {
+      type: "RESOLVE_OPPORTUNITY",
+      offerId: lockedOffer.id,
+      choiceId: "primary",
+    });
+    expect(lockedResult.opportunities.pending).not.toBeNull();
+    expect(lockedResult.resources.money).toBe(locked.resources.money);
+    expect(lockedResult.lastUpgradeNotice?.kind).toBe("warning");
   });
 
   for (const opportunityId of OPPORTUNITY_IDS) {

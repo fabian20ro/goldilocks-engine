@@ -325,6 +325,209 @@ export function OpportunityIllustration({ id }: { id: OpportunityId }) {
           />
         </Frame>
       );
+    case "client-contract":
+      return (
+        <Frame>
+          <rect
+            x="16"
+            y="18"
+            width="42"
+            height="34"
+            rx="4"
+            fill={paper}
+            stroke={gold}
+            strokeWidth="2"
+          />
+          <path
+            d="M23 27h28M23 34h21M23 41h15"
+            stroke={navy}
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
+          <path
+            d="m63 42 10-10 10 10-10 10z"
+            fill={gold}
+            stroke={paper}
+            strokeWidth="2"
+          />
+          <path d="M73 36v12M67 42h12" stroke={ink} strokeWidth="2" />
+        </Frame>
+      );
+    case "client-retainer":
+      return (
+        <Frame>
+          <path
+            d="M19 30h28l7 7-7 7H19l-7-7z"
+            fill={gold}
+            stroke={paper}
+            strokeWidth="2"
+          />
+          <circle cx="29" cy="37" r="5" fill={ink} />
+          <path
+            d="M57 18v38M66 27v29M75 36v20"
+            stroke={blue}
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+          <path d="M60 18h10M69 27h10M78 36h7" stroke={coral} strokeWidth="2" />
+        </Frame>
+      );
+    case "client-exclusive":
+      return (
+        <Frame>
+          <path
+            d="M17 20h30v34H17z"
+            fill={navy}
+            stroke={blue}
+            strokeWidth="2"
+          />
+          <path
+            d="M24 28h16M24 35h16M24 42h10"
+            stroke={paper}
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
+          <path
+            d="m66 17 17 17-17 17-17-17z"
+            fill={coral}
+            stroke={paper}
+            strokeWidth="2"
+          />
+          <path
+            d="M66 25v18M57 34h18"
+            stroke={ink}
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
+        </Frame>
+      );
+    case "rival-ally":
+      return (
+        <Frame>
+          <circle
+            cx="29"
+            cy="35"
+            r="14"
+            fill={blue}
+            stroke={paper}
+            strokeWidth="2"
+          />
+          <circle
+            cx="67"
+            cy="35"
+            r="14"
+            fill={gold}
+            stroke={paper}
+            strokeWidth="2"
+          />
+          <path
+            d="M35 35h26M40 28l-5 7 5 7M56 28l5 7-5 7"
+            fill="none"
+            stroke={ink}
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M18 57h62"
+            stroke={coral}
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
+        </Frame>
+      );
+    case "research-collab":
+      return (
+        <Frame>
+          <path
+            d="m25 50 8-24 18 18-24 8z"
+            fill={paper}
+            stroke={blue}
+            strokeWidth="2"
+          />
+          <path
+            d="M35 30 55 15M48 43l18-18"
+            stroke={gold}
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+          <circle
+            cx="74"
+            cy="25"
+            r="10"
+            fill={coral}
+            stroke={paper}
+            strokeWidth="2"
+          />
+          <path
+            d="M74 20v6l4 3"
+            fill="none"
+            stroke={ink}
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        </Frame>
+      );
+    case "creator-studio":
+      return (
+        <Frame>
+          <rect
+            x="14"
+            y="18"
+            width="48"
+            height="34"
+            rx="4"
+            fill={paper}
+            stroke={coral}
+            strokeWidth="2"
+          />
+          <path
+            d="M22 43 33 31l8 7 8-10 13 15"
+            fill="none"
+            stroke={blue}
+            strokeWidth="3"
+            strokeLinejoin="round"
+          />
+          <circle
+            cx="75"
+            cy="28"
+            r="10"
+            fill={gold}
+            stroke={paper}
+            strokeWidth="2"
+          />
+          <path d="M75 22v12M69 28h12" stroke={ink} strokeWidth="2" />
+        </Frame>
+      );
+    case "maintainer-covenant":
+      return (
+        <Frame>
+          <path
+            d="m27 48 13-27 13 27z"
+            fill={gold}
+            stroke={paper}
+            strokeWidth="2"
+          />
+          <path
+            d="M40 27v14M34 34h12"
+            stroke={ink}
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
+          <path
+            d="M62 20h22v32H62z"
+            fill={navy}
+            stroke={blue}
+            strokeWidth="2"
+          />
+          <path
+            d="M68 29h10M68 36h10M68 43h7"
+            stroke={paper}
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
+        </Frame>
+      );
     case "benchmark-anomaly":
       return (
         <Frame>
