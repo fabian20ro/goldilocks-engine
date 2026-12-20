@@ -1207,6 +1207,18 @@
         ".agent/verification/round-171.md"
       ],
       "note": "A standard Mara retainer with a forged earlier start tick or fabricated totalEarned passes the relationship shape validator and can continue passive income. Contract provenance and accumulated retainer earnings are not cross-field validated."
+    },
+    {
+      "id": "V-172-001",
+      "match": { "exact": ["V-172-001"] },
+      "status": "active",
+      "requirementId": "M7D-OPPORTUNITIES-001",
+      "regressionEvidence": [
+        "src/simulation/verifier-round-172-relationships.test.ts",
+        "src/simulation/relationships.ts",
+        ".agent/verification/round-172.md"
+      ],
+      "note": "A retainer accepted at the current tick can carry a forged creditedStandardSeconds ledger, matching totalEarned and cashRemainder, without any elapsed canonical time. Shape validation accepts it and passive income preserves the fabricated balance."
     }
   ],
   "supersededProbes": [
