@@ -13,6 +13,7 @@ import {
   applyRelationshipChoice,
   applyRetainerIncome,
   createInitialRelationshipState,
+  EXCLUSIVE_RETAINER_CASH_PER_HOUR,
   isRelationshipStateShapeValid,
   relationshipEligible,
   relationshipLockedOpportunityIds,
@@ -54,6 +55,7 @@ describe("relationship arcs", () => {
 
     state = applyRelationshipChoice(state, "client-exclusive", "primary", 40);
     expect(state.contract?.exclusive).toBe(true);
+    expect(state.contract?.cashPerHour).toBe(EXCLUSIVE_RETAINER_CASH_PER_HOUR);
     expect(state.contract?.lockedOpportunityIds).toEqual([
       "deskflow-popularity",
       "creator-review",
@@ -61,6 +63,25 @@ describe("relationship arcs", () => {
     expect(
       state.records.find((record) => record.id === "mara-client")?.stage,
     ).toBe(4);
+  });
+
+  it("keeps the independent branch at the standard rate after the fork", () => {
+    let state = createInitialRelationshipState();
+    state = applyRelationshipChoice(state, "urgent-client", "primary", 0);
+    state = applyRelationshipChoice(state, "client-contract", "primary", 1);
+    state = applyRelationshipChoice(state, "client-retainer", "primary", 2);
+    state = applyRelationshipChoice(
+      state,
+      "client-exclusive",
+      "alternative",
+      3,
+    );
+    expect(state.contract).toMatchObject({
+      cashPerHour: 0.9,
+      exclusive: false,
+    });
+    expect(isRelationshipStateShapeValid(state, 3)).toBe(true);
+    expect(relationshipEligible(state, "client-exclusive")).toBe(false);
   });
 
   it("pays retainer income at simulated-hour rate without sub-tick overpayment", () => {

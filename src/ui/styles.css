@@ -21584,7 +21584,11 @@ html[data-text-scale="large"]
  * sit after the legacy shell layers so the consequence remains readable in a
  * compact receipt and the portrait remains above its offer panel. */
 .app-shell .opportunity-dock.is-open .opportunity-panel {
-  padding-top: 60px;
+  position: fixed;
+  top: auto;
+  bottom: 4.5rem;
+  right: 0.4rem;
+  padding-top: 8px;
 }
 
 .app-shell .opportunity-dock.is-open .relationship-rail {
@@ -21603,8 +21607,21 @@ html[data-text-scale="large"]
 }
 
 @media (max-width: 31rem) and (max-height: 48rem) {
+  .app-shell .opportunity-dock.is-open .opportunity-panel {
+    top: 264px;
+    bottom: auto;
+  }
+
+  html[data-text-scale="large"]
+    .app-shell
+    .opportunity-dock.is-open
+    .opportunity-panel-head {
+    display: none;
+  }
+
   html[data-text-scale="large"] .app-shell .opportunity-panel {
-    padding: 60px 8px 8px;
+    top: 264px;
+    padding: 8px;
   }
 
   html[data-text-scale="large"] .app-shell .opportunity-panel-head h2 {
@@ -21633,7 +21650,8 @@ html[data-text-scale="large"]
   }
 
   html[data-text-scale="large"] .app-shell .opportunity-stakes {
-    font-size: 12px;
+    font-size: 10px;
+    line-height: 1.05;
   }
 
   html[data-text-scale="large"] .app-shell .opportunity-defer {

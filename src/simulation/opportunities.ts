@@ -12,6 +12,8 @@ import type {
   SimulationState,
 } from "./types";
 import {
+  EXCLUSIVE_RETAINER_CASH_PER_HOUR,
+  STANDARD_RETAINER_CASH_PER_HOUR,
   relationshipEligible,
   relationshipLockedOpportunityIds,
   relationshipWeight,
@@ -275,7 +277,10 @@ function eligible(state: SimulationState, id: OpportunityId): boolean {
     return false;
   switch (id) {
     case "urgent-client":
-      return state.jobs.completed >= 1;
+      return (
+        state.jobs.completed >= 1 &&
+        relationshipEligible(state.relationships, id)
+      );
     case "rival-cup":
       return (
         state.career.schedule.completedEvenings >= 1 ||
@@ -499,8 +504,9 @@ function opportunityOptions(
           "Accept the retainer",
           "Reserve a small maintenance window each week for Mara’s team.",
           [
-            stake("standing", 0.08, "reputation"),
-            stake("locked time", 0.5, "time"),
+            stake("rep", 0.08, "reputation"),
+            stake("time", 0.5, "time"),
+            stake("rate", STANDARD_RETAINER_CASH_PER_HOUR, "cash"),
           ],
           { reputationDelta: 0.08, freelanceHoursDelta: 0.5 },
         ),
@@ -508,7 +514,7 @@ function opportunityOptions(
           "alternative",
           "Stay project-based",
           "Keep the relationship warm without reserving your calendar.",
-          [stake("standing", 0.03, "reputation")],
+          [stake("rep", 0.03, "reputation")],
           { reputationDelta: 0.03 },
         ),
       ];
@@ -519,8 +525,9 @@ function opportunityOptions(
           "Take the exclusive lane",
           "Mara guarantees the retainer, but asks you to skip two public lanes.",
           [
-            stake("standing", 0.12, "reputation"),
-            stake("public lanes", 2, "lock"),
+            stake("rep", 0.12, "reputation"),
+            stake("locks", 2, "lock"),
+            stake("rate", EXCLUSIVE_RETAINER_CASH_PER_HOUR, "cash"),
           ],
           { reputationDelta: 0.12 },
         ),
@@ -528,7 +535,10 @@ function opportunityOptions(
           "alternative",
           "Keep your independence",
           "Keep the retainer and leave the public opportunities open.",
-          [stake("standing", 0.04, "reputation")],
+          [
+            stake("rep", 0.04, "reputation"),
+            stake("rate", STANDARD_RETAINER_CASH_PER_HOUR, "cash"),
+          ],
           { reputationDelta: 0.04 },
         ),
       ];
@@ -948,15 +958,13 @@ export function createOpportunityOffer(
         kicker: "TRUSTED CLIENT",
         summary:
           "Reliable weekly income, in exchange for a small reserved window.",
-        details:
-          "Accepting the retainer starts $0.90 per simulated hour of passive income and unlocks a later exclusive decision. The project-based route keeps every public lane open.",
+        details: `Accepting the retainer starts $${STANDARD_RETAINER_CASH_PER_HOUR.toFixed(2)} per simulated hour of passive income and unlocks a later exclusive decision. The project-based route keeps every public lane open.`,
       },
       "client-exclusive": {
         title: "Mara asks for the exclusive lane",
         kicker: "CONTRACT FORK",
         summary: "Guaranteed retainer income, with two public lanes closed.",
-        details:
-          "The exclusive route locks future Deskflow popularity and creator review opportunities. Keeping independence preserves those routes while retaining the smaller retainer.",
+        details: `The exclusive route pays $${EXCLUSIVE_RETAINER_CASH_PER_HOUR.toFixed(2)} per simulated hour, but locks future Deskflow popularity and creator review opportunities. Keeping independence preserves those routes with the $${STANDARD_RETAINER_CASH_PER_HOUR.toFixed(2)} rate.`,
       },
       "rival-cup": {
         title: "A rival opens the Cup window",

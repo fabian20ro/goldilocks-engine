@@ -1,6 +1,6 @@
-# Candidate handoff — Round 169 relationship integrity and visual polish
+# Candidate handoff — Round 170 relationship integrity and visual polish
 
-Implementation base: `9f9a67755fc599a4cb78a584f464ce30590d41bc`. Development
+Implementation base: `c71c5a8ac826aea284f1910c36fbe2f49389898f`. Development
 candidate only; no independent Verifier verdict, publication, or deployment.
 
 ## Implemented behavior summary
@@ -28,12 +28,23 @@ candidate only; no independent Verifier verdict, publication, or deployment.
 - Enforced the exclusive retainer lock invariant. Malformed exclusive
   contracts fail validation and still close both public lanes while untrusted
   in-memory state is being inspected.
+- Enforced the Mara contract provenance invariant. A retainer is valid only
+  after the matching Mara retainer decision, and its rate is canonical at
+  `$0.90` per simulated hour or `$1.50` for the exclusive fork. The two rates,
+  exact locked lanes, and independent alternative are visible before choice.
+- Made the base urgent-client brief one-shot from durable relationship history,
+  even after bounded opportunity history evicts its ID. Malformed contracts
+  cannot mint passive income.
 - Made each follow-up one-shot by advancing the relationship stage after its
   resolution. The first contact choice persists as a branch bias for future
   offer weighting, so routes differ without repeat farming.
 - Reworked all five portraits into distinct layered local SVG busts with
   different hair silhouettes, eye shapes, skin tones, outfits, props, and
-  expressions. Captures are under `output/playwright/round-169/`.
+  expressions. Captures are under `output/playwright/round-170/`.
+- Kept the mobile relationship panel below the portrait rail at 320px with
+  200% text. The large-text panel keeps both options, Info, and Hold above the
+  fixed navigation band. The normal 393px panel retains the concise offer
+  heading and all actions.
 
 ## Plan requirements covered
 
@@ -48,6 +59,10 @@ candidate only; no independent Verifier verdict, publication, or deployment.
 
 - `V-168-001`: malformed exclusive contracts now fail shape validation and
   public opportunity eligibility fails closed to the canonical two-lane lock.
+- `V-169-001`: forged retainer provenance now fails closed and cannot earn
+  passive income.
+- `V-169-002`: resolved urgent-client introductions cannot reappear after
+  bounded history eviction.
 
 ## Setup, startup, and verification commands
 
@@ -64,12 +79,14 @@ npm run lint -- --quiet
 npm run build
 npx vitest run --coverage=false src/simulation/relationships.test.ts \
   src/simulation/verifier-round-168-relationships.test.ts \
+  src/simulation/verifier-round-169-relationships.test.ts \
   src/simulation/opportunities.test.ts
-E2E_PORT=5293 npm run test:e2e -- tests/e2e/round-168-relationships.spec.ts
-VERIFY_EVIDENCE_DIR=.cache/verification/round-169-final \
+E2E_PORT=5308 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/round-168-relationships.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-170-final \
   npm_config_cache="$PWD/.cache/npm" \
   PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" \
-  E2E_PORT=5294 ./scripts/verify --profile=development
+  E2E_PORT=5310 ./scripts/verify --profile=development
 ```
 
 ## Important architectural decisions
@@ -83,6 +100,9 @@ VERIFY_EVIDENCE_DIR=.cache/verification/round-169-final \
 - Passive income uses simulated seconds and a bounded three-decimal remainder;
   money is credited only by the earned delta, so sub-tick calls and reloads do
   not double-pay.
+- Exclusive income uses the canonical `$1.50` rate only after the primary
+  exclusive choice. The alternative remains at `$0.90` and keeps both public
+  lanes open.
 - The portrait and Info/status are mounted inside the existing opportunity
   dock. CSS reserves a fixed compact relationship band and fixed navigation
   band at large text instead of adding document or nested scrolling.
@@ -5043,6 +5063,6 @@ was deleted before this handoff.
   require the Orchestrator/Verifier and remain outside this development handoff.
 - Final development gate passed: `./scripts/verify --profile=development`
   completed verification-catalog validation, format, lint, typecheck, unit
-  487/487, all balance lanes, build, production audit, root browser/PWA
-  433/433, and Pages/offline 2/2. It recorded
+  519/519, all balance lanes, build, production audit, root browser/PWA
+  438/438, and Pages/offline 2/2. It recorded
   `m7b-commercial-gate=blocked (parked under D-044)` and exited 0.

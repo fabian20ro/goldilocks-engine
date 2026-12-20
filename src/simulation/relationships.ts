@@ -71,6 +71,10 @@ export const EXCLUSIVE_LOCKED_OPPORTUNITY_IDS = [
   "creator-review",
 ] as const satisfies readonly OpportunityId[];
 
+/** Canonical contract rates. Keep these shared by validation, outcomes, and UI copy. */
+export const STANDARD_RETAINER_CASH_PER_HOUR = 0.9;
+export const EXCLUSIVE_RETAINER_CASH_PER_HOUR = 1.5;
+
 function contractLocksAreCanonical(contract: RelationshipContract): boolean {
   const ids = contract.lockedOpportunityIds;
   if (!Array.isArray(ids) || new Set(ids).size !== ids.length) return false;
@@ -78,6 +82,29 @@ function contractLocksAreCanonical(contract: RelationshipContract): boolean {
   return (
     ids.length === EXCLUSIVE_LOCKED_OPPORTUNITY_IDS.length &&
     EXCLUSIVE_LOCKED_OPPORTUNITY_IDS.every((id) => ids.includes(id))
+  );
+}
+
+function maraContractProgressIsCanonical(
+  records: readonly RelationshipRecord[],
+  contract: RelationshipContract,
+): boolean {
+  const mara = records.find((record) => record.id === "mara-client");
+  if (!mara) return false;
+  if (contract.exclusive) {
+    return (
+      mara.stage === 4 &&
+      mara.lastOpportunityId === "client-exclusive" &&
+      mara.lastChoiceId === "primary"
+    );
+  }
+  return (
+    (mara.stage === 3 &&
+      mara.lastOpportunityId === "client-retainer" &&
+      mara.lastChoiceId === "primary") ||
+    (mara.stage === 4 &&
+      mara.lastOpportunityId === "client-exclusive" &&
+      mara.lastChoiceId === "alternative")
   );
 }
 
@@ -216,8 +243,10 @@ export function isRelationshipStateShapeValid(
     typeof contract.title === "string" &&
     contract.title.length > 0 &&
     Number.isFinite(contract.cashPerHour) &&
-    contract.cashPerHour > 0 &&
-    contract.cashPerHour <= 10 &&
+    contract.cashPerHour ===
+      (contract.exclusive
+        ? EXCLUSIVE_RETAINER_CASH_PER_HOUR
+        : STANDARD_RETAINER_CASH_PER_HOUR) &&
     Number.isFinite(contract.totalEarned) &&
     contract.totalEarned >= 0 &&
     Number.isFinite(contract.cashRemainder) &&
@@ -228,6 +257,7 @@ export function isRelationshipStateShapeValid(
     contract.startedAtTick <= tick &&
     typeof contract.exclusive === "boolean" &&
     contractLocksAreCanonical(contract) &&
+    maraContractProgressIsCanonical(state.records, contract) &&
     (state.lastUpdate === null || validUpdate(state.lastUpdate, tick))
   );
 }
@@ -266,6 +296,10 @@ export function relationshipEligible(
   if (!id) return true;
   const record = relationshipRecord(safeState, id);
   switch (opportunityId) {
+    case "urgent-client":
+      // The first Mara brief is a one-shot introduction. Recent history is
+      // intentionally insufficient because it is bounded and may evict IDs.
+      return record.encounters === 0 && record.lastOpportunityId === null;
     case "client-contract":
       return (
         id === "mara-client" && record.affinity >= 10 && record.stage === 1
@@ -475,7 +509,7 @@ export function applyRelationshipChoice(
       ? ({
           id: "mara-retainer",
           title: "Mara · permanent retainer",
-          cashPerHour: 0.9,
+          cashPerHour: STANDARD_RETAINER_CASH_PER_HOUR,
           totalEarned: 0,
           cashRemainder: 0,
           startedAtTick: tick,
@@ -487,6 +521,7 @@ export function applyRelationshipChoice(
           current.contract
         ? {
             ...current.contract,
+            cashPerHour: EXCLUSIVE_RETAINER_CASH_PER_HOUR,
             exclusive: true,
             lockedOpportunityIds: [
               "deskflow-popularity",
@@ -519,7 +554,12 @@ export function applyRetainerIncome(
     state && isRelationshipStateShapeValid(state, tick)
       ? state
       : createInitialRelationshipState();
-  if (!current.contract || elapsedSeconds <= 0) return current;
+  if (
+    !current.contract ||
+    !maraContractProgressIsCanonical(current.records, current.contract) ||
+    elapsedSeconds <= 0
+  )
+    return current.contract === null ? current : { ...current, contract: null };
   const raw =
     (current.contract.cashPerHour * (elapsedSeconds * 70)) / 3600 +
     current.contract.cashRemainder;

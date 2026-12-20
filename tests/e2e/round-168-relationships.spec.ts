@@ -9,7 +9,7 @@ import { applyRelationshipChoice } from "../../src/simulation/relationships";
 import type { SimulationState } from "../../src/simulation/types";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
-const CAPTURE_DIR = "output/playwright/round-168";
+const CAPTURE_DIR = "output/playwright/round-170";
 
 function retainerOfferState(): SimulationState {
   const initial = createEstablishedScenarioState(168_101);
@@ -96,6 +96,10 @@ test("remembers a client decision and starts a visible retainer", async ({
   await expect(page.getByTestId("opportunity-option-primary")).toContainText(
     "Accept the retainer",
   );
+  await page.screenshot({
+    path: `${CAPTURE_DIR}/mara-retainer-open-393.png`,
+    animations: "disabled",
+  });
   await page.getByTestId("opportunity-option-primary").click();
   await expect(page.getByTestId("opportunity-receipt")).toContainText(
     "Accept the retainer",
@@ -137,6 +141,12 @@ test("shows the exclusive fork at 320px and keeps public lanes in the alternativ
   await expect(page.getByTestId("opportunity-panel")).toContainText(
     "two public lanes closed",
   );
+  await expect(page.getByTestId("opportunity-option-primary")).toContainText(
+    "$1.50",
+  );
+  await expect(
+    page.getByTestId("opportunity-option-alternative"),
+  ).toContainText("$0.90");
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
