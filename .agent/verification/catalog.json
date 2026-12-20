@@ -1171,6 +1171,30 @@
         ".agent/verification/round-169.md"
       ],
       "note": "The resolved urgent-client base encounter remains eligible after recent-history eviction, allowing a repeated payout and affinity increase instead of opening only its follow-up rail."
+    },
+    {
+      "id": "V-170-001",
+      "match": { "exact": ["V-170-001"] },
+      "status": "active",
+      "requirementId": "M7D-OPPORTUNITIES-001",
+      "regressionEvidence": [
+        "src/simulation/verifier-round-170-relationships.test.ts",
+        "src/simulation/relationships.ts",
+        ".agent/verification/round-170.md"
+      ],
+      "note": "A retainer with a semantically inconsistent Mara record, including stage 3 but only one encounter, passes relationship validation and earns passive income because the validator checks only the last opportunity and stage, not the complete progression."
+    },
+    {
+      "id": "V-170-002",
+      "match": { "exact": ["V-170-002"] },
+      "status": "active",
+      "requirementId": "M7D-OPPORTUNITIES-001",
+      "regressionEvidence": [
+        "src/simulation/verifier-round-170-relationships.test.ts",
+        "src/simulation/relationships.ts",
+        ".agent/verification/round-170.md"
+      ],
+      "note": "The rival-cup, research-lead, creator-review, and maintainer-request base encounters have no one-shot eligibility branch, so they remain eligible after their relationship record is resolved and recent opportunity history evicts their IDs."
     }
   ],
   "supersededProbes": [
