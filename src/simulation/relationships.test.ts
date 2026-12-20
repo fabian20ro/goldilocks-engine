@@ -15,7 +15,9 @@ import {
   createInitialRelationshipState,
   isRelationshipStateShapeValid,
   relationshipEligible,
+  relationshipLockedOpportunityIds,
   relationshipSpec,
+  relationshipWeight,
 } from "./relationships";
 
 describe("relationship arcs", () => {
@@ -80,21 +82,26 @@ describe("relationship arcs", () => {
   it("keeps independent arcs distinct and branchable", () => {
     let state = createInitialRelationshipState();
     state = applyRelationshipChoice(state, "rival-cup", "primary", 1);
-    state = applyRelationshipChoice(state, "rival-cup", "primary", 2);
-    state = applyRelationshipChoice(state, "rival-cup", "primary", 3);
+    state = applyRelationshipChoice(state, "rival-ally", "primary", 2);
     state = applyRelationshipChoice(state, "research-lead", "primary", 4);
-    state = applyRelationshipChoice(state, "research-lead", "primary", 5);
+    state = applyRelationshipChoice(state, "research-collab", "alternative", 5);
     state = applyRelationshipChoice(state, "creator-review", "alternative", 6);
-    state = applyRelationshipChoice(state, "maintainer-request", "primary", 7);
+    state = applyRelationshipChoice(state, "creator-studio", "primary", 7);
     state = applyRelationshipChoice(state, "maintainer-request", "primary", 8);
+    state = applyRelationshipChoice(
+      state,
+      "maintainer-covenant",
+      "alternative",
+      9,
+    );
     expect(state.records.map((record) => record.encounters)).toEqual([
-      0, 3, 2, 1, 2,
+      0, 2, 2, 2, 2,
     ]);
     expect(state.records.filter((record) => record.stage > 0)).toHaveLength(4);
-    expect(relationshipEligible(state, "rival-ally")).toBe(true);
-    expect(relationshipEligible(state, "research-collab")).toBe(true);
-    expect(relationshipEligible(state, "creator-studio")).toBe(true);
-    expect(relationshipEligible(state, "maintainer-covenant")).toBe(true);
+    expect(relationshipEligible(state, "rival-ally")).toBe(false);
+    expect(relationshipEligible(state, "research-collab")).toBe(false);
+    expect(relationshipEligible(state, "creator-studio")).toBe(false);
+    expect(relationshipEligible(state, "maintainer-covenant")).toBe(false);
   });
 
   it("migrates a sealed pre-relationship save without touching its run", () => {
@@ -172,6 +179,48 @@ describe("relationship arcs", () => {
     const continued = tick(restored, 30);
     expect(continued.relationships?.contract?.totalEarned).toBeGreaterThan(
       restored.relationships?.contract?.totalEarned ?? 0,
+    );
+  });
+
+  it("fails closed when an exclusive contract loses its lane locks", () => {
+    const state = createInitialRelationshipState();
+    const malformed = {
+      ...state,
+      contract: {
+        id: "mara-retainer" as const,
+        title: "Mara · permanent retainer",
+        cashPerHour: 0.9,
+        totalEarned: 0,
+        cashRemainder: 0,
+        startedAtTick: 0,
+        exclusive: true,
+        lockedOpportunityIds: [],
+      },
+    };
+    expect(isRelationshipStateShapeValid(malformed, 0)).toBe(false);
+    expect(relationshipLockedOpportunityIds(malformed)).toEqual([
+      "deskflow-popularity",
+      "creator-review",
+    ]);
+  });
+
+  it("keeps the first contact choice as a durable follow-up bias", () => {
+    const primary = applyRelationshipChoice(
+      createInitialRelationshipState(),
+      "rival-cup",
+      "primary",
+      1,
+    );
+    const alternative = applyRelationshipChoice(
+      createInitialRelationshipState(),
+      "rival-cup",
+      "alternative",
+      1,
+    );
+    expect(primary.records[1]?.relationshipBranch).toBe("primary");
+    expect(alternative.records[1]?.relationshipBranch).toBe("alternative");
+    expect(relationshipWeight(primary, "rival-ally")).toBeGreaterThan(
+      relationshipWeight(alternative, "rival-ally"),
     );
   });
 });

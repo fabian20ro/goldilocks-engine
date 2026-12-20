@@ -11,7 +11,11 @@ import type {
   OpportunityState,
   SimulationState,
 } from "./types";
-import { relationshipEligible, relationshipWeight } from "./relationships";
+import {
+  relationshipEligible,
+  relationshipLockedOpportunityIds,
+  relationshipWeight,
+} from "./relationships";
 
 /** Content IDs are deliberately stable: they are also the art and ledger keys. */
 export const OPPORTUNITY_IDS: readonly OpportunityId[] = [
@@ -267,7 +271,7 @@ function hasSpecialization(
 }
 
 function eligible(state: SimulationState, id: OpportunityId): boolean {
-  if (state.relationships?.contract?.lockedOpportunityIds.includes(id))
+  if (relationshipLockedOpportunityIds(state.relationships).includes(id))
     return false;
   switch (id) {
     case "urgent-client":
@@ -390,6 +394,7 @@ export function opportunityProgressMarker(state: SimulationState): number {
         record.affinity,
         record.stage,
         record.encounters,
+        record.relationshipBranch ?? "none",
       ]) ?? []),
       state.relationships?.contract?.exclusive ? 1 : 0,
     ].join(":"),

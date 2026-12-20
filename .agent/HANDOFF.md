@@ -1,6 +1,6 @@
-# Candidate handoff — Round 168 relationships/consequences
+# Candidate handoff — Round 169 relationship integrity and visual polish
 
-Implementation base: `4843bef0419fd20ba3a52c8f2bce53188f585cb0`. Development
+Implementation base: `9f9a67755fc599a4cb78a584f464ce30590d41bc`. Development
 candidate only; no independent Verifier verdict, publication, or deployment.
 
 ## Implemented behavior summary
@@ -25,6 +25,15 @@ candidate only; no independent Verifier verdict, publication, or deployment.
   and Info remain reachable at 320px/200% text; resolved receipts show the
   consequence instead of truncating it. Added follow-up SVG artwork so every
   authored opportunity has a visible illustration.
+- Enforced the exclusive retainer lock invariant. Malformed exclusive
+  contracts fail validation and still close both public lanes while untrusted
+  in-memory state is being inspected.
+- Made each follow-up one-shot by advancing the relationship stage after its
+  resolution. The first contact choice persists as a branch bias for future
+  offer weighting, so routes differ without repeat farming.
+- Reworked all five portraits into distinct layered local SVG busts with
+  different hair silhouettes, eye shapes, skin tones, outfits, props, and
+  expressions. Captures are under `output/playwright/round-169/`.
 
 ## Plan requirements covered
 
@@ -37,9 +46,8 @@ candidate only; no independent Verifier verdict, publication, or deployment.
 
 ## Verifier findings resolved
 
-- No unresolved verifier finding IDs were present at round start (Round 167
-  PASS). This candidate adds regression coverage for ineligible/locked/stale
-  choices and the optional schema-7 relationship migration.
+- `V-168-001`: malformed exclusive contracts now fail shape validation and
+  public opportunity eligibility fails closed to the canonical two-lane lock.
 
 ## Setup, startup, and verification commands
 
@@ -50,14 +58,15 @@ npx prettier --write src/simulation/types.ts src/simulation/opportunities.ts \
   src/simulation/relationships.ts src/simulation/relationships.test.ts \
   src/simulation/opportunities.test.ts src/simulation/engine.ts \
   src/ui/App.tsx src/ui/styles.css src/ui/opportunityIllustrations.tsx \
-  tests/e2e/round-168-relationships.spec.ts
+  src/ui/relationshipIllustrations.tsx tests/e2e/round-168-relationships.spec.ts
 npm run typecheck -- --pretty false
 npm run lint -- --quiet
 npm run build
 npx vitest run --coverage=false src/simulation/relationships.test.ts \
+  src/simulation/verifier-round-168-relationships.test.ts \
   src/simulation/opportunities.test.ts
 E2E_PORT=5293 npm run test:e2e -- tests/e2e/round-168-relationships.spec.ts
-VERIFY_EVIDENCE_DIR=.cache/verification/round-168-final \
+VERIFY_EVIDENCE_DIR=.cache/verification/round-169-final \
   npm_config_cache="$PWD/.cache/npm" \
   PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" \
   E2E_PORT=5294 ./scripts/verify --profile=development
@@ -95,23 +104,21 @@ VERIFY_EVIDENCE_DIR=.cache/verification/round-168-final \
 
 ## Focused evidence
 
-- Relationship unit/opportunity matrix: 52/52 passed, including migration,
+- Relationship unit/opportunity matrix: 56/56 passed, including migration,
   exact simulated-hour/sub-tick income, reload continuation, stale replay,
   forged ineligible path, and locked-lane rejection.
 - Typecheck, lint, and production build passed.
 - Round-168 browser suite: 3/3 passed at 393px, 320px, 200% text, reload,
   Info disclosure, Hold, alternative fork, and no document overflow. Captures:
-  `output/playwright/round-168/mara-retainer-393.png` and
-  `output/playwright/round-168/mara-exclusive-320-large.png`.
-- The first canonical attempt stopped at three legacy-save idempotency failures
-  because schema 5/6 migration did not yet persist the optional rail. The
-  repair added the migration step/state to every supported legacy branch.
-- Final canonical `./scripts/verify --profile=development` passed from
-  `.cache/verification/round-168-final-2`: catalog, setup, format, lint,
-  typecheck, unit `512/512`, all balance lanes, build, production audit
-  (`0 vulnerabilities`), root browser/PWA `438/438`, and Pages/offline `2/2`.
-  The parked M7B commercial gate was recorded as `blocked` under D-044; the
-  development profile completed successfully.
+  `output/playwright/round-169/mara-retainer-393.png` and
+  `output/playwright/round-169/mara-exclusive-320-large.png`.
+- Final canonical `./scripts/verify --profile=development` passed catalog,
+  setup, format, lint, typecheck, unit `516/516`, all balance lanes, build,
+  production audit, and root browser `435/435`. It stopped at four legacy
+  Career/Jobs browser assertions caused by transient task IDs and a save retry
+  timing race. An isolated rerun of those exact four tests passed `4/4`.
+  Pages/offline did not run after the legacy browser stop. M7B remains parked
+  under D-044.
 
 ## Candidate commit
 

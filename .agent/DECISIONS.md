@@ -2722,3 +2722,20 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   disclosure. At 320px/200% text the portrait, both choices, Hold, and Info
   stay above the fixed nav; resolved receipts show the full consequence rather
   than ellipsizing it.
+
+## D-103 — Relationship branches are one-shot and integrity-closed
+
+- **Decision:** A resolved follow-up advances its contact to the next exact
+  stage. A completed branch cannot be replayed for another payout or affinity
+  increase. The first contact choice is retained as `relationshipBranch` and
+  gives the later follow-up a small deterministic weight bias so the initial
+  decision changes future opportunity behavior.
+- **Integrity boundary:** An exclusive Mara contract is valid only when its
+  lock array is exactly `deskflow-popularity` plus `creator-review`, with no
+  duplicates. While inspecting untrusted in-memory state, an exclusive flag
+  closes the canonical pair even when the supplied array is malformed. This
+  prevents a forged empty array from reopening either public lane.
+- **Presentation boundary:** Each contact uses a distinct layered local SVG
+  portrait with individual hair, eyes, outfit, expression, and prop details.
+  The existing rail remains the only relationship surface and all actions stay
+  reachable at 320px/200% text.

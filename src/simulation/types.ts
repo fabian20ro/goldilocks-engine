@@ -714,6 +714,8 @@ export interface RelationshipRecord {
   lastOpportunityId: OpportunityId | null;
   lastChoiceId: OpportunityChoiceId | null;
   lastUpdatedTick: number;
+  /** First contact choice. It survives later encounters and shapes follow-up weight. */
+  relationshipBranch?: OpportunityChoiceId | null;
 }
 
 export interface RelationshipContract {

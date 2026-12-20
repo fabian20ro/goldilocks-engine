@@ -140,6 +140,7 @@ import {
   createInitialRelationshipState,
   isRelationshipFollowupOpportunity,
   isRelationshipStateShapeValid,
+  relationshipLockedOpportunityIds,
   relationshipEligible,
   relationshipForOpportunity,
 } from "./relationships";
@@ -1254,7 +1255,7 @@ function resolveOpportunityCommand(
   const selected = opportunityOption(canonicalOffer, choiceId);
   if (!selected) return state;
   if (
-    state.relationships?.contract?.lockedOpportunityIds.includes(
+    relationshipLockedOpportunityIds(state.relationships).includes(
       offer.opportunityId,
     ) ||
     (isRelationshipFollowupOpportunity(offer.opportunityId) &&

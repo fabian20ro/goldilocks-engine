@@ -65,6 +65,39 @@ export const RELATIONSHIPS: readonly RelationshipSpec[] = [
 
 const MAX_AFFINITY = 100;
 
+/** Public lanes closed by Mara's exclusive retainer. Keep this list canonical. */
+export const EXCLUSIVE_LOCKED_OPPORTUNITY_IDS = [
+  "deskflow-popularity",
+  "creator-review",
+] as const satisfies readonly OpportunityId[];
+
+function contractLocksAreCanonical(contract: RelationshipContract): boolean {
+  const ids = contract.lockedOpportunityIds;
+  if (!Array.isArray(ids) || new Set(ids).size !== ids.length) return false;
+  if (!contract.exclusive) return ids.length === 0;
+  return (
+    ids.length === EXCLUSIVE_LOCKED_OPPORTUNITY_IDS.length &&
+    EXCLUSIVE_LOCKED_OPPORTUNITY_IDS.every((id) => ids.includes(id))
+  );
+}
+
+/**
+ * Returns the lanes that must remain closed even while inspecting an
+ * untrusted in-memory state. An exclusive contract fails closed to its full
+ * canonical lock set instead of trusting an attacker-controlled empty array.
+ */
+export function relationshipLockedOpportunityIds(
+  state: RelationshipState | undefined,
+): readonly OpportunityId[] {
+  const contract = state?.contract;
+  if (!contract || !Array.isArray(contract.lockedOpportunityIds)) return [];
+  if (contract.exclusive) return EXCLUSIVE_LOCKED_OPPORTUNITY_IDS;
+  return contract.lockedOpportunityIds.filter(
+    (id): id is OpportunityId =>
+      id === "deskflow-popularity" || id === "creator-review",
+  );
+}
+
 const makeRelationshipRecord = (id: RelationshipId): RelationshipRecord => ({
   id,
   affinity: 0,
@@ -73,6 +106,7 @@ const makeRelationshipRecord = (id: RelationshipId): RelationshipRecord => ({
   lastOpportunityId: null,
   lastChoiceId: null,
   lastUpdatedTick: 0,
+  relationshipBranch: null,
 });
 
 export function createInitialRelationshipState(): RelationshipState {
@@ -164,6 +198,10 @@ export function isRelationshipStateShapeValid(
         (record.lastChoiceId === null ||
           record.lastChoiceId === "primary" ||
           record.lastChoiceId === "alternative") &&
+        (record.relationshipBranch === undefined ||
+          record.relationshipBranch === null ||
+          record.relationshipBranch === "primary" ||
+          record.relationshipBranch === "alternative") &&
         Number.isSafeInteger(record.lastUpdatedTick) &&
         record.lastUpdatedTick >= 0 &&
         record.lastUpdatedTick <= tick,
@@ -189,10 +227,7 @@ export function isRelationshipStateShapeValid(
     contract.startedAtTick >= 0 &&
     contract.startedAtTick <= tick &&
     typeof contract.exclusive === "boolean" &&
-    Array.isArray(contract.lockedOpportunityIds) &&
-    contract.lockedOpportunityIds.every(
-      (id) => id === "deskflow-popularity" || id === "creator-review",
-    ) &&
+    contractLocksAreCanonical(contract) &&
     (state.lastUpdate === null || validUpdate(state.lastUpdate, tick))
   );
 }
@@ -232,24 +267,28 @@ export function relationshipEligible(
   const record = relationshipRecord(safeState, id);
   switch (opportunityId) {
     case "client-contract":
-      return id === "mara-client" && record.affinity >= 10 && record.stage >= 1;
+      return (
+        id === "mara-client" && record.affinity >= 10 && record.stage === 1
+      );
     case "client-retainer":
-      return id === "mara-client" && record.affinity >= 24 && record.stage >= 2;
+      return (
+        id === "mara-client" && record.affinity >= 24 && record.stage === 2
+      );
     case "client-exclusive":
       return Boolean(
         safeState.contract &&
           safeState.contract.id === "mara-retainer" &&
           !safeState.contract.exclusive &&
-          record.stage >= 3,
+          record.stage === 3,
       );
     case "rival-ally":
-      return record.stage >= 1;
+      return record.stage === 1;
     case "research-collab":
-      return record.stage >= 1;
+      return record.stage === 1;
     case "creator-studio":
-      return record.stage >= 1;
+      return record.stage === 1;
     case "maintainer-covenant":
-      return record.stage >= 1;
+      return record.stage === 1;
     default:
       return true;
   }
@@ -263,11 +302,17 @@ export function relationshipWeight(
   const id = relationshipForOpportunity(opportunityId);
   if (!id || !relationshipEligible(safeState, opportunityId)) return 0;
   const record = relationshipRecord(safeState, id);
+  const branchBoost =
+    record.relationshipBranch === "primary"
+      ? 0.3
+      : record.relationshipBranch === "alternative"
+        ? -0.15
+        : 0;
   return opportunityId.includes("exclusive") ||
     opportunityId.includes("retainer")
     ? 2.4
     : record.stage > 0
-      ? 1.4
+      ? 1.4 + branchBoost
       : 1;
 }
 
@@ -311,16 +356,12 @@ function effectFor(
             ? 1
             : 0
           : opportunityId === "client-contract"
-            ? primary
-              ? 2
-              : 1
+            ? 2
             : opportunityId === "client-retainer"
-              ? primary
-                ? 3
-                : 2
+              ? 3
               : primary
                 ? 4
-                : 3,
+                : 4,
       title: primary ? "Mara trusts your call" : "Mara keeps the door open",
       summary: primary
         ? "The next brief will carry this decision forward."
@@ -330,8 +371,7 @@ function effectFor(
       id,
       affinity:
         opportunityId === "rival-cup" ? (primary ? 8 : 13) : primary ? 20 : 6,
-      stage:
-        opportunityId === "rival-cup" ? (primary ? 1 : 1) : primary ? 2 : 1,
+      stage: opportunityId === "rival-cup" ? 1 : 2,
       title: primary ? "Oren respects the risk" : "Oren respects the evidence",
       summary: primary
         ? "The rivalry has become a working channel."
@@ -347,7 +387,7 @@ function effectFor(
           : primary
             ? 22
             : 7,
-      stage: opportunityId === "research-lead" ? 1 : primary ? 2 : 1,
+      stage: opportunityId === "research-lead" ? 1 : 2,
       title: primary
         ? "Ivo shares the next notebook"
         : "Ivo leaves a private lead",
@@ -365,7 +405,7 @@ function effectFor(
           : primary
             ? 22
             : 8,
-      stage: opportunityId === "creator-review" ? 1 : primary ? 2 : 1,
+      stage: opportunityId === "creator-review" ? 1 : 2,
       title: primary
         ? "Sana asks for the next build"
         : "Sana keeps the review bounded",
@@ -383,7 +423,7 @@ function effectFor(
           : primary
             ? 22
             : 8,
-      stage: opportunityId === "maintainer-request" ? 1 : primary ? 2 : 1,
+      stage: opportunityId === "maintainer-request" ? 1 : 2,
       title: primary
         ? "Celia puts you on the quiet channel"
         : "Celia keeps your slot warm",
@@ -417,6 +457,16 @@ export function applyRelationshipChoice(
     lastOpportunityId: opportunityId,
     lastChoiceId: choiceId,
     lastUpdatedTick: tick,
+    relationshipBranch:
+      existing.relationshipBranch ??
+      (existing.stage === 0 &&
+      (opportunityId === "urgent-client" ||
+        opportunityId === "rival-cup" ||
+        opportunityId === "research-lead" ||
+        opportunityId === "creator-review" ||
+        opportunityId === "maintainer-request")
+        ? choiceId
+        : null),
   };
   const contract =
     opportunityId === "client-retainer" &&
