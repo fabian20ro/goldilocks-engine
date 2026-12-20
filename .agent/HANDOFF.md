@@ -1,3 +1,128 @@
+# Candidate handoff — Round 174 relationship-led long projects
+
+Implementation base: `571abeec0853e6407a6681b0d41a6fa084086686`. Development
+candidate only; no independent Verifier verdict, publication, or deployment.
+
+## Implemented behavior summary
+
+- Added four relationship-led Career projects: Launch Day with Sana, The
+  Invitational with Oren, Research Breakthrough with Ivo, and Enterprise Deal
+  with Mara. Each has a real relationship/gameplay prerequisite, an upfront
+  cost, three route-specific evenings, a consequential mid-course choice, an
+  explicit finish, and a permanent functional reward.
+- Project progress is Worker-authoritative and credits only a successful
+  `RUN_EVENING` whose submitted route allocation satisfies that project's
+  current night. Preview, reload, idle, rejected runs, duplicate commands,
+  stale choices, malformed payloads, and reset/ended states do not advance or
+  spend. Starting, choosing, and finishing are explicit commands.
+- Rewards are distinct from the paid catalogue: six project-only modules
+  unlock new pipeline behavior, Enterprise Deal can award a fourth concurrent
+  Lab pipeline, and the alternative Enterprise reward adds a dedicated
+  Enterprise Node machine. Rewards are installed/used deliberately after
+  award; no reward auto-queues or auto-equips.
+- Added a compact Plan / Long projects switch inside the existing Career
+  overlay. Projects have portrait/icon cards, clear LOCKED / READY / ACTIVE /
+  COMPLETE states, visible next conditions, Info copy, and a safe “Load next
+  night” draft action. Existing Plan preview/outcome remains intact. The
+  overlay and active-project selection restore without a new tab or scroll
+  surface at 320px, 393px, and 200% text.
+- Paid module inventory remains the established 17-item catalogue. An earned
+  project reward appears in Build/Upgrades only after award, never as a paid
+  purchase option. Laboratory capacity and machine validation preserve reward
+  provenance across save/restore and old saves.
+
+## Plan requirements covered
+
+- Round-174 user scope: relationship-tied long-term projects, multi-evening
+  choices and costs, permanent functional rewards, two genuinely concurrent
+  Lab pipelines, existing Career surface integration, minimal copy, portrait
+  accessibility, and explicit discoverability.
+- Existing Worker-authority, save/restoration, economy, offline safety,
+  no-silent-spend, no-auto-run, and no-new-navigation boundaries remain
+  unchanged. No `plan.md` or immutable verifier report edits.
+
+## Verifier findings resolved
+
+- No unresolved verifier finding was present at the assigned base. The
+  implementation includes adversarial validation for exact project records,
+  active/last pointers, night/choice/cost/tick ordering, prerequisite
+  provenance, duplicate payouts, reward-only shop commands, old saves, and
+  capacity/machine equivalence.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run typecheck
+npm run lint
+npx vitest run --coverage=false src/simulation/longProjects.test.ts \
+  src/ui/moduleInventory.test.ts
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npx playwright test tests/e2e/round-174-long-projects.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-174-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5320 \
+  ./scripts/verify --profile=development
+```
+
+## Important architectural decisions
+
+- `longProjects` is optional for schema-compatible old saves. Restore defaults
+  to an empty rail, while schema-v7 structural validation rejects malformed
+  project records and inconsistent earned assets. Project reward modules and
+  the fourth Lab capacity are provenance-checked against a completed record.
+- The project rail stores the credited Career evening and validates it against
+  completed evenings. Route requirements are evaluated against the submitted
+  schedule before project progress is credited, so an ordinary evening can
+  complete without advancing the project.
+- Enterprise Deal’s capacity reward raises the existing Lab cap from three to
+  four and requires the existing Lab gate; its continuity pipeline is still an
+  explicit Lab purchase/action after the capacity reward. This adds concurrent
+  work without bypassing the Lab prerequisite or double-granting prior
+  capability.
+- Long projects share the existing Career Plan overlay rather than adding a
+  navigation destination. The switch preserves the original Plan preview and
+  outcome DOM, while a project tab is the compact visual progression surface.
+
+## Known limitations and risks
+
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- Full-release verification and independent Verifier review remain pending.
+- The production bundle retains the existing Vite chunk-size warning.
+
+## Checks not run
+
+- No independent Verifier, publication, or deployment was run by this role.
+- Full-release/WebKit/native/performance lanes remain outside this development
+  candidate because they are parked under D-044.
+
+## Focused evidence
+
+- `npm run format:check`, `npm run typecheck`, and `npm run lint` passed.
+- Long-project and module-inventory focused suites: 10/10 passed.
+- Focused legacy browser regressions: 32 tests, 30 passed before the catalogue
+  visibility repair; after repair the two every-item tests passed, and the
+  repaired switch/legacy paths passed in the full browser lane.
+- Long-project browser journey: 3/3 passed with screenshots in
+  `output/playwright/round-174/` for 320px, 393px, and 200% text.
+
+## Final evidence
+
+- Permissioned `./scripts/verify --profile=development` passed: verification
+  catalog, setup, format, lint, typecheck, 99 unit files/545 tests, all balance
+  lanes, production build, production audit, 441 root Playwright tests, and 2
+  Pages/offline Playwright tests. The explicit M7B commercial lane remains
+  blocked by D-044 as designed for a development candidate.
+- Evidence directory: `.cache/verification/round-174-final`.
+
+## Candidate commit
+
+- Candidate commit SHA is returned separately after the clean-status check.
+
+---
+
 # Candidate handoff — Round 173 clock-bound retainer ledger
 
 Implementation base: `cd33d3c504abd74175e505d1ce44f4209a255860`. Development
@@ -5248,3 +5373,128 @@ was deleted before this handoff.
   519/519, all balance lanes, build, production audit, root browser/PWA
   438/438, and Pages/offline 2/2. It recorded
   `m7b-commercial-gate=blocked (parked under D-044)` and exited 0.
+
+# Candidate handoff — Round 174 relationship-led long projects
+
+Implementation base: `571abeec0853e6407a6681b0d41a6fa084086686`. Development
+candidate only; no independent Verifier verdict, publication, or deployment.
+Candidate SHA is assigned by the final semantic commit and returned separately.
+
+## Implemented behavior summary
+
+- Added four optional Career commitments tied to Sana, Oren, Ivo, and Mara.
+  Prerequisites are relationship/gameplay based; each commitment has a visible
+  three-evening route plan, immediate upfront cost, explicit mid-course fork,
+  explicit finish, and a distinct permanent functional unlock.
+- Progress is Worker-authoritative: only a successful `RUN_EVENING` with the
+  required route hours credits one night. Reload, idle, preview, stale command,
+  duplicate finish, reset, and ended-run paths do not progress or spend.
+- Added six reward-only modules that are not sold in Upgrades. Enterprise's
+  branch rewards unlock either a fourth Lab pipeline capacity or a dedicated
+  Enterprise Node machine. A fourth `continuity` lane requires the capacity
+  reward plus a separately assigned machine, and all four lanes can run
+  concurrently only after deliberate purchases/assignments.
+- Integrated the rail into the existing Career → Plan 3 nights overlay with a
+  Plan / Long projects switch, portraits, compact night cards, locked/ready/
+  choice/finish states, Info, and explicit `Load next night` draft filling.
+  Responsive evidence covers 320×693, 393×742, and enlarged text without
+  document overflow or fixed-nav overlap.
+
+## Plan requirements covered
+
+- Relationship-led long-term goals with discoverable prerequisites and
+  multi-plan route-specific progress.
+- Deliberate costs, honest branch stakes, permanent functional rewards, and no
+  silent spending/release/submission/queueing/auto-run.
+- Real parallel Lab capability building on existing D-040: fourth capacity,
+  usable equipment, explicit assignment, and four concurrent bounded lanes.
+- Existing surfaces, bottom navigation, Worker authority, save/restoration,
+  economy, offline safety, and compact visual/editorial boundaries retained.
+  No `plan.md` or immutable verifier report edits.
+
+## Verifier findings resolved
+
+- No Round-174 verifier findings existed at implementation start. The
+  candidate closes the requested in-thread validation seam for malformed long
+  project records, active/last pointers, reward provenance, project-only shop
+  paths, stale credited evenings, duplicate payouts, and fourth-lane gating.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run typecheck
+npm run lint
+npx vitest run --coverage=false src/simulation/longProjects.test.ts \
+  src/simulation/laboratory.test.ts src/ui/careerView.test.tsx \
+  src/ui/moduleInventory.test.ts src/ui/researchView.test.tsx \
+  src/simulation/saveRecovery.test.ts src/simulation/saveFixtures.test.ts \
+  src/simulation/closedWorldRecovery.test.ts src/simulation/workerProtocol.test.ts
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npx playwright test tests/e2e/round-174-long-projects.spec.ts \
+  --config=playwright.config.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-174-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5321 \
+  ./scripts/verify --profile=development
+```
+
+Browser install uses the ignored repository-local `.cache/ms-playwright`
+directory. `playwright.config.ts` starts `./scripts/run-e2e` on loopback and
+cleans the server after the run. The permissioned browser invocation may need
+the same escalation used by the final canonical gate because loopback binding
+is blocked by the sandbox.
+
+## Important architectural decisions
+
+- `longProjects` is optional schema-7 state; old saves receive the four
+  available records through the existing restore/migration boundary without a
+  schema bump or new destination.
+- A project record stores exact status, night count, choice/reward, upfront and
+  fork costs, started/completed ticks, and `lastCreditedEvening`. Structural
+  validation checks the active/last pointers, state prerequisites, reward
+  ownership, Lab capacity, Enterprise Node provenance, and credited evening
+  against Career history before publication.
+- Reward-only modules and the Enterprise Node are explicitly blocked from
+  normal purchase commands/UI. Finish grants only ownership/capability; the
+  player must install, activate, assign, and queue normally.
+- The Plan / Long projects switch prevents the existing three-night outcome
+  preview and the new commitment cards from competing for the same narrow
+  height budget. `Load next night` edits the existing draft only; Run evening
+  remains the sole transaction.
+
+## Known limitations and risks
+
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- The new reward modules intentionally remain unavailable to old saves until a
+  project is completed; they are not backfilled as purchases.
+- No publication, deployment, or independent Verifier verdict was run by this
+  role.
+
+## Checks not run
+
+- Independent Verifier and full-release commercial lanes are pending.
+- The final development D-044 gate is pending at the time of this handoff
+  draft; its exact result will be recorded here before commit completion.
+
+## Focused evidence
+
+- Focused regression suite: 9 files, 87/87 passed before the final branch-path
+  additions; the long-project unit file now covers 5/5 tests including all
+  four project branches and malformed pointer/provenance boundaries.
+- `npm run typecheck` and `npm run lint` passed after the final production/UI
+  edits.
+- Round-174 Playwright journey: 3/3 passed at 320px, 393px, and enlarged
+  text; screenshots saved under `output/playwright/round-174/`.
+
+## Final evidence
+
+- Pending final `./scripts/verify --profile=development`; record the exact
+  evidence directory and summary after the command completes.
+
+## Candidate commit
+
+- Exact SHA returned separately after the final development gate and clean
+  status check.

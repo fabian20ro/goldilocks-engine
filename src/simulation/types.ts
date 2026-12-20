@@ -44,6 +44,8 @@ export interface ModuleSpec {
   observability: number;
   costPerJob: number;
   purchaseCost: number;
+  /** Content granted only by its authored Long Project; never a shop purchase. */
+  projectRewardOnly?: boolean;
 }
 
 export interface SlotSpec {
@@ -253,9 +255,14 @@ export type LaboratoryMachineId =
   | "bench-node"
   | "parallel-rack"
   | "evidence-rig"
-  | "archive-node";
+  | "archive-node"
+  | "enterprise-node";
 
-export type LaboratoryPipelineId = "reproducibility" | "research" | "delivery";
+export type LaboratoryPipelineId =
+  | "reproducibility"
+  | "research"
+  | "delivery"
+  | "continuity";
 
 export type LaboratoryCollaboratorId = string;
 
@@ -331,6 +338,8 @@ export interface LaboratoryState {
   pendingDecision: string;
   lastRun: LaboratoryRunRecord | null;
   totalOperatingCost: number;
+  /** D-040 starts at three pipelines; a completed Enterprise Deal can make a fourth purchasable. */
+  pipelineCapacity?: 3 | 4;
 }
 
 export type ResearchPrerequisiteKind =
@@ -832,6 +841,52 @@ export interface CareerState {
   specialization: CareerSpecializationId | null;
 }
 
+export type LongProjectId =
+  | "launch-day"
+  | "the-invitational"
+  | "research-breakthrough"
+  | "enterprise-deal";
+
+export type LongProjectChoiceId = "primary" | "alternative";
+
+export type LongProjectStatus =
+  | "available"
+  | "active"
+  | "choice"
+  | "ready"
+  | "completed";
+
+export type LongProjectRewardId =
+  | "launch-orchestrator"
+  | "launch-observer"
+  | "cup-trace-harness"
+  | "cup-bracket-replay"
+  | "breakthrough-context-engine"
+  | "research-cache"
+  | "lab-capacity-4"
+  | "enterprise-node";
+
+export interface LongProjectRecord {
+  id: LongProjectId;
+  status: LongProjectStatus;
+  nightsCompleted: number;
+  totalNights: 3;
+  startedAtTick: number | null;
+  choiceId: LongProjectChoiceId | null;
+  rewardId: LongProjectRewardId | null;
+  upfrontCostPaid: number;
+  choiceCostPaid: number;
+  completedAtTick: number | null;
+  /** Completed-evening cursor; prevents reload/idle from crediting a night twice. */
+  lastCreditedEvening: number;
+}
+
+export interface LongProjectState {
+  records: readonly LongProjectRecord[];
+  activeProjectId: LongProjectId | null;
+  lastProjectId: LongProjectId | null;
+}
+
 export interface PipelineSlotState {
   slotId: string;
   moduleId: string | null;
@@ -1070,6 +1125,8 @@ export interface SimulationState {
   opportunities: OpportunityState;
   /** Optional schema-7 relationship rail. Older sealed saves receive defaults. */
   relationships?: RelationshipState;
+  /** Optional schema-7 long-project rail. Older sealed saves receive defaults. */
+  longProjects?: LongProjectState;
 }
 
 export type SimulationCommand =
@@ -1095,6 +1152,13 @@ export type SimulationCommand =
   | { type: "CAPTURE_BASELINE"; label: string }
   | { type: "SET_EVENING_ALLOCATION"; route: CareerRoute; hours: number }
   | { type: "RUN_EVENING" }
+  | { type: "START_LONG_PROJECT"; projectId: LongProjectId }
+  | {
+      type: "CHOOSE_LONG_PROJECT";
+      projectId: LongProjectId;
+      choiceId: LongProjectChoiceId;
+    }
+  | { type: "FINISH_LONG_PROJECT"; projectId: LongProjectId }
   | {
       type: "SELECT_CAREER_SPECIALIZATION";
       specializationId: CareerSpecializationId;

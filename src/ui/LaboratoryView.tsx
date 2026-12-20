@@ -7,7 +7,10 @@ import {
   laboratoryPipelines,
   laboratoryScenarios,
 } from "../simulation/laboratoryCatalog";
-import { laboratoryPipelineReadiness } from "../simulation/laboratory";
+import {
+  laboratoryPipelineCapacity,
+  laboratoryPipelineReadiness,
+} from "../simulation/laboratory";
 import { findResearcher } from "../simulation/researchCatalog";
 import type { SimulationCommand, SimulationState } from "../simulation/types";
 import { DecisionSummary, LockedState, SurfacePager } from "./commandDeck";
@@ -95,8 +98,8 @@ export function LaboratoryView({ state, command }: LaboratoryViewProps) {
                 <h2 id="laboratory-rail-title">The lab rail</h2>
               </div>
               <span className="choice-stat">
-                {lab.machines.length} machines · {lab.pipelines.length}{" "}
-                pipelines
+                {lab.machines.length} machines · {lab.pipelines.length}/
+                {laboratoryPipelineCapacity(lab)} pipelines
               </span>
             </div>
             <div className="laboratory-meter-grid">
@@ -130,7 +133,9 @@ export function LaboratoryView({ state, command }: LaboratoryViewProps) {
                 <span className="eyebrow">Capital, heat, and evidence</span>
                 <h2 id="laboratory-machine-title">Machines</h2>
               </div>
-              <span className="choice-stat">{lab.machines.length}/4 owned</span>
+              <span className="choice-stat">
+                {lab.machines.length}/{laboratoryMachines.length} owned
+              </span>
             </div>
             <div className="laboratory-card-grid">
               {laboratoryMachines.map((machine) => {
@@ -143,7 +148,11 @@ export function LaboratoryView({ state, command }: LaboratoryViewProps) {
                     key={machine.id}
                   >
                     <span className="eyebrow">
-                      {owned ? "Owned" : "Available"}
+                      {owned
+                        ? "Owned"
+                        : machine.projectRewardOnly
+                          ? "Career reward"
+                          : "Available"}
                     </span>
                     <h3>{machine.name}</h3>
                     <p>{machine.description}</p>
@@ -157,7 +166,9 @@ export function LaboratoryView({ state, command }: LaboratoryViewProps) {
                       type="button"
                       className={owned ? "quiet-action" : "primary-action"}
                       disabled={
-                        owned || state.resources.money < machine.purchaseCost
+                        owned ||
+                        machine.projectRewardOnly === true ||
+                        state.resources.money < machine.purchaseCost
                       }
                       onClick={() =>
                         command({
@@ -168,7 +179,9 @@ export function LaboratoryView({ state, command }: LaboratoryViewProps) {
                     >
                       {owned
                         ? "In inventory"
-                        : `Acquire ${machine.name} · ${money(machine.purchaseCost)}`}
+                        : machine.projectRewardOnly
+                          ? "Earn from Enterprise Deal"
+                          : `Acquire ${machine.name} · ${money(machine.purchaseCost)}`}
                     </button>
                   </article>
                 );
@@ -300,7 +313,11 @@ export function LaboratoryView({ state, command }: LaboratoryViewProps) {
                       className="text-action"
                       disabled={
                         state.resources.money < spec.baseCost * 10 ||
-                        lab.pipelines.length >= 3
+                        lab.pipelines.length >=
+                          laboratoryPipelineCapacity(lab) ||
+                        (spec.id === "continuity" &&
+                          (laboratoryPipelineCapacity(lab) < 4 ||
+                            lab.pipelines.length < 3))
                       }
                       onClick={() =>
                         command({

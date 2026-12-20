@@ -9,6 +9,7 @@ export interface LaboratoryMachineSpec {
   id: LaboratoryMachineId;
   name: string;
   description: string;
+  projectRewardOnly?: boolean;
   purchaseCost: number;
   compute: number;
   memory: number;
@@ -91,6 +92,19 @@ export const laboratoryMachines: readonly LaboratoryMachineSpec[] = [
     electricityCost: 0.025,
     bestFor: "documentation and replay",
   },
+  {
+    id: "enterprise-node",
+    name: "Enterprise Node",
+    description:
+      "A dedicated deal-funded node. It keeps a fourth pipeline independent instead of stealing the reference machine.",
+    projectRewardOnly: true,
+    purchaseCost: 18,
+    compute: 1.8,
+    memory: 20,
+    reliability: 0.92,
+    electricityCost: 0.055,
+    bestFor: "independent delivery",
+  },
 ];
 
 export const laboratoryPipelines: readonly LaboratoryPipelineSpec[] = [
@@ -120,6 +134,15 @@ export const laboratoryPipelines: readonly LaboratoryPipelineSpec[] = [
       "Keeps a useful route alive while research and replication consume capacity.",
     baseDurationHours: 0.24,
     baseCost: 0.2,
+  },
+  {
+    id: "continuity",
+    name: "Continuity Pipeline",
+    purpose: "keep a service alive",
+    description:
+      "A fourth bounded lane for continuity work. It only appears after an Enterprise Deal unlocks capacity.",
+    baseDurationHours: 0.3,
+    baseCost: 0.26,
   },
 ];
 

@@ -91,6 +91,9 @@ function requirementFor({
     return `${installed}Owned and ready to place.`;
   }
 
+  if (module.projectRewardOnly)
+    return "Earn this module from its Long Project in Career.";
+
   if (affordable)
     return `Available now for ${formatCompactCurrency(module.purchaseCost)} in Upgrades.`;
 
@@ -126,8 +129,15 @@ export function selectModuleInventory(
 
   for (const module of modules) {
     const owned = state.ownedModuleIds.includes(module.id);
+    // Career rewards are not part of the paid catalogue. They become visible
+    // here only after the project has awarded them, so the regular library
+    // keeps its established size and cannot imply a purchase path.
+    if (module.projectRewardOnly && !owned) continue;
     const equippedIn = installedIn(state, module.id);
-    const affordable = !owned && state.resources.money >= module.purchaseCost;
+    const affordable =
+      !owned &&
+      !module.projectRewardOnly &&
+      state.resources.money >= module.purchaseCost;
     const compatibleWithSelectedStage =
       slotType === null || module.slotTypes.includes(slotType);
     const entry: ModuleInventoryEntry = {

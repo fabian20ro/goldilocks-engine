@@ -56,6 +56,7 @@ import type {
   SaveRecoveryStatus,
   OpportunityStake,
   OpportunityId,
+  LongProjectId,
 } from "../simulation/types";
 import {
   TIME_SPEEDS,
@@ -133,6 +134,14 @@ import {
   careerSpecializationSpec,
   type CareerSpecializationId,
 } from "../simulation/careerSpecializations";
+import {
+  findLongProject,
+  longProjectAvailability,
+  longProjectRecord,
+  longProjectRewardLabel,
+  longProjectSpecs,
+  longProjectStatusLabel,
+} from "../simulation/longProjects";
 import {
   claimCareerFeedbackTransaction,
   clearCareerFeedbackTransactions,
@@ -1530,7 +1539,9 @@ function ModuleCard({
       ? "EQUIPPED"
       : owned
         ? "OWNED · DETAILS / DRAG"
-        : `LOCKED · BUY ${formatCompactCurrency(module.purchaseCost)}`);
+        : module.projectRewardOnly
+          ? "LOCKED · CAREER PROJECT"
+          : `LOCKED · BUY ${formatCompactCurrency(module.purchaseCost)}`);
   return (
     <button
       type="button"
@@ -2002,7 +2013,7 @@ function ModuleLibrary({
           className="catalogue-toggle"
           onClick={() => setShowEveryModule(true)}
         >
-          Show every module ({modules.length})
+          {`Show every module (${modules.filter((module) => !module.projectRewardOnly).length})`}
         </button>
       ) : (
         <button
@@ -3466,7 +3477,12 @@ function ModuleUpgradeCard({
           </p>
         ) : null}
       </ItemDetailsDisclosure>
-      {!owned ? (
+      {!owned && item.projectRewardOnly ? (
+        <p className="placement-handoff" role="status">
+          Earn this module from its Long Project in Career. It is not sold in
+          Upgrades.
+        </p>
+      ) : !owned ? (
         <button
           type="button"
           className={`${recommended ? "primary-action " : ""}purchase-action`}
@@ -4118,7 +4134,7 @@ function UpgradesView({
             className="catalogue-toggle"
             onClick={() => setShowEveryModule(true)}
           >
-            Show every module ({modules.length})
+            {`Show every module (${modules.filter((module) => !module.projectRewardOnly).length})`}
           </button>
         ) : (
           <button
@@ -6104,14 +6120,222 @@ function CareerSpecializationChooser({
   );
 }
 
+function LongProjectPlan({
+  state,
+  command,
+  onScheduleDraftChange,
+}: {
+  state: SimulationState;
+  command: (command: SimulationCommand) => void;
+  onScheduleDraftChange: (route: CareerRoute, value: number) => void;
+}) {
+  const activeProjectId = state.longProjects?.activeProjectId ?? null;
+  const [selectedId, setSelectedId] = useState<LongProjectId>(
+    () => activeProjectId ?? "launch-day",
+  );
+  useEffect(() => {
+    if (activeProjectId) setSelectedId(activeProjectId);
+  }, [activeProjectId]);
+  const project = findLongProject(selectedId) ?? longProjectSpecs()[0]!;
+  const record = longProjectRecord(state, project.id);
+  const availability = longProjectAvailability(state, project.id);
+  const active = state.longProjects?.activeProjectId ?? null;
+  const currentNight =
+    project.nights[record.nightsCompleted] ?? project.nights[2];
+  const loadNextNight = () => {
+    if (record.status !== "active") return;
+    for (const route of CAREER_STRATEGY_ROUTES) onScheduleDraftChange(route, 0);
+    onScheduleDraftChange(currentNight.route, currentNight.hours);
+  };
+
+  return (
+    <section
+      className="career-long-projects"
+      aria-label="Long-term projects"
+      data-testid="career-long-projects"
+    >
+      <div className="career-long-project-heading">
+        <div>
+          <span className="eyebrow">Long projects</span>
+          <strong>Three-night commitments</strong>
+        </div>
+        <span className="career-strategy-badge">CAREER</span>
+      </div>
+      <div
+        className="career-long-project-picker"
+        role="tablist"
+        aria-label="Long-term project characters"
+      >
+        {longProjectSpecs().map((item) => {
+          const itemRecord = longProjectRecord(state, item.id);
+          const itemAvailability = longProjectAvailability(state, item.id);
+          const statusLabel =
+            itemRecord.status === "available" && !itemAvailability.available
+              ? "LOCKED"
+              : longProjectStatusLabel(itemRecord);
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={selectedId === item.id}
+              className={`career-long-project-tab ${selectedId === item.id ? "selected" : ""}`}
+              onClick={() => setSelectedId(item.id)}
+              data-testid={`long-project-tab-${item.id}`}
+            >
+              <RelationshipPortrait id={item.characterId} size="compact" />
+              <span>
+                <strong>{item.shortTitle}</strong>
+                <small>{statusLabel}</small>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <article className="career-long-project-detail" role="tabpanel">
+        <div className="career-long-project-detail-topline">
+          <div>
+            <span className="eyebrow">{project.kicker}</span>
+            <h4>{project.title}</h4>
+          </div>
+          <span className="career-long-project-cost">
+            {record.status === "completed"
+              ? "DONE"
+              : `$${project.upfrontCost.toFixed(2)} start`}
+          </span>
+        </div>
+        <p className="career-long-project-summary">{project.summary}</p>
+        <div
+          className="career-long-project-nights"
+          aria-label="Three project nights"
+        >
+          {project.nights.map((night, index) => {
+            const done = record.nightsCompleted > index;
+            const current =
+              record.nightsCompleted === index && record.status !== "completed";
+            return (
+              <div
+                key={`${project.id}-${night.route}-${index}`}
+                className={`career-long-project-night ${done ? "done" : ""} ${current ? "current" : ""}`}
+              >
+                <span>{done ? "✓" : `0${index + 1}`}</span>
+                <strong>{night.route}</strong>
+                <small>
+                  {night.hours}h · {night.label}
+                </small>
+              </div>
+            );
+          })}
+        </div>
+        {record.status === "choice" ? (
+          <div
+            className="career-long-project-fork"
+            role="group"
+            aria-label="Mid-course project choice"
+          >
+            <span className="eyebrow">Choice due · honest stakes</span>
+            <div className="career-long-project-choice-grid">
+              {project.choices.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="secondary-action"
+                  data-testid={`long-project-choice-${item.id}`}
+                  onClick={() =>
+                    command({
+                      type: "CHOOSE_LONG_PROJECT",
+                      projectId: project.id,
+                      choiceId: item.id,
+                    })
+                  }
+                >
+                  <strong>{item.label}</strong>
+                  <small>{item.stakes}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+        <div className="career-long-project-action-row">
+          {record.status === "available" ? (
+            <button
+              type="button"
+              className="primary-action"
+              disabled={!availability.available || active !== null}
+              data-testid={`long-project-start-${project.id}`}
+              onClick={() =>
+                command({ type: "START_LONG_PROJECT", projectId: project.id })
+              }
+            >
+              Start · {project.upfrontCost.toFixed(2)}
+            </button>
+          ) : null}
+          {record.status === "ready" ? (
+            <button
+              type="button"
+              className="primary-action"
+              data-testid={`long-project-finish-${project.id}`}
+              onClick={() =>
+                command({ type: "FINISH_LONG_PROJECT", projectId: project.id })
+              }
+            >
+              Finish & unlock
+            </button>
+          ) : null}
+          {record.status === "completed" ? (
+            <strong className="career-long-project-unlock">
+              {longProjectRewardLabel(record.rewardId!)}
+            </strong>
+          ) : null}
+          {record.status === "active" ? (
+            <>
+              <button
+                type="button"
+                className="secondary-action career-long-project-load"
+                data-testid={`long-project-load-${project.id}`}
+                onClick={loadNextNight}
+              >
+                Load next night
+              </button>
+              <span className="career-long-project-next">
+                Next: {currentNight.hours}h {currentNight.route} · run the
+                evening to credit it
+              </span>
+            </>
+          ) : null}
+          {record.status === "choice" ? (
+            <span className="career-long-project-next">
+              Choose before the next project night.
+            </span>
+          ) : null}
+          {record.status === "available" && !availability.available ? (
+            <span className="career-long-project-next">
+              {availability.reason}
+            </span>
+          ) : null}
+        </div>
+        <details className="career-strategy-info">
+          <summary>Info · project stakes and reward</summary>
+          <p>
+            {project.details} Plan cue: {project.planHint}. The choice reward is
+            permanent and still needs your normal install/activation action.
+          </p>
+        </details>
+      </article>
+    </section>
+  );
+}
+
 function CareerStrategyPanel({
   state,
+  command,
   scheduleDraft,
   scheduledDraftHours,
   onScheduleDraftChange,
   personalGoalId,
 }: {
   state: SimulationState;
+  command: (command: SimulationCommand) => void;
   scheduleDraft: CareerScheduleDraft;
   scheduledDraftHours: number;
   onScheduleDraftChange: (route: CareerRoute, value: number) => void;
@@ -6119,6 +6343,9 @@ function CareerStrategyPanel({
 }) {
   const [selectedStrategy, setSelectedStrategy] =
     useState<CareerStrategyId>(loadCareerStrategy);
+  const [strategySurface, setStrategySurface] = useState<"plan" | "projects">(
+    "plan",
+  );
   useEffect(() => {
     persistCareerStrategy(selectedStrategy);
   }, [selectedStrategy]);
@@ -6170,188 +6397,224 @@ function CareerStrategyPanel({
       data-testid="career-strategy-panel"
     >
       <div
-        className="career-strategy-choices"
-        role="radiogroup"
-        aria-label="Career strategy choices"
+        className="career-strategy-view-switch"
+        role="tablist"
+        aria-label="Career strategy surfaces"
       >
-        {CAREER_STRATEGIES.map((strategy) => (
-          <button
-            key={strategy.id}
-            type="button"
-            className={`career-strategy-choice ${selectedStrategy === strategy.id ? "selected" : ""}`}
-            role="radio"
-            aria-checked={selectedStrategy === strategy.id}
-            onClick={() => setSelectedStrategy(strategy.id)}
-          >
-            <span className="career-strategy-choice-topline">
-              <DecorativeGlyph>
-                {careerGlyph(
-                  strategy.id === "cash"
-                    ? "freelance"
-                    : strategy.id === "cup"
-                      ? "competition"
-                      : "product",
-                )}
-              </DecorativeGlyph>
-              <strong>{strategy.label}</strong>
-            </span>
-            <small>
-              {strategy.id === "product" && state.career.product.released
-                ? allocationLabel
-                : strategy.allocationLabel}
-            </small>
-            <span className="career-strategy-choice-outcome">
-              {strategyChoiceOutcome(
-                state,
-                strategy.id,
-                projectCareerStrategy(state, strategy.id),
-              )}
-            </span>
-          </button>
-        ))}
-      </div>
-      <div
-        className="career-strategy-detail"
-        data-testid="career-strategy-detail"
-      >
-        <div className="career-strategy-detail-heading">
-          <div>
-            <span
-              className="eyebrow career-strategy-path-inline"
-              title={runPathLabel}
-            >
-              3-night outcome · {runPathLabel}
-            </span>
-            <h4>{preset.title}</h4>
-          </div>
-          <div className="career-strategy-detail-actions">
-            <span className="career-strategy-badge">PREVIEW</span>
-            <button
-              type="button"
-              className="primary-action career-strategy-load"
-              data-testid="career-strategy-load"
-              onClick={loadTonightDraft}
-            >
-              {draftHasWork && !draftMatchesPlan
-                ? "Replace tonight's draft"
-                : "Load tonight"}
-            </button>
-          </div>
-        </div>
-        <div
-          className="career-strategy-outcomes"
-          aria-label="Three-night outcomes"
+        <button
+          type="button"
+          role="tab"
+          aria-selected={strategySurface === "plan"}
+          onClick={() => setStrategySurface("plan")}
         >
-          <div className="career-strategy-outcome">
-            <span>Cash change</span>
-            <strong>{signedCareerMoney(plan.cashChange)}</strong>
-            <small>{formatCompactCurrency(projectedLiquidCash)} liquid</small>
+          Plan
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={strategySurface === "projects"}
+          onClick={() => setStrategySurface("projects")}
+        >
+          Long projects
+        </button>
+      </div>
+      {strategySurface === "projects" ? (
+        <LongProjectPlan
+          state={state}
+          command={command}
+          onScheduleDraftChange={onScheduleDraftChange}
+        />
+      ) : (
+        <>
+          <div
+            className="career-strategy-choices"
+            role="radiogroup"
+            aria-label="Career strategy choices"
+          >
+            {CAREER_STRATEGIES.map((strategy) => (
+              <button
+                key={strategy.id}
+                type="button"
+                className={`career-strategy-choice ${selectedStrategy === strategy.id ? "selected" : ""}`}
+                role="radio"
+                aria-checked={selectedStrategy === strategy.id}
+                onClick={() => setSelectedStrategy(strategy.id)}
+              >
+                <span className="career-strategy-choice-topline">
+                  <DecorativeGlyph>
+                    {careerGlyph(
+                      strategy.id === "cash"
+                        ? "freelance"
+                        : strategy.id === "cup"
+                          ? "competition"
+                          : "product",
+                    )}
+                  </DecorativeGlyph>
+                  <strong>{strategy.label}</strong>
+                </span>
+                <small>
+                  {strategy.id === "product" && state.career.product.released
+                    ? allocationLabel
+                    : strategy.allocationLabel}
+                </small>
+                <span className="career-strategy-choice-outcome">
+                  {strategyChoiceOutcome(
+                    state,
+                    strategy.id,
+                    projectCareerStrategy(state, strategy.id),
+                  )}
+                </span>
+              </button>
+            ))}
           </div>
-          <div className="career-strategy-outcome">
-            <span>Configured cost</span>
-            <strong>{formatCompactCurrency(plan.totalConfiguredCost)}</strong>
-            <small>3 nights · {plan.totalHours.toFixed(2)}h</small>
-          </div>
-          <div className="career-strategy-outcome career-strategy-outcome-meter">
-            <div className="career-strategy-outcome-heading">
-              <span>{meter.label}</span>
-              <strong>{meter.valueText}</strong>
+          <div
+            className="career-strategy-detail"
+            data-testid="career-strategy-detail"
+          >
+            <div className="career-strategy-detail-heading">
+              <div>
+                <span
+                  className="eyebrow career-strategy-path-inline"
+                  title={runPathLabel}
+                >
+                  3-night outcome · {runPathLabel}
+                </span>
+                <h4>{preset.title}</h4>
+              </div>
+              <div className="career-strategy-detail-actions">
+                <span className="career-strategy-badge">PREVIEW</span>
+                <button
+                  type="button"
+                  className="primary-action career-strategy-load"
+                  data-testid="career-strategy-load"
+                  onClick={loadTonightDraft}
+                >
+                  {draftHasWork && !draftMatchesPlan
+                    ? "Replace tonight's draft"
+                    : "Load tonight"}
+                </button>
+              </div>
             </div>
             <div
-              className="progress-track career-strategy-meter"
-              role="progressbar"
-              aria-label={`${meter.label} after three nights`}
-              aria-valuemin={0}
-              aria-valuemax={meter.max}
-              aria-valuenow={Math.min(meter.max, Math.max(0, meter.value))}
+              className="career-strategy-outcomes"
+              aria-label="Three-night outcomes"
             >
-              <span style={{ width: `${meterPercent}%` }} />
-            </div>
-            <small>{meter.detail}</small>
-          </div>
-        </div>
-        <div
-          className="career-strategy-arc"
-          aria-label="Three-night projection"
-        >
-          {plan.evenings.map((evening, index) => {
-            const previous = plan.evenings.slice(0, index).reduce(
-              (totals, item) => ({
-                cash: totals.cash + item.cashChange,
-                cost: totals.cost + item.configuredCost,
-                cup: totals.cup + item.competitionProgress,
-                build: totals.build + item.productBuildProgress,
-                revenue: totals.revenue + item.productRevenue,
-                debt: totals.debt + item.maintenanceDebtReduction,
-              }),
-              { cash: 0, cost: 0, cup: 0, build: 0, revenue: 0, debt: 0 },
-            );
-            const allocationText = evening.routes
-              .map(
-                (route) =>
-                  `${strategyHoursLabel(route.hours)} ${strategyRouteLabel(route.route)}`,
-              )
-              .join(" + ");
-            const cumulativeCash = previous.cash + evening.cashChange;
-            const cumulativeCost = previous.cost + evening.configuredCost;
-            return (
-              <div className="career-strategy-night" key={index}>
-                <span className="career-strategy-night-index">
-                  0{index + 1}
-                </span>
-                <div>
-                  <strong>Night {index + 1}</strong>
-                  <small>{allocationText || "idle"}</small>
-                </div>
-                <div className="career-strategy-night-result">
-                  <strong>
-                    {strategyNightProgress(
-                      state,
-                      selectedStrategy,
-                      evening.cashChange,
-                      evening.competitionProgress,
-                      evening.productBuildProgress,
-                      evening.productRevenue,
-                      evening.maintenanceDebtReduction,
-                    )}
-                  </strong>
-                  <small>
-                    to {signedCareerMoney(cumulativeCash)} · cost{" "}
-                    {formatCompactCurrency(cumulativeCost)}
-                  </small>
-                </div>
-                <span className="career-strategy-night-constraint">
-                  {evening.constraint}
-                </span>
+              <div className="career-strategy-outcome">
+                <span>Cash change</span>
+                <strong>{signedCareerMoney(plan.cashChange)}</strong>
+                <small>
+                  {formatCompactCurrency(projectedLiquidCash)} liquid
+                </small>
               </div>
-            );
-          })}
-        </div>
-        {personalGoal ? (
-          <p
-            className="career-strategy-goal"
-            data-testid="career-strategy-goal"
-          >
-            <DecorativeGlyph>{glyphs.resource.savings}</DecorativeGlyph>
-            <span>
-              <span className="career-strategy-goal-label">GOAL</span>{" "}
-              <strong>{personalGoal.targetName}</strong> ·{" "}
-              {personalGoal.ready || projectedGoalRemaining <= 0
-                ? "this target funded now"
-                : `${formatCompactCurrency(projectedGoalRemaining)} still needed if cash stays liquid`}
-              .
-            </span>
-          </p>
-        ) : null}
-        <details className="career-strategy-info">
-          <summary>Info · rules, tradeoffs, and draft handoff</summary>
-          <p>
-            {preset.tradeoff} Forecast only. Nights are projected sequentially
-            on a cloned state; Load tonight edits this tab's draft and Run
-            scheduled evening is the only Worker transaction.
-          </p>
-        </details>
-      </div>
+              <div className="career-strategy-outcome">
+                <span>Configured cost</span>
+                <strong>
+                  {formatCompactCurrency(plan.totalConfiguredCost)}
+                </strong>
+                <small>3 nights · {plan.totalHours.toFixed(2)}h</small>
+              </div>
+              <div className="career-strategy-outcome career-strategy-outcome-meter">
+                <div className="career-strategy-outcome-heading">
+                  <span>{meter.label}</span>
+                  <strong>{meter.valueText}</strong>
+                </div>
+                <div
+                  className="progress-track career-strategy-meter"
+                  role="progressbar"
+                  aria-label={`${meter.label} after three nights`}
+                  aria-valuemin={0}
+                  aria-valuemax={meter.max}
+                  aria-valuenow={Math.min(meter.max, Math.max(0, meter.value))}
+                >
+                  <span style={{ width: `${meterPercent}%` }} />
+                </div>
+                <small>{meter.detail}</small>
+              </div>
+            </div>
+            <div
+              className="career-strategy-arc"
+              aria-label="Three-night projection"
+            >
+              {plan.evenings.map((evening, index) => {
+                const previous = plan.evenings.slice(0, index).reduce(
+                  (totals, item) => ({
+                    cash: totals.cash + item.cashChange,
+                    cost: totals.cost + item.configuredCost,
+                    cup: totals.cup + item.competitionProgress,
+                    build: totals.build + item.productBuildProgress,
+                    revenue: totals.revenue + item.productRevenue,
+                    debt: totals.debt + item.maintenanceDebtReduction,
+                  }),
+                  { cash: 0, cost: 0, cup: 0, build: 0, revenue: 0, debt: 0 },
+                );
+                const allocationText = evening.routes
+                  .map(
+                    (route) =>
+                      `${strategyHoursLabel(route.hours)} ${strategyRouteLabel(route.route)}`,
+                  )
+                  .join(" + ");
+                const cumulativeCash = previous.cash + evening.cashChange;
+                const cumulativeCost = previous.cost + evening.configuredCost;
+                return (
+                  <div className="career-strategy-night" key={index}>
+                    <span className="career-strategy-night-index">
+                      0{index + 1}
+                    </span>
+                    <div>
+                      <strong>Night {index + 1}</strong>
+                      <small>{allocationText || "idle"}</small>
+                    </div>
+                    <div className="career-strategy-night-result">
+                      <strong>
+                        {strategyNightProgress(
+                          state,
+                          selectedStrategy,
+                          evening.cashChange,
+                          evening.competitionProgress,
+                          evening.productBuildProgress,
+                          evening.productRevenue,
+                          evening.maintenanceDebtReduction,
+                        )}
+                      </strong>
+                      <small>
+                        to {signedCareerMoney(cumulativeCash)} · cost{" "}
+                        {formatCompactCurrency(cumulativeCost)}
+                      </small>
+                    </div>
+                    <span className="career-strategy-night-constraint">
+                      {evening.constraint}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+            {personalGoal ? (
+              <p
+                className="career-strategy-goal"
+                data-testid="career-strategy-goal"
+              >
+                <DecorativeGlyph>{glyphs.resource.savings}</DecorativeGlyph>
+                <span>
+                  <span className="career-strategy-goal-label">GOAL</span>{" "}
+                  <strong>{personalGoal.targetName}</strong> ·{" "}
+                  {personalGoal.ready || projectedGoalRemaining <= 0
+                    ? "this target funded now"
+                    : `${formatCompactCurrency(projectedGoalRemaining)} still needed if cash stays liquid`}
+                  .
+                </span>
+              </p>
+            ) : null}
+            <details className="career-strategy-info">
+              <summary>Info · rules, tradeoffs, and draft handoff</summary>
+              <p>
+                {preset.tradeoff} Forecast only. Nights are projected
+                sequentially on a cloned state; Load tonight edits this tab's
+                draft and Run scheduled evening is the only Worker transaction.
+              </p>
+            </details>
+          </div>
+        </>
+      )}
     </section>
   );
 }
@@ -6862,6 +7125,7 @@ export function CareerView({
               >
                 <CareerStrategyPanel
                   state={state}
+                  command={command}
                   scheduleDraft={scheduleDraft}
                   scheduledDraftHours={scheduledDraftHours}
                   onScheduleDraftChange={onScheduleDraftChange}

@@ -2739,3 +2739,30 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   portrait with individual hair, eyes, outfit, expression, and prop details.
   The existing rail remains the only relationship surface and all actions stay
   reachable at 320px/200% text.
+
+## D-104 — Relationship-led long projects stay inside the Career plan
+
+- **Decision:** Add four optional, one-at-a-time Career commitments (Launch Day
+  with Sana, The Invitational with Oren, Research Breakthrough with Ivo, and
+  Enterprise Deal with Mara). Each requires the authored relationship and
+  gameplay prerequisite, charges its upfront cost immediately, credits only a
+  matching explicitly run evening, pauses for a paid/free mid-course fork, and
+  requires an explicit finish command before its permanent reward exists.
+- **Reward boundary:** The six branch rewards are new reward-only modules that
+  cannot be purchased through Upgrades. Enterprise's two branches are distinct
+  lab capabilities: a fourth pipeline capacity or a non-purchasable Enterprise
+  Node machine. Neither reward queues work, installs a module, starts a run, or
+  silently spends cash. The fourth `continuity` lane is blocked until capacity
+  four and requires a separately assigned machine, so parallel work remains a
+  real player-built capability.
+- **Save boundary:** Long-project records are optional schema-7 state for old
+  saves, but active/completed records, credited evening cursors, prerequisites,
+  reward ownership, lab capacity, and Enterprise Node provenance are cross-
+  validated at restore and command publication. Stale pointers, malformed
+  records, unearned reward assets, duplicate finish, reload, idle, reset, and
+  ended-run paths fail closed without a payout or progression.
+- **Presentation boundary:** Career → Plan 3 nights remains the only entry.
+  Plan and Long projects are explicit in-overlay surfaces; portraits, three
+  route-coded nights, locked/ready/choice/finish labels, Info, and an explicit
+  Load next night draft action fit 320px, 393px, and enlarged text without a
+  nested scroll surface or overlap with the fixed navigation.

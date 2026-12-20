@@ -6163,6 +6163,31 @@ h2 {
   background: #101a2a;
 }
 
+.career-strategy-view-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.career-strategy-view-switch button {
+  min-height: 44px;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid var(--line-bright);
+  border-radius: 0.4rem;
+  background: #142033;
+  color: var(--muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.58rem;
+  cursor: pointer;
+}
+
+.career-strategy-view-switch button[aria-selected="true"] {
+  border-color: var(--acid);
+  background: #493920;
+  color: var(--acid);
+}
+
 .career-overview-heading-actions {
   display: flex;
   min-width: 0;
@@ -6750,6 +6775,232 @@ h2 {
   max-width: 65ch;
 }
 
+.career-long-projects {
+  display: grid;
+  gap: 0.32rem;
+  min-width: 0;
+  padding-top: 0.38rem;
+  border-top: 1px solid var(--line);
+}
+
+.career-long-project-heading,
+.career-long-project-detail-topline,
+.career-long-project-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.career-long-project-heading strong,
+.career-long-project-detail-topline h4 {
+  display: block;
+  margin: 0.08rem 0 0;
+  color: #f0efe8;
+  font-size: 0.68rem;
+}
+
+.career-long-project-picker {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.career-long-project-tab {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  min-height: 3.2rem;
+  padding: 0.2rem;
+  border: 1px solid #40536d;
+  border-radius: 0.4rem;
+  background: #142033;
+  color: var(--muted);
+  text-align: left;
+  cursor: pointer;
+}
+
+.career-long-project-tab.selected {
+  border-color: var(--acid);
+  background: #493920;
+  color: var(--acid);
+}
+
+.career-long-project-tab .relationship-portrait {
+  width: 2rem;
+  height: 2rem;
+}
+
+.career-long-project-tab > span {
+  display: grid;
+  min-width: 0;
+  gap: 0.1rem;
+}
+
+.career-long-project-tab strong,
+.career-long-project-tab small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+}
+
+.career-long-project-tab strong {
+  color: #f0efe8;
+  font-size: 0.52rem;
+  line-height: 1.05;
+}
+
+.career-long-project-tab small,
+.career-long-project-next,
+.career-long-project-cost {
+  color: inherit;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.48rem;
+  line-height: 1.15;
+}
+
+.career-long-project-detail {
+  display: grid;
+  gap: 0.28rem;
+  min-width: 0;
+  padding: 0.35rem;
+  border: 1px solid var(--line);
+  background: #101b2c;
+}
+
+.career-long-project-cost {
+  flex: 0 0 auto;
+  color: var(--acid);
+  font-weight: 800;
+}
+
+.career-long-project-summary {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.55rem;
+  line-height: 1.25;
+}
+
+.career-long-project-nights {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid var(--line);
+  background: var(--line);
+}
+
+.career-long-project-night {
+  display: grid;
+  gap: 0.08rem;
+  min-width: 0;
+  padding: 0.25rem;
+  background: #142033;
+}
+
+.career-long-project-night.current {
+  background: #493920;
+}
+
+.career-long-project-night.done {
+  background: #19332f;
+}
+
+.career-long-project-night span,
+.career-long-project-night strong,
+.career-long-project-night small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+}
+
+.career-long-project-night span {
+  color: var(--acid);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.5rem;
+  font-weight: 800;
+}
+
+.career-long-project-night strong {
+  color: #f0efe8;
+  font-size: 0.52rem;
+  text-transform: uppercase;
+}
+
+.career-long-project-night small {
+  color: var(--muted);
+  font-size: 0.48rem;
+  line-height: 1.12;
+}
+
+.career-long-project-fork {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.career-long-project-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.career-long-project-choice-grid button {
+  display: grid;
+  min-width: 0;
+  min-height: 2.65rem;
+  gap: 0.1rem;
+  padding: 0.3rem;
+  text-align: left;
+}
+
+.career-long-project-choice-grid strong,
+.career-long-project-choice-grid small {
+  overflow-wrap: anywhere;
+}
+
+.career-long-project-choice-grid strong {
+  font-size: 0.52rem;
+}
+
+.career-long-project-choice-grid small {
+  color: var(--muted);
+  font-size: 0.46rem;
+  line-height: 1.1;
+}
+
+.career-long-project-action-row {
+  align-items: flex-start;
+}
+
+.career-long-project-action-row .primary-action {
+  min-height: 2.5rem;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.54rem;
+}
+
+.career-long-project-load {
+  min-height: 2.5rem;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.54rem;
+}
+
+.career-long-project-next,
+.career-long-project-unlock {
+  min-width: 0;
+  color: #d9bc8b;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.career-long-project-unlock {
+  color: var(--acid);
+  font-size: 0.58rem;
+}
+
 .career-content .career-strategy-trigger {
   flex: 0 0 auto;
   min-height: 2.75rem;
@@ -6768,6 +7019,21 @@ h2 {
   min-height: 0;
   pointer-events: none;
   background: rgb(3 7 14 / 82%);
+}
+
+/* A browser text-size override increases the bottom navigation's measured
+ * label row before the app-level large-text attribute is available. Reserve a
+ * little more of the fixed deck's lower band so the closeable surface never
+ * lands under that navigation. */
+html[style*="font-size"] .career-strategy-overlay {
+  bottom: 72px !important;
+}
+
+html[style*="font-size"]
+  .career-content
+  .career-strategy-overlay
+  .career-strategy-arc {
+  display: none;
 }
 
 .main-content:has(.career-strategy-overlay) {
@@ -8576,6 +8842,52 @@ html[style*="font-size"] .surface-pager-page {
     gap: 0.3rem;
     margin: 0.35rem;
     padding: 0.42rem;
+  }
+
+  .career-content .career-long-projects {
+    gap: 0.22rem;
+    padding-top: 0.28rem;
+  }
+
+  .career-content .career-strategy-overlay .career-long-projects {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .career-content .career-long-project-picker {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .career-content .career-long-project-tab {
+    grid-template-columns: 1.8rem minmax(0, 1fr);
+    min-height: 2.8rem;
+  }
+
+  .career-content .career-long-project-tab .relationship-portrait {
+    width: 1.8rem;
+    height: 1.8rem;
+  }
+
+  .career-content .career-long-project-detail {
+    gap: 0.22rem;
+    padding: 0.28rem;
+  }
+
+  .career-content .career-long-project-summary {
+    display: none;
+  }
+
+  .career-content .career-long-project-night {
+    padding: 0.2rem;
+  }
+
+  .career-content .career-long-project-night small {
+    font-size: 0.44rem;
+  }
+
+  .career-content .career-long-project-choice-grid button {
+    min-height: 2.4rem;
+    padding: 0.25rem;
   }
 
   .career-content .career-strategy-lede,
@@ -12483,6 +12795,34 @@ html[data-text-scale="large"]
 
   html[data-text-scale="large"] .career-content .career-strategy-panel {
     gap: 3px;
+  }
+
+  html[data-text-scale="large"] .career-content .career-long-project-summary {
+    display: none;
+  }
+
+  html[data-text-scale="large"] .career-content .career-long-project-picker {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html[data-text-scale="large"] .career-content .career-long-project-tab {
+    grid-template-columns: 1.8rem minmax(0, 1fr);
+    min-height: 2.8rem;
+  }
+
+  html[data-text-scale="large"]
+    .career-content
+    .career-long-project-tab
+    .relationship-portrait {
+    width: 1.8rem;
+    height: 1.8rem;
+  }
+
+  html[data-text-scale="large"]
+    .career-content
+    .career-long-project-night
+    small {
+    font-size: 0.44rem;
   }
 
   /* The fixed overlay owns its own width budget. The narrow-screen Career

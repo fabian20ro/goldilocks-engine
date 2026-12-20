@@ -107,6 +107,9 @@ export function validateProgressionEconomy(
   let firstRigSuccess = Number.POSITIVE_INFINITY;
   let expansionHour = Number.POSITIVE_INFINITY;
   let fullCatalogueHour = Number.POSITIVE_INFINITY;
+  const purchasableModules = modules.filter(
+    (module) => module.purchaseCost > 0 && !module.projectRewardOnly,
+  );
 
   for (let attempt = 0; attempt < 500; attempt += 1) {
     state = applyCommand(state, {
@@ -153,7 +156,7 @@ export function validateProgressionEconomy(
     }
 
     if (state.ownedExpansionIds.includes(expansion.id)) {
-      for (const item of modules.filter((module) => module.purchaseCost > 0))
+      for (const item of purchasableModules)
         if (
           !state.ownedModuleIds.includes(item.id) &&
           state.resources.money >= item.purchaseCost
@@ -169,9 +172,9 @@ export function validateProgressionEconomy(
 
     if (
       hardware.every((item) => state.ownedHardwareIds.includes(item.id)) &&
-      modules
-        .filter((item) => item.purchaseCost > 0)
-        .every((item) => state.ownedModuleIds.includes(item.id)) &&
+      purchasableModules.every((item) =>
+        state.ownedModuleIds.includes(item.id),
+      ) &&
       pipelineExpansions.every((item) =>
         state.ownedExpansionIds.includes(item.id),
       )

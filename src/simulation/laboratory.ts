@@ -24,6 +24,7 @@ import type {
 } from "./types";
 
 export const MAX_LAB_PIPELINES = 3;
+export const MAX_PROJECT_LAB_PIPELINES = 4;
 export const MAX_LAB_WAITING_RUNS = 8;
 export const MAX_LAB_DOCUMENTED_RUNS = 1000;
 
@@ -95,7 +96,16 @@ export function createInitialLaboratoryState(seed: number): LaboratoryState {
       "Complete one Research question and resolve one public-pressure response before opening the laboratory plan.",
     lastRun: null,
     totalOperatingCost: 0,
+    pipelineCapacity: MAX_LAB_PIPELINES,
   };
+}
+
+export function laboratoryPipelineCapacity(
+  state: Pick<LaboratoryState, "pipelineCapacity">,
+): number {
+  return state.pipelineCapacity === MAX_PROJECT_LAB_PIPELINES
+    ? MAX_PROJECT_LAB_PIPELINES
+    : MAX_LAB_PIPELINES;
 }
 
 export function laboratoryEntryReadiness(
@@ -388,7 +398,7 @@ export function isLaboratoryStateShapeValid(
       machineIds.includes("bench-node") &&
       Array.isArray(lab.pipelines) &&
       lab.pipelines.length >= 1 &&
-      lab.pipelines.length <= MAX_LAB_PIPELINES &&
+      lab.pipelines.length <= laboratoryPipelineCapacity(lab) &&
       lab.pipelines.every((pipeline) => {
         const active = pipeline.activeRun;
         return (
@@ -470,7 +480,10 @@ export function isLaboratoryStateShapeValid(
           typeof lab.lastRun.note === "string" &&
           lab.lastRun.note.length <= 400)) &&
       Number.isFinite(lab.totalOperatingCost) &&
-      lab.totalOperatingCost >= 0
+      lab.totalOperatingCost >= 0 &&
+      (lab.pipelineCapacity === undefined ||
+        lab.pipelineCapacity === MAX_LAB_PIPELINES ||
+        lab.pipelineCapacity === MAX_PROJECT_LAB_PIPELINES)
     );
   } catch {
     return false;

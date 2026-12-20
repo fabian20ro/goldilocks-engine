@@ -63,6 +63,7 @@ import {
   laboratoryRunOutcome,
   laboratoryScenarioUnlocks,
   laboratoryPipelineReadiness,
+  laboratoryPipelineCapacity,
   refreshLaboratoryScore,
   chooseLaboratoryEnding,
 } from "./laboratory";
@@ -144,6 +145,16 @@ import {
   relationshipEligible,
   relationshipForOpportunity,
 } from "./relationships";
+import {
+  advanceLongProjectAfterEvening,
+  chooseLongProject,
+  createInitialLongProjectState,
+  finishLongProject,
+  findLongProject,
+  isLongProjectStateShapeValid,
+  longProjectRewardIsModule,
+  startLongProject,
+} from "./longProjects";
 
 const MAX_LEDGER_EVENTS = 80;
 const MAX_QUEUED_TASKS = 99;
@@ -525,6 +536,14 @@ export function isRuntimeSimulationCommand(command: unknown): boolean {
       );
     case "SELECT_CAREER_SPECIALIZATION":
       return isCareerSpecializationId(input.specializationId);
+    case "START_LONG_PROJECT":
+    case "FINISH_LONG_PROJECT":
+      return typeof input.projectId === "string";
+    case "CHOOSE_LONG_PROJECT":
+      return (
+        typeof input.projectId === "string" &&
+        ["primary", "alternative"].includes(input.choiceId as string)
+      );
     case "DEPOSIT_SAVINGS":
     case "WITHDRAW_SAVINGS":
       return isFiniteNumber(input.amount);
@@ -3109,6 +3128,7 @@ export function createInitialState(
     research: createInitialResearchState(),
     hypeFear: createInitialHypeFearState(),
     laboratory: createInitialLaboratoryState(normalizedSeed),
+    longProjects: createInitialLongProjectState(),
     meta: createInitialMetaProgression(),
     firstSession: createInitialFirstSessionProgress(),
     opportunities: createInitialOpportunityState(contentVariant),
@@ -4207,6 +4227,11 @@ function applyLaboratoryCommand(
       const machine = findLaboratoryMachine(command.machineId);
       if (!machine)
         return laboratoryWarning(state, "Unknown laboratory machine.");
+      if (machine.projectRewardOnly)
+        return laboratoryWarning(
+          state,
+          `${machine.name} is earned from Enterprise Deal; no cash was spent.`,
+        );
       if (lab.machines.some((item) => item.id === machine.id))
         return laboratoryWarning(
           state,
@@ -4250,10 +4275,18 @@ function applyLaboratoryCommand(
         return laboratoryWarning(state, "Unknown laboratory pipeline.");
       if (lab.pipelines.some((item) => item.id === pipeline.id))
         return laboratoryWarning(state, `${pipeline.name} is already active.`);
-      if (lab.pipelines.length >= 3)
+      if (
+        pipeline.id === "continuity" &&
+        (laboratoryPipelineCapacity(lab) < 4 || lab.pipelines.length < 3)
+      )
         return laboratoryWarning(
           state,
-          "The local lab supports three bounded pipelines in this release.",
+          "Continuity Pipeline unlocks only after the Enterprise Deal and three existing lab lanes; no cash was spent.",
+        );
+      if (lab.pipelines.length >= laboratoryPipelineCapacity(lab))
+        return laboratoryWarning(
+          state,
+          `The local lab supports ${laboratoryPipelineCapacity(lab)} bounded pipelines in this release.`,
         );
       const purchaseCost = round(pipeline.baseCost * 10, 3);
       if (state.resources.money < purchaseCost)
@@ -4763,6 +4796,11 @@ function applyValidCommand(
           kind: "warning",
           message: `${item.name} is starter equipment and should already be owned. No money was deducted.`,
         });
+      if (item.projectRewardOnly)
+        return withUpgradeNotice(state, {
+          kind: "warning",
+          message: `${item.name} is earned through its Long Project in Career; no money was deducted.`,
+        });
       if (state.resources.money < item.purchaseCost)
         return withUpgradeNotice(state, {
           kind: "warning",
@@ -5118,6 +5156,31 @@ function applyValidCommand(
         },
       );
     }
+    case "START_LONG_PROJECT": {
+      const result = startLongProject(state, command.projectId);
+      return appendEvent(state === result.state ? state : result.state, {
+        kind: result.accepted ? "success" : "warning",
+        message: result.message,
+      });
+    }
+    case "CHOOSE_LONG_PROJECT": {
+      const result = chooseLongProject(
+        state,
+        command.projectId,
+        command.choiceId,
+      );
+      return appendEvent(state === result.state ? state : result.state, {
+        kind: result.accepted ? "success" : "warning",
+        message: result.message,
+      });
+    }
+    case "FINISH_LONG_PROJECT": {
+      const result = finishLongProject(state, command.projectId);
+      return appendEvent(state === result.state ? state : result.state, {
+        kind: result.accepted ? "success" : "warning",
+        message: result.message,
+      });
+    }
     case "RUN_EVENING": {
       const planned = CAREER_ROUTES.filter(
         (route) => state.career.schedule.allocations[route] > 0,
@@ -5150,9 +5213,14 @@ function applyValidCommand(
           },
         },
       };
+      const projectProgress = advanceLongProjectAfterEvening(
+        next,
+        state.career.schedule.allocations,
+      );
+      next = projectProgress.state;
       return appendEvent(next, {
         kind: "info",
-        message: `Evening ${state.career.schedule.day} closed after ${usedHours.toFixed(2)}h of allocated work. Tomorrow has a fresh four-hour window; unused time produced no money or progress.`,
+        message: `Evening ${state.career.schedule.day} closed after ${usedHours.toFixed(2)}h of allocated work. Tomorrow has a fresh four-hour window; unused time produced no money or progress.${projectProgress.message ? ` ${projectProgress.message}` : ""}`,
       });
     }
     case "DEPOSIT_SAVINGS": {
@@ -6917,10 +6985,8 @@ function isModuleTopologyLedgerPayloadValid(event: LedgerEvent): boolean {
     return (
       module !== undefined &&
       slot !== undefined &&
-      slot.type === "process" &&
       module.slotTypes.includes(slot.type) &&
-      (fromSlot === undefined ||
-        (fromSlot.id !== slot.id && fromSlot.type === "process")) &&
+      (fromSlot === undefined || fromSlot.id !== slot.id) &&
       event.message.startsWith(`${module.name} equipped in ${slot.name}.`)
     );
   }
@@ -6935,7 +7001,6 @@ function isModuleTopologyLedgerPayloadValid(event: LedgerEvent): boolean {
   return (
     module !== undefined &&
     slot !== undefined &&
-    slot.type === "process" &&
     event.message.startsWith(
       `${module.name} removed from ${slot.name}; the empty position is bypassed`,
     )
@@ -6961,6 +7026,24 @@ function isQueueLedgerPayloadValid(event: LedgerEvent): boolean {
     new Set(ids).size === ids.length &&
     workloadIds.every((id) => findWorkload(id) !== undefined) &&
     quotes.every((quote) => Number.isFinite(quote) && quote >= 0)
+  );
+}
+
+function longProjectAssetProvenanceValid(state: SimulationState): boolean {
+  const earned = new Set<string>();
+  for (const record of state.longProjects?.records ?? []) {
+    if (record.status === "completed" && record.rewardId)
+      earned.add(record.rewardId);
+  }
+  const rewardModules = state.ownedModuleIds.filter(
+    (id) => findModule(id)?.projectRewardOnly === true,
+  );
+  return (
+    rewardModules.every((id) => earned.has(id)) &&
+    (!state.laboratory.machines.some(
+      (machine) => machine.id === "enterprise-node",
+    ) ||
+      earned.has("enterprise-node"))
   );
 }
 
@@ -7076,6 +7159,42 @@ function isStateStructurallyValid(value: unknown): value is SimulationState {
       isResearchStateShapeValid(state.research, state.tick) &&
       isHypeFearStateShapeValid(state.hypeFear, state.tick) &&
       isLaboratoryStateShapeValid(state.laboratory, state.tick) &&
+      (state.longProjects === undefined ||
+        isLongProjectStateShapeValid(state.longProjects, state.tick)) &&
+      (state.longProjects === undefined ||
+        state.longProjects.records.every((record) => {
+          const rewardOwned =
+            record.rewardId === null
+              ? false
+              : record.rewardId === "lab-capacity-4"
+                ? state.laboratory.pipelineCapacity === 4
+                : record.rewardId === "enterprise-node"
+                  ? state.laboratory.machines.some(
+                      (machine) => machine.id === "enterprise-node",
+                    )
+                  : longProjectRewardIsModule(record.rewardId)
+                    ? state.ownedModuleIds.includes(record.rewardId)
+                    : false;
+          return (
+            (record.status !== "completed" || rewardOwned) &&
+            record.lastCreditedEvening <=
+              state.career.schedule.completedEvenings &&
+            (record.status === "available" ||
+              (findLongProject(record.id)?.prerequisite(state) ?? false))
+          );
+        })) &&
+      longProjectAssetProvenanceValid(state) &&
+      ((state.laboratory.pipelineCapacity ?? 3) < 4 ||
+        state.longProjects?.records.some(
+          (record) =>
+            record.status === "completed" &&
+            record.rewardId === "lab-capacity-4",
+        ) === true) &&
+      state.laboratory.pipelines.every(
+        (pipeline) =>
+          pipeline.id !== "continuity" ||
+          (state.laboratory.pipelineCapacity ?? 3) === 4,
+      ) &&
       isOpportunityStateShapeValid(state.opportunities, state.tick) &&
       (state.relationships === undefined ||
         isRelationshipStateShapeValid(state.relationships, state.tick)) &&
@@ -7490,6 +7609,7 @@ export function restoreSimulationState(
     const storedResearch = record.research;
     const storedHypeFear = record.hypeFear;
     const storedLaboratory = record.laboratory;
+    const storedLongProjects = record.longProjects;
     const storedOpportunities = record.opportunities;
     const storedRelationships = record.relationships;
     const storedCareer = record.career;
@@ -7531,6 +7651,13 @@ export function restoreSimulationState(
             ? normalizeSeed(record.seed)
             : fallback.seed,
         );
+    const longProjectsShapeValid = isLongProjectStateShapeValid(
+      storedLongProjects,
+      restoreTick,
+    );
+    const longProjects = longProjectsShapeValid
+      ? storedLongProjects
+      : createInitialLongProjectState();
     const opportunitiesShapeValid = isOpportunityStateShapeValid(
       storedOpportunities,
       restoreTick,
@@ -7556,6 +7683,7 @@ export function restoreSimulationState(
       research,
       hypeFear,
       laboratory,
+      longProjects,
       opportunities,
       relationships,
       career: careerWithSpecialization,
@@ -7610,6 +7738,8 @@ export function restoreSimulationState(
         migration,
         "content-hype-fear-to-local-lab",
       );
+    if (storedLongProjects === undefined || !longProjectsShapeValid)
+      migration = withMigrationStep(migration, "schema-v7-long-projects-added");
     if (storedOpportunities === undefined || !opportunitiesShapeValid)
       migration = withMigrationStep(
         migration,
@@ -7674,6 +7804,7 @@ export function restoreSimulationState(
           ? normalizeSeed(record.seed)
           : fallback.seed,
       ),
+      longProjects: createInitialLongProjectState(),
       opportunities: createInitialOpportunityState(
         typeof record.seed === "number" && Number.isFinite(record.seed)
           ? normalizeSeed(record.seed ^ 0x9e37_79b9)
@@ -7724,6 +7855,7 @@ export function restoreSimulationState(
           ? normalizeSeed(record.seed)
           : fallback.seed,
       ),
+      longProjects: createInitialLongProjectState(),
       opportunities: createInitialOpportunityState(
         typeof record.seed === "number" && Number.isFinite(record.seed)
           ? normalizeSeed(record.seed ^ 0x9e37_79b9)
