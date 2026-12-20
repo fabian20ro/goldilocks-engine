@@ -1195,6 +1195,18 @@
         ".agent/verification/round-170.md"
       ],
       "note": "The rival-cup, research-lead, creator-review, and maintainer-request base encounters have no one-shot eligibility branch, so they remain eligible after their relationship record is resolved and recent opportunity history evicts their IDs."
+    },
+    {
+      "id": "V-171-001",
+      "match": { "exact": ["V-171-001"] },
+      "status": "active",
+      "requirementId": "M7D-OPPORTUNITIES-001",
+      "regressionEvidence": [
+        "src/simulation/verifier-round-171-relationships.test.ts",
+        "src/simulation/relationships.ts",
+        ".agent/verification/round-171.md"
+      ],
+      "note": "A standard Mara retainer with a forged earlier start tick or fabricated totalEarned passes the relationship shape validator and can continue passive income. Contract provenance and accumulated retainer earnings are not cross-field validated."
     }
   ],
   "supersededProbes": [
