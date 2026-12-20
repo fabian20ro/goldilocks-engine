@@ -1136,6 +1136,17 @@
         ".cache/verification/round-166-final-verifier/root-browser-pwa.log"
       ],
       "note": "The explicit manual-update candidate remains nondeterministic under repetition. One run can show the notice while the document diagnostic stage has already been overwritten to ready, and stale-worker repetition can reload the old build while retaining the new candidate cache."
+    },
+    {
+      "id": "V-168-001",
+      "match": { "exact": ["V-168-001"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "src/simulation/verifier-round-168-relationships.test.ts",
+        ".agent/verification/round-168.md"
+      ],
+      "note": "An exclusive Mara retainer with an empty lock list is accepted as valid relationship state, reopening Deskflow popularity and creator review instead of failing closed."
     }
   ],
   "supersededProbes": [
