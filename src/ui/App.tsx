@@ -2889,7 +2889,8 @@ function ProgressToast({
 function formatOpportunityStake(stake: OpportunityStake): string {
   const sign = stake.amount > 0 ? "+" : stake.amount < 0 ? "−" : "";
   const amount = Math.abs(stake.amount);
-  if (stake.unit === "cash") return `${sign}${formatCompactCurrency(amount)}`;
+  if (stake.unit === "cash")
+    return `${sign}${formatCompactCurrency(amount)}${stake.label === "rate" ? "/h" : ""}`;
   if (stake.unit === "reputation") return `${sign}${amount.toFixed(2)} rep`;
   if (stake.unit === "progress") return `${sign}${amount.toFixed(3)}`;
   if (stake.unit === "risk") return `${sign}${amount.toFixed(2)} risk`;
@@ -2904,6 +2905,19 @@ function formatOpportunityStake(stake: OpportunityStake): string {
   if (stake.unit === "lock")
     return `${sign}${amount.toFixed(0)} locked lane${amount === 1 ? "" : "s"}`;
   return amount > 0 ? "owned" : "no spend";
+}
+
+function opportunityStakeLabel(stake: OpportunityStake): string {
+  // These compact relationship labels already exist in the formatted unit;
+  // repeating them creates noisy strings such as "rep +0.12 rep" on narrow
+  // portrait cards.
+  if (
+    stake.label === "rep" ||
+    stake.label === "locks" ||
+    stake.label === "rate"
+  )
+    return formatOpportunityStake(stake);
+  return `${stake.label} ${formatOpportunityStake(stake)}`;
 }
 
 function RelationshipRail({
@@ -3060,7 +3074,7 @@ function OpportunityDock({
                       {option.stakes.length > 0
                         ? option.stakes.map((stake) => (
                             <span key={`${stake.label}:${stake.unit}`}>
-                              {stake.label} {formatOpportunityStake(stake)}
+                              {opportunityStakeLabel(stake)}
                             </span>
                           ))
                         : "No immediate spend"}

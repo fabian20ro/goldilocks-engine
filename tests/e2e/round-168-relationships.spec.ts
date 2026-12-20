@@ -142,11 +142,30 @@ test("shows the exclusive fork at 320px and keeps public lanes in the alternativ
     "two public lanes closed",
   );
   await expect(page.getByTestId("opportunity-option-primary")).toContainText(
-    "$1.50",
+    "+$1.50/h",
+  );
+  await expect(page.getByTestId("opportunity-option-primary")).toContainText(
+    "+0.12 rep",
+  );
+  await expect(page.getByTestId("opportunity-option-primary")).toContainText(
+    "+2 locked lanes",
   );
   await expect(
+    page.getByTestId("opportunity-option-primary"),
+  ).not.toContainText("rep +0.12 rep");
+  await expect(
+    page.getByTestId("opportunity-option-primary"),
+  ).not.toContainText("locks +2 locked lanes");
+  await expect(
     page.getByTestId("opportunity-option-alternative"),
-  ).toContainText("$0.90");
+  ).toContainText("+$0.90/h");
+  await page.getByText("Context and stakes").click();
+  await expect(page.getByTestId("opportunity-panel")).toContainText(
+    "Deskflow popularity",
+  );
+  await expect(page.getByTestId("opportunity-panel")).toContainText(
+    "creator review",
+  );
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );

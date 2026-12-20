@@ -1,148 +1,119 @@
-# Candidate handoff — Round 170 relationship integrity and visual polish
+# Candidate handoff — Round 171 relationship state-machine repair
 
-Implementation base: `c71c5a8ac826aea284f1910c36fbe2f49389898f`. Development
+Implementation base: `cbc07a91c04daf8d4e81a72bc470e32a69547df2`. Development
 candidate only; no independent Verifier verdict, publication, or deployment.
 
 ## Implemented behavior summary
 
-- Added five recurring contacts with distinct names, roles, remembered trust,
-  branching stages, local SVG portraits, and compact immediate/later status in
-  the existing Dynamic Opportunities rail.
-- Connected each contact to authored follow-ups. Mara’s path is urgent brief →
-  larger contract → permanent retainer → explicit optional exclusive fork;
-  retainer pays `$0.90` per simulated hour and the exclusive route visibly
-  locks Deskflow popularity and creator review while the alternative preserves
-  both lanes. Oren, Ivo, Sana, and Celia have separate collaboration paths and
-  lasting simulation outcomes.
-- Added canonical sub-tick retainer accounting with carried remainder, passive
-  online/offline income, idempotent retainer creation, and stale/forged/locked
-  opportunity rejection without reward or pending-offer loss.
-- Kept schema 7 and old saves intact: absent or malformed optional relationship
-  state migrates to five zeroed contacts with a migration step. Existing
-  opportunity content, seals, Worker authority, bounded offline economics, and
-  PWA behavior remain unchanged.
-- Kept the drawer dense and non-scrolling: local portraits, all choices, Hold,
-  and Info remain reachable at 320px/200% text; resolved receipts show the
-  consequence instead of truncating it. Added follow-up SVG artwork so every
-  authored opportunity has a visible illustration.
-- Enforced the exclusive retainer lock invariant. Malformed exclusive
-  contracts fail validation and still close both public lanes while untrusted
-  in-memory state is being inspected.
-- Enforced the Mara contract provenance invariant. A retainer is valid only
-  after the matching Mara retainer decision, and its rate is canonical at
-  `$0.90` per simulated hour or `$1.50` for the exclusive fork. The two rates,
-  exact locked lanes, and independent alternative are visible before choice.
-- Made the base urgent-client brief one-shot from durable relationship history,
-  even after bounded opportunity history evicts its ID. Malformed contracts
-  cannot mint passive income.
-- Made each follow-up one-shot by advancing the relationship stage after its
-  resolution. The first contact choice persists as a branch bias for future
-  offer weighting, so routes differ without repeat farming.
-- Reworked all five portraits into distinct layered local SVG busts with
-  different hair silhouettes, eye shapes, skin tones, outfits, props, and
-  expressions. Captures are under `output/playwright/round-170/`.
-- Kept the mobile relationship panel below the portrait rail at 320px with
-  200% text. The large-text panel keeps both options, Info, and Hold above the
-  fixed navigation band. The normal 393px panel retains the concise offer
-  heading and all actions.
+- Replaced stage-only relationship validation with a finite legal tuple table
+  for all five contacts and every authored choice. Affinity, encounter count,
+  stage, first branch, last choice/opportunity, and timestamp ordering must
+  match an actually reachable path.
+- Contract existence is now cross-validated against the Mara retainer or
+  exclusive tuple. Title, `$0.90`/`$1.50` rate, exact Deskflow/creator lock set,
+  remainder, start tick, and update receipt are validated before income.
+- Direct relationship replays and stale follow-ups are idempotent no-ops.
+  Malformed state cannot mint income or apply a new choice. Base opportunity
+  selectors now consult durable relationship eligibility for all five contacts,
+  even after recent-history eviction.
+- Added candidate tests covering every Mara branch, both choices for Oren/Ivo/
+  Sana/Celia, forged tuples, direct replay, restore-safe validation, and all
+  five base one-shot cases after eviction.
+- Shortened the exclusive fork to `Exclusive` / `Independent`; stakes render as
+  `+0.12 rep`, `+2 locked lanes`, and `+$1.50/h` without duplicate labels.
+  Info keeps the exact `Deskflow popularity` and `creator review` lock names.
+- Refreshed `output/playwright/round-170/` screenshots at 320px/200% and
+  normal 393px; both choices, Info, Hold, and the fixed navigation remain
+  visible without a nested scroll surface.
 
 ## Plan requirements covered
 
-- User-approved relationships/consequences slice: five named recurring
-  contacts, memory, branching arcs, visible precedents, Mara retainer/exclusive
-  fork, distinct non-Mara outcomes, no new navigation/tab/scroll surface.
-- Save/recovery, validation, Worker-authority, bounded online/offline economy,
-  duplicate/stale/tampered-choice fail-closed, and existing opportunity/save
-  compatibility boundaries retained. No `plan.md` or immutable report edits.
+- D-102/D-103 relationship branching, durable one-shot pacing, exact Mara
+  contract consequences, canonical passive income, and integrity-closed saves.
+- Existing schema-7 restore, Worker-authoritative economy, opportunity rail,
+  PWA/offline, portrait accessibility, and no-new-navigation boundaries remain
+  unchanged. No `plan.md` or immutable verifier report edits.
 
 ## Verifier findings resolved
 
-- `V-168-001`: malformed exclusive contracts now fail shape validation and
-  public opportunity eligibility fails closed to the canonical two-lane lock.
-- `V-169-001`: forged retainer provenance now fails closed and cannot earn
-  passive income.
-- `V-169-002`: resolved urgent-client introductions cannot reappear after
-  bounded history eviction.
+- `V-170-001`: forged Mara retainer provenance now fails the complete canonical
+  tuple and cannot earn passive income.
+- `V-170-002`: all five base encounters and all follow-ups are durable one-shot
+  choices; bounded recent history cannot reopen them.
+- Earlier `V-169-001` and `V-169-002` protections remain covered.
 
 ## Setup, startup, and verification commands
 
 ```sh
 ./scripts/setup
 ./scripts/run
-npx prettier --write src/simulation/types.ts src/simulation/opportunities.ts \
-  src/simulation/relationships.ts src/simulation/relationships.test.ts \
-  src/simulation/opportunities.test.ts src/simulation/engine.ts \
-  src/ui/App.tsx src/ui/styles.css src/ui/opportunityIllustrations.tsx \
-  src/ui/relationshipIllustrations.tsx tests/e2e/round-168-relationships.spec.ts
-npm run typecheck -- --pretty false
-npm run lint -- --quiet
-npm run build
+npm run format:check
+npm run typecheck
+npm run lint
 npx vitest run --coverage=false src/simulation/relationships.test.ts \
-  src/simulation/verifier-round-168-relationships.test.ts \
+  src/simulation/opportunities.test.ts \
   src/simulation/verifier-round-169-relationships.test.ts \
-  src/simulation/opportunities.test.ts
-E2E_PORT=5308 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
-  npm run test:e2e -- tests/e2e/round-168-relationships.spec.ts
-VERIFY_EVIDENCE_DIR=.cache/verification/round-170-final \
+  src/simulation/verifier-round-170-relationships.test.ts --reporter=dot
+E2E_PORT=5315 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/round-168-relationships.spec.ts --reporter=line
+VERIFY_EVIDENCE_DIR=.cache/verification/round-171-final \
   npm_config_cache="$PWD/.cache/npm" \
   PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" \
-  E2E_PORT=5310 ./scripts/verify --profile=development
+  E2E_PORT=5316 ./scripts/verify --profile=development
 ```
 
 ## Important architectural decisions
 
-- Relationship state is optional on the existing `SimulationState`; restore
-  defaults it before structural validation and records
-  `schema-v7-relationship-rail-added` without a schema bump.
-- Follow-up eligibility is stage-based and deterministic. The engine rechecks
-  relationship eligibility and exclusive locks at resolution time, while
-  canonical offer content and existing save seals remain authoritative.
-- Passive income uses simulated seconds and a bounded three-decimal remainder;
-  money is credited only by the earned delta, so sub-tick calls and reloads do
-  not double-pay.
-- Exclusive income uses the canonical `$1.50` rate only after the primary
-  exclusive choice. The alternative remains at `$0.90` and keeps both public
-  lanes open.
-- The portrait and Info/status are mounted inside the existing opportunity
-  dock. CSS reserves a fixed compact relationship band and fixed navigation
-  band at large text instead of adding document or nested scrolling.
+- The finite tuple table is the relationship trust boundary; recent-opportunity
+  history is presentation throttling only and never proves provenance.
+- `lastUpdate` must match the latest legal record mutation and its authored
+  outcome. Relationship helper calls clamp a lower supplied tick to the latest
+  durable relationship tick, preserving monotonic records for direct callers.
+- Passive income remains simulated-second based with the existing sub-cent
+  remainder; only a fully canonical contract can advance it.
+- The existing opportunity rail remains the sole relationship surface. Compact
+  CSS and concise Info copy keep choices/receipt above fixed navigation at
+  320px/200% without adding document or nested scrolling.
 
 ## Known limitations and risks
 
-- The five portraits are bespoke local SVG busts, not external raster/anime
-  assets; independent visual review should confirm the desired art direction.
-- The exclusive fork currently locks exactly two authored public opportunity
-  IDs; future opportunity content must preserve that lock validation.
 - M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- The exclusive fork locks exactly two authored public IDs; future content must
+  preserve the canonical lock set or update the explicit table/decision.
 - No publication, deployment, or independent Verifier verdict was run by this
   role.
 
 ## Checks not run
 
 - Full-release/WebKit/native/performance lanes remain outside this development
-  candidate because they are parked under D-044.
+  candidate because they are parked under D-044. No independent Verifier or
+  publication/deployment was run by this role.
 
 ## Focused evidence
 
-- Relationship unit/opportunity matrix: 56/56 passed, including migration,
-  exact simulated-hour/sub-tick income, reload continuation, stale replay,
-  forged ineligible path, and locked-lane rejection.
-- Typecheck, lint, and production build passed.
-- Round-168 browser suite: 3/3 passed at 393px, 320px, 200% text, reload,
-  Info disclosure, Hold, alternative fork, and no document overflow. Captures:
-  `output/playwright/round-169/mara-retainer-393.png` and
-  `output/playwright/round-169/mara-exclusive-320-large.png`.
-- Final canonical `./scripts/verify --profile=development` passed catalog,
-  setup, format, lint, typecheck, unit `516/516`, all balance lanes, build,
-  production audit, and root browser `435/435`. It stopped at four legacy
-  Career/Jobs browser assertions caused by transient task IDs and a save retry
-  timing race. An isolated rerun of those exact four tests passed `4/4`.
-  Pages/offline did not run after the legacy browser stop. M7B remains parked
-  under D-044.
+- Format, typecheck, lint: passed.
+- Focused relationships/opportunities/verifier tests: 4 files, 65/65 passed.
+- Relationship browser suite: 3/3 passed at 393px, 320px, 200% text,
+  reload, Info disclosure, Hold, exact lock names, rate stakes, alternative
+  fork, and no document overflow. Captures:
+  `output/playwright/round-170/mara-retainer-open-393.png`,
+  `output/playwright/round-170/mara-retainer-393.png`, and
+  `output/playwright/round-170/mara-exclusive-320-large.png`.
+
+## Final evidence
+
+- `./scripts/verify --profile=development` passed with evidence in
+  `.cache/verification/round-171-final`: catalog, setup, format, lint,
+  typecheck, unit `527/527`, all balance lanes, build, production audit, root
+  browser/PWA `438/438`, and Pages/offline `2/2`.
+- The gate recorded `m7b-commercial-gate=blocked (parked under D-044)` and
+  exited successfully. This is development-candidate evidence, not release or
+  independent-verifier acceptance.
 
 ## Candidate commit
 
-- Exact SHA returned separately with the final clean-status check.
+- Exact SHA returned separately after the final development gate and clean
+  status check.
 
 ---
 

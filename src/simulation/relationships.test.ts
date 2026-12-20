@@ -7,7 +7,10 @@ import {
   sealSimulationState,
   tick,
 } from "./engine";
-import { createOpportunityOffer } from "./opportunities";
+import {
+  createOpportunityOffer,
+  getEligibleOpportunityIds,
+} from "./opportunities";
 import type { SimulationState } from "./types";
 import {
   applyRelationshipChoice,
@@ -123,6 +126,301 @@ describe("relationship arcs", () => {
     expect(relationshipEligible(state, "research-collab")).toBe(false);
     expect(relationshipEligible(state, "creator-studio")).toBe(false);
     expect(relationshipEligible(state, "maintainer-covenant")).toBe(false);
+  });
+
+  it("enumerates every legal Mara contract branch", () => {
+    for (const urgentChoice of ["primary", "alternative"] as const) {
+      const urgent = applyRelationshipChoice(
+        createInitialRelationshipState(),
+        "urgent-client",
+        urgentChoice,
+        1,
+      );
+      expect(isRelationshipStateShapeValid(urgent, 1)).toBe(true);
+      expect(urgent.contract).toBeNull();
+      if (urgentChoice === "alternative") {
+        expect(relationshipEligible(urgent, "client-contract")).toBe(false);
+        continue;
+      }
+
+      for (const contractChoice of ["primary", "alternative"] as const) {
+        const contracted = applyRelationshipChoice(
+          urgent,
+          "client-contract",
+          contractChoice,
+          2,
+        );
+        expect(isRelationshipStateShapeValid(contracted, 2)).toBe(true);
+        for (const retainerChoice of ["primary", "alternative"] as const) {
+          const retainer = applyRelationshipChoice(
+            contracted,
+            "client-retainer",
+            retainerChoice,
+            3,
+          );
+          expect(isRelationshipStateShapeValid(retainer, 3)).toBe(true);
+          if (retainerChoice === "alternative") {
+            expect(retainer.contract).toBeNull();
+            expect(relationshipEligible(retainer, "client-exclusive")).toBe(
+              false,
+            );
+            continue;
+          }
+
+          expect(retainer.contract).toMatchObject({
+            cashPerHour: 0.9,
+            exclusive: false,
+            lockedOpportunityIds: [],
+          });
+          for (const exclusiveChoice of ["primary", "alternative"] as const) {
+            const forked = applyRelationshipChoice(
+              retainer,
+              "client-exclusive",
+              exclusiveChoice,
+              4,
+            );
+            expect(isRelationshipStateShapeValid(forked, 4)).toBe(true);
+            expect(forked.contract).toMatchObject(
+              exclusiveChoice === "primary"
+                ? {
+                    cashPerHour: EXCLUSIVE_RETAINER_CASH_PER_HOUR,
+                    exclusive: true,
+                    lockedOpportunityIds: [
+                      "deskflow-popularity",
+                      "creator-review",
+                    ],
+                  }
+                : {
+                    cashPerHour: 0.9,
+                    exclusive: false,
+                    lockedOpportunityIds: [],
+                  },
+            );
+            expect(
+              applyRelationshipChoice(
+                forked,
+                "client-exclusive",
+                exclusiveChoice,
+                5,
+              ),
+            ).toEqual(forked);
+          }
+        }
+      }
+    }
+  });
+
+  it("enumerates both legal choices for every contact and closes replay", () => {
+    const arcs = [
+      {
+        recordId: "oren-rival" as const,
+        base: "rival-cup" as const,
+        followup: "rival-ally" as const,
+        baseAffinity: { primary: 8, alternative: 13 },
+        followupAffinity: {
+          primary: { primary: 28, alternative: 14 },
+          alternative: { primary: 33, alternative: 19 },
+        },
+      },
+      {
+        recordId: "ivo-researcher" as const,
+        base: "research-lead" as const,
+        followup: "research-collab" as const,
+        baseAffinity: { primary: 12, alternative: 8 },
+        followupAffinity: {
+          primary: { primary: 34, alternative: 19 },
+          alternative: { primary: 30, alternative: 15 },
+        },
+      },
+      {
+        recordId: "sana-creator" as const,
+        base: "creator-review" as const,
+        followup: "creator-studio" as const,
+        baseAffinity: { primary: 13, alternative: 7 },
+        followupAffinity: {
+          primary: { primary: 35, alternative: 21 },
+          alternative: { primary: 29, alternative: 15 },
+        },
+      },
+      {
+        recordId: "celia-maintainer" as const,
+        base: "maintainer-request" as const,
+        followup: "maintainer-covenant" as const,
+        baseAffinity: { primary: 13, alternative: 7 },
+        followupAffinity: {
+          primary: { primary: 35, alternative: 21 },
+          alternative: { primary: 29, alternative: 15 },
+        },
+      },
+    ] as const;
+
+    for (const arc of arcs) {
+      for (const baseChoice of ["primary", "alternative"] as const) {
+        let state = createInitialRelationshipState();
+        state = applyRelationshipChoice(state, arc.base, baseChoice, 1);
+        const baseRecord = state.records.find(
+          (record) => record.id === arc.recordId,
+        );
+        expect(baseRecord).toMatchObject({
+          affinity: arc.baseAffinity[baseChoice],
+          encounters: 1,
+          stage: 1,
+          lastOpportunityId: arc.base,
+          lastChoiceId: baseChoice,
+          relationshipBranch: baseChoice,
+        });
+        expect(isRelationshipStateShapeValid(state, 1)).toBe(true);
+        expect(relationshipEligible(state, arc.base)).toBe(false);
+
+        for (const followupChoice of ["primary", "alternative"] as const) {
+          const progressed = applyRelationshipChoice(
+            state,
+            arc.followup,
+            followupChoice,
+            2,
+          );
+          const followupRecord = progressed.records.find(
+            (record) => record.id === arc.recordId,
+          );
+          expect(followupRecord).toMatchObject({
+            affinity: arc.followupAffinity[baseChoice][followupChoice],
+            encounters: 2,
+            stage: 2,
+            lastOpportunityId: arc.followup,
+            lastChoiceId: followupChoice,
+            relationshipBranch: baseChoice,
+          });
+          expect(isRelationshipStateShapeValid(progressed, 2)).toBe(true);
+          expect(relationshipEligible(progressed, arc.followup)).toBe(false);
+          expect(
+            applyRelationshipChoice(
+              progressed,
+              arc.followup,
+              followupChoice,
+              3,
+            ),
+          ).toEqual(progressed);
+        }
+
+        expect(applyRelationshipChoice(state, arc.base, baseChoice, 3)).toEqual(
+          state,
+        );
+      }
+    }
+  });
+
+  it("keeps every base contact closed after recent-history eviction", () => {
+    const base = createEstablishedScenarioState(168_171);
+    const available = {
+      ...base,
+      jobs: { ...base.jobs, completed: 10 },
+      career: {
+        ...base.career,
+        schedule: { ...base.career.schedule, completedEvenings: 2 },
+        competition: { ...base.career.competition, progress: 0.2 },
+        product: { ...base.career.product, released: true },
+      },
+      hypeFear: { ...base.hypeFear, unlocked: true, attention: 0 },
+      research: { ...base.research, institutionalKnowledge: 0 },
+      opportunities: {
+        ...base.opportunities,
+        recentOpportunityIds: ["used-gpu-deal" as const],
+      },
+    };
+
+    const arcs = [
+      ["urgent-client", "primary"],
+      ["rival-cup", "alternative"],
+      ["research-lead", "primary"],
+      ["creator-review", "alternative"],
+      ["maintainer-request", "primary"],
+    ] as const;
+    for (const [opportunityId, choiceId] of arcs) {
+      const relationships = applyRelationshipChoice(
+        createInitialRelationshipState(),
+        opportunityId,
+        choiceId,
+        1,
+      );
+      const state = { ...available, relationships };
+      expect(getEligibleOpportunityIds(state)).not.toContain(opportunityId);
+    }
+  });
+
+  it("rejects a forged reachable-looking tuple before income or replay", () => {
+    expect(
+      isRelationshipStateShapeValid(
+        {
+          records: [null, null, null, null, null],
+          contract: null,
+          lastUpdate: null,
+        } as unknown,
+        0,
+      ),
+    ).toBe(false);
+
+    const initial = createInitialRelationshipState();
+    expect(
+      applyRelationshipChoice(
+        initial,
+        "urgent-client",
+        "bogus" as "primary",
+        1,
+      ),
+    ).toBe(initial);
+
+    let legal = initial;
+    legal = applyRelationshipChoice(legal, "urgent-client", "primary", 10);
+    legal = applyRelationshipChoice(legal, "client-contract", "primary", 20);
+    legal = applyRelationshipChoice(legal, "client-retainer", "primary", 30);
+    const forged = {
+      ...legal,
+      records: legal.records.map((record) =>
+        record.id === "mara-client" ? { ...record, encounters: 1 } : record,
+      ),
+    };
+    expect(isRelationshipStateShapeValid(forged, 30)).toBe(false);
+    expect(
+      applyRelationshipChoice(forged, "client-exclusive", "primary", 40),
+    ).toBe(forged);
+    expect(applyRetainerIncome(forged, 3600 / 70, 100).contract).toBeNull();
+
+    const restored = restoreSimulationState(
+      sealSimulationState({
+        ...createEstablishedScenarioState(168_172),
+        tick: 30,
+        relationships: forged,
+      }),
+    );
+    expect(restored.relationships).toEqual(createInitialRelationshipState());
+
+    const arcs = [
+      ["rival-cup", "rival-ally"],
+      ["research-lead", "research-collab"],
+      ["creator-review", "creator-studio"],
+      ["maintainer-request", "maintainer-covenant"],
+    ] as const;
+    for (const [base, followup] of arcs) {
+      const legal = applyRelationshipChoice(
+        createInitialRelationshipState(),
+        base,
+        "primary",
+        1,
+      );
+      const forgedArc = {
+        ...legal,
+        records: legal.records.map((record) =>
+          record.lastOpportunityId === base
+            ? { ...record, affinity: record.affinity + 1 }
+            : record,
+        ),
+      };
+      expect(isRelationshipStateShapeValid(forgedArc, 1)).toBe(false);
+      expect(applyRelationshipChoice(forgedArc, followup, "primary", 2)).toBe(
+        forgedArc,
+      );
+      expect(relationshipEligible(forgedArc, followup)).toBe(false);
+    }
   });
 
   it("migrates a sealed pre-relationship save without touching its run", () => {

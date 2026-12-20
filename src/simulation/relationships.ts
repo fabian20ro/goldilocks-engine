@@ -75,6 +75,132 @@ export const EXCLUSIVE_LOCKED_OPPORTUNITY_IDS = [
 export const STANDARD_RETAINER_CASH_PER_HOUR = 0.9;
 export const EXCLUSIVE_RETAINER_CASH_PER_HOUR = 1.5;
 
+type CanonicalRelationshipTuple = Pick<
+  RelationshipRecord,
+  "affinity" | "encounters" | "stage" | "lastOpportunityId" | "lastChoiceId"
+> & {
+  relationshipBranch: OpportunityChoiceId | null;
+};
+
+const tuple = (
+  affinity: number,
+  encounters: number,
+  stage: RelationshipStage,
+  lastOpportunityId: OpportunityId | null,
+  lastChoiceId: OpportunityChoiceId | null,
+  relationshipBranch: OpportunityChoiceId | null,
+): CanonicalRelationshipTuple => ({
+  affinity,
+  encounters,
+  stage,
+  lastOpportunityId,
+  lastChoiceId,
+  relationshipBranch,
+});
+
+/**
+ * Every durable relationship record must be reachable through the authored
+ * choices below.  This is deliberately finite: affinity and stage are not
+ * trusted as independent progress flags, and bounded opportunity history is
+ * never used as provenance.
+ */
+const CANONICAL_RELATIONSHIP_TUPLES: Record<
+  RelationshipId,
+  readonly CanonicalRelationshipTuple[]
+> = {
+  "mara-client": [
+    tuple(0, 0, 0, null, null, null),
+    tuple(7, 1, 0, "urgent-client", "alternative", "alternative"),
+    tuple(16, 1, 1, "urgent-client", "primary", "primary"),
+    tuple(24, 2, 2, "client-contract", "alternative", "primary"),
+    tuple(34, 2, 2, "client-contract", "primary", "primary"),
+    tuple(32, 3, 3, "client-retainer", "alternative", "primary"),
+    tuple(42, 3, 3, "client-retainer", "alternative", "primary"),
+    tuple(48, 3, 3, "client-retainer", "primary", "primary"),
+    tuple(58, 3, 3, "client-retainer", "primary", "primary"),
+    tuple(52, 4, 4, "client-exclusive", "alternative", "primary"),
+    tuple(62, 4, 4, "client-exclusive", "alternative", "primary"),
+    tuple(60, 4, 4, "client-exclusive", "primary", "primary"),
+    tuple(70, 4, 4, "client-exclusive", "primary", "primary"),
+  ],
+  "oren-rival": [
+    tuple(0, 0, 0, null, null, null),
+    tuple(8, 1, 1, "rival-cup", "primary", "primary"),
+    tuple(13, 1, 1, "rival-cup", "alternative", "alternative"),
+    tuple(28, 2, 2, "rival-ally", "primary", "primary"),
+    tuple(14, 2, 2, "rival-ally", "alternative", "primary"),
+    tuple(33, 2, 2, "rival-ally", "primary", "alternative"),
+    tuple(19, 2, 2, "rival-ally", "alternative", "alternative"),
+  ],
+  "ivo-researcher": [
+    tuple(0, 0, 0, null, null, null),
+    tuple(12, 1, 1, "research-lead", "primary", "primary"),
+    tuple(8, 1, 1, "research-lead", "alternative", "alternative"),
+    tuple(34, 2, 2, "research-collab", "primary", "primary"),
+    tuple(19, 2, 2, "research-collab", "alternative", "primary"),
+    tuple(30, 2, 2, "research-collab", "primary", "alternative"),
+    tuple(15, 2, 2, "research-collab", "alternative", "alternative"),
+  ],
+  "sana-creator": [
+    tuple(0, 0, 0, null, null, null),
+    tuple(13, 1, 1, "creator-review", "primary", "primary"),
+    tuple(7, 1, 1, "creator-review", "alternative", "alternative"),
+    tuple(35, 2, 2, "creator-studio", "primary", "primary"),
+    tuple(21, 2, 2, "creator-studio", "alternative", "primary"),
+    tuple(29, 2, 2, "creator-studio", "primary", "alternative"),
+    tuple(15, 2, 2, "creator-studio", "alternative", "alternative"),
+  ],
+  "celia-maintainer": [
+    tuple(0, 0, 0, null, null, null),
+    tuple(13, 1, 1, "maintainer-request", "primary", "primary"),
+    tuple(7, 1, 1, "maintainer-request", "alternative", "alternative"),
+    tuple(35, 2, 2, "maintainer-covenant", "primary", "primary"),
+    tuple(21, 2, 2, "maintainer-covenant", "alternative", "primary"),
+    tuple(29, 2, 2, "maintainer-covenant", "primary", "alternative"),
+    tuple(15, 2, 2, "maintainer-covenant", "alternative", "alternative"),
+  ],
+};
+
+function canonicalTupleForRecord(
+  record: RelationshipRecord,
+): CanonicalRelationshipTuple | null {
+  const branch = record.relationshipBranch ?? null;
+  return (
+    CANONICAL_RELATIONSHIP_TUPLES[record.id]?.find(
+      (candidate) =>
+        candidate.affinity === record.affinity &&
+        candidate.encounters === record.encounters &&
+        candidate.stage === record.stage &&
+        candidate.lastOpportunityId === record.lastOpportunityId &&
+        candidate.lastChoiceId === record.lastChoiceId &&
+        candidate.relationshipBranch === branch,
+    ) ?? null
+  );
+}
+
+function relationshipRecordIsInitial(record: RelationshipRecord): boolean {
+  const canonical = canonicalTupleForRecord(record);
+  return (
+    canonical !== null &&
+    canonical.encounters === 0 &&
+    canonical.lastOpportunityId === null
+  );
+}
+
+function maraContractMode(
+  record: RelationshipRecord,
+): "none" | "standard" | "exclusive" {
+  if (canonicalTupleForRecord(record) === null) return "none";
+  if (
+    record.lastOpportunityId === "client-retainer" &&
+    record.lastChoiceId === "primary"
+  )
+    return "standard";
+  if (record.lastOpportunityId === "client-exclusive")
+    return record.lastChoiceId === "primary" ? "exclusive" : "standard";
+  return "none";
+}
+
 function contractLocksAreCanonical(contract: RelationshipContract): boolean {
   const ids = contract.lockedOpportunityIds;
   if (!Array.isArray(ids) || new Set(ids).size !== ids.length) return false;
@@ -91,20 +217,8 @@ function maraContractProgressIsCanonical(
 ): boolean {
   const mara = records.find((record) => record.id === "mara-client");
   if (!mara) return false;
-  if (contract.exclusive) {
-    return (
-      mara.stage === 4 &&
-      mara.lastOpportunityId === "client-exclusive" &&
-      mara.lastChoiceId === "primary"
-    );
-  }
   return (
-    (mara.stage === 3 &&
-      mara.lastOpportunityId === "client-retainer" &&
-      mara.lastChoiceId === "primary") ||
-    (mara.stage === 4 &&
-      mara.lastOpportunityId === "client-exclusive" &&
-      mara.lastChoiceId === "alternative")
+    maraContractMode(mara) === (contract.exclusive ? "exclusive" : "standard")
   );
 }
 
@@ -200,7 +314,7 @@ export function isRelationshipStateShapeValid(
     return false;
   if (
     !RELATIONSHIP_IDS.every((id) =>
-      state.records.some((record) => record.id === id),
+      state.records.some((record) => record && record.id === id),
     )
   )
     return false;
@@ -235,31 +349,79 @@ export function isRelationshipStateShapeValid(
     )
   )
     return false;
+
+  if (
+    !state.records.every((record) => canonicalTupleForRecord(record) !== null)
+  )
+    return false;
+
   const contract = state.contract;
-  if (contract === null)
-    return state.lastUpdate === null || validUpdate(state.lastUpdate, tick);
-  return (
-    contract.id === "mara-retainer" &&
-    typeof contract.title === "string" &&
-    contract.title.length > 0 &&
-    Number.isFinite(contract.cashPerHour) &&
-    contract.cashPerHour ===
-      (contract.exclusive
-        ? EXCLUSIVE_RETAINER_CASH_PER_HOUR
-        : STANDARD_RETAINER_CASH_PER_HOUR) &&
-    Number.isFinite(contract.totalEarned) &&
-    contract.totalEarned >= 0 &&
-    Number.isFinite(contract.cashRemainder) &&
-    contract.cashRemainder >= 0 &&
-    contract.cashRemainder < 0.001 &&
-    Number.isSafeInteger(contract.startedAtTick) &&
-    contract.startedAtTick >= 0 &&
-    contract.startedAtTick <= tick &&
-    typeof contract.exclusive === "boolean" &&
-    contractLocksAreCanonical(contract) &&
-    maraContractProgressIsCanonical(state.records, contract) &&
-    (state.lastUpdate === null || validUpdate(state.lastUpdate, tick))
+  const mara = state.records.find((record) => record.id === "mara-client");
+  if (!mara) return false;
+  const contractMode = maraContractMode(mara);
+  if (contract === null) {
+    if (contractMode !== "none") return false;
+  } else {
+    if (typeof contract !== "object") return false;
+    if (
+      contractMode === "none" ||
+      (contract.exclusive && contractMode !== "exclusive") ||
+      (!contract.exclusive && contractMode !== "standard")
+    )
+      return false;
+    if (
+      contract.id !== "mara-retainer" ||
+      typeof contract.title !== "string" ||
+      contract.title !== "Mara · permanent retainer" ||
+      !Number.isFinite(contract.cashPerHour) ||
+      contract.cashPerHour !==
+        (contract.exclusive
+          ? EXCLUSIVE_RETAINER_CASH_PER_HOUR
+          : STANDARD_RETAINER_CASH_PER_HOUR) ||
+      !Number.isFinite(contract.totalEarned) ||
+      contract.totalEarned < 0 ||
+      !Number.isFinite(contract.cashRemainder) ||
+      contract.cashRemainder < 0 ||
+      contract.cashRemainder >= 0.001 ||
+      !Number.isSafeInteger(contract.startedAtTick) ||
+      contract.startedAtTick < 0 ||
+      contract.startedAtTick > tick ||
+      contract.startedAtTick > mara.lastUpdatedTick ||
+      typeof contract.exclusive !== "boolean" ||
+      !contractLocksAreCanonical(contract) ||
+      !maraContractProgressIsCanonical(state.records, contract)
+    )
+      return false;
+  }
+
+  if (state.lastUpdate === null) {
+    return state.records.every((record) => relationshipRecordIsInitial(record));
+  }
+  if (!validUpdate(state.lastUpdate, tick)) return false;
+  const updatedRecord = state.records.find(
+    (record) => record.id === state.lastUpdate?.relationshipId,
   );
+  if (
+    !updatedRecord ||
+    relationshipRecordIsInitial(updatedRecord) ||
+    updatedRecord.lastUpdatedTick !== state.lastUpdate.updatedAtTick ||
+    state.lastUpdate.characterName !== relationshipSpec(updatedRecord.id).name
+  )
+    return false;
+  const lastOpportunityId = updatedRecord.lastOpportunityId;
+  const lastChoiceId = updatedRecord.lastChoiceId;
+  if (lastOpportunityId === null || lastChoiceId === null) return false;
+  const effect = effectFor(lastOpportunityId, lastChoiceId);
+  if (!effect) return false;
+  if (
+    state.lastUpdate.title !== effect.title ||
+    state.lastUpdate.summary !== effect.summary
+  )
+    return false;
+  const latestRelationshipTick = Math.max(
+    ...state.records.map((record) => record.lastUpdatedTick),
+  );
+  return state.lastUpdate.updatedAtTick >= latestRelationshipTick;
 }
 
 function validUpdate(value: RelationshipUpdate, tick: number): boolean {
@@ -294,37 +456,55 @@ export function relationshipEligible(
   const safeState = state ?? createInitialRelationshipState();
   const id = relationshipForOpportunity(opportunityId);
   if (!id) return true;
+  if (!isRelationshipStateShapeValid(safeState)) return false;
   const record = relationshipRecord(safeState, id);
   switch (opportunityId) {
     case "urgent-client":
       // The first Mara brief is a one-shot introduction. Recent history is
       // intentionally insufficient because it is bounded and may evict IDs.
-      return record.encounters === 0 && record.lastOpportunityId === null;
+      return relationshipRecordIsInitial(record);
     case "client-contract":
       return (
-        id === "mara-client" && record.affinity >= 10 && record.stage === 1
+        id === "mara-client" &&
+        record.stage === 1 &&
+        record.lastOpportunityId === "urgent-client"
       );
     case "client-retainer":
       return (
-        id === "mara-client" && record.affinity >= 24 && record.stage === 2
+        id === "mara-client" &&
+        record.stage === 2 &&
+        record.lastOpportunityId === "client-contract"
       );
     case "client-exclusive":
       return Boolean(
         safeState.contract &&
           safeState.contract.id === "mara-retainer" &&
           !safeState.contract.exclusive &&
-          record.stage === 3,
+          record.stage === 3 &&
+          record.lastOpportunityId === "client-retainer" &&
+          record.lastChoiceId === "primary",
       );
+    case "rival-cup":
+    case "research-lead":
+    case "creator-review":
+    case "maintainer-request":
+      // These introductions are also one-shot. The recent-opportunity list is
+      // a presentation throttle, not durable provenance.
+      return relationshipRecordIsInitial(record);
     case "rival-ally":
-      return record.stage === 1;
+      return record.stage === 1 && record.lastOpportunityId === "rival-cup";
     case "research-collab":
-      return record.stage === 1;
+      return record.stage === 1 && record.lastOpportunityId === "research-lead";
     case "creator-studio":
-      return record.stage === 1;
+      return (
+        record.stage === 1 && record.lastOpportunityId === "creator-review"
+      );
     case "maintainer-covenant":
-      return record.stage === 1;
+      return (
+        record.stage === 1 && record.lastOpportunityId === "maintainer-request"
+      );
     default:
-      return true;
+      return false;
   }
 }
 
@@ -475,10 +655,37 @@ export function applyRelationshipChoice(
   choiceId: OpportunityChoiceId,
   tick: number,
 ): RelationshipState {
-  const current =
-    state && isRelationshipStateShapeValid(state, tick)
-      ? state
-      : createInitialRelationshipState();
+  const stateTicks =
+    state && Array.isArray(state.records)
+      ? state.records.flatMap((record) => {
+          if (typeof record !== "object" || record === null) return [];
+          const value = (record as { lastUpdatedTick?: unknown })
+            .lastUpdatedTick;
+          return Number.isSafeInteger(value) ? [value as number] : [];
+        })
+      : [];
+  const validationTick = Math.max(
+    0,
+    tick,
+    ...stateTicks,
+    ...(state?.lastUpdate ? [state.lastUpdate.updatedAtTick] : []),
+    ...(state?.contract ? [state.contract.startedAtTick] : []),
+  );
+  if (state && !isRelationshipStateShapeValid(state, validationTick))
+    return state;
+  const current = state ?? createInitialRelationshipState();
+  // The opportunity engine also validates this boundary, but keeping the
+  // domain helper idempotent prevents direct callers, stale offers, or replay
+  // tools from minting another encounter or payout.
+  if (
+    (choiceId !== "primary" && choiceId !== "alternative") ||
+    !relationshipEligible(current, opportunityId)
+  )
+    return current;
+  const effectiveTick = Math.max(
+    tick,
+    ...current.records.map((record) => record.lastUpdatedTick),
+  );
   const effect = effectFor(opportunityId, choiceId);
   if (!effect) return current;
   const existing = relationshipRecord(current, effect.id);
@@ -490,7 +697,7 @@ export function applyRelationshipChoice(
     stage: Math.max(existing.stage, effect.stage) as RelationshipStage,
     lastOpportunityId: opportunityId,
     lastChoiceId: choiceId,
-    lastUpdatedTick: tick,
+    lastUpdatedTick: effectiveTick,
     relationshipBranch:
       existing.relationshipBranch ??
       (existing.stage === 0 &&
@@ -512,7 +719,7 @@ export function applyRelationshipChoice(
           cashPerHour: STANDARD_RETAINER_CASH_PER_HOUR,
           totalEarned: 0,
           cashRemainder: 0,
-          startedAtTick: tick,
+          startedAtTick: effectiveTick,
           exclusive: false,
           lockedOpportunityIds: [],
         } satisfies RelationshipContract)
@@ -534,7 +741,7 @@ export function applyRelationshipChoice(
     characterName: spec.name,
     title: effect.title,
     summary: effect.summary,
-    updatedAtTick: tick,
+    updatedAtTick: effectiveTick,
   };
   return {
     records: current.records.map((item) =>

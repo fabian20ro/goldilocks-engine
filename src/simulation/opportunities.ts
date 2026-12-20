@@ -283,8 +283,9 @@ function eligible(state: SimulationState, id: OpportunityId): boolean {
       );
     case "rival-cup":
       return (
-        state.career.schedule.completedEvenings >= 1 ||
-        state.career.competition.progress >= 0.05
+        (state.career.schedule.completedEvenings >= 1 ||
+          state.career.competition.progress >= 0.05) &&
+        relationshipEligible(state.relationships, id)
       );
     case "deskflow-popularity":
       return (
@@ -299,10 +300,16 @@ function eligible(state: SimulationState, id: OpportunityId): boolean {
       );
     case "research-lead":
       return (
-        state.jobs.completed >= 3 && state.research.institutionalKnowledge < 3
+        state.jobs.completed >= 3 &&
+        state.research.institutionalKnowledge < 3 &&
+        relationshipEligible(state.relationships, id)
       );
     case "creator-review":
-      return state.hypeFear.unlocked && state.hypeFear.attention < 95;
+      return (
+        state.hypeFear.unlocked &&
+        state.hypeFear.attention < 95 &&
+        relationshipEligible(state.relationships, id)
+      );
     case "reliability-audit":
       return (
         state.jobs.completed >= 3 || state.career.evaluation.coverage >= 0.15
@@ -314,8 +321,9 @@ function eligible(state: SimulationState, id: OpportunityId): boolean {
       );
     case "maintainer-request":
       return (
-        state.career.product.released ||
-        state.research.institutionalKnowledge >= 0.5
+        (state.career.product.released ||
+          state.research.institutionalKnowledge >= 0.5) &&
+        relationshipEligible(state.relationships, id)
       );
     case "benchmark-anomaly":
       return (
@@ -522,7 +530,7 @@ function opportunityOptions(
       return [
         option(
           "primary",
-          "Take the exclusive lane",
+          "Exclusive",
           "Mara guarantees the retainer, but asks you to skip two public lanes.",
           [
             stake("rep", 0.12, "reputation"),
@@ -533,7 +541,7 @@ function opportunityOptions(
         ),
         option(
           "alternative",
-          "Keep your independence",
+          "Independent",
           "Keep the retainer and leave the public opportunities open.",
           [
             stake("rep", 0.04, "reputation"),
@@ -964,7 +972,7 @@ export function createOpportunityOffer(
         title: "Mara asks for the exclusive lane",
         kicker: "CONTRACT FORK",
         summary: "Guaranteed retainer income, with two public lanes closed.",
-        details: `The exclusive route pays $${EXCLUSIVE_RETAINER_CASH_PER_HOUR.toFixed(2)} per simulated hour, but locks future Deskflow popularity and creator review opportunities. Keeping independence preserves those routes with the $${STANDARD_RETAINER_CASH_PER_HOUR.toFixed(2)} rate.`,
+        details: `Exclusive: $${EXCLUSIVE_RETAINER_CASH_PER_HOUR.toFixed(2)}/h; locks Deskflow popularity + creator review. Independence keeps both lanes at $${STANDARD_RETAINER_CASH_PER_HOUR.toFixed(2)}/h.`,
       },
       "rival-cup": {
         title: "A rival opens the Cup window",
