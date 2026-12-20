@@ -716,6 +716,12 @@ export interface RelationshipRecord {
   lastUpdatedTick: number;
   /** First contact choice. It survives later encounters and shapes follow-up weight. */
   relationshipBranch?: OpportunityChoiceId | null;
+  /**
+   * Mara-only provenance for the retainer.  This survives the later exclusive
+   * fork because the current relationship tuple no longer contains the first
+   * retainer encounter.
+   */
+  retainerAcceptedAtTick?: number | null;
 }
 
 export interface RelationshipContract {
@@ -724,7 +730,16 @@ export interface RelationshipContract {
   cashPerHour: number;
   totalEarned: number;
   cashRemainder: number;
+  /** Exact engine tick at which the retainer choice was accepted. */
   startedAtTick: number;
+  /** Exact engine tick through which passive income has been credited. */
+  lastCreditedTick?: number;
+  /** Canonical wall-clock seconds credited at the standard rate. */
+  creditedStandardSeconds?: number;
+  /** Canonical wall-clock seconds credited at the exclusive rate. */
+  creditedExclusiveSeconds?: number;
+  /** Exact engine tick at which the exclusive rate was accepted. */
+  exclusiveStartedAtTick?: number | null;
   exclusive: boolean;
   lockedOpportunityIds: readonly OpportunityId[];
 }

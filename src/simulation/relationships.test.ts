@@ -103,6 +103,67 @@ describe("relationship arcs", () => {
     expect(subTick.contract?.cashRemainder).toBeCloseTo(0, 6);
   });
 
+  it("keeps retainer provenance and rate-split ledger across duplicate ticks", () => {
+    let state = createInitialRelationshipState();
+    state = applyRelationshipChoice(state, "urgent-client", "primary", 10);
+    state = applyRelationshipChoice(state, "client-contract", "primary", 20);
+    state = applyRelationshipChoice(state, "client-retainer", "primary", 30);
+    expect(state.contract).toMatchObject({
+      startedAtTick: 30,
+      lastCreditedTick: 30,
+      creditedStandardSeconds: 0,
+      creditedExclusiveSeconds: 0,
+      exclusiveStartedAtTick: null,
+    });
+
+    const paidStandard = applyRetainerIncome(state, 1, 100);
+    expect(paidStandard.contract).toMatchObject({
+      startedAtTick: 30,
+      lastCreditedTick: 100,
+      creditedStandardSeconds: 1,
+      creditedExclusiveSeconds: 0,
+    });
+    expect(paidStandard.contract?.totalEarned).toBe(0.017);
+    expect(paidStandard.contract?.cashRemainder).toBeCloseTo(0.0005, 6);
+    expect(applyRetainerIncome(paidStandard, 100, 100)).toEqual(paidStandard);
+
+    const exclusive = applyRelationshipChoice(
+      paidStandard,
+      "client-exclusive",
+      "primary",
+      110,
+    );
+    expect(exclusive.contract).toMatchObject({
+      startedAtTick: 30,
+      lastCreditedTick: 110,
+      creditedStandardSeconds: 1,
+      creditedExclusiveSeconds: 0,
+      exclusiveStartedAtTick: 110,
+    });
+    const paidExclusive = applyRetainerIncome(exclusive, 1, 120);
+    expect(paidExclusive.contract).toMatchObject({
+      startedAtTick: 30,
+      creditedStandardSeconds: 1,
+      creditedExclusiveSeconds: 1,
+    });
+    expect(paidExclusive.contract?.totalEarned).toBe(0.046);
+    expect(paidExclusive.contract?.cashRemainder).toBeCloseTo(0.000667, 6);
+    expect(isRelationshipStateShapeValid(paidExclusive, 120)).toBe(true);
+  });
+
+  it("rejects a ledger that cannot reproduce its earned balance", () => {
+    let state = createInitialRelationshipState();
+    state = applyRelationshipChoice(state, "urgent-client", "primary", 10);
+    state = applyRelationshipChoice(state, "client-contract", "primary", 20);
+    state = applyRelationshipChoice(state, "client-retainer", "primary", 30);
+    const forged = {
+      ...state,
+      contract: { ...state.contract!, totalEarned: 999 },
+    };
+    expect(isRelationshipStateShapeValid(forged, 30)).toBe(false);
+    expect(applyRetainerIncome(forged, 1, 40).contract).toBeNull();
+  });
+
   it("keeps independent arcs distinct and branchable", () => {
     let state = createInitialRelationshipState();
     state = applyRelationshipChoice(state, "rival-cup", "primary", 1);

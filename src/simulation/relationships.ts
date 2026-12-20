@@ -75,6 +75,65 @@ export const EXCLUSIVE_LOCKED_OPPORTUNITY_IDS = [
 export const STANDARD_RETAINER_CASH_PER_HOUR = 0.9;
 export const EXCLUSIVE_RETAINER_CASH_PER_HOUR = 1.5;
 
+/**
+ * The engine advances its state clock in milliseconds, while passive income
+ * receives the canonical real elapsed seconds for the quantum.  Keep the
+ * conversion here explicit: a state tick is provenance/order, never a second.
+ */
+const RETAINER_SIMULATION_TIME_SCALE = 70;
+const MAX_RETAINER_CREDITED_SECONDS = 1_000_000_000;
+const RETAINER_LEDGER_EPSILON = 1e-8;
+
+interface RetainerLedger {
+  totalEarned: number;
+  cashRemainder: number;
+}
+
+function retainerLedgerFor(
+  standardSeconds: number,
+  exclusiveSeconds: number,
+): RetainerLedger | null {
+  if (
+    !Number.isFinite(standardSeconds) ||
+    !Number.isFinite(exclusiveSeconds) ||
+    standardSeconds < 0 ||
+    exclusiveSeconds < 0 ||
+    standardSeconds > MAX_RETAINER_CREDITED_SECONDS ||
+    exclusiveSeconds > MAX_RETAINER_CREDITED_SECONDS
+  )
+    return null;
+  const raw =
+    ((standardSeconds * STANDARD_RETAINER_CASH_PER_HOUR +
+      exclusiveSeconds * EXCLUSIVE_RETAINER_CASH_PER_HOUR) *
+      RETAINER_SIMULATION_TIME_SCALE) /
+    3600;
+  if (!Number.isFinite(raw)) return null;
+  const totalEarned = Math.floor((raw + 1e-6) * 1000) / 1000;
+  return {
+    totalEarned,
+    cashRemainder: Number(Math.max(0, raw - totalEarned).toFixed(9)),
+  };
+}
+
+function retainerLedgerMatches(contract: RelationshipContract): boolean {
+  if (
+    typeof contract.creditedStandardSeconds !== "number" ||
+    typeof contract.creditedExclusiveSeconds !== "number"
+  )
+    return false;
+  const expected = retainerLedgerFor(
+    contract.creditedStandardSeconds,
+    contract.creditedExclusiveSeconds,
+  );
+  return (
+    expected !== null &&
+    Math.abs(contract.totalEarned - expected.totalEarned) <=
+      RETAINER_LEDGER_EPSILON &&
+    Math.abs(contract.cashRemainder - expected.cashRemainder) <=
+      RETAINER_LEDGER_EPSILON
+  );
+}
+
 type CanonicalRelationshipTuple = Pick<
   RelationshipRecord,
   "affinity" | "encounters" | "stage" | "lastOpportunityId" | "lastChoiceId"
@@ -248,6 +307,7 @@ const makeRelationshipRecord = (id: RelationshipId): RelationshipRecord => ({
   lastChoiceId: null,
   lastUpdatedTick: 0,
   relationshipBranch: null,
+  retainerAcceptedAtTick: null,
 });
 
 export function createInitialRelationshipState(): RelationshipState {
@@ -343,6 +403,9 @@ export function isRelationshipStateShapeValid(
           record.relationshipBranch === null ||
           record.relationshipBranch === "primary" ||
           record.relationshipBranch === "alternative") &&
+        (record.retainerAcceptedAtTick === undefined ||
+          record.retainerAcceptedAtTick === null ||
+          Number.isSafeInteger(record.retainerAcceptedAtTick)) &&
         Number.isSafeInteger(record.lastUpdatedTick) &&
         record.lastUpdatedTick >= 0 &&
         record.lastUpdatedTick <= tick,
@@ -358,6 +421,30 @@ export function isRelationshipStateShapeValid(
   const contract = state.contract;
   const mara = state.records.find((record) => record.id === "mara-client");
   if (!mara) return false;
+  const maraRetainerAcceptedAtTick = mara.retainerAcceptedAtTick ?? null;
+  if (
+    state.records.some(
+      (record) =>
+        record.id !== "mara-client" && record.retainerAcceptedAtTick != null,
+    )
+  )
+    return false;
+  const maraHasRetainer =
+    (mara.lastOpportunityId === "client-retainer" &&
+      mara.lastChoiceId === "primary") ||
+    mara.lastOpportunityId === "client-exclusive";
+  if (!maraHasRetainer && maraRetainerAcceptedAtTick !== null) return false;
+  if (
+    maraHasRetainer &&
+    (maraRetainerAcceptedAtTick === null ||
+      !Number.isSafeInteger(maraRetainerAcceptedAtTick) ||
+      maraRetainerAcceptedAtTick < 0 ||
+      (mara.lastOpportunityId === "client-retainer" &&
+        maraRetainerAcceptedAtTick !== mara.lastUpdatedTick) ||
+      (mara.lastOpportunityId === "client-exclusive" &&
+        maraRetainerAcceptedAtTick > mara.lastUpdatedTick))
+  )
+    return false;
   const contractMode = maraContractMode(mara);
   if (contract === null) {
     if (contractMode !== "none") return false;
@@ -369,6 +456,7 @@ export function isRelationshipStateShapeValid(
       (!contract.exclusive && contractMode !== "standard")
     )
       return false;
+    const exclusiveStartedAtTick = contract.exclusiveStartedAtTick ?? null;
     if (
       contract.id !== "mara-retainer" ||
       typeof contract.title !== "string" ||
@@ -386,7 +474,26 @@ export function isRelationshipStateShapeValid(
       !Number.isSafeInteger(contract.startedAtTick) ||
       contract.startedAtTick < 0 ||
       contract.startedAtTick > tick ||
-      contract.startedAtTick > mara.lastUpdatedTick ||
+      contract.startedAtTick !== maraRetainerAcceptedAtTick ||
+      !Number.isSafeInteger(contract.lastCreditedTick) ||
+      contract.lastCreditedTick! < contract.startedAtTick ||
+      contract.lastCreditedTick! > tick ||
+      !Number.isFinite(contract.creditedStandardSeconds) ||
+      contract.creditedStandardSeconds! < 0 ||
+      contract.creditedStandardSeconds! > MAX_RETAINER_CREDITED_SECONDS ||
+      !Number.isFinite(contract.creditedExclusiveSeconds) ||
+      contract.creditedExclusiveSeconds! < 0 ||
+      contract.creditedExclusiveSeconds! > MAX_RETAINER_CREDITED_SECONDS ||
+      (contract.exclusive
+        ? contract.creditedStandardSeconds! < 0
+        : contract.creditedExclusiveSeconds! !== 0) ||
+      !retainerLedgerMatches(contract) ||
+      (contract.exclusive
+        ? !Number.isSafeInteger(contract.exclusiveStartedAtTick) ||
+          exclusiveStartedAtTick! < contract.startedAtTick ||
+          exclusiveStartedAtTick! !== mara.lastUpdatedTick ||
+          contract.lastCreditedTick! < exclusiveStartedAtTick!
+        : exclusiveStartedAtTick !== null) ||
       typeof contract.exclusive !== "boolean" ||
       !contractLocksAreCanonical(contract) ||
       !maraContractProgressIsCanonical(state.records, contract)
@@ -669,7 +776,15 @@ export function applyRelationshipChoice(
     tick,
     ...stateTicks,
     ...(state?.lastUpdate ? [state.lastUpdate.updatedAtTick] : []),
-    ...(state?.contract ? [state.contract.startedAtTick] : []),
+    ...(state?.contract
+      ? [
+          state.contract.startedAtTick,
+          state.contract.lastCreditedTick ?? state.contract.startedAtTick,
+          ...(typeof state.contract.exclusiveStartedAtTick === "number"
+            ? [state.contract.exclusiveStartedAtTick]
+            : []),
+        ]
+      : []),
   );
   if (state && !isRelationshipStateShapeValid(state, validationTick))
     return state;
@@ -685,6 +800,9 @@ export function applyRelationshipChoice(
   const effectiveTick = Math.max(
     tick,
     ...current.records.map((record) => record.lastUpdatedTick),
+    ...(current.contract
+      ? [current.contract.lastCreditedTick ?? current.contract.startedAtTick]
+      : []),
   );
   const effect = effectFor(opportunityId, choiceId);
   if (!effect) return current;
@@ -708,6 +826,12 @@ export function applyRelationshipChoice(
         opportunityId === "maintainer-request")
         ? choiceId
         : null),
+    retainerAcceptedAtTick:
+      effect.id === "mara-client" &&
+      opportunityId === "client-retainer" &&
+      choiceId === "primary"
+        ? effectiveTick
+        : (existing.retainerAcceptedAtTick ?? null),
   };
   const contract =
     opportunityId === "client-retainer" &&
@@ -720,6 +844,10 @@ export function applyRelationshipChoice(
           totalEarned: 0,
           cashRemainder: 0,
           startedAtTick: effectiveTick,
+          lastCreditedTick: effectiveTick,
+          creditedStandardSeconds: 0,
+          creditedExclusiveSeconds: 0,
+          exclusiveStartedAtTick: null,
           exclusive: false,
           lockedOpportunityIds: [],
         } satisfies RelationshipContract)
@@ -729,13 +857,30 @@ export function applyRelationshipChoice(
         ? {
             ...current.contract,
             cashPerHour: EXCLUSIVE_RETAINER_CASH_PER_HOUR,
+            lastCreditedTick: Math.max(
+              current.contract.lastCreditedTick ??
+                current.contract.startedAtTick,
+              effectiveTick,
+            ),
+            exclusiveStartedAtTick: effectiveTick,
             exclusive: true,
             lockedOpportunityIds: [
               "deskflow-popularity",
               "creator-review",
             ] as const,
           }
-        : current.contract;
+        : opportunityId === "client-exclusive" &&
+            choiceId === "alternative" &&
+            current.contract
+          ? {
+              ...current.contract,
+              lastCreditedTick: Math.max(
+                current.contract.lastCreditedTick ??
+                  current.contract.startedAtTick,
+                effectiveTick,
+              ),
+            }
+          : current.contract;
   const update: RelationshipUpdate = {
     relationshipId: effect.id,
     characterName: spec.name,
@@ -758,25 +903,44 @@ export function applyRetainerIncome(
   tick: number,
 ): RelationshipState {
   const current =
-    state && isRelationshipStateShapeValid(state, tick)
+    state &&
+    Number.isSafeInteger(tick) &&
+    isRelationshipStateShapeValid(state, tick)
       ? state
       : createInitialRelationshipState();
   if (
     !current.contract ||
-    !maraContractProgressIsCanonical(current.records, current.contract) ||
-    elapsedSeconds <= 0
+    !maraContractProgressIsCanonical(current.records, current.contract)
   )
     return current.contract === null ? current : { ...current, contract: null };
-  const raw =
-    (current.contract.cashPerHour * (elapsedSeconds * 70)) / 3600 +
-    current.contract.cashRemainder;
-  const earned = Math.floor((raw + 1e-6) * 1000) / 1000;
+  if (
+    !Number.isFinite(elapsedSeconds) ||
+    elapsedSeconds <= 0 ||
+    !Number.isSafeInteger(tick) ||
+    tick <=
+      (current.contract.lastCreditedTick ?? current.contract.startedAtTick)
+  )
+    return current;
+  const creditedStandardSeconds = current.contract.creditedStandardSeconds ?? 0;
+  const creditedExclusiveSeconds =
+    current.contract.creditedExclusiveSeconds ?? 0;
+  const standardSeconds = current.contract.exclusive
+    ? creditedStandardSeconds
+    : creditedStandardSeconds + elapsedSeconds;
+  const exclusiveSeconds = current.contract.exclusive
+    ? creditedExclusiveSeconds + elapsedSeconds
+    : creditedExclusiveSeconds;
+  const ledger = retainerLedgerFor(standardSeconds, exclusiveSeconds);
+  if (!ledger) return current;
   return {
     ...current,
     contract: {
       ...current.contract,
-      totalEarned: Number((current.contract.totalEarned + earned).toFixed(3)),
-      cashRemainder: Number(Math.max(0, raw - earned).toFixed(9)),
+      totalEarned: ledger.totalEarned,
+      cashRemainder: ledger.cashRemainder,
+      lastCreditedTick: tick,
+      creditedStandardSeconds: standardSeconds,
+      creditedExclusiveSeconds: exclusiveSeconds,
     },
   };
 }

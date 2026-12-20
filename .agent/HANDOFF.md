@@ -1,3 +1,107 @@
+# Candidate handoff — Round 172 retainer ledger repair
+
+Implementation base: `57f83f2e024b14d37154a2dc975c9a361519d149`. Development
+candidate only; no independent Verifier verdict, publication, or deployment.
+
+## Implemented behavior summary
+
+- Mara's retainer now persists an independent acceptance tick on the Mara
+  record and keeps `startedAtTick` unchanged through the exclusive fork.
+- The contract stores the last credited engine tick, standard-rate elapsed
+  seconds, exclusive-rate elapsed seconds, and exclusive acceptance tick.
+  `totalEarned` and the sub-cent remainder are derived from that canonical
+  ledger and cross-validated before any passive income is applied.
+- Same/backward ticks, invalid elapsed values, rate/provenance mismatches, and
+  forged totals fail closed; duplicate calls preserve the valid contract.
+  Standard and exclusive credits remain separate across online quanta, offline
+  bounded hours, save/restore, fractions, and the rate switch.
+- Added focused normal, duplicate-tick, rate-switch, restore-compatible, and
+  forged-ledger tests while retaining all prior five-contact/one-shot tests.
+
+## Plan requirements covered
+
+- D-102 economy/save boundary: Worker-authoritative simulated-second income,
+  carried sub-cent remainder, no duplicate resolution payout, and schema-7
+  fail-closed validation.
+- D-103 integrity closure: exact Mara retainer provenance and canonical
+  standard/exclusive state remain required before passive income.
+- Existing opportunity rail, PWA/offline, portrait accessibility, and
+  no-new-navigation boundaries remain unchanged. No `plan.md` or immutable
+  verifier report edits.
+
+## Verifier findings resolved
+
+- `V-171-001`: start provenance is tied to the durable Mara acceptance tick;
+  earnings/remainder must reproduce from the stored rate-split elapsed ledger,
+  so forged balances cannot be preserved or minted.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run typecheck
+npm run lint
+npx vitest run --coverage=false src/simulation/relationships.test.ts \
+  src/simulation/opportunities.test.ts \
+  src/simulation/verifier-round-169-relationships.test.ts \
+  src/simulation/verifier-round-170-relationships.test.ts \
+  src/simulation/verifier-round-171-relationships.test.ts --reporter=dot
+VERIFY_EVIDENCE_DIR=.cache/verification/round-172-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5317 \
+  ./scripts/verify --profile=development
+```
+
+Permissioned final run used the same command with
+`VERIFY_EVIDENCE_DIR=.cache/verification/round-172-final-escalated` and
+`E2E_PORT=5318` because the sandbox blocked the repository `tsx` IPC pipe.
+
+## Important architectural decisions
+
+- State ticks are ordering/provenance in milliseconds; the engine's supplied
+  canonical elapsed seconds are the only duration credited to the ledger.
+- A finite ledger split by rate is the accounting trust boundary. Total cash
+  and remainder are deterministic projections, not independent mutable input.
+- The exact acceptance tick is duplicated on the Mara record so a later
+  exclusive tuple cannot overwrite the original retainer provenance.
+
+## Known limitations and risks
+
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- Relationship contracts from earlier Round-171 candidate saves lack the new
+  accounting fields and therefore reset to the safe zeroed relationship rail
+  at restore, consistent with malformed-state fail-closed recovery.
+- No publication, deployment, or independent Verifier verdict was run by this
+  role.
+
+## Checks not run
+
+- No independent Verifier, publication, or deployment was run by this role.
+- Full-release/WebKit/native/performance lanes remain outside this development
+  candidate because they are parked under D-044.
+
+## Focused evidence
+
+- Focused relationship suite: 4 files, 25/25 passed after the ledger repair.
+- Format, lint, and typecheck passed after retaining compatibility with
+  verifier-owned malformed contract fixtures.
+
+## Final evidence
+
+- Final permissioned `./scripts/verify --profile=development` passed: catalog,
+  setup, format, lint, typecheck, unit 532/532, balance, build, production
+  audit, root browser/PWA 438/438, and Pages/offline 2/2. Evidence:
+  `.cache/verification/round-172-final-escalated`.
+
+## Candidate commit
+
+- Exact SHA returned separately after the final development gate and clean
+  status check.
+
+---
+
 # Candidate handoff — Round 171 relationship state-machine repair
 
 Implementation base: `cbc07a91c04daf8d4e81a72bc470e32a69547df2`. Development
