@@ -35,9 +35,11 @@ describe("round 172 independent retainer ledger boundaries", () => {
 
   it("keeps a normal one-quantum credit valid and idempotent", () => {
     const state = establishedStandardRetainer();
-    const credited = applyRetainerIncome(state, 1, 40);
+    // Tick values are milliseconds in the Worker; derive the fixture tick
+    // from the one-second elapsed quantum instead of using an abstract label.
+    const credited = applyRetainerIncome(state, 1, 1_030);
     expect(credited.contract?.totalEarned).toBe(0.017);
-    expect(isRelationshipStateShapeValid(credited, 40)).toBe(true);
-    expect(applyRetainerIncome(credited, 1, 40)).toEqual(credited);
+    expect(isRelationshipStateShapeValid(credited, 1_030)).toBe(true);
+    expect(applyRetainerIncome(credited, 1, 1_030)).toEqual(credited);
   });
 });

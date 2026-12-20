@@ -3,6 +3,7 @@ import {
   applyCommand,
   createEstablishedScenarioState,
   createInitialState,
+  isStateValid,
   restoreSimulationState,
   sealSimulationState,
   tick,
@@ -92,15 +93,38 @@ describe("relationship arcs", () => {
     state = applyRelationshipChoice(state, "urgent-client", "primary", 0);
     state = applyRelationshipChoice(state, "client-contract", "primary", 0);
     state = applyRelationshipChoice(state, "client-retainer", "primary", 0);
-    const oneHour = applyRetainerIncome(state, 3600 / 70, 252_000);
-    expect(oneHour.contract?.totalEarned).toBe(0.9);
-    expect(oneHour.contract?.cashRemainder).toBe(0);
+    // Historical fixture used abstract ticks unrelated to engine milliseconds.
+    // Keep the one-simulated-hour assertion, but derive the tick from the
+    // canonical elapsed argument used by the Worker.
+    const oneHourSeconds = 3600 / 70;
+    const oneHourTick = Math.round(oneHourSeconds * 1000);
+    const oneHour = applyRetainerIncome(state, oneHourSeconds, oneHourTick);
+    const oneHourRaw = ((oneHourTick / 1000) * (0.9 * 70)) / 3600;
+    const oneHourEarned = Math.floor((oneHourRaw + 1e-6) * 1000) / 1000;
+    expect(oneHour.contract?.totalEarned).toBe(oneHourEarned);
+    expect(oneHour.contract?.cashRemainder).toBeCloseTo(
+      oneHourRaw - oneHourEarned,
+      9,
+    );
 
     let subTick = state;
-    for (let index = 0; index < 70; index += 1)
-      subTick = applyRetainerIncome(subTick, 3600 / (70 * 70), index + 1);
-    expect(subTick.contract?.totalEarned).toBe(0.9);
-    expect(subTick.contract?.cashRemainder).toBeCloseTo(0, 6);
+    let subTickClock = 0;
+    const subTickSeconds = 3600 / (70 * 70);
+    for (let index = 0; index < 70; index += 1) {
+      subTickClock += Math.round(subTickSeconds * 1000);
+      subTick = applyRetainerIncome(
+        subTick,
+        subTickSeconds,
+        state.contract!.startedAtTick + subTickClock,
+      );
+    }
+    const subTickRaw = ((subTickClock / 1000) * (0.9 * 70)) / 3600;
+    const subTickEarned = Math.floor((subTickRaw + 1e-6) * 1000) / 1000;
+    expect(subTick.contract?.totalEarned).toBe(subTickEarned);
+    expect(subTick.contract?.cashRemainder).toBeCloseTo(
+      subTickRaw - subTickEarned,
+      9,
+    );
   });
 
   it("keeps retainer provenance and rate-split ledger across duplicate ticks", () => {
@@ -116,31 +140,31 @@ describe("relationship arcs", () => {
       exclusiveStartedAtTick: null,
     });
 
-    const paidStandard = applyRetainerIncome(state, 1, 100);
+    const paidStandard = applyRetainerIncome(state, 1, 1_030);
     expect(paidStandard.contract).toMatchObject({
       startedAtTick: 30,
-      lastCreditedTick: 100,
+      lastCreditedTick: 1_030,
       creditedStandardSeconds: 1,
       creditedExclusiveSeconds: 0,
     });
     expect(paidStandard.contract?.totalEarned).toBe(0.017);
     expect(paidStandard.contract?.cashRemainder).toBeCloseTo(0.0005, 6);
-    expect(applyRetainerIncome(paidStandard, 100, 100)).toEqual(paidStandard);
+    expect(applyRetainerIncome(paidStandard, 100, 1_030)).toEqual(paidStandard);
 
     const exclusive = applyRelationshipChoice(
       paidStandard,
       "client-exclusive",
       "primary",
-      110,
+      1_130,
     );
     expect(exclusive.contract).toMatchObject({
       startedAtTick: 30,
-      lastCreditedTick: 110,
+      lastCreditedTick: 1_130,
       creditedStandardSeconds: 1,
       creditedExclusiveSeconds: 0,
-      exclusiveStartedAtTick: 110,
+      exclusiveStartedAtTick: 1_130,
     });
-    const paidExclusive = applyRetainerIncome(exclusive, 1, 120);
+    const paidExclusive = applyRetainerIncome(exclusive, 1, 2_130);
     expect(paidExclusive.contract).toMatchObject({
       startedAtTick: 30,
       creditedStandardSeconds: 1,
@@ -148,7 +172,7 @@ describe("relationship arcs", () => {
     });
     expect(paidExclusive.contract?.totalEarned).toBe(0.046);
     expect(paidExclusive.contract?.cashRemainder).toBeCloseTo(0.000667, 6);
-    expect(isRelationshipStateShapeValid(paidExclusive, 120)).toBe(true);
+    expect(isRelationshipStateShapeValid(paidExclusive, 2_130)).toBe(true);
   });
 
   it("rejects a ledger that cannot reproduce its earned balance", () => {
@@ -162,6 +186,117 @@ describe("relationship arcs", () => {
     };
     expect(isRelationshipStateShapeValid(forged, 30)).toBe(false);
     expect(applyRetainerIncome(forged, 1, 40).contract).toBeNull();
+  });
+
+  it("rejects same-tick, excessive, and cross-switch clock forgery", () => {
+    let state = createInitialRelationshipState();
+    state = applyRelationshipChoice(state, "urgent-client", "primary", 10);
+    state = applyRelationshipChoice(state, "client-contract", "primary", 20);
+    state = applyRelationshipChoice(state, "client-retainer", "primary", 30);
+
+    expect(applyRetainerIncome(state, 1, 30)).toEqual(state);
+    expect(applyRetainerIncome(state, 2, 1_030)).toEqual(state);
+
+    const credited = applyRetainerIncome(state, 1, 1_030);
+    const exclusive = applyRelationshipChoice(
+      credited,
+      "client-exclusive",
+      "primary",
+      1_130,
+    );
+    const overStandardWindow = {
+      ...exclusive,
+      contract: {
+        ...exclusive.contract!,
+        creditedStandardSeconds: 2,
+        creditedExclusiveSeconds: 0,
+        totalEarned: 0.035,
+        cashRemainder: 0,
+      },
+    };
+    expect(isRelationshipStateShapeValid(overStandardWindow, 1_130)).toBe(
+      false,
+    );
+    const overExclusiveWindow = {
+      ...exclusive,
+      contract: {
+        ...exclusive.contract!,
+        creditedStandardSeconds: 1,
+        creditedExclusiveSeconds: 1,
+        totalEarned: 0.046,
+        cashRemainder: 0.000667,
+      },
+    };
+    expect(isRelationshipStateShapeValid(overExclusiveWindow, 1_130)).toBe(
+      false,
+    );
+    expect(
+      applyRetainerIncome(overExclusiveWindow, 0, 1_130).contract,
+    ).toBeNull();
+  });
+
+  it("credits the bounded offline window from its millisecond clock", () => {
+    let state = createInitialRelationshipState();
+    state = applyRelationshipChoice(state, "urgent-client", "primary", 0);
+    state = applyRelationshipChoice(state, "client-contract", "primary", 0);
+    state = applyRelationshipChoice(state, "client-retainer", "primary", 0);
+    const appliedHours = 4;
+    const elapsedSeconds = (appliedHours * 3600) / 70;
+    const offlineTick = Math.round((appliedHours * 3_600_000) / 70);
+    const credited = applyRetainerIncome(state, elapsedSeconds, offlineTick);
+    expect(credited.contract?.totalEarned).toBeGreaterThan(0);
+    expect(credited.contract?.lastCreditedTick).toBe(offlineTick);
+    expect(credited.contract?.creditedStandardSeconds).toBeCloseTo(
+      offlineTick / 1000,
+      9,
+    );
+    expect(isRelationshipStateShapeValid(credited, offlineTick)).toBe(true);
+  });
+
+  it("keeps an offline retainer credit valid through sealed state restore", () => {
+    const base = createEstablishedScenarioState(172_001);
+    let relationships = createInitialRelationshipState();
+    relationships = applyRelationshipChoice(
+      relationships,
+      "urgent-client",
+      "primary",
+      0,
+    );
+    relationships = applyRelationshipChoice(
+      relationships,
+      "client-contract",
+      "primary",
+      0,
+    );
+    relationships = applyRelationshipChoice(
+      relationships,
+      "client-retainer",
+      "primary",
+      0,
+    );
+    const prepared = sealSimulationState({
+      ...base,
+      resources: { ...base.resources, money: 100 },
+      relationships,
+      tick: 0,
+    });
+    const configured = applyCommand(prepared, {
+      type: "SET_OFFLINE_POLICY",
+      enabled: true,
+      maxHours: 4,
+      maxElectricityCost: 5,
+      maxOperatingCost: 5,
+      minReliability: 0.7,
+    });
+    const applied = applyCommand(configured, {
+      type: "APPLY_OFFLINE_POLICY",
+      requestedHours: 4,
+    });
+    expect(applied.tick).toBe(Math.round((4 * 3_600_000) / 70));
+    expect(applied.relationships?.contract?.totalEarned).toBeGreaterThan(0);
+    expect(isStateValid(applied)).toBe(true);
+    const restored = restoreSimulationState(sealSimulationState(applied));
+    expect(restored.relationships).toEqual(applied.relationships);
   });
 
   it("keeps independent arcs distinct and branchable", () => {
@@ -544,12 +679,12 @@ describe("relationship arcs", () => {
     state = applyRelationshipChoice(state, "urgent-client", "primary", 0);
     state = applyRelationshipChoice(state, "client-contract", "primary", 1);
     state = applyRelationshipChoice(state, "client-retainer", "primary", 2);
-    const paid = applyRetainerIncome(state, 30, 2_100);
+    const paid = applyRetainerIncome(state, 30, 30_002);
     const restored = restoreSimulationState(
       sealSimulationState({
         ...createEstablishedScenarioState(168_170),
         relationships: paid,
-        tick: 2_100,
+        tick: 30_002,
       }),
     );
 

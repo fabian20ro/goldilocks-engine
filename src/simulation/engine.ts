@@ -5969,11 +5969,13 @@ function applyValidCommand(
           message: `Offline policy stopped safely: ${unsafeReason}. No route progress, spending, purchase, release, or submission occurred.`,
         });
       let next = runCareerRoute(state, "freelance", hours).state;
+      const offlineTick =
+        state.tick + Math.round((hours * 3_600_000) / SIMULATION_TIME_SCALE);
       const contractBefore = state.relationships?.contract?.totalEarned ?? 0;
       const offlineRelationshipState = applyRetainerIncome(
         state.relationships,
         (hours * 3600) / SIMULATION_TIME_SCALE,
-        state.tick + Math.round((hours * 3_600_000) / SIMULATION_TIME_SCALE),
+        offlineTick,
       );
       const retainerIncome = round(
         (offlineRelationshipState.contract?.totalEarned ?? contractBefore) -
@@ -6037,7 +6039,29 @@ export function applyCommand(
 ): SimulationState {
   if (!isRuntimeSimulationCommand(command)) return state;
   if (state.career.runEnding && command.type !== "RESET") return state;
-  const applied = advanceHypeFear(applyValidCommand(state, command));
+  const appliedBeforeOfflineClock = advanceHypeFear(
+    applyValidCommand(state, command),
+  );
+  const offlineAppliedHours =
+    command.type === "APPLY_OFFLINE_POLICY"
+      ? (appliedBeforeOfflineClock.career.offlinePolicy.lastReport
+          ?.appliedHours ?? 0)
+      : 0;
+  const applied =
+    offlineAppliedHours > 0
+      ? {
+          ...appliedBeforeOfflineClock,
+          // Keep the bounded offline relationship credit and the global
+          // millisecond clock on the same durable timeline. This assignment
+          // happens after the normal Hype/Fear pass so offline automation does
+          // not resolve unrelated narrative deadlines as a side effect.
+          tick:
+            state.tick +
+            Math.round(
+              (offlineAppliedHours * 3_600_000) / SIMULATION_TIME_SCALE,
+            ),
+        }
+      : appliedBeforeOfflineClock;
   if (applied === state) return state;
   const opportunityAware =
     command.type === "RESET" ||

@@ -21,6 +21,12 @@ import {
 
 describe("round 170 independent relationship boundaries", () => {
   it("keeps the normal Mara path, rate fork, and income accounting coherent", () => {
+    // Earlier rounds used abstract tick labels for income assertions. The
+    // Worker clock is milliseconds, so preserve the assertions with legal
+    // ticks derived from the canonical elapsed seconds.
+    const oneSimulatedHourSeconds = 3600 / 70;
+    const tickAfter = (start: number, elapsedSeconds: number) =>
+      start + Math.round(elapsedSeconds * 1000);
     let relationships = createInitialRelationshipState();
     relationships = applyRelationshipChoice(
       relationships,
@@ -42,7 +48,11 @@ describe("round 170 independent relationship boundaries", () => {
     );
     expect(relationships.contract?.cashPerHour).toBe(0.9);
     expect(isRelationshipStateShapeValid(relationships, 30)).toBe(true);
-    const standard = applyRetainerIncome(relationships, 3600 / 70, 100);
+    const standard = applyRetainerIncome(
+      relationships,
+      oneSimulatedHourSeconds,
+      tickAfter(30, oneSimulatedHourSeconds),
+    );
     expect(standard.contract?.totalEarned).toBe(0.9);
 
     const exclusive = applyRelationshipChoice(
@@ -58,9 +68,18 @@ describe("round 170 independent relationship boundaries", () => {
       "deskflow-popularity",
       "creator-review",
     ]);
-    const boosted = applyRetainerIncome(exclusive, 3600 / 70, 110);
+    const boosted = applyRetainerIncome(
+      exclusive,
+      oneSimulatedHourSeconds,
+      tickAfter(40, oneSimulatedHourSeconds),
+    );
     expect(boosted.contract?.totalEarned).toBe(1.5);
-    expect(isRelationshipStateShapeValid(boosted, 110)).toBe(true);
+    expect(
+      isRelationshipStateShapeValid(
+        boosted,
+        tickAfter(40, oneSimulatedHourSeconds),
+      ),
+    ).toBe(true);
   });
 
   it("fails closed for forged contract provenance and cannot mint income", () => {

@@ -1,3 +1,110 @@
+# Candidate handoff — Round 173 clock-bound retainer ledger
+
+Implementation base: `cd33d3c504abd74175e505d1ce44f4209a255860`. Development
+candidate only; no independent Verifier verdict, publication, or deployment.
+
+## Implemented behavior summary
+
+- Retainer credit now derives duration from actual millisecond tick movement,
+  with elapsed input accepted only within nearest-millisecond rounding slack.
+  Same-tick, backward, zero, and positive-but-excessive/mismatched calls do not
+  mint or mutate income.
+- Standard and exclusive elapsed windows are bounded independently by the
+  durable acceptance, switch, and last-credit ticks. Forged seconds, totals,
+  remainders, and cross-switch segment balances fail validation before income.
+- Bounded offline policy now advances the global millisecond clock after the
+  normal Hype/Fear pass, so a legitimate offline retainer cursor survives
+  sealing, reload, and the next online quantum without resolving unrelated
+  narrative deadlines as an offline side effect.
+- Historical tests that used abstract labels as ticks were normalized to legal
+  millisecond timestamps while retaining their income/rate assertions. Added
+  same-tick, excessive, cross-switch, offline, and save/restore coverage.
+
+## Plan requirements covered
+
+- D-102 economy/save boundary: Worker-authoritative simulated-second income,
+  bounded canonical elapsed time, carried sub-cent remainder, no duplicate
+  payout, and valid online/offline schema-7 saves.
+- D-103 integrity closure: exact Mara provenance and per-rate clock windows
+  remain required before passive income.
+- Existing Hype/Fear offline boundary, opportunity rail, PWA, portrait, and
+  no-new-navigation boundaries remain unchanged. No `plan.md` or immutable
+  verifier report edits.
+
+## Verifier findings resolved
+
+- `V-172-001`: credited seconds can no longer exceed the canonical elapsed
+  window; ledger totals/remainders are still deterministic projections.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run typecheck
+npm run lint
+npx vitest run --coverage=false src/simulation/relationships.test.ts \
+  src/simulation/verifier-round-169-relationships.test.ts \
+  src/simulation/verifier-round-170-relationships.test.ts \
+  src/simulation/verifier-round-171-relationships.test.ts \
+  src/simulation/verifier-round-172-relationships.test.ts --reporter=dot
+VERIFY_EVIDENCE_DIR=.cache/verification/round-173-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5319 \
+  ./scripts/verify --profile=development
+```
+
+## Important architectural decisions
+
+- `tick` is an engine millisecond clock. Crediting uses tick deltas, while the
+  supplied elapsed seconds are a consistency check; it never converts a tick
+  label as if it were seconds.
+- Segment caps derive from `startedAtTick`, `exclusiveStartedAtTick`, and
+  `lastCreditedTick`; the finite rate-split ledger remains the source for cash
+  and remainder projections.
+- Offline clock advancement is applied after `advanceHypeFear` in the command
+  boundary. This preserves the existing safe-offline no-narrative-resolution
+  behavior while making the saved retainer clock globally coherent.
+
+## Known limitations and risks
+
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- Relationship contracts from earlier Round-171/172 candidates lack the new
+  clock-bound fields and reset to the safe zeroed relationship rail on restore,
+  consistent with malformed-state fail-closed recovery.
+- No publication, deployment, or independent Verifier verdict was run by this
+  role.
+
+## Checks not run
+
+- Final development D-044 gate and independent Verifier are pending.
+- Full-release/WebKit/native/performance lanes remain outside this development
+  candidate because they are parked under D-044.
+
+## Focused evidence
+
+- Focused relationship suite: 5 files, 30/30 passed.
+- Full unit suite: 97 files, 537/537 passed.
+- Format, lint, and typecheck passed.
+
+## Final evidence
+
+- Permissioned `./scripts/verify --profile=development` passed: verification
+  catalog, setup, format, lint, typecheck, 97 unit files/537 tests, all balance
+  lanes, production build, production audit, 438 root Playwright tests, and 2
+  Pages/offline Playwright tests. The explicit M7B commercial lane remains
+  blocked by D-044 as designed for a development candidate.
+- Evidence directory:
+  `.cache/verification/round-173-final-escalated`.
+
+## Candidate commit
+
+- Exact SHA returned separately after the final development gate and clean
+  status check.
+
+---
+
 # Candidate handoff — Round 172 retainer ledger repair
 
 Implementation base: `57f83f2e024b14d37154a2dc975c9a361519d149`. Development

@@ -83,6 +83,9 @@ export const EXCLUSIVE_RETAINER_CASH_PER_HOUR = 1.5;
 const RETAINER_SIMULATION_TIME_SCALE = 70;
 const MAX_RETAINER_CREDITED_SECONDS = 1_000_000_000;
 const RETAINER_LEDGER_EPSILON = 1e-8;
+/** Tick rounding is nearest-millisecond; allow a small half-millisecond slack
+ * for the engine's rounded clock and floating-point representation. */
+const RETAINER_TICK_MISMATCH_SECONDS = 0.00051;
 
 interface RetainerLedger {
   totalEarned: number;
@@ -132,6 +135,46 @@ function retainerLedgerMatches(contract: RelationshipContract): boolean {
     Math.abs(contract.cashRemainder - expected.cashRemainder) <=
       RETAINER_LEDGER_EPSILON
   );
+}
+
+interface RetainerSegmentBounds {
+  standardSeconds: number;
+  exclusiveSeconds: number;
+}
+
+/**
+ * Upper bounds derived only from the durable engine-clock cursors.  A saved
+ * ledger may carry less than the window when a choice deliberately advanced a
+ * cursor without a credit, but it can never claim time beyond that window.
+ */
+function retainerSegmentBounds(
+  contract: RelationshipContract,
+): RetainerSegmentBounds | null {
+  if (
+    !Number.isSafeInteger(contract.startedAtTick) ||
+    !Number.isSafeInteger(contract.lastCreditedTick)
+  )
+    return null;
+  if (!contract.exclusive) {
+    return {
+      standardSeconds: Math.max(
+        0,
+        (contract.lastCreditedTick! - contract.startedAtTick) / 1000,
+      ),
+      exclusiveSeconds: 0,
+    };
+  }
+  if (!Number.isSafeInteger(contract.exclusiveStartedAtTick)) return null;
+  return {
+    standardSeconds: Math.max(
+      0,
+      (contract.exclusiveStartedAtTick! - contract.startedAtTick) / 1000,
+    ),
+    exclusiveSeconds: Math.max(
+      0,
+      (contract.lastCreditedTick! - contract.exclusiveStartedAtTick!) / 1000,
+    ),
+  };
 }
 
 type CanonicalRelationshipTuple = Pick<
@@ -457,6 +500,7 @@ export function isRelationshipStateShapeValid(
     )
       return false;
     const exclusiveStartedAtTick = contract.exclusiveStartedAtTick ?? null;
+    const segmentBounds = retainerSegmentBounds(contract);
     if (
       contract.id !== "mara-retainer" ||
       typeof contract.title !== "string" ||
@@ -488,6 +532,11 @@ export function isRelationshipStateShapeValid(
         ? contract.creditedStandardSeconds! < 0
         : contract.creditedExclusiveSeconds! !== 0) ||
       !retainerLedgerMatches(contract) ||
+      segmentBounds === null ||
+      contract.creditedStandardSeconds! >
+        segmentBounds.standardSeconds + RETAINER_LEDGER_EPSILON ||
+      contract.creditedExclusiveSeconds! >
+        segmentBounds.exclusiveSeconds + RETAINER_LEDGER_EPSILON ||
       (contract.exclusive
         ? !Number.isSafeInteger(contract.exclusiveStartedAtTick) ||
           exclusiveStartedAtTick! < contract.startedAtTick ||
@@ -869,18 +918,7 @@ export function applyRelationshipChoice(
               "creator-review",
             ] as const,
           }
-        : opportunityId === "client-exclusive" &&
-            choiceId === "alternative" &&
-            current.contract
-          ? {
-              ...current.contract,
-              lastCreditedTick: Math.max(
-                current.contract.lastCreditedTick ??
-                  current.contract.startedAtTick,
-                effectiveTick,
-              ),
-            }
-          : current.contract;
+        : current.contract;
   const update: RelationshipUpdate = {
     relationshipId: effect.id,
     characterName: spec.name,
@@ -916,31 +954,64 @@ export function applyRetainerIncome(
   if (
     !Number.isFinite(elapsedSeconds) ||
     elapsedSeconds <= 0 ||
-    !Number.isSafeInteger(tick) ||
-    tick <=
-      (current.contract.lastCreditedTick ?? current.contract.startedAtTick)
+    !Number.isSafeInteger(tick)
   )
     return current;
+  const previousCreditedTick =
+    current.contract.lastCreditedTick ?? current.contract.startedAtTick;
+  const elapsedMilliseconds = tick - previousCreditedTick;
+  if (elapsedMilliseconds <= 0) return current;
+  const canonicalElapsedSeconds = elapsedMilliseconds / 1000;
+  if (
+    Math.abs(elapsedSeconds - canonicalElapsedSeconds) >
+    RETAINER_TICK_MISMATCH_SECONDS
+  )
+    return current;
+  const standardMilliseconds = current.contract.exclusive
+    ? Math.max(
+        0,
+        Math.min(tick, current.contract.exclusiveStartedAtTick!) -
+          Math.min(
+            previousCreditedTick,
+            current.contract.exclusiveStartedAtTick!,
+          ),
+      )
+    : elapsedMilliseconds;
+  const exclusiveMilliseconds = current.contract.exclusive
+    ? Math.max(
+        0,
+        tick -
+          Math.max(
+            previousCreditedTick,
+            current.contract.exclusiveStartedAtTick!,
+          ),
+      )
+    : 0;
   const creditedStandardSeconds = current.contract.creditedStandardSeconds ?? 0;
   const creditedExclusiveSeconds =
     current.contract.creditedExclusiveSeconds ?? 0;
-  const standardSeconds = current.contract.exclusive
-    ? creditedStandardSeconds
-    : creditedStandardSeconds + elapsedSeconds;
-  const exclusiveSeconds = current.contract.exclusive
-    ? creditedExclusiveSeconds + elapsedSeconds
-    : creditedExclusiveSeconds;
+  const standardSeconds = creditedStandardSeconds + standardMilliseconds / 1000;
+  const exclusiveSeconds =
+    creditedExclusiveSeconds + exclusiveMilliseconds / 1000;
   const ledger = retainerLedgerFor(standardSeconds, exclusiveSeconds);
   if (!ledger) return current;
+  const nextContract = {
+    ...current.contract,
+    totalEarned: ledger.totalEarned,
+    cashRemainder: ledger.cashRemainder,
+    lastCreditedTick: tick,
+    creditedStandardSeconds: standardSeconds,
+    creditedExclusiveSeconds: exclusiveSeconds,
+  };
+  const segmentBounds = retainerSegmentBounds(nextContract);
+  if (
+    !segmentBounds ||
+    standardSeconds > segmentBounds.standardSeconds + RETAINER_LEDGER_EPSILON ||
+    exclusiveSeconds > segmentBounds.exclusiveSeconds + RETAINER_LEDGER_EPSILON
+  )
+    return current;
   return {
     ...current,
-    contract: {
-      ...current.contract,
-      totalEarned: ledger.totalEarned,
-      cashRemainder: ledger.cashRemainder,
-      lastCreditedTick: tick,
-      creditedStandardSeconds: standardSeconds,
-      creditedExclusiveSeconds: exclusiveSeconds,
-    },
+    contract: nextContract,
   };
 }
