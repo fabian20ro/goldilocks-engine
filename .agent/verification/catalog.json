@@ -1147,6 +1147,30 @@
         ".agent/verification/round-168.md"
       ],
       "note": "An exclusive Mara retainer with an empty lock list is accepted as valid relationship state, reopening Deskflow popularity and creator review instead of failing closed."
+    },
+    {
+      "id": "V-169-001",
+      "match": { "exact": ["V-169-001"] },
+      "status": "active",
+      "requirementId": "M7D-OPPORTUNITIES-001",
+      "regressionEvidence": [
+        "src/simulation/verifier-round-169-relationships.test.ts",
+        "src/simulation/relationships.ts",
+        ".agent/verification/round-169.md"
+      ],
+      "note": "A retainer contract with no Mara progression is accepted by the relationship shape validator and earns passive income, violating the malformed/ineligible fail-closed economy boundary."
+    },
+    {
+      "id": "V-169-002",
+      "match": { "exact": ["V-169-002"] },
+      "status": "active",
+      "requirementId": "M7D-OPPORTUNITIES-001",
+      "regressionEvidence": [
+        "src/simulation/verifier-round-169-relationships.test.ts",
+        "src/simulation/opportunities.ts",
+        ".agent/verification/round-169.md"
+      ],
+      "note": "The resolved urgent-client base encounter remains eligible after recent-history eviction, allowing a repeated payout and affinity increase instead of opening only its follow-up rail."
     }
   ],
   "supersededProbes": [
