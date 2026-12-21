@@ -83,10 +83,12 @@ export function DetailsSurface({
 export function SurfacePager({
   label,
   initialPage = 0,
+  headerAction,
   children,
 }: {
   label: string;
   initialPage?: number;
+  headerAction?: ReactNode;
   children: ReactNode;
 }) {
   const pages = flattenSurfacePages(children);
@@ -104,6 +106,7 @@ export function SurfacePager({
         <span className="surface-pager-count">
           {boundedPage + 1} / {pages.length}
         </span>
+        {headerAction}
       </div>
       <div
         className="surface-pager-tabs"

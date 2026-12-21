@@ -2868,3 +2868,34 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   gate reached lint and stopped on a dead E2E fixture constant; the constant
   was repaired and focused lint, typecheck, simulation, and browser checks
   passed afterward. Independent verification must rerun the canonical gate.
+
+## D-108 — Auto Upgrades reinvests realized profit with explicit ownership handoff
+
+- **Decision:** Auto Upgrades is an opt-in, online-only Worker policy inside
+  Upgrades. It unlocks after six manual successful Jobs, 0.25 reputation, and
+  the Auto Jobs unlock. A chosen percentage of positive realized settlement
+  net accumulates in a bounded reinvestment pool. The policy may buy one
+  eligible hardware, module, or expansion when both pool and cash reserve cover
+  its price.
+- **Strategy:** Performance ranks forecast throughput, quality, and reliability;
+  Efficiency ranks forecast operating and thermal relief; Return on investment
+  ranks combined forecast benefit per purchase cost. The next eligible item and
+  a short forecast remain visible before purchase.
+- **Ownership boundary:** Automation only creates durable ownership and leaves
+  the item unequipped, unplaced, or inactive. Manual Build and Upgrades actions
+  remain the explicit handoff for hardware, modules, and expansions. Offline
+  policy never invokes Auto Upgrades. A malformed rail resets disabled without
+  touching owned catalogue items.
+- **Accounting boundary:** Only positive realized settlement cash change feeds
+  the pool, once at the settlement boundary. Spending reduces the pool and
+  records one exact capital purchase plus an informational Auto Upgrades event.
+  Cash reserve and pool bounds prevent an automated purchase from overdrawing
+  the run.
+- **Presentation boundary:** The policy is a compact nested disclosure in the
+  existing Upgrades page. Its default surface shows status, pool, next purchase,
+  and Info. Rules reveal percentage, reserve, and strategy controls while
+  hiding duplicate summary content so 320px, 393px, and enlarged text remain
+  inside the fixed navigation rail.
+- **Reversal condition:** Remove or revise this policy only after a deterministic
+  balance/playtest slice demonstrates that its ranking, reserve, or ownership
+  handoff is unclear or universally dominant.

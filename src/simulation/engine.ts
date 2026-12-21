@@ -113,6 +113,9 @@ import {
   type AutoRoutingPreset,
   type AutoRoutingState,
   type AutoRoutingStrategy,
+  type AutoUpgradePurchaseKind,
+  type AutoUpgradesState,
+  type AutoUpgradesStopReason,
   type AudienceId,
   type FearResponseId,
   type HypeFearState,
@@ -163,6 +166,10 @@ import {
 } from "./longProjects";
 
 const MAX_LEDGER_EVENTS = 80;
+export const AUTO_UPGRADES_UNLOCK_COMPLETED = 6;
+export const AUTO_UPGRADES_UNLOCK_REPUTATION = 0.25;
+const AUTO_UPGRADES_MAX_RESERVE = 1000;
+const AUTO_UPGRADES_MAX_POOL = 100_000;
 const MAX_QUEUED_TASKS = 99;
 const FIXED_TICK_SECONDS = 0.5;
 export const AUTO_ROUTING_SWITCH_COST = 0.25;
@@ -511,6 +518,7 @@ export function isRuntimeSimulationCommand(command: unknown): boolean {
     preferredWorkloadId?: unknown;
     strategy?: unknown;
     presets?: unknown;
+    investmentPercent?: unknown;
     requestedHours?: unknown;
     offerId?: unknown;
     choiceId?: unknown;
@@ -604,6 +612,18 @@ export function isRuntimeSimulationCommand(command: unknown): boolean {
             input.strategy as string,
           )) &&
         (input.presets === undefined || Array.isArray(input.presets))
+      );
+    case "SET_AUTO_UPGRADES":
+      return (
+        typeof input.enabled === "boolean" &&
+        (input.investmentPercent === undefined ||
+          isFiniteNumber(input.investmentPercent)) &&
+        (input.reserveCash === undefined ||
+          isFiniteNumber(input.reserveCash)) &&
+        (input.strategy === undefined ||
+          ["performance", "efficiency", "return-on-investment"].includes(
+            input.strategy as string,
+          ))
       );
     case "APPLY_OFFLINE_POLICY":
       return isFiniteNumber(input.requestedHours);
@@ -3473,6 +3493,60 @@ export function createInitialAutoRoutingState(): AutoRoutingState {
   };
 }
 
+export function createInitialAutoUpgradesState(): AutoUpgradesState {
+  return {
+    unlocked: false,
+    manualCompleted: 0,
+    unlockEarnedAtManualCompleted: null,
+    enabled: false,
+    investmentPercent: 35,
+    reserveCash: 3,
+    strategy: "return-on-investment",
+    reinvestmentPool: 0,
+    purchased: 0,
+    spent: 0,
+    lastPurchaseId: null,
+    lastPurchaseKind: null,
+    lastReason:
+      "Complete six manual successful jobs and earn 0.25 reputation to unlock Auto Upgrades.",
+    lastStopReason: "locked",
+  };
+}
+
+export function autoUpgradesUnlockProgress(
+  state: Pick<
+    SimulationState,
+    "jobs" | "resources" | "autoJobs" | "autoUpgrades"
+  >,
+): { unlocked: boolean; requirements: readonly string[] } {
+  const manualCompleted =
+    state.autoJobs && Number.isSafeInteger(state.autoJobs.manualCompleted)
+      ? Math.max(0, state.autoJobs.manualCompleted)
+      : Math.max(0, state.jobs.completed);
+  const autoJobsUnlocked = autoJobsUnlockProgress(state).unlocked;
+  const policy = state.autoUpgrades;
+  const watermark = policy?.unlockEarnedAtManualCompleted;
+  const earnedWatermark =
+    policy?.unlocked === true &&
+    typeof watermark === "number" &&
+    Number.isSafeInteger(watermark) &&
+    watermark >= AUTO_UPGRADES_UNLOCK_COMPLETED &&
+    watermark <= manualCompleted;
+  const requirements = [
+    `${Math.min(manualCompleted, AUTO_UPGRADES_UNLOCK_COMPLETED)}/${AUTO_UPGRADES_UNLOCK_COMPLETED} manual successful jobs`,
+    `${Math.min(state.resources.reputation, AUTO_UPGRADES_UNLOCK_REPUTATION).toFixed(2)}/${AUTO_UPGRADES_UNLOCK_REPUTATION.toFixed(2)} reputation`,
+    autoJobsUnlocked ? "Auto Jobs unlocked" : "Unlock Auto Jobs first",
+  ];
+  return {
+    unlocked:
+      earnedWatermark ||
+      (autoJobsUnlocked &&
+        manualCompleted >= AUTO_UPGRADES_UNLOCK_COMPLETED &&
+        state.resources.reputation >= AUTO_UPGRADES_UNLOCK_REPUTATION),
+    requirements,
+  };
+}
+
 function historicalAutoRoutingTotals(state: SimulationState): {
   switches: number;
   switchingCostsPaid: number;
@@ -3697,8 +3771,401 @@ function normalizeAutoRoutingState(state: SimulationState): SimulationState {
   return state;
 }
 
+export interface AutoUpgradeCandidatePreview {
+  id: string;
+  kind: AutoUpgradePurchaseKind;
+  itemId: string;
+  name: string;
+  cost: number;
+  estimatedBenefit: number;
+  estimatedEfficiency: number;
+  score: number;
+  benefit: string;
+  reason: string;
+}
+
+export interface AutoUpgradesPreview {
+  action: "buy" | "wait" | "blocked";
+  reason: string;
+  budget: number;
+  selected: AutoUpgradeCandidatePreview | null;
+  candidates: readonly AutoUpgradeCandidatePreview[];
+}
+
+function autoUpgradeCandidateMetrics(
+  state: SimulationState,
+  item: { kind: AutoUpgradePurchaseKind; itemId: string },
+): { metrics: PipelineMetrics; benefit: number; efficiency: number } | null {
+  const baseline = calculateMetrics(state);
+  if (item.kind === "hardware") {
+    const hardwareItem = findHardware(item.itemId);
+    if (!hardwareItem) return null;
+    const projected = calculateMetrics({ ...state, hardwareId: item.itemId });
+    return {
+      metrics: projected,
+      benefit: round(
+        Math.max(
+          0,
+          projected.throughputPerMinute - baseline.throughputPerMinute,
+        ) *
+          1.5 +
+          Math.max(0, projected.predictedQuality - baseline.predictedQuality) *
+            0.1 +
+          Math.max(0, projected.reliability - baseline.reliability) * 100,
+        3,
+      ),
+      efficiency: round(
+        Math.max(0, baseline.operatingCost - projected.operatingCost) * 10 +
+          Math.max(0, baseline.thermalPressure - projected.thermalPressure) * 5,
+        3,
+      ),
+    };
+  }
+  if (item.kind === "expansion") {
+    const expansion = findPipelineExpansion(item.itemId);
+    if (!expansion) return null;
+    return {
+      metrics: baseline,
+      benefit: round(
+        Math.max(0, expansion.processSlots - state.slots.length + 2),
+        3,
+      ),
+      efficiency: 0,
+    };
+  }
+  const module = findModule(item.itemId);
+  if (!module) return null;
+  const candidateSlots = state.slots.filter((slot) => {
+    const spec = findSlot(slot.slotId);
+    return spec !== undefined && module.slotTypes.includes(spec.type);
+  });
+  if (!candidateSlots.length) return null;
+  let best: {
+    metrics: PipelineMetrics;
+    benefit: number;
+    efficiency: number;
+  } | null = null;
+  for (const slot of candidateSlots) {
+    const projected = calculateMetrics({
+      ...state,
+      slots: state.slots.map((current) =>
+        current.slotId === slot.slotId
+          ? { ...current, moduleId: module.id }
+          : current,
+      ),
+    });
+    const result = {
+      metrics: projected,
+      benefit: round(
+        Math.max(
+          0,
+          projected.throughputPerMinute - baseline.throughputPerMinute,
+        ) *
+          1.5 +
+          Math.max(0, projected.predictedQuality - baseline.predictedQuality) *
+            0.1 +
+          Math.max(0, projected.reliability - baseline.reliability) * 100,
+        3,
+      ),
+      efficiency: round(
+        Math.max(0, baseline.operatingCost - projected.operatingCost) * 10 +
+          Math.max(0, baseline.thermalPressure - projected.thermalPressure) * 5,
+        3,
+      ),
+    };
+    if (best === null || result.benefit > best.benefit) best = result;
+  }
+  return best;
+}
+
+function autoUpgradeCandidateList(
+  state: SimulationState,
+): AutoUpgradeCandidatePreview[] {
+  const baseline = calculateMetrics(state);
+  const candidates: AutoUpgradeCandidatePreview[] = [];
+  const add = (
+    kind: AutoUpgradePurchaseKind,
+    itemId: string,
+    name: string,
+    cost: number,
+    reason: string,
+  ) => {
+    const estimate = autoUpgradeCandidateMetrics(state, { kind, itemId });
+    if (!estimate || !Number.isFinite(cost) || cost <= 0) return;
+    const benefit = estimate.benefit;
+    const efficiency = estimate.efficiency;
+    const score =
+      state.autoUpgrades?.strategy === "performance"
+        ? benefit
+        : state.autoUpgrades?.strategy === "efficiency"
+          ? efficiency
+          : (benefit + efficiency) / cost;
+    candidates.push({
+      id: `${kind}:${itemId}`,
+      kind,
+      itemId,
+      name,
+      cost,
+      estimatedBenefit: benefit,
+      estimatedEfficiency: efficiency,
+      score: round(score, 6),
+      benefit:
+        kind === "expansion"
+          ? "+3 process positions after explicit activation"
+          : `+${benefit.toFixed(2)} forecast value · ${baseline.throughputPerMinute.toFixed(1)}/m baseline`,
+      reason,
+    });
+  };
+  for (const item of hardware) {
+    if (state.ownedHardwareIds.includes(item.id)) continue;
+    if (getSimulationAgeHours(state) < (item.availableAfterHour ?? 0)) continue;
+    add(
+      "hardware",
+      item.id,
+      item.name,
+      item.purchaseCost,
+      "Owned after purchase; equip it explicitly in Upgrades.",
+    );
+  }
+  for (const item of modules) {
+    if (state.ownedModuleIds.includes(item.id) || item.projectRewardOnly)
+      continue;
+    add(
+      "module",
+      item.id,
+      item.name,
+      item.purchaseCost,
+      "Owned after purchase; place it explicitly in Build.",
+    );
+  }
+  for (const item of pipelineExpansions) {
+    if (state.ownedExpansionIds.includes(item.id)) continue;
+    add(
+      "expansion",
+      item.id,
+      item.name,
+      item.purchaseCost,
+      "Owned after purchase; activate it explicitly in Upgrades.",
+    );
+  }
+  return candidates.sort(
+    (left, right) =>
+      right.score - left.score || left.id.localeCompare(right.id),
+  );
+}
+
+export function autoUpgradesPreview(
+  state: SimulationState,
+): AutoUpgradesPreview {
+  const normalized = normalizeAutomationState(state);
+  const policy = normalized.autoUpgrades ?? createInitialAutoUpgradesState();
+  const budget = round(policy.reinvestmentPool, 3);
+  if (!autoUpgradesUnlockProgress(normalized).unlocked)
+    return {
+      action: "blocked",
+      reason: policy.lastReason,
+      budget,
+      selected: null,
+      candidates: [],
+    };
+  if (!policy.enabled)
+    return {
+      action: "blocked",
+      reason: "Auto Upgrades is off.",
+      budget,
+      selected: null,
+      candidates: [],
+    };
+  if (normalized.jobs.paused)
+    return {
+      action: "blocked",
+      reason: "Processing is paused.",
+      budget,
+      selected: null,
+      candidates: [],
+    };
+  if (normalized.career.runEnding)
+    return {
+      action: "blocked",
+      reason: "Run ended.",
+      budget,
+      selected: null,
+      candidates: [],
+    };
+  const candidates = autoUpgradeCandidateList(normalized);
+  const affordable = candidates.filter(
+    (candidate) =>
+      candidate.cost <= budget + 0.000_001 &&
+      normalized.resources.money >=
+        policy.reserveCash + candidate.cost - 0.000_001,
+  );
+  if (!candidates.length)
+    return {
+      action: "wait",
+      reason: "All current catalogue upgrades are owned.",
+      budget,
+      selected: null,
+      candidates,
+    };
+  if (!affordable.length) {
+    const hasBudget = candidates.some(
+      (candidate) => candidate.cost <= budget + 0.000_001,
+    );
+    const hasCash = candidates.some(
+      (candidate) =>
+        normalized.resources.money >=
+        policy.reserveCash + candidate.cost - 0.000_001,
+    );
+    return {
+      action: "wait",
+      reason:
+        hasBudget && !hasCash
+          ? `Reserve protected at ${formatExactCurrency(policy.reserveCash)}.`
+          : "Reinvestment pool is building toward the next upgrade.",
+      budget,
+      selected: null,
+      candidates,
+    };
+  }
+  return {
+    action: "buy",
+    reason: `Ready to reinvest ${formatExactCurrency(affordable[0]!.cost)} in ${affordable[0]!.name}.`,
+    budget,
+    selected: affordable[0]!,
+    candidates,
+  };
+}
+
+function isAutoUpgradesStateValid(value: unknown): value is AutoUpgradesState {
+  if (typeof value !== "object" || value === null) return false;
+  const policy = value as AutoUpgradesState;
+  return (
+    typeof policy.unlocked === "boolean" &&
+    Number.isSafeInteger(policy.manualCompleted) &&
+    policy.manualCompleted >= 0 &&
+    (policy.unlockEarnedAtManualCompleted === null ||
+      (Number.isSafeInteger(policy.unlockEarnedAtManualCompleted) &&
+        policy.unlockEarnedAtManualCompleted >=
+          AUTO_UPGRADES_UNLOCK_COMPLETED)) &&
+    typeof policy.enabled === "boolean" &&
+    (!policy.enabled || policy.unlocked) &&
+    (!policy.unlocked || policy.unlockEarnedAtManualCompleted !== null) &&
+    Number.isFinite(policy.investmentPercent) &&
+    policy.investmentPercent >= 0 &&
+    policy.investmentPercent <= 100 &&
+    Number.isFinite(policy.reserveCash) &&
+    policy.reserveCash >= 0 &&
+    policy.reserveCash <= AUTO_UPGRADES_MAX_RESERVE &&
+    ["performance", "efficiency", "return-on-investment"].includes(
+      policy.strategy,
+    ) &&
+    Number.isFinite(policy.reinvestmentPool) &&
+    policy.reinvestmentPool >= 0 &&
+    policy.reinvestmentPool <= AUTO_UPGRADES_MAX_POOL &&
+    Number.isSafeInteger(policy.purchased) &&
+    policy.purchased >= 0 &&
+    Number.isFinite(policy.spent) &&
+    policy.spent >= 0 &&
+    (policy.lastPurchaseId === null || isText(policy.lastPurchaseId, 128)) &&
+    (policy.lastPurchaseKind === null ||
+      ["hardware", "module", "expansion"].includes(policy.lastPurchaseKind)) &&
+    isText(policy.lastReason, 400) &&
+    [
+      "disabled",
+      "locked",
+      "running",
+      "no-eligible-upgrade",
+      "reserve-protected",
+      "budget-building",
+      "paused",
+      "run-ended",
+    ].includes(policy.lastStopReason)
+  );
+}
+
+function isAutoUpgradesStateConsistent(state: SimulationState): boolean {
+  const policy = state.autoUpgrades;
+  if (!policy) return true;
+  const manualCompleted =
+    state.autoJobs?.manualCompleted ?? state.jobs.completed;
+  return (
+    isAutoUpgradesStateValid(policy) &&
+    policy.manualCompleted <= manualCompleted &&
+    policy.purchased <= state.jobs.completed + 1 &&
+    policy.spent <= state.jobs.grossEarned + 0.000_001 &&
+    policy.reinvestmentPool <= state.jobs.grossEarned + 0.000_001
+  );
+}
+
+function disabledAutoUpgradesFallback(
+  state: SimulationState,
+): AutoUpgradesState {
+  const manualCompleted =
+    state.autoJobs?.manualCompleted ?? state.jobs.completed;
+  return {
+    ...createInitialAutoUpgradesState(),
+    manualCompleted: Math.max(0, manualCompleted),
+    lastReason:
+      "Complete six manual successful jobs and earn 0.25 reputation to unlock Auto Upgrades.",
+  };
+}
+
+function normalizeAutoUpgradesState(state: SimulationState): SimulationState {
+  const raw = state.autoUpgrades;
+  const manualCompleted =
+    state.autoJobs?.manualCompleted ?? state.jobs.completed;
+  const gate = autoUpgradesUnlockProgress({
+    ...state,
+    autoUpgrades: raw,
+  }).unlocked;
+  if (raw === undefined) {
+    return {
+      ...state,
+      autoUpgrades: {
+        ...createInitialAutoUpgradesState(),
+        manualCompleted,
+        unlocked: gate,
+        unlockEarnedAtManualCompleted: gate ? manualCompleted : null,
+        lastStopReason: gate ? "disabled" : "locked",
+        lastReason: gate
+          ? "Auto Upgrades unlocked; choose an investment rule."
+          : createInitialAutoUpgradesState().lastReason,
+      },
+    };
+  }
+  if (!isAutoUpgradesStateValid(raw) || !isAutoUpgradesStateConsistent(state))
+    return { ...state, autoUpgrades: disabledAutoUpgradesFallback(state) };
+  const earnedWatermark =
+    raw.unlocked &&
+    raw.unlockEarnedAtManualCompleted !== null &&
+    raw.unlockEarnedAtManualCompleted <= manualCompleted;
+  const unlocked = earnedWatermark || gate;
+  const next: AutoUpgradesState = {
+    ...raw,
+    manualCompleted,
+    unlocked,
+    unlockEarnedAtManualCompleted: unlocked
+      ? (raw.unlockEarnedAtManualCompleted ?? manualCompleted)
+      : null,
+    enabled: raw.enabled && unlocked,
+    lastReason: unlocked
+      ? raw.lastReason
+      : "Complete six manual successful jobs and earn 0.25 reputation to unlock Auto Upgrades.",
+    lastStopReason: unlocked
+      ? raw.lastStopReason === "locked"
+        ? "disabled"
+        : raw.lastStopReason
+      : "locked",
+  };
+  return JSON.stringify(raw) === JSON.stringify(next)
+    ? state
+    : { ...state, autoUpgrades: next };
+}
+
 function normalizeAutomationState(state: SimulationState): SimulationState {
-  return normalizeAutoRoutingState(normalizeAutoJobsState(state));
+  return normalizeAutoUpgradesState(
+    normalizeAutoRoutingState(normalizeAutoJobsState(state)),
+  );
 }
 
 function isManualRigConfigurationCommand(command: SimulationCommand): boolean {
@@ -4390,6 +4857,181 @@ function autoJobsStopReasonFor(reason: string): AutoJobsStopReason {
   return "no-eligible-offer";
 }
 
+function maybeApplyAutoUpgrade(
+  state: SimulationState,
+  realizedNet: number,
+): SimulationState {
+  const normalized = normalizeAutomationState(state);
+  const current = normalized.autoUpgrades ?? createInitialAutoUpgradesState();
+  const unlock = autoUpgradesUnlockProgress(normalized);
+  const manualCompleted =
+    normalized.autoJobs?.manualCompleted ?? normalized.jobs.completed;
+  if (!unlock.unlocked) {
+    return {
+      ...normalized,
+      autoUpgrades: {
+        ...current,
+        unlocked: false,
+        enabled: false,
+        manualCompleted,
+        unlockEarnedAtManualCompleted: null,
+        lastReason:
+          "Complete six manual successful jobs and earn 0.25 reputation to unlock Auto Upgrades.",
+        lastStopReason: "locked",
+      },
+    };
+  }
+  const earned =
+    current.enabled && Number.isFinite(realizedNet) && realizedNet > 0
+      ? round((realizedNet * current.investmentPercent) / 100, 3)
+      : 0;
+  const staged: SimulationState = {
+    ...normalized,
+    autoUpgrades: {
+      ...current,
+      unlocked: true,
+      manualCompleted,
+      unlockEarnedAtManualCompleted:
+        current.unlockEarnedAtManualCompleted ?? manualCompleted,
+      reinvestmentPool: round(
+        Math.min(AUTO_UPGRADES_MAX_POOL, current.reinvestmentPool + earned),
+        3,
+      ),
+    },
+  };
+  if (!current.enabled)
+    return {
+      ...staged,
+      autoUpgrades: {
+        ...staged.autoUpgrades!,
+        lastReason: "Auto Upgrades is off.",
+        lastStopReason: "disabled",
+      },
+    };
+  if (staged.jobs.paused)
+    return {
+      ...staged,
+      autoUpgrades: {
+        ...staged.autoUpgrades!,
+        lastReason: "Processing is paused.",
+        lastStopReason: "paused",
+      },
+    };
+  if (staged.career.runEnding)
+    return {
+      ...staged,
+      autoUpgrades: {
+        ...staged.autoUpgrades!,
+        lastReason: "Run ended.",
+        lastStopReason: "run-ended",
+      },
+    };
+  const preview = autoUpgradesPreview(staged);
+  if (preview.action !== "buy" || preview.selected === null) {
+    const stopReason: AutoUpgradesStopReason = preview.reason.startsWith(
+      "Reserve protected",
+    )
+      ? "reserve-protected"
+      : preview.reason.startsWith("Reinvestment pool")
+        ? "budget-building"
+        : "no-eligible-upgrade";
+    return {
+      ...staged,
+      autoUpgrades: {
+        ...staged.autoUpgrades!,
+        lastReason: preview.reason,
+        lastStopReason: stopReason,
+      },
+    };
+  }
+  const selected = preview.selected;
+  const cost = selected.cost;
+  if (
+    staged.resources.money <
+      staged.autoUpgrades!.reserveCash + cost - 0.000_001 ||
+    staged.autoUpgrades!.reinvestmentPool < cost - 0.000_001
+  )
+    return staged;
+  const currentPolicy = staged.autoUpgrades!;
+  let purchased = staged;
+  if (selected.kind === "hardware") {
+    const item = findHardware(selected.itemId);
+    if (!item || staged.ownedHardwareIds.includes(item.id)) return staged;
+    purchased = {
+      ...staged,
+      ownedHardwareIds: [...staged.ownedHardwareIds, item.id],
+      resources: {
+        ...staged.resources,
+        money: round(staged.resources.money - cost, 3),
+      },
+    };
+  } else if (selected.kind === "module") {
+    const item = findModule(selected.itemId);
+    if (
+      !item ||
+      item.projectRewardOnly ||
+      staged.ownedModuleIds.includes(item.id)
+    )
+      return staged;
+    purchased = {
+      ...staged,
+      ownedModuleIds: [...staged.ownedModuleIds, item.id],
+      resources: {
+        ...staged.resources,
+        money: round(staged.resources.money - cost, 3),
+      },
+    };
+  } else {
+    const item = findPipelineExpansion(selected.itemId);
+    if (!item || staged.ownedExpansionIds.includes(item.id)) return staged;
+    purchased = {
+      ...staged,
+      ownedExpansionIds: [...staged.ownedExpansionIds, item.id],
+      resources: {
+        ...staged.resources,
+        money: round(staged.resources.money - cost, 3),
+      },
+    };
+  }
+  const purchasedPolicy: AutoUpgradesState = {
+    ...currentPolicy,
+    reinvestmentPool: round(
+      Math.max(0, currentPolicy.reinvestmentPool - cost),
+      3,
+    ),
+    purchased: currentPolicy.purchased + 1,
+    spent: round(currentPolicy.spent + cost, 3),
+    lastPurchaseId: selected.itemId,
+    lastPurchaseKind: selected.kind,
+    lastReason: `Bought ${selected.name} for ${formatExactCurrency(cost)} from the reinvestment pool. ${selected.reason}`,
+    lastStopReason: "running",
+  };
+  const committed = recordCapitalCommitment(
+    withUpgradeNotice(
+      { ...purchased, autoUpgrades: purchasedPolicy },
+      {
+        kind: "success",
+        message:
+          selected.kind === "hardware"
+            ? hardwarePurchaseLedgerMessage(selected.itemId)!
+            : selected.kind === "module"
+              ? modulePurchaseLedgerMessage(selected.itemId)!
+              : expansionPurchaseLedgerMessage(selected.itemId)!,
+      },
+      {
+        capitalPurchaseId: selected.itemId,
+        capitalPurchaseType: selected.kind,
+        capitalPurchaseCost: cost,
+      },
+    ),
+    cost,
+  );
+  return appendEvent(committed, {
+    kind: "info",
+    message: `Auto Upgrades reinvested ${formatExactCurrency(cost)} in ${selected.name}. Ownership is ready; equip, place, or activate it explicitly.`,
+  });
+}
+
 function setAutoJobsStatus(
   state: SimulationState,
   lastReason: string,
@@ -4657,6 +5299,7 @@ export function createInitialState(
     },
     autoJobs: createInitialAutoJobsState(),
     autoRouting: createInitialAutoRoutingState(),
+    autoUpgrades: createInitialAutoUpgradesState(),
     lastSettlement: null,
     metrics: {} as PipelineMetrics,
     baselineMetrics: null,
@@ -7581,6 +8224,63 @@ function applyValidCommand(
         },
       );
     }
+    case "SET_AUTO_UPGRADES": {
+      const normalized = normalizeAutomationState(state);
+      const current =
+        normalized.autoUpgrades ?? createInitialAutoUpgradesState();
+      const unlock = autoUpgradesUnlockProgress(normalized);
+      if (command.enabled && !unlock.unlocked)
+        return appendEvent(normalized, {
+          kind: "warning",
+          message: `Auto Upgrades is locked: ${unlock.requirements.join(" · ")}.`,
+        });
+      const investmentPercent = clamp(
+        command.investmentPercent ?? current.investmentPercent,
+        0,
+        100,
+      );
+      const reserveCash = clamp(
+        command.reserveCash ?? current.reserveCash,
+        0,
+        AUTO_UPGRADES_MAX_RESERVE,
+      );
+      const strategy = command.strategy ?? current.strategy;
+      const enabled = command.enabled && unlock.unlocked;
+      const nextPolicy: AutoUpgradesState = {
+        ...current,
+        unlocked: unlock.unlocked,
+        manualCompleted:
+          normalized.autoJobs?.manualCompleted ?? normalized.jobs.completed,
+        unlockEarnedAtManualCompleted: unlock.unlocked
+          ? (current.unlockEarnedAtManualCompleted ??
+            normalized.autoJobs?.manualCompleted ??
+            normalized.jobs.completed)
+          : null,
+        enabled,
+        investmentPercent,
+        reserveCash,
+        strategy,
+        lastReason: enabled
+          ? `Auto Upgrades armed at ${investmentPercent.toFixed(0)}% reinvestment; ${strategy} ranking.`
+          : unlock.unlocked
+            ? "Auto Upgrades is off."
+            : current.lastReason,
+        lastStopReason: enabled
+          ? "running"
+          : unlock.unlocked
+            ? "disabled"
+            : "locked",
+      };
+      return appendEvent(
+        { ...normalized, autoUpgrades: nextPolicy },
+        {
+          kind: "info",
+          message: enabled
+            ? `Auto Upgrades enabled: ${investmentPercent.toFixed(0)}% of positive realized job profit is reserved for ${strategy} purchases; ${formatExactCurrency(reserveCash)} cash stays protected. Equip or activate each owned item explicitly.`
+            : "Auto Upgrades disabled. Existing reinvestment pool remains available and no purchase will occur.",
+        },
+      );
+    }
     case "SET_OFFLINE_POLICY": {
       const maxHours = round(
         Math.floor(
@@ -8164,6 +8864,10 @@ function advanceTickQuantum(
       automationSource: isAutoTask ? "auto-jobs" : undefined,
     });
   }
+  next = maybeApplyAutoUpgrade(
+    next,
+    round(moneyAfter - moneyBeforeSettlement, 3),
+  );
   return recalculate(refreshWorkloadUnlocks(next));
 }
 
@@ -8973,6 +9677,9 @@ function isStateStructurallyValid(value: unknown): value is SimulationState {
       (state.autoRouting === undefined ||
         (isAutoRoutingStateValid(state.autoRouting) &&
           isAutoRoutingStateConsistent(state))) &&
+      (state.autoUpgrades === undefined ||
+        (isAutoUpgradesStateValid(state.autoUpgrades) &&
+          isAutoUpgradesStateConsistent(state))) &&
       nonnegativeIntegers.every(
         (value) => Number.isSafeInteger(value) && value >= 0,
       ) &&
@@ -9391,6 +10098,7 @@ export function restoreSimulationState(
     const storedRelationships = record.relationships;
     const storedAutoJobs = record.autoJobs;
     const storedAutoRouting = record.autoRouting;
+    const storedAutoUpgrades = record.autoUpgrades;
     const storedCareer = record.career;
     const careerWithSpecialization =
       typeof storedCareer === "object" && storedCareer !== null
@@ -9457,6 +10165,7 @@ export function restoreSimulationState(
       : createInitialRelationshipState();
     const autoJobsShapeValid = isAutoJobsStateValid(storedAutoJobs);
     const autoRoutingShapeValid = isAutoRoutingStateValid(storedAutoRouting);
+    const autoUpgradesShapeValid = isAutoUpgradesStateValid(storedAutoUpgrades);
     let candidate = {
       ...record,
       contentVersion: CONTENT_VERSION,
@@ -9469,6 +10178,7 @@ export function restoreSimulationState(
       relationships,
       autoJobs: storedAutoJobs as AutoJobsState | undefined,
       autoRouting: storedAutoRouting as AutoRoutingState | undefined,
+      autoUpgrades: storedAutoUpgrades as AutoUpgradesState | undefined,
       career: careerWithSpecialization,
       migration,
       integrity: isIntegrityShapeValid(record.integrity)
@@ -9533,6 +10243,8 @@ export function restoreSimulationState(
       migration = withMigrationStep(migration, "schema-v7-auto-jobs-added");
     if (storedAutoRouting === undefined || !autoRoutingShapeValid)
       migration = withMigrationStep(migration, "schema-v7-auto-routing-added");
+    if (storedAutoUpgrades === undefined || !autoUpgradesShapeValid)
+      migration = withMigrationStep(migration, "schema-v7-auto-upgrades-added");
     // The seal authenticates the complete source snapshot. Validate its
     // migrated shape, then refresh only derived metadata before resealing;
     // no mutable ledger reconstruction is permitted at this boundary.
@@ -9574,6 +10286,7 @@ export function restoreSimulationState(
       "schema-v7-relationship-rail-added",
     );
     migration = withMigrationStep(migration, "schema-v7-auto-jobs-added");
+    migration = withMigrationStep(migration, "schema-v7-auto-upgrades-added");
     const legacyCareer =
       typeof record.career === "object" && record.career !== null
         ? (record.career as Record<string, unknown>)
@@ -9633,6 +10346,7 @@ export function restoreSimulationState(
       "schema-v7-relationship-rail-added",
     );
     migration = withMigrationStep(migration, "schema-v7-auto-jobs-added");
+    migration = withMigrationStep(migration, "schema-v7-auto-upgrades-added");
     const candidate = normalizeAutomationState(
       baselineOpportunityProgress({
         ...record,

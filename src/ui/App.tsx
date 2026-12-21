@@ -26,6 +26,9 @@ import {
   calculateMetrics,
   autoJobsOfferPreview,
   autoJobsUnlockProgress,
+  autoUpgradesPreview,
+  autoUpgradesUnlockProgress,
+  createInitialAutoUpgradesState,
   autoRoutingPreview,
   BEDROOM_EXIT_SAVINGS_REQUIRED,
   createInitialAutoJobsState,
@@ -63,6 +66,7 @@ import type {
   LongProjectId,
   AutoRoutingPreset,
   AutoRoutingStrategy,
+  AutoUpgradeStrategy,
 } from "../simulation/types";
 import {
   TIME_SPEEDS,
@@ -3937,6 +3941,165 @@ function PersonalGoalPanel({
   );
 }
 
+function AutoUpgradesPanel({
+  state,
+  command,
+}: {
+  state: SimulationState;
+  command: (command: SimulationCommand) => void;
+}) {
+  const policy = state.autoUpgrades ?? createInitialAutoUpgradesState();
+  const unlock = autoUpgradesUnlockProgress(state);
+  const preview = autoUpgradesPreview(state);
+  const dispatch = (
+    changes: Partial<{
+      enabled: boolean;
+      investmentPercent: number;
+      reserveCash: number;
+      strategy: AutoUpgradeStrategy;
+    }>,
+  ) =>
+    command({
+      type: "SET_AUTO_UPGRADES",
+      enabled: changes.enabled ?? policy.enabled,
+      investmentPercent: changes.investmentPercent ?? policy.investmentPercent,
+      reserveCash: changes.reserveCash ?? policy.reserveCash,
+      strategy: changes.strategy ?? policy.strategy,
+    });
+  return (
+    <section
+      className={`auto-upgrades-panel${policy.enabled ? " auto-upgrades-panel-on" : ""}`}
+      aria-labelledby="auto-upgrades-title"
+      data-testid="auto-upgrades-panel"
+    >
+      <div className="auto-upgrades-heading">
+        <div>
+          <span className="eyebrow">Worker policy</span>
+          <h2 id="auto-upgrades-title">Auto Upgrades</h2>
+        </div>
+        <span
+          className={`auto-upgrades-status ${!unlock.unlocked ? "locked" : policy.enabled ? "on" : "off"}`}
+          data-testid="auto-upgrades-status"
+        >
+          {!unlock.unlocked ? "LOCKED" : policy.enabled ? "ON" : "OFF"}
+        </span>
+      </div>
+      {!unlock.unlocked ? (
+        <p className="auto-upgrades-lock" data-testid="auto-upgrades-unlock">
+          Unlock · {unlock.requirements.join(" · ")}
+        </p>
+      ) : (
+        <>
+          <button
+            type="button"
+            className={policy.enabled ? "primary-action" : "secondary-action"}
+            aria-pressed={policy.enabled}
+            data-testid="auto-upgrades-enable"
+            onClick={() => dispatch({ enabled: !policy.enabled })}
+          >
+            {policy.enabled ? "Turn off" : "Turn on"}
+          </button>
+          <div className="auto-upgrades-summary" role="status">
+            <strong>{formatExactCurrency(policy.reinvestmentPool)} pool</strong>
+            <span>
+              {policy.purchased} purchased · {formatExactCurrency(policy.spent)}{" "}
+              spent
+            </span>
+          </div>
+          <details className="auto-upgrades-rules">
+            <summary>
+              Rules · {policy.investmentPercent}% reinvest ·{" "}
+              {formatExactCurrency(policy.reserveCash)} reserve
+            </summary>
+            <div className="auto-upgrades-controls">
+              <label>
+                <span>
+                  Reinvest <strong>{policy.investmentPercent}%</strong>
+                </span>
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="5"
+                  value={policy.investmentPercent}
+                  aria-label="Auto Upgrades reinvestment percent"
+                  data-testid="auto-upgrades-percent"
+                  onChange={(event) =>
+                    dispatch({
+                      investmentPercent: event.currentTarget.valueAsNumber,
+                    })
+                  }
+                />
+              </label>
+              <label>
+                <span>Reserve cash</span>
+                <input
+                  type="number"
+                  min="0"
+                  max="1000"
+                  step="0.25"
+                  inputMode="decimal"
+                  value={policy.reserveCash}
+                  aria-label="Auto Upgrades cash reserve"
+                  data-testid="auto-upgrades-reserve"
+                  onChange={(event) => {
+                    const value = event.currentTarget.valueAsNumber;
+                    if (Number.isFinite(value))
+                      dispatch({ reserveCash: value });
+                  }}
+                />
+              </label>
+              <label>
+                <span>Strategy</span>
+                <select
+                  value={policy.strategy}
+                  aria-label="Auto Upgrades strategy"
+                  data-testid="auto-upgrades-strategy"
+                  onChange={(event) =>
+                    dispatch({
+                      strategy: event.currentTarget
+                        .value as AutoUpgradeStrategy,
+                    })
+                  }
+                >
+                  <option value="performance">Performance</option>
+                  <option value="efficiency">Efficiency</option>
+                  <option value="return-on-investment">
+                    Return on investment
+                  </option>
+                </select>
+              </label>
+            </div>
+          </details>
+          <div
+            className="auto-upgrades-preview"
+            data-testid="auto-upgrades-preview"
+          >
+            <span className="eyebrow">Next purchase</span>
+            <strong>
+              {preview.selected
+                ? `${preview.selected.name} · ${formatExactCurrency(preview.selected.cost)}`
+                : preview.action === "wait"
+                  ? "Building the pool"
+                  : "No purchase"}
+            </strong>
+            <small>{preview.selected?.benefit ?? preview.reason}</small>
+          </div>
+        </>
+      )}
+      <details className="auto-upgrades-info">
+        <summary>Info</summary>
+        <p>
+          Online only. Positive realized job profit feeds the pool by the chosen
+          percentage. Auto Upgrades buys ownership when the pool and reserve
+          allow it. Equip hardware, place modules, and activate expansions
+          yourself.
+        </p>
+      </details>
+    </section>
+  );
+}
+
 function UpgradesView({
   state,
   command,
@@ -3994,6 +4157,17 @@ function UpgradesView({
           : state.firstSession.step === "complete"
             ? 1
             : 0
+      }
+      headerAction={
+        <ItemDetailsDisclosure
+          summary="Open Auto Upgrades policy"
+          title="Auto Upgrades"
+          open={selectedDetailId === "auto-upgrades"}
+          onOpen={() => setSelectedDetailId("auto-upgrades")}
+          onClose={() => setSelectedDetailId(null)}
+        >
+          <AutoUpgradesPanel state={state} command={command} />
+        </ItemDetailsDisclosure>
       }
     >
       <section className="panel store-intro" aria-labelledby="upgrades-title">

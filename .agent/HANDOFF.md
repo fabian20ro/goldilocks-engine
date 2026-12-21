@@ -1,3 +1,104 @@
+# Candidate handoff — Round 183 Auto Upgrades
+
+Implementation base: `e5f55c9f39d5e9a0318c99a308d499dbda028db2`. Development
+candidate only. Independent Verifier review and publication remain pending.
+
+## Implemented behavior summary
+
+- Added a durable optional schema-7 `autoUpgrades` rail and Worker-owned
+  `SET_AUTO_UPGRADES` policy.
+- Auto Upgrades unlocks after six manual successful Jobs, 0.25 reputation, and
+  the Auto Jobs unlock. Positive realized settlement cash change contributes
+  the selected percentage to a bounded reinvestment pool exactly once.
+- Performance, efficiency, and return-on-investment strategies rank owned-safe
+  hardware, modules, and expansions. One purchase occurs only when pool and
+  cash reserve cover the exact price. Ownership persists, while equipping,
+  placement, and expansion activation remain explicit player actions.
+- Added compact Upgrades UI drawer in the existing Upgrades pager chrome with
+  status, pool, next-purchase forecast, rules, reserve, strategy, and Info.
+  The established five-page pager remains unchanged; the drawer is bounded at
+  320/393 portrait and large text so no pager action is covered or pushed into
+  the navigation rail.
+
+## Plan requirements covered
+
+- Recorded product assumptions in D-108 without editing `plan.md`.
+- Preserves schema 7, online Worker ownership, exact capital ledger messages,
+  explicit Build/Upgrades handoff, save integrity, and offline boundaries.
+
+## Verifier findings resolved
+
+- No unresolved verifier finding was present at implementation start.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npm test
+npm run build:pages
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/round-183-auto-upgrades.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-183-final3 \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5415 \
+  ./scripts/verify --profile=development
+```
+
+## Important architectural decisions
+
+- `autoUpgrades` is optional schema-7 state. Missing or malformed rails
+  normalize to a disabled safe default and never mutate owned catalogue items.
+- Only positive realized settlement cash change feeds the pool. Auto Upgrades
+  never runs from offline policy or UI timers.
+- The Auto Upgrades disclosure lives in the pager header, preserving the
+  established five-page route. Its opened details body uses the existing
+  bounded upgrade drawer, with a fixed 44px trigger independent of text scale.
+
+## Known limitations and risks
+
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- Auto Upgrades does not equip, place, or activate purchased assets.
+- Independent Verifier review and publication remain pending. The development
+  canonical gate passed; M7B remains parked under D-044.
+
+## Checks not run
+
+- An exploratory `npm test -- --runInBand` was invalid for Vitest and failed on
+  the unknown option; canonical `npm test` passed afterward.
+- The first `round-183-final` canonical attempt stopped at format because D-108
+  was not yet Prettier-formatted; after that fix its browser lane found 20
+  fixed-deck failures from the temporary sixth Upgrades page. The panel was
+  moved into the drawer and focused checks passed.
+- `round-183-final2` canonical rerun found 6 hit-testing failures: the compact
+  header trigger overlapped tabs at 200% text. The trigger geometry was fixed;
+  focused 27/27 regression checks passed.
+- `round-183-final3` is the final canonical run and passed all development
+  lanes. Full-release commercial verification and hosted deployment are out of
+  scope.
+- Full-release commercial verification and hosted deployment are out of scope.
+
+## Focused evidence
+
+- `npm run format:check`, `npm run lint`, and `npm run typecheck` passed.
+- Focused Auto Upgrades, Auto Jobs, and Auto Routing unit tests passed 35/35.
+- Full unit suite passed 604 tests across 110 files.
+- Auto Upgrades browser checks passed 3/3 at 320px, 393px, and enlarged text.
+- Focused layout regression passed 27/27, including compact surfaces, 320/393
+  hit-testing at normal/200% text, fixed-deck boundaries, and contextual-info
+  probes.
+- Existing Upgrades portrait regression passed 2/2; Auto Jobs portrait suite
+  passed 3/3.
+- `npm run build:pages` passed.
+
+## Final evidence
+
+- `VERIFY_EVIDENCE_DIR=.cache/verification/round-183-final3 npm_config_cache="$PWD/.cache/npm" PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5415 ./scripts/verify --profile=development` passed with verification catalog, setup, format, lint, typecheck, 604 unit tests across 110 files, all balance lanes, build, production audit, 454 Chromium/PWA tests, and 2 Pages/offline tests. The output records `m7b-commercial-gate=blocked` as parked under D-044.
+- The prior failed attempts remain immutable in `.cache/verification/round-183-final` and `.cache/verification/round-183-final2`; no verifier report was rewritten.
+
 # Candidate handoff — Round 182 dependency vulnerability remediation
 
 Implementation base: `085212d6d2ab00e516b34f72f7ce6486251adf5d`. Development

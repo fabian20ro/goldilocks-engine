@@ -960,6 +960,45 @@ export interface AutoJobsState {
   lastStopReason: AutoJobsStopReason;
 }
 
+export type AutoUpgradeStrategy =
+  | "performance"
+  | "efficiency"
+  | "return-on-investment";
+
+export type AutoUpgradePurchaseKind = "hardware" | "module" | "expansion";
+
+export type AutoUpgradesStopReason =
+  | "disabled"
+  | "locked"
+  | "running"
+  | "no-eligible-upgrade"
+  | "reserve-protected"
+  | "budget-building"
+  | "paused"
+  | "run-ended";
+
+/** Durable, opt-in Worker policy for reinvesting realized job profit. */
+export interface AutoUpgradesState {
+  /** Permanent unlock after the manual progression gate is reached. */
+  unlocked: boolean;
+  /** Manual successful Jobs observed when the unlock was earned. */
+  manualCompleted: number;
+  unlockEarnedAtManualCompleted: number | null;
+  enabled: boolean;
+  /** Percentage of each positive realized settlement net added to the pool. */
+  investmentPercent: number;
+  reserveCash: number;
+  strategy: AutoUpgradeStrategy;
+  /** Positive realized profit waiting for an eligible catalogue item. */
+  reinvestmentPool: number;
+  purchased: number;
+  spent: number;
+  lastPurchaseId: string | null;
+  lastPurchaseKind: AutoUpgradePurchaseKind | null;
+  lastReason: string;
+  lastStopReason: AutoUpgradesStopReason;
+}
+
 export type AutoRoutingStrategy =
   | "profit-per-hour"
   | "reliability"
@@ -1195,6 +1234,8 @@ export interface SimulationState {
   autoJobs?: AutoJobsState;
   /** Optional schema-7 rail. Missing legacy saves default to disabled. */
   autoRouting?: AutoRoutingState;
+  /** Optional schema-7 rail. Missing legacy saves default to disabled. */
+  autoUpgrades?: AutoUpgradesState;
   lastSettlement: JobSettlement | null;
   metrics: PipelineMetrics;
   baselineMetrics: PipelineMetrics | null;
@@ -1246,6 +1287,13 @@ export type SimulationCommand =
       enabled: boolean;
       strategy?: AutoRoutingStrategy;
       presets?: readonly AutoRoutingPreset[];
+    }
+  | {
+      type: "SET_AUTO_UPGRADES";
+      enabled: boolean;
+      investmentPercent?: number;
+      reserveCash?: number;
+      strategy?: AutoUpgradeStrategy;
     }
   | { type: "CAPTURE_BASELINE"; label: string }
   | { type: "SET_EVENING_ALLOCATION"; route: CareerRoute; hours: number }
