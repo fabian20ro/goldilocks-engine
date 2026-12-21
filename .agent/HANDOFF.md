@@ -1,3 +1,116 @@
+# Candidate handoff — Round 181 malformed Auto Jobs rail recovery
+
+Implementation base: `ff17bb0338074c462c7dcdaedc3129caf4a45296`. Development
+candidate only; no independent Verifier verdict, publication, or deployment.
+
+## Implemented behavior summary
+
+- Malformed, contradictory, or absent Auto Jobs rails now drop only
+  uncorroborated automatic active/waiting tasks. Manual active work, manual
+  queue, money, completed progress, and ledger history remain intact.
+- Auto Jobs accounting resets to a disabled safe policy when its cost, stats,
+  or provenance cannot be corroborated. Auto Routing then disables stale or
+  mismatched state without inventing a charge or causing a full-run reset.
+- Normalized optional rails are idempotent through seal/restore and the next
+  Worker tick. A valid Auto Jobs rail with only stale routing still preserves
+  accepted automatic work.
+
+## Plan requirements covered
+
+- D-106 malformed counters/realized accounting/uncorroborated automatic task
+  boundary; D-107 optional routing persistence and fail-closed recovery.
+- Valid, absent, and invalid Jobs/Routing combinations; malformed cost/stats;
+  active automatic work with manual waiting; manual active work with automatic
+  waiting; no automatic work; stale pointers; next-tick and repeated-restore
+  lifecycle.
+- No `plan.md` or immutable verifier report edits; no publication.
+
+## Verifier findings resolved
+
+- V-180-001: a validly sealed save with malformed Auto Jobs switching
+  accounting now preserves the run, money, completed work, ledger, and manual
+  queue while dropping uncorroborated automatic work instead of falling back to
+  a fresh run.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+npm ci --cache .cache/npm --prefer-offline
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npx vitest run --coverage=false \
+  src/simulation/autoJobs.test.ts src/simulation/autoRouting.test.ts \
+  src/simulation/verifierRound177AutoRouting.test.ts \
+  src/simulation/verifierRound178AutoRouting.test.ts \
+  src/simulation/verifierRound179AutoRouting.test.ts \
+  src/simulation/verifierRound180AutoRouting.test.ts \
+  src/simulation/saveFixtures.test.ts src/simulation/saveRecovery.test.ts \
+  --reporter=dot
+VERIFY_EVIDENCE_DIR=.cache/verification/round-181-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5413 \
+  ./scripts/verify --profile=development
+E2E_PORT=5414 PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" \
+  npm run test:e2e -- tests/e2e/jobs-settlement-density.spec.ts --reporter=line
+```
+
+`./scripts/run` serves deterministic loopback startup. Browser dependencies
+and downloads stay under ignored repository-local `.cache/` paths.
+
+## Important architectural decisions
+
+- `resetAutoJobsRail` first filters only `source: "auto"` tasks, recomputes
+  queue/carry from surviving manual work, then installs the disabled policy.
+  This keeps the save boundary transactional for unrelated simulation state.
+- Normalization checks the resulting Auto Jobs policy against automatic task
+  count before structural validation, preventing an optional-rail contradiction
+  from escalating into a whole-save reset.
+- Missing legacy Auto Jobs state retains the established manual unlock derivation
+  but cannot authorize automatic tasks; the normalized disabled policy uses a
+  stable stop reason for repeated restore idempotence.
+
+## Known limitations and risks
+
+- The final development gate reached root Chromium/PWA but stopped at one
+  unrelated timing-sensitive settlement-density assertion (`task-500-1` vs
+  expected `task-0-1`); the focused 9-test settlement file passed immediately
+  afterward. The canonical gate was not rerun.
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- Independent Verifier review and publication/deployment remain pending.
+- The production bundle retains the existing Vite chunk-size warning.
+
+## Checks not run
+
+- WebKit, native accessibility, physical-device performance, full-release
+  verification, hosted deployment, and publication were not run by this role.
+- The development gate did not reach later Pages lanes because root-browser
+  stopped after 450/451 tests; its preceding catalog/setup/format/lint/
+  typecheck, 108-file unit lane (596/596), balance, build, and production audit
+  all passed.
+
+## Focused evidence
+
+- Auto Jobs/Auto Routing/save recovery matrix: 81 tests passed before the final
+  gate; after adding the manual-active boundary, the Auto Routing file passed
+  18/18 and typecheck/lint/format/diff checks passed.
+- Focused settlement browser rerun: 9/9 passed at 320px and 393px, including
+  the assertion that failed once in the canonical 451-test lane.
+
+## Final evidence
+
+- Final command attempted exactly once:
+  `VERIFY_EVIDENCE_DIR=.cache/verification/round-181-final npm_config_cache="$PWD/.cache/npm" PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5413 ./scripts/verify --profile=development`.
+- Result: stopped at root-browser-pwa after 450/451 passed; one settlement
+  density test failed on a task-ID timing mismatch. No later canonical rerun.
+
+## Candidate commit
+
+- Exact SHA returned separately after the clean-status check.
+
 # Candidate handoff — Round 180 stale Auto Routing recovery
 
 Implementation base: `f65757d4916ef19e340f72940b9d9aab4b8033d6`. Development

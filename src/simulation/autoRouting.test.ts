@@ -810,6 +810,124 @@ describe("Auto Routing", () => {
     expect(next.autoRouting?.switchingCostsPaid).toBe(0);
   });
 
+  it("drops only uncorroborated automatic work while retaining manual queue state", () => {
+    const { state } = paidRoutingState(180_040);
+    let afterSetup = state;
+    for (let index = 0; index < 4; index += 1)
+      afterSetup = tick(afterSetup, 0.5);
+    const active = tick(afterSetup, 0.5);
+    expect(active.jobs.activeTask?.source).toBe("auto");
+    const withManualWaiting = applyCommand(active, {
+      type: "QUEUE_JOBS",
+      count: 2,
+    });
+    const variants: readonly {
+      label: string;
+      mutate: (value: SimulationState) => SimulationState;
+    }[] = [
+      {
+        label: "invalid switching accounting",
+        mutate: (value) => ({
+          ...value,
+          autoJobs: {
+            ...value.autoJobs!,
+            switchingCostsPaid: 0.1,
+            netChange: Number(
+              (
+                value.autoJobs!.grossEarned -
+                value.autoJobs!.operatingCostsPaid -
+                0.1
+              ).toFixed(3),
+            ),
+          },
+          autoRouting: {
+            ...value.autoRouting!,
+            activePresetId: "removed-after-accounting-tamper",
+          },
+        }),
+      },
+      {
+        label: "uncorroborated acceptance stats",
+        mutate: (value) => ({
+          ...value,
+          autoJobs: { ...value.autoJobs!, accepted: 0 },
+        }),
+      },
+      {
+        label: "absent jobs rail",
+        mutate: (value) => ({ ...value, autoJobs: undefined }),
+      },
+    ];
+
+    for (const variant of variants) {
+      const signed = sealSimulationState(variant.mutate(withManualWaiting));
+      expect(hasValidSaveRecordIntegrity(signed), variant.label).toBe(true);
+      const restored = restoreSimulationState(signed, signed.seed);
+
+      expect(restored.resources.money, variant.label).toBe(
+        withManualWaiting.resources.money,
+      );
+      expect(restored.jobs.completed, variant.label).toBe(
+        withManualWaiting.jobs.completed,
+      );
+      expect(restored.ledger, variant.label).toEqual(withManualWaiting.ledger);
+      expect(restored.jobs.activeTask, variant.label).toBeNull();
+      expect(restored.jobs.waitingTasks, variant.label).toHaveLength(2);
+      expect(
+        restored.jobs.waitingTasks.every((task) => task.source !== "auto"),
+        variant.label,
+      ).toBe(true);
+      expect(restored.jobs.queued, variant.label).toBe(2);
+      expect(restored.autoJobs?.enabled, variant.label).toBe(false);
+      expect(restored.autoRouting?.enabled, variant.label).toBe(false);
+
+      const resumed = tick(restored, 0.5);
+      expect(resumed.jobs.activeTask?.source, variant.label).toBe("manual");
+      expect(resumed.resources.money, variant.label).toBe(
+        restored.resources.money,
+      );
+      const idempotent = restoreSimulationState(
+        sealSimulationState(restored),
+        restored.seed,
+      );
+      expect(idempotent, variant.label).toEqual(restored);
+    }
+  });
+
+  it("keeps a manual active task when an automatic waiting task loses provenance", () => {
+    const { state } = paidRoutingState(180_041);
+    let afterSetup = state;
+    for (let index = 0; index < 4; index += 1)
+      afterSetup = tick(afterSetup, 0.5);
+    const activeAuto = tick(afterSetup, 0.5);
+    const manual = applyCommand(activeAuto, {
+      type: "QUEUE_JOBS",
+      count: 1,
+    }).jobs.waitingTasks[0];
+    const automatic = activeAuto.jobs.activeTask;
+    expect(manual?.source).not.toBe("auto");
+    expect(automatic?.source).toBe("auto");
+    const mixed = sealSimulationState({
+      ...activeAuto,
+      jobs: {
+        ...activeAuto.jobs,
+        activeTask: manual ?? null,
+        waitingTasks: [{ ...automatic!, progress: 0 }],
+        queued: 2,
+        processingCarry: manual?.progress ?? 0,
+      },
+      autoJobs: { ...activeAuto.autoJobs!, accepted: 0 },
+    });
+
+    const restored = restoreSimulationState(mixed, mixed.seed);
+    expect(restored.jobs.activeTask?.source).toBe("manual");
+    expect(restored.jobs.waitingTasks).toHaveLength(0);
+    expect(restored.jobs.queued).toBe(1);
+    expect(restored.resources.money).toBe(activeAuto.resources.money);
+    expect(restored.ledger).toEqual(activeAuto.ledger);
+    expect(tick(restored, 0.5).jobs.activeTask?.source).toBe("manual");
+  });
+
   it("clears the active route when a player manually changes the rig", () => {
     const state = readyState();
     const route = preset(state, "manual-boundary");

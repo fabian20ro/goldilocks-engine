@@ -3282,6 +3282,34 @@ function disabledAutoJobsFallback(state: SimulationState): AutoJobsState {
   };
 }
 
+function dropUntrustedAutomaticTasks(state: SimulationState): SimulationState {
+  const activeIsAutomatic = state.jobs.activeTask?.source === "auto";
+  const manualWaitingTasks = state.jobs.waitingTasks.filter(
+    (task) => task.source !== "auto",
+  );
+  if (
+    !activeIsAutomatic &&
+    manualWaitingTasks.length === state.jobs.waitingTasks.length
+  )
+    return state;
+  const activeTask = activeIsAutomatic ? null : state.jobs.activeTask;
+  return {
+    ...state,
+    jobs: {
+      ...state.jobs,
+      activeTask,
+      waitingTasks: manualWaitingTasks,
+      queued: manualWaitingTasks.length + (activeTask ? 1 : 0),
+      processingCarry: activeTask?.progress ?? 0,
+    },
+  };
+}
+
+function resetAutoJobsRail(state: SimulationState): SimulationState {
+  const cleaned = dropUntrustedAutomaticTasks(state);
+  return { ...cleaned, autoJobs: disabledAutoJobsFallback(cleaned) };
+}
+
 /**
  * Reconciles the optional policy rail at every trust boundary. Round-175
  * records lack the two provenance fields, so their manual count is derived
@@ -3291,22 +3319,23 @@ function disabledAutoJobsFallback(state: SimulationState): AutoJobsState {
 function normalizeAutoJobsState(state: SimulationState): SimulationState {
   const raw = state.autoJobs;
   if (raw === undefined) {
-    const manualCompleted = Math.max(0, state.jobs.completed);
+    const cleaned = dropUntrustedAutomaticTasks(state);
+    const manualCompleted = Math.max(0, cleaned.jobs.completed);
     const currentlyEarned =
       manualCompleted >= AUTO_JOBS_UNLOCK_COMPLETED &&
-      state.resources.reputation >= AUTO_JOBS_UNLOCK_REPUTATION;
+      cleaned.resources.reputation >= AUTO_JOBS_UNLOCK_REPUTATION;
     return {
-      ...state,
+      ...cleaned,
       autoJobs: {
         ...createInitialAutoJobsState(),
         manualCompleted,
         unlocked: currentlyEarned,
         unlockEarnedAtManualCompleted: currentlyEarned ? manualCompleted : null,
+        lastStopReason: currentlyEarned ? "disabled" : "locked",
       },
     };
   }
-  if (typeof raw !== "object" || raw === null)
-    return { ...state, autoJobs: disabledAutoJobsFallback(state) };
+  if (typeof raw !== "object" || raw === null) return resetAutoJobsRail(state);
   const record = raw as unknown as Record<string, unknown>;
   const hasManualCompleted = Object.prototype.hasOwnProperty.call(
     record,
@@ -3326,7 +3355,7 @@ function normalizeAutoJobsState(state: SimulationState): SimulationState {
         (record.unlockEarnedAtManualCompleted as number) <
           AUTO_JOBS_UNLOCK_COMPLETED))
   )
-    return { ...state, autoJobs: disabledAutoJobsFallback(state) };
+    return resetAutoJobsRail(state);
   const autoCompleted =
     Number.isSafeInteger(record.completed) && (record.completed as number) >= 0
       ? (record.completed as number)
@@ -3358,7 +3387,7 @@ function normalizeAutoJobsState(state: SimulationState): SimulationState {
     unlockEarnedAtManualCompleted: null,
   } as AutoJobsState;
   if (!isAutoJobsStateValid(candidate)) {
-    return { ...state, autoJobs: disabledAutoJobsFallback(state) };
+    return resetAutoJobsRail(state);
   }
   if (
     manualCompleted + candidate.completed !== state.jobs.completed ||
@@ -3375,7 +3404,7 @@ function normalizeAutoJobsState(state: SimulationState): SimulationState {
         ),
     ) > 0.000_001
   ) {
-    return { ...state, autoJobs: disabledAutoJobsFallback(state) };
+    return resetAutoJobsRail(state);
   }
   const watermark =
     Number.isSafeInteger(record.unlockEarnedAtManualCompleted) &&
@@ -3421,9 +3450,12 @@ function normalizeAutoJobsState(state: SimulationState): SimulationState {
         : candidate.lastStopReason
       : "locked",
   };
+  const normalizedState = { ...state, autoJobs: nextPolicy };
+  if (!isAutoJobsStateConsistent(normalizedState))
+    return resetAutoJobsRail(state);
   return autoJobsPolicyEqual(raw as AutoJobsState, nextPolicy)
     ? state
-    : { ...state, autoJobs: nextPolicy };
+    : normalizedState;
 }
 
 export function createInitialAutoRoutingState(): AutoRoutingState {
