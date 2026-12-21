@@ -4548,13 +4548,36 @@ h2 {
   background: #101a2a;
 }
 
+.auto-jobs-preview-heading,
+.auto-jobs-preview-metrics {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.auto-jobs-preview-mode {
+  color: var(--muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.58rem;
+  text-transform: uppercase;
+}
+
 .auto-jobs-preview strong {
   min-width: 0;
-  overflow: hidden;
   color: #f0efe8;
   font-size: 0.7rem;
   line-height: 1.25;
-  text-overflow: ellipsis;
+}
+
+.auto-jobs-preview-workload {
+  overflow-wrap: anywhere;
+}
+
+.auto-jobs-preview-metrics strong {
+  color: var(--acid);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.66rem;
   white-space: nowrap;
 }
 
@@ -4588,7 +4611,7 @@ h2 {
 
 @media (max-width: 31rem) {
   .auto-jobs-panel {
-    gap: 0.35rem;
+    gap: 0.2rem;
     margin: 0.25rem 0.35rem;
     margin-bottom: 0;
     padding: 0.45rem 0.45rem 0.25rem;
@@ -4610,6 +4633,10 @@ h2 {
     font-size: 0.65rem;
   }
 
+  .auto-jobs-preview-metrics strong {
+    font-size: 0.6rem;
+  }
+
   .auto-jobs-reason {
     display: -webkit-box;
     overflow: hidden;
@@ -4627,6 +4654,15 @@ h2 {
 
   .jobs-content .jobs-policy-page-with-auto > .jobs-policy-panel,
   .jobs-content .jobs-policy-page-with-auto > .jobs-rig-panel {
+    display: none;
+  }
+
+  .auto-jobs-panel:has(.auto-jobs-rules[open]) .auto-jobs-info,
+  .auto-jobs-panel:has(.auto-jobs-rules[open]) .auto-jobs-rig-button,
+  .auto-jobs-panel:has(.auto-jobs-rules[open]) .auto-jobs-report,
+  .auto-jobs-panel:has(.auto-jobs-rules[open]) .auto-jobs-reason,
+  .auto-jobs-panel:has(.auto-jobs-info[open]) .auto-jobs-rules,
+  .auto-jobs-panel:has(.auto-jobs-info[open]) .auto-jobs-rig-button {
     display: none;
   }
 }

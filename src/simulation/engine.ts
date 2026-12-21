@@ -3028,6 +3028,8 @@ export const AUTO_JOBS_UNLOCK_REPUTATION = 0.1;
 export function createInitialAutoJobsState(): AutoJobsState {
   return {
     unlocked: false,
+    manualCompleted: 0,
+    unlockEarnedAtManualCompleted: null,
     enabled: false,
     minMarginPercent: 20,
     reserveCash: 1,
@@ -3047,17 +3049,78 @@ export function createInitialAutoJobsState(): AutoJobsState {
 export function autoJobsUnlockProgress(
   state: Pick<SimulationState, "jobs" | "resources" | "autoJobs">,
 ): { unlocked: boolean; requirements: readonly string[] } {
+  const rawManualCompleted = autoJobsManualCompletedForState(state);
+  const manualCompleted = Math.max(
+    0,
+    Math.min(state.jobs.completed, rawManualCompleted),
+  );
+  const policy = state.autoJobs;
+  const autoCompleted =
+    policy && Number.isSafeInteger(policy.completed) && policy.completed >= 0
+      ? policy.completed
+      : null;
+  const provenanceConsistent =
+    state.jobs.completed >= 0 &&
+    (!policy ||
+      (autoCompleted !== null &&
+        rawManualCompleted + autoCompleted === state.jobs.completed));
+  const watermark = policy?.unlockEarnedAtManualCompleted;
+  const earnedWatermark =
+    provenanceConsistent &&
+    policy?.unlocked === true &&
+    typeof watermark === "number" &&
+    Number.isSafeInteger(watermark) &&
+    watermark >= AUTO_JOBS_UNLOCK_COMPLETED &&
+    watermark <= manualCompleted;
   const requirements = [
-    `${Math.min(state.jobs.completed, AUTO_JOBS_UNLOCK_COMPLETED)}/${AUTO_JOBS_UNLOCK_COMPLETED} successful jobs`,
+    `${Math.min(manualCompleted, AUTO_JOBS_UNLOCK_COMPLETED)}/${AUTO_JOBS_UNLOCK_COMPLETED} manual successful jobs`,
     `${Math.min(state.resources.reputation, AUTO_JOBS_UNLOCK_REPUTATION).toFixed(2)}/${AUTO_JOBS_UNLOCK_REPUTATION.toFixed(2)} reputation`,
   ];
+  const currentGateCanUnlock =
+    provenanceConsistent &&
+    (!policy ||
+      policy.unlocked === true ||
+      policy.manualCompleted === undefined ||
+      policy.manualCompleted < AUTO_JOBS_UNLOCK_COMPLETED ||
+      policy.lastStopReason !== "locked");
   return {
     unlocked:
-      state.autoJobs?.unlocked === true ||
-      (state.jobs.completed >= AUTO_JOBS_UNLOCK_COMPLETED &&
+      earnedWatermark ||
+      (currentGateCanUnlock &&
+        manualCompleted >= AUTO_JOBS_UNLOCK_COMPLETED &&
         state.resources.reputation >= AUTO_JOBS_UNLOCK_REPUTATION),
     requirements,
   };
+}
+
+function autoJobsManualCompletedForState(
+  state: Pick<SimulationState, "jobs" | "autoJobs">,
+): number {
+  const policy = state.autoJobs;
+  if (!policy) return Math.max(0, state.jobs.completed);
+  const autoCompleted =
+    Number.isSafeInteger(policy.completed) && policy.completed >= 0
+      ? policy.completed
+      : 0;
+  const derivedManualCompleted = Math.max(
+    0,
+    state.jobs.completed - autoCompleted,
+  );
+  if (!Number.isSafeInteger(policy.manualCompleted))
+    return derivedManualCompleted;
+  // Round-175 saves and deterministic fixtures predate the manual watermark.
+  // With no automatic history, the existing completed total is the audited
+  // legacy manual count; a current save always updates this field directly.
+  if (
+    policy.manualCompleted === 0 &&
+    derivedManualCompleted > 0 &&
+    policy.accepted === 0 &&
+    policy.completed === 0 &&
+    policy.failed === 0 &&
+    policy.unlockEarnedAtManualCompleted === null
+  )
+    return derivedManualCompleted;
+  return policy.manualCompleted;
 }
 
 export function isAutoJobsStateValid(value: unknown): value is AutoJobsState {
@@ -3076,8 +3139,14 @@ export function isAutoJobsStateValid(value: unknown): value is AutoJobsState {
   ];
   return (
     typeof policy.unlocked === "boolean" &&
+    Number.isSafeInteger(policy.manualCompleted) &&
+    policy.manualCompleted >= 0 &&
+    (policy.unlockEarnedAtManualCompleted === null ||
+      (Number.isSafeInteger(policy.unlockEarnedAtManualCompleted) &&
+        policy.unlockEarnedAtManualCompleted >= AUTO_JOBS_UNLOCK_COMPLETED)) &&
     typeof policy.enabled === "boolean" &&
     (!policy.enabled || policy.unlocked) &&
+    (!policy.unlocked || policy.unlockEarnedAtManualCompleted !== null) &&
     Number.isFinite(policy.minMarginPercent) &&
     policy.minMarginPercent >= 0 &&
     policy.minMarginPercent <= 100 &&
@@ -3103,6 +3172,210 @@ export function isAutoJobsStateValid(value: unknown): value is AutoJobsState {
     isText(policy.lastReason, 400) &&
     stopReasons.includes(policy.lastStopReason)
   );
+}
+
+function autoJobsPolicyEqual(
+  left: AutoJobsState,
+  right: AutoJobsState,
+): boolean {
+  return (
+    left.unlocked === right.unlocked &&
+    left.manualCompleted === right.manualCompleted &&
+    left.unlockEarnedAtManualCompleted ===
+      right.unlockEarnedAtManualCompleted &&
+    left.enabled === right.enabled &&
+    left.minMarginPercent === right.minMarginPercent &&
+    left.reserveCash === right.reserveCash &&
+    left.preferredWorkloadId === right.preferredWorkloadId &&
+    left.accepted === right.accepted &&
+    left.completed === right.completed &&
+    left.failed === right.failed &&
+    left.grossEarned === right.grossEarned &&
+    left.operatingCostsPaid === right.operatingCostsPaid &&
+    left.netChange === right.netChange &&
+    left.lastTaskId === right.lastTaskId &&
+    left.lastReason === right.lastReason &&
+    left.lastStopReason === right.lastStopReason
+  );
+}
+
+function isAutoJobsStateConsistent(state: SimulationState): boolean {
+  const policy = state.autoJobs;
+  const automaticTasks = [
+    ...(state.jobs.activeTask?.source === "auto"
+      ? [state.jobs.activeTask]
+      : []),
+    ...state.jobs.waitingTasks.filter((task) => task.source === "auto"),
+  ];
+  if (!policy) return automaticTasks.length === 0;
+  const expectedManualCompleted = state.jobs.completed - policy.completed;
+  const legacySyntheticManual =
+    policy.manualCompleted === 0 &&
+    expectedManualCompleted > 0 &&
+    policy.accepted === 0 &&
+    policy.completed === 0 &&
+    policy.failed === 0 &&
+    policy.unlockEarnedAtManualCompleted === null;
+  return (
+    expectedManualCompleted >= 0 &&
+    (policy.manualCompleted === expectedManualCompleted ||
+      legacySyntheticManual) &&
+    policy.completed <= state.jobs.completed &&
+    policy.failed <= state.jobs.failed &&
+    policy.completed + policy.failed <= policy.accepted &&
+    policy.accepted >= automaticTasks.length &&
+    policy.grossEarned <= state.jobs.grossEarned + 0.000_001 &&
+    policy.operatingCostsPaid <= state.jobs.operatingCostsPaid + 0.000_001 &&
+    Math.abs(
+      policy.netChange -
+        round(policy.grossEarned - policy.operatingCostsPaid, 3),
+    ) <= 0.000_001 &&
+    (automaticTasks.length === 0 || policy.unlocked)
+  );
+}
+
+function disabledAutoJobsFallback(state: SimulationState): AutoJobsState {
+  return {
+    ...createInitialAutoJobsState(),
+    manualCompleted: Math.max(0, state.jobs.completed),
+  };
+}
+
+/**
+ * Reconciles the optional policy rail at every trust boundary. Round-175
+ * records lack the two provenance fields, so their manual count is derived
+ * only when their automatic counters are absent/consistent. A durable unlock
+ * without that corroboration is always reduced to disabled/locked.
+ */
+function normalizeAutoJobsState(state: SimulationState): SimulationState {
+  const raw = state.autoJobs;
+  if (raw === undefined) {
+    const manualCompleted = Math.max(0, state.jobs.completed);
+    const currentlyEarned =
+      manualCompleted >= AUTO_JOBS_UNLOCK_COMPLETED &&
+      state.resources.reputation >= AUTO_JOBS_UNLOCK_REPUTATION;
+    return {
+      ...state,
+      autoJobs: {
+        ...createInitialAutoJobsState(),
+        manualCompleted,
+        unlocked: currentlyEarned,
+        unlockEarnedAtManualCompleted: currentlyEarned ? manualCompleted : null,
+      },
+    };
+  }
+  if (typeof raw !== "object" || raw === null)
+    return { ...state, autoJobs: disabledAutoJobsFallback(state) };
+  const record = raw as unknown as Record<string, unknown>;
+  const hasManualCompleted = Object.prototype.hasOwnProperty.call(
+    record,
+    "manualCompleted",
+  );
+  const hasUnlockWatermark = Object.prototype.hasOwnProperty.call(
+    record,
+    "unlockEarnedAtManualCompleted",
+  );
+  if (
+    (hasManualCompleted &&
+      (!Number.isSafeInteger(record.manualCompleted) ||
+        (record.manualCompleted as number) < 0)) ||
+    (hasUnlockWatermark &&
+      record.unlockEarnedAtManualCompleted !== null &&
+      (!Number.isSafeInteger(record.unlockEarnedAtManualCompleted) ||
+        (record.unlockEarnedAtManualCompleted as number) <
+          AUTO_JOBS_UNLOCK_COMPLETED))
+  )
+    return { ...state, autoJobs: disabledAutoJobsFallback(state) };
+  const autoCompleted =
+    Number.isSafeInteger(record.completed) && (record.completed as number) >= 0
+      ? (record.completed as number)
+      : 0;
+  const derivedManualCompleted = Math.max(
+    0,
+    state.jobs.completed - autoCompleted,
+  );
+  const suppliedManualCompleted = hasManualCompleted
+    ? (record.manualCompleted as number)
+    : derivedManualCompleted;
+  const legacySyntheticManual =
+    hasManualCompleted &&
+    suppliedManualCompleted === 0 &&
+    derivedManualCompleted > 0 &&
+    record.accepted === 0 &&
+    record.completed === 0 &&
+    record.failed === 0 &&
+    record.unlockEarnedAtManualCompleted === null;
+  const manualCompleted = legacySyntheticManual
+    ? derivedManualCompleted
+    : suppliedManualCompleted;
+  const candidate = {
+    ...createInitialAutoJobsState(),
+    ...record,
+    unlocked: false,
+    enabled: false,
+    manualCompleted,
+    unlockEarnedAtManualCompleted: null,
+  } as AutoJobsState;
+  if (!isAutoJobsStateValid(candidate))
+    return { ...state, autoJobs: disabledAutoJobsFallback(state) };
+  if (
+    manualCompleted + candidate.completed !== state.jobs.completed ||
+    candidate.failed > state.jobs.failed ||
+    candidate.grossEarned > state.jobs.grossEarned + 0.000_001 ||
+    candidate.operatingCostsPaid > state.jobs.operatingCostsPaid + 0.000_001 ||
+    Math.abs(
+      candidate.netChange -
+        round(candidate.grossEarned - candidate.operatingCostsPaid, 3),
+    ) > 0.000_001
+  )
+    return { ...state, autoJobs: disabledAutoJobsFallback(state) };
+  const watermark =
+    Number.isSafeInteger(record.unlockEarnedAtManualCompleted) &&
+    (record.unlockEarnedAtManualCompleted as number) >=
+      AUTO_JOBS_UNLOCK_COMPLETED
+      ? (record.unlockEarnedAtManualCompleted as number)
+      : null;
+  const currentGate =
+    manualCompleted >= AUTO_JOBS_UNLOCK_COMPLETED &&
+    state.resources.reputation >= AUTO_JOBS_UNLOCK_REPUTATION;
+  const currentGateCanUnlock =
+    !hasManualCompleted ||
+    suppliedManualCompleted < AUTO_JOBS_UNLOCK_COMPLETED ||
+    record.lastStopReason !== "locked";
+  const earnedWatermark =
+    record.unlocked === true &&
+    watermark !== null &&
+    watermark <= manualCompleted;
+  const legacyCurrentUnlock =
+    record.unlocked === true &&
+    watermark === null &&
+    !hasManualCompleted &&
+    !hasUnlockWatermark &&
+    manualCompleted >= AUTO_JOBS_UNLOCK_COMPLETED;
+  const unlocked =
+    earnedWatermark ||
+    (currentGate && currentGateCanUnlock) ||
+    legacyCurrentUnlock;
+  const nextPolicy: AutoJobsState = {
+    ...candidate,
+    manualCompleted,
+    unlocked,
+    unlockEarnedAtManualCompleted: unlocked
+      ? (watermark ?? manualCompleted)
+      : null,
+    enabled: record.enabled === true && unlocked,
+    lastReason: unlocked
+      ? candidate.lastReason
+      : "Complete three successful jobs to unlock Auto Jobs.",
+    lastStopReason: unlocked
+      ? candidate.lastStopReason === "locked"
+        ? "disabled"
+        : candidate.lastStopReason
+      : "locked",
+  };
+  return autoJobsPolicyEqual(raw as AutoJobsState, nextPolicy)
+    ? state
+    : { ...state, autoJobs: nextPolicy };
 }
 
 type AutoOffer = {
@@ -3213,18 +3486,31 @@ function setAutoJobsStatus(
   lastReason: string,
   lastStopReason: AutoJobsStopReason,
 ): SimulationState {
-  const current = state.autoJobs ?? createInitialAutoJobsState();
+  const normalized = normalizeAutoJobsState(state);
+  const current = normalized.autoJobs ?? createInitialAutoJobsState();
+  const unlock = autoJobsUnlockProgress(normalized);
+  const manualCompleted = autoJobsManualCompletedForState(normalized);
+  const watermark =
+    current.unlockEarnedAtManualCompleted ??
+    (unlock.unlocked ? manualCompleted : null);
+  const enabled = unlock.unlocked ? current.enabled : false;
   if (
     current.lastReason === lastReason &&
     current.lastStopReason === lastStopReason &&
-    current.unlocked === autoJobsUnlockProgress(state).unlocked
+    current.unlocked === unlock.unlocked &&
+    current.enabled === enabled &&
+    current.manualCompleted === manualCompleted &&
+    current.unlockEarnedAtManualCompleted === watermark
   )
-    return state;
+    return normalized;
   return {
-    ...state,
+    ...normalized,
     autoJobs: {
       ...current,
-      unlocked: current.unlocked || autoJobsUnlockProgress(state).unlocked,
+      unlocked: unlock.unlocked,
+      manualCompleted,
+      unlockEarnedAtManualCompleted: watermark,
+      enabled,
       lastReason,
       lastStopReason,
     },
@@ -3237,59 +3523,68 @@ function setAutoJobsStatus(
  * work or payouts.
  */
 function maybeAcceptAutoJob(state: SimulationState): SimulationState {
-  const policy = state.autoJobs ?? createInitialAutoJobsState();
-  if (!autoJobsUnlockProgress(state).unlocked)
+  const normalized = normalizeAutoJobsState(state);
+  const policy = normalized.autoJobs ?? createInitialAutoJobsState();
+  if (!autoJobsUnlockProgress(normalized).unlocked)
     return setAutoJobsStatus(
-      state,
+      normalized,
       "Complete three successful jobs to unlock Auto Jobs.",
       "locked",
     );
-  if (!policy.enabled && policy.lastStopReason === "failed-task") return state;
+  if (!policy.enabled && policy.lastStopReason === "failed-task")
+    return normalized;
   if (!policy.enabled)
-    return setAutoJobsStatus(state, "Auto Jobs is off.", "disabled");
-  if (state.career.runEnding)
-    return setAutoJobsStatus(state, "Run ended.", "run-ended");
-  if (state.jobs.paused)
-    return setAutoJobsStatus(state, "Processing is paused.", "paused");
-  if (state.jobs.activeTask && state.jobs.activeTask.source !== "auto")
+    return setAutoJobsStatus(normalized, "Auto Jobs is off.", "disabled");
+  if (normalized.career.runEnding)
+    return setAutoJobsStatus(normalized, "Run ended.", "run-ended");
+  if (normalized.jobs.paused)
+    return setAutoJobsStatus(normalized, "Processing is paused.", "paused");
+  if (
+    normalized.jobs.activeTask &&
+    normalized.jobs.activeTask.source !== "auto"
+  )
     return setAutoJobsStatus(
-      state,
+      normalized,
       "Manual task has priority.",
       "no-eligible-offer",
     );
-  if (state.jobs.waitingTasks.some((task) => task.source !== "auto"))
+  if (normalized.jobs.waitingTasks.some((task) => task.source !== "auto"))
     return setAutoJobsStatus(
-      state,
+      normalized,
       "Manual queue has priority.",
       "no-eligible-offer",
     );
   if (
-    state.jobs.activeTask?.source === "auto" ||
-    state.jobs.waitingTasks.some((task) => task.source === "auto")
+    normalized.jobs.activeTask?.source === "auto" ||
+    normalized.jobs.waitingTasks.some((task) => task.source === "auto")
   )
-    return setAutoJobsStatus(state, "Auto task in progress.", "running");
-  if (state.jobs.queued >= MAX_QUEUED_TASKS)
-    return setAutoJobsStatus(state, "Job queue is full.", "no-eligible-offer");
+    return setAutoJobsStatus(normalized, "Auto task in progress.", "running");
+  if (normalized.jobs.queued >= MAX_QUEUED_TASKS)
+    return setAutoJobsStatus(
+      normalized,
+      "Job queue is full.",
+      "no-eligible-offer",
+    );
 
-  const preview = autoJobsOfferPreview(state);
+  const preview = autoJobsOfferPreview(normalized);
   if (!preview.offer)
     return setAutoJobsStatus(
-      state,
+      normalized,
       preview.reason,
       autoJobsStopReasonFor(preview.reason),
     );
 
-  const sequence = state.jobs.nextTaskSequence;
+  const sequence = normalized.jobs.nextTaskSequence;
   const task: QueuedTask = {
-    id: `auto-task-${state.tick}-${sequence}`,
+    id: `auto-task-${normalized.tick}-${sequence}`,
     workloadId: preview.offer.workloadId,
     lockedGrossQuote: preview.offer.quote.grossQuote,
-    acceptedAtTick: state.tick,
+    acceptedAtTick: normalized.tick,
     progress: 0,
     source: "auto",
   };
   const next = {
-    ...state,
+    ...normalized,
     autoJobs: {
       ...policy,
       accepted: policy.accepted + 1,
@@ -3298,9 +3593,9 @@ function maybeAcceptAutoJob(state: SimulationState): SimulationState {
       lastStopReason: "running" as const,
     },
     jobs: {
-      ...state.jobs,
-      queued: state.jobs.queued + 1,
-      waitingTasks: [...state.jobs.waitingTasks, task],
+      ...normalized.jobs,
+      queued: normalized.jobs.queued + 1,
+      waitingTasks: [...normalized.jobs.waitingTasks, task],
       nextTaskSequence: sequence + 1,
     },
   };
@@ -6245,10 +6540,11 @@ function applyValidCommand(
     case "FOUND_LAB":
       return applyLaboratoryCommand(state, command);
     case "SET_AUTO_JOBS": {
-      const current = state.autoJobs ?? createInitialAutoJobsState();
-      const unlock = autoJobsUnlockProgress(state);
+      const normalized = normalizeAutoJobsState(state);
+      const current = normalized.autoJobs ?? createInitialAutoJobsState();
+      const unlock = autoJobsUnlockProgress(normalized);
       if (!unlock.unlocked && command.enabled)
-        return appendEvent(state, {
+        return appendEvent(normalized, {
           kind: "warning",
           message: `Auto Jobs is locked: ${unlock.requirements.join(" · ")}.`,
         });
@@ -6262,6 +6558,7 @@ function applyValidCommand(
           ? preferredCandidate
           : null;
       const enabled = command.enabled && unlock.unlocked;
+      const manualCompleted = autoJobsManualCompletedForState(normalized);
       const minMarginPercent = clamp(
         command.minMarginPercent ?? current.minMarginPercent,
         0,
@@ -6275,6 +6572,10 @@ function applyValidCommand(
       const nextPolicy: AutoJobsState = {
         ...current,
         unlocked: unlock.unlocked,
+        manualCompleted,
+        unlockEarnedAtManualCompleted: unlock.unlocked
+          ? (current.unlockEarnedAtManualCompleted ?? manualCompleted)
+          : null,
         enabled,
         minMarginPercent,
         reserveCash,
@@ -6289,7 +6590,7 @@ function applyValidCommand(
             : "locked",
       };
       return appendEvent(
-        { ...state, autoJobs: nextPolicy },
+        { ...normalized, autoJobs: nextPolicy },
         {
           kind: "info",
           message: enabled
@@ -6481,9 +6782,11 @@ export function applyCommand(
   command: SimulationCommand,
 ): SimulationState {
   if (!isRuntimeSimulationCommand(command)) return state;
-  if (state.career.runEnding && command.type !== "RESET") return state;
+  const normalizedState = normalizeAutoJobsState(state);
+  if (normalizedState.career.runEnding && command.type !== "RESET")
+    return normalizedState;
   const appliedBeforeOfflineClock = advanceHypeFear(
-    applyValidCommand(state, command),
+    applyValidCommand(normalizedState, command),
   );
   const offlineAppliedHours =
     command.type === "APPLY_OFFLINE_POLICY"
@@ -6499,13 +6802,17 @@ export function applyCommand(
           // happens after the normal Hype/Fear pass so offline automation does
           // not resolve unrelated narrative deadlines as a side effect.
           tick:
-            state.tick +
+            normalizedState.tick +
             Math.round(
               (offlineAppliedHours * 3_600_000) / SIMULATION_TIME_SCALE,
             ),
         }
       : appliedBeforeOfflineClock;
-  if (applied === state) return state;
+  if (applied === normalizedState && normalizedState === state) return state;
+  if (applied === normalizedState) {
+    const repaired = sealSimulationState(normalizedState);
+    return isStateStructurallyValid(repaired) ? repaired : state;
+  }
   const opportunityAware =
     command.type === "RESET" ||
     command.type === "RESOLVE_OPPORTUNITY" ||
@@ -6725,35 +7032,63 @@ function advanceTickQuantum(
         3,
       ),
     },
-    autoJobs: isAutoTask
-      ? (() => {
-          const current = next.autoJobs ?? createInitialAutoJobsState();
-          return {
-            ...current,
-            enabled: failed ? false : current.enabled,
-            completed: current.completed + (failed ? 0 : 1),
-            failed: current.failed + (failed ? 1 : 0),
-            grossEarned: round(current.grossEarned + grossPayout, 3),
-            operatingCostsPaid: round(
-              current.operatingCostsPaid + operatingCostPaid,
-              3,
-            ),
-            netChange: round(
-              current.netChange + grossPayout - operatingCostPaid,
-              3,
-            ),
-            lastTaskId: task.id,
-            lastReason: failed
-              ? `Auto task failed; ${settlementCurrency(operatingCostPaid)} operating cost paid. Automation stopped.`
-              : `Auto task completed for ${settlementCurrency(grossPayout)} gross; ${settlementCurrency(operatingCostPaid)} operating cost paid.`,
-            lastStopReason: failed
+    autoJobs: (() => {
+      const current = next.autoJobs ?? createInitialAutoJobsState();
+      const manualCompleted =
+        current.manualCompleted + (!isAutoTask && !failed ? 1 : 0);
+      const completed = current.completed + (isAutoTask && !failed ? 1 : 0);
+      const failedCount = current.failed + (isAutoTask && failed ? 1 : 0);
+      const currentGate =
+        manualCompleted >= AUTO_JOBS_UNLOCK_COMPLETED &&
+        next.resources.reputation >= AUTO_JOBS_UNLOCK_REPUTATION;
+      const earnedWatermark =
+        current.unlocked &&
+        current.unlockEarnedAtManualCompleted !== null &&
+        current.unlockEarnedAtManualCompleted <= manualCompleted;
+      const unlocked = currentGate || earnedWatermark;
+      const justUnlocked = unlocked && !current.unlocked;
+      return {
+        ...current,
+        unlocked,
+        manualCompleted,
+        unlockEarnedAtManualCompleted: unlocked
+          ? (current.unlockEarnedAtManualCompleted ?? manualCompleted)
+          : null,
+        enabled: unlocked && (isAutoTask && failed ? false : current.enabled),
+        completed,
+        failed: failedCount,
+        grossEarned: isAutoTask
+          ? round(current.grossEarned + grossPayout, 3)
+          : current.grossEarned,
+        operatingCostsPaid: isAutoTask
+          ? round(current.operatingCostsPaid + operatingCostPaid, 3)
+          : current.operatingCostsPaid,
+        netChange: isAutoTask
+          ? round(current.netChange + grossPayout - operatingCostPaid, 3)
+          : current.netChange,
+        lastTaskId: isAutoTask ? task.id : current.lastTaskId,
+        lastReason: !unlocked
+          ? "Complete three successful jobs to unlock Auto Jobs."
+          : justUnlocked
+            ? "Auto Jobs unlocked; ready to turn on."
+            : isAutoTask
+              ? failed
+                ? `Auto task failed; ${settlementCurrency(operatingCostPaid)} operating cost paid. Automation stopped.`
+                : `Auto task completed for ${settlementCurrency(grossPayout)} gross; ${settlementCurrency(operatingCostPaid)} operating cost paid.`
+              : current.lastReason,
+        lastStopReason: !unlocked
+          ? ("locked" as const)
+          : justUnlocked
+            ? ("disabled" as const)
+            : isAutoTask && failed
               ? ("failed-task" as const)
-              : current.enabled
+              : isAutoTask && current.enabled
                 ? ("running" as const)
-                : ("disabled" as const),
-          };
-        })()
-      : next.autoJobs,
+                : current.lastStopReason === "locked"
+                  ? ("disabled" as const)
+                  : current.lastStopReason,
+      };
+    })(),
     failedModuleId: failed
       ? firstFailureModule(
           next,
@@ -6846,12 +7181,16 @@ function advanceTickQuantum(
 
 export function tick(state: SimulationState, seconds: number): SimulationState {
   if (!isFiniteNumber(seconds)) return state;
-  if (state.career.runEnding) return state;
+  const normalizedState = normalizeAutoJobsState(state);
+  if (normalizedState.career.runEnding) return normalizedState;
   const elapsed = clamp(seconds, 0, 60);
-  if (elapsed === 0) return state;
-  if (state.tick + Math.round(elapsed * 1000) > Number.MAX_SAFE_INTEGER)
-    return state;
-  let next = state;
+  if (elapsed === 0) return normalizedState;
+  if (
+    normalizedState.tick + Math.round(elapsed * 1000) >
+    Number.MAX_SAFE_INTEGER
+  )
+    return normalizedState;
+  let next = normalizedState;
   let remaining = elapsed;
   while (remaining > 0) {
     const quantum = Math.min(FIXED_TICK_SECONDS, remaining);
@@ -7618,7 +7957,9 @@ function isStateStructurallyValid(value: unknown): value is SimulationState {
       isOpportunityStateShapeValid(state.opportunities, state.tick) &&
       (state.relationships === undefined ||
         isRelationshipStateShapeValid(state.relationships, state.tick)) &&
-      (state.autoJobs === undefined || isAutoJobsStateValid(state.autoJobs)) &&
+      (state.autoJobs === undefined ||
+        (isAutoJobsStateValid(state.autoJobs) &&
+          isAutoJobsStateConsistent(state))) &&
       nonnegativeIntegers.every(
         (value) => Number.isSafeInteger(value) && value >= 0,
       ) &&
@@ -8100,9 +8441,6 @@ export function restoreSimulationState(
       ? storedRelationships
       : createInitialRelationshipState();
     const autoJobsShapeValid = isAutoJobsStateValid(storedAutoJobs);
-    const autoJobs = autoJobsShapeValid
-      ? storedAutoJobs
-      : createInitialAutoJobsState();
     let candidate = {
       ...record,
       contentVersion: CONTENT_VERSION,
@@ -8113,13 +8451,14 @@ export function restoreSimulationState(
       longProjects,
       opportunities,
       relationships,
-      autoJobs,
+      autoJobs: storedAutoJobs as AutoJobsState | undefined,
       career: careerWithSpecialization,
       migration,
       integrity: isIntegrityShapeValid(record.integrity)
         ? record.integrity
         : EMPTY_INTEGRITY,
     } as unknown as SimulationState;
+    candidate = normalizeAutoJobsState(candidate);
     if (storedOpportunities === undefined || !opportunitiesShapeValid)
       candidate = baselineOpportunityProgress(candidate);
     if (storedRelationships === undefined || !relationshipsShapeValid)
@@ -8220,36 +8559,38 @@ export function restoreSimulationState(
       typeof record.career === "object" && record.career !== null
         ? (record.career as Record<string, unknown>)
         : {};
-    const candidate = baselineOpportunityProgress({
-      ...record,
-      schemaVersion: SCHEMA_VERSION,
-      contentVersion: CONTENT_VERSION,
-      migration,
-      integrity: EMPTY_INTEGRITY,
-      firstSession: legacyFirstSessionProgress(),
-      relationships: createInitialRelationshipState(),
-      autoJobs: createInitialAutoJobsState(),
-      research: createInitialResearchState(),
-      hypeFear: createInitialHypeFearState(),
-      laboratory: createInitialLaboratoryState(
-        typeof record.seed === "number" && Number.isFinite(record.seed)
-          ? normalizeSeed(record.seed)
-          : fallback.seed,
-      ),
-      longProjects: createInitialLongProjectState(),
-      opportunities: createInitialOpportunityState(
-        typeof record.seed === "number" && Number.isFinite(record.seed)
-          ? normalizeSeed(record.seed ^ 0x9e37_79b9)
-          : fallback.opportunities.variant,
-      ),
-      career: {
-        ...legacyCareer,
-        evaluation: createInitialEvaluationState(),
-        runEnding: null,
-        specialization: null,
-      },
-      meta: createInitialMetaProgression(),
-    } as unknown as SimulationState);
+    const candidate = normalizeAutoJobsState(
+      baselineOpportunityProgress({
+        ...record,
+        schemaVersion: SCHEMA_VERSION,
+        contentVersion: CONTENT_VERSION,
+        migration,
+        integrity: EMPTY_INTEGRITY,
+        firstSession: legacyFirstSessionProgress(),
+        relationships: createInitialRelationshipState(),
+        autoJobs: createInitialAutoJobsState(),
+        research: createInitialResearchState(),
+        hypeFear: createInitialHypeFearState(),
+        laboratory: createInitialLaboratoryState(
+          typeof record.seed === "number" && Number.isFinite(record.seed)
+            ? normalizeSeed(record.seed)
+            : fallback.seed,
+        ),
+        longProjects: createInitialLongProjectState(),
+        opportunities: createInitialOpportunityState(
+          typeof record.seed === "number" && Number.isFinite(record.seed)
+            ? normalizeSeed(record.seed ^ 0x9e37_79b9)
+            : fallback.opportunities.variant,
+        ),
+        career: {
+          ...legacyCareer,
+          evaluation: createInitialEvaluationState(),
+          runEnding: null,
+          specialization: null,
+        },
+        meta: createInitialMetaProgression(),
+      } as unknown as SimulationState),
+    );
     if (!isStateStructurallyValid(candidate)) return fallback;
     const migrated = sealSimulationState(recalculate(candidate));
     return isStateValid(migrated) ? migrated : fallback;
@@ -8273,31 +8614,33 @@ export function restoreSimulationState(
       "schema-v7-relationship-rail-added",
     );
     migration = withMigrationStep(migration, "schema-v7-auto-jobs-added");
-    const candidate = baselineOpportunityProgress({
-      ...record,
-      schemaVersion: SCHEMA_VERSION,
-      contentVersion: CONTENT_VERSION,
-      migration,
-      integrity: EMPTY_INTEGRITY,
-      firstSession: legacyFirstSessionProgress(),
-      relationships: createInitialRelationshipState(),
-      autoJobs: createInitialAutoJobsState(),
-      research: createInitialResearchState(),
-      hypeFear: createInitialHypeFearState(),
-      laboratory: createInitialLaboratoryState(
-        typeof record.seed === "number" && Number.isFinite(record.seed)
-          ? normalizeSeed(record.seed)
-          : fallback.seed,
-      ),
-      longProjects: createInitialLongProjectState(),
-      opportunities: createInitialOpportunityState(
-        typeof record.seed === "number" && Number.isFinite(record.seed)
-          ? normalizeSeed(record.seed ^ 0x9e37_79b9)
-          : fallback.opportunities.variant,
-      ),
-      career: createInitialCareerState(),
-      meta: createInitialMetaProgression(),
-    } as unknown as SimulationState);
+    const candidate = normalizeAutoJobsState(
+      baselineOpportunityProgress({
+        ...record,
+        schemaVersion: SCHEMA_VERSION,
+        contentVersion: CONTENT_VERSION,
+        migration,
+        integrity: EMPTY_INTEGRITY,
+        firstSession: legacyFirstSessionProgress(),
+        relationships: createInitialRelationshipState(),
+        autoJobs: createInitialAutoJobsState(),
+        research: createInitialResearchState(),
+        hypeFear: createInitialHypeFearState(),
+        laboratory: createInitialLaboratoryState(
+          typeof record.seed === "number" && Number.isFinite(record.seed)
+            ? normalizeSeed(record.seed)
+            : fallback.seed,
+        ),
+        longProjects: createInitialLongProjectState(),
+        opportunities: createInitialOpportunityState(
+          typeof record.seed === "number" && Number.isFinite(record.seed)
+            ? normalizeSeed(record.seed ^ 0x9e37_79b9)
+            : fallback.opportunities.variant,
+        ),
+        career: createInitialCareerState(),
+        meta: createInitialMetaProgression(),
+      } as unknown as SimulationState),
+    );
     if (!isStateStructurallyValid(candidate)) return fallback;
     const migrated = sealSimulationState(recalculate(candidate));
     return isStateValid(migrated) ? migrated : fallback;
@@ -8448,7 +8791,9 @@ export function restoreSimulationState(
     },
   };
   const migrated = sealSimulationState(
-    recalculate(baselineOpportunityProgress(migratedBase)),
+    recalculate(
+      normalizeAutoJobsState(baselineOpportunityProgress(migratedBase)),
+    ),
   );
   return isStateValid(migrated) ? migrated : fallback;
 }
@@ -8594,22 +8939,44 @@ function recoveryStatusFor(
     schemaVersion === SCHEMA_VERSION &&
     record.contentVersion === CONTENT_VERSION &&
     record.opportunities === undefined;
+  const isCurrentRecordWithLegacyAutoJobsRail =
+    schemaVersion === SCHEMA_VERSION &&
+    record.contentVersion === CONTENT_VERSION &&
+    typeof record.autoJobs === "object" &&
+    record.autoJobs !== null &&
+    (!Object.prototype.hasOwnProperty.call(
+      record.autoJobs,
+      "manualCompleted",
+    ) ||
+      !Object.prototype.hasOwnProperty.call(
+        record.autoJobs,
+        "unlockEarnedAtManualCompleted",
+      ));
+  const normalizedLegacyAutoJobs =
+    isCurrentRecordWithLegacyAutoJobsRail &&
+    !isFallbackState(state, fallbackSeed) &&
+    isStateValid(state);
   if (
     (hasValidStateIntegrity(record as unknown as SimulationState) &&
       isStateValid(record as unknown as SimulationState)) ||
     (isCurrentRecordWithoutOpportunityRail &&
       !isFallbackState(state, fallbackSeed) &&
-      isStateValid(state))
+      isStateValid(state)) ||
+    normalizedLegacyAutoJobs
   )
     return {
       ...base,
       disposition: "none",
       reason: isCurrentRecordWithoutOpportunityRail
         ? "sealed-current-save-with-nullable-opportunity-default"
-        : "sealed-current-save",
+        : normalizedLegacyAutoJobs
+          ? "sealed-current-save-with-auto-jobs-provenance-default"
+          : "sealed-current-save",
       preserved: isCurrentRecordWithoutOpportunityRail
         ? ["the complete sealed run", "new nullable opportunity rail defaulted"]
-        : ["the complete sealed run"],
+        : normalizedLegacyAutoJobs
+          ? ["the complete sealed run", "legacy Auto Jobs policy normalized"]
+          : ["the complete sealed run"],
       reset: [],
       nextAction: "Continue playing.",
     };

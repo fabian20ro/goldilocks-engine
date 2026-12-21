@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import {
   createEstablishedScenarioState,
+  createInitialAutoJobsState,
   sealSimulationState,
 } from "../../src/simulation/engine";
 import { openJobsSurface } from "./helpers";
@@ -15,6 +16,12 @@ function readyAutoJobsSave(): string {
       ...initial,
       jobs: { ...initial.jobs, completed: 3 },
       resources: { ...initial.resources, money: 20, reputation: 0.2 },
+      autoJobs: {
+        ...createInitialAutoJobsState(),
+        unlocked: true,
+        manualCompleted: 3,
+        unlockEarnedAtManualCompleted: 3,
+      },
     }),
   );
 }
@@ -95,6 +102,8 @@ for (const viewport of [
     });
 
     await panel.getByText(/Rules ·/).click();
+    const rulesSummary = panel.locator(".auto-jobs-rules > summary");
+    const infoSummary = panel.locator(".auto-jobs-info > summary");
     const reserve = panel.getByTestId("auto-jobs-reserve");
     await reserve.fill("2.50");
     await reserve.press("Tab");
@@ -119,9 +128,51 @@ for (const viewport of [
         }, SAVE_KEY),
       )
       .toEqual({ reserveCash: 2.5, preferredWorkloadId: null });
+    const workloadValues = await panel
+      .getByTestId("auto-jobs-workload")
+      .locator("option")
+      .evaluateAll((options) =>
+        options
+          .map((option) => (option as HTMLOptionElement).value)
+          .filter(Boolean),
+      );
+    for (const workloadId of workloadValues) {
+      await panel.getByTestId("auto-jobs-workload").selectOption(workloadId);
+      const metrics = panel.locator(".auto-jobs-preview-metrics strong");
+      if ((await metrics.count()) !== 2) continue;
+      await expect(metrics.nth(0)).toContainText(/net/i);
+      await expect(metrics.nth(1)).toContainText(/margin/i);
+      const metricGeometry = await metrics.evaluateAll((elements) =>
+        elements.map((element) => ({
+          clientWidth: element.clientWidth,
+          scrollWidth: element.scrollWidth,
+        })),
+      );
+      expect(
+        metricGeometry.every(
+          ({ clientWidth, scrollWidth }) => scrollWidth <= clientWidth,
+        ),
+      ).toBe(true);
+    }
+    await panel.getByTestId("auto-jobs-workload").selectOption("");
+    await assertPanelGeometry(page);
+    await page.screenshot({
+      path: `output/playwright/round-175/auto-jobs-${viewport.width}-rules.png`,
+      fullPage: true,
+    });
     await panel.getByTestId("auto-jobs-margin").fill("0");
+    await rulesSummary.click();
+    await infoSummary.click();
+    await expect(panel.locator(".auto-jobs-info p")).toBeVisible();
+    await assertPanelGeometry(page);
+    await page.screenshot({
+      path: `output/playwright/round-175/auto-jobs-${viewport.width}-info.png`,
+      fullPage: true,
+    });
+    await infoSummary.click();
+    await rulesSummary.click();
     await panel.getByTestId("auto-jobs-enable").click();
-    await panel.getByText(/Rules ·/).click();
+    await rulesSummary.click();
     await expect(panel.getByTestId("auto-jobs-status")).toHaveText("ON");
     await expect
       .poll(

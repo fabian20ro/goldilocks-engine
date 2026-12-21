@@ -2795,3 +2795,24 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   on/off, and an Info disclosure remain compact at 320px, 393px, and enlarged
   text with 44px hit targets. No new navigation destination or offline policy
   duplication.
+
+## D-106 — Auto Jobs unlock provenance is durable and fail-closed
+
+- **Decision:** Store `manualCompleted` and
+  `unlockEarnedAtManualCompleted` beside the optional Auto Jobs rail. The
+  Worker and every save/command boundary require
+  `manualCompleted + automaticCompleted === jobs.completed`; an earned
+  watermark preserves the unlock after reputation falls, while a contradiction
+  restores disabled/locked and cannot preview or accept work.
+- **Legacy boundary:** Schema-7 rails written before these fields derive the
+  manual total from the audited global completion and automatic completion
+  counters. An old `unlocked` bit is retained only when that derived manual
+  total meets the three-job gate; no reputation is required to preserve an
+  already-earned unlock. Malformed counters, invalid realized accounting, and
+  active/queued automatic tasks without corroborated acceptance reset the
+  optional policy safely.
+- **Presentation boundary:** The browser fixture seals a coherent earned rail,
+  so a legitimate established save does not surface a false malformed-save
+  recovery notice. At 320px, Rules keeps the live preview and controls visible,
+  collapsing only secondary settled/reason text; Info remains a separate
+  disclosure with no fixed-nav overlap.

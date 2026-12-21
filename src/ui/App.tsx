@@ -4628,14 +4628,38 @@ function AutoJobsPanel({
             data-testid="auto-jobs-preview"
             role="status"
           >
-            <span className="eyebrow">Next offer</span>
-            <strong>
-              {activeAuto
-                ? "Auto task in progress"
-                : preview.offer
-                  ? `${preview.offer.fallback ? "Fallback: " : policy.enabled ? "Next: " : "Off · next: "}${getWorkload(preview.offer.workloadId).name} · +${formatExactCurrency(preview.offer.expectedNet)} · ${preview.offer.marginPercent.toFixed(0)}% margin`
-                  : preview.reason}
-            </strong>
+            <div className="auto-jobs-preview-heading">
+              <span className="eyebrow">Next offer</span>
+              <span className="auto-jobs-preview-mode">
+                {activeAuto ? "Running" : policy.enabled ? "Armed" : "Preview"}
+              </span>
+            </div>
+            {activeAuto ? (
+              <strong>Auto task in progress</strong>
+            ) : preview.offer ? (
+              <>
+                <strong className="auto-jobs-preview-workload">
+                  {preview.offer.fallback
+                    ? "Fallback"
+                    : policy.enabled
+                      ? "Next"
+                      : "Off · next"}
+                  : {getWorkload(preview.offer.workloadId).name}
+                </strong>
+                <span className="auto-jobs-preview-metrics">
+                  <strong>
+                    +{formatExactCurrency(preview.offer.expectedNet)} net
+                  </strong>
+                  <strong>
+                    {preview.offer.marginPercent.toFixed(0)}% margin
+                  </strong>
+                </span>
+              </>
+            ) : (
+              <strong className="auto-jobs-preview-workload">
+                {preview.reason}
+              </strong>
+            )}
           </div>
           <div className="auto-jobs-report" data-testid="auto-jobs-report">
             <span>

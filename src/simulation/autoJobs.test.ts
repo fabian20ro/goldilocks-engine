@@ -5,6 +5,7 @@ import {
   createEstablishedScenarioState,
   createInitialAutoJobsState,
   restoreSimulationState,
+  restoreSimulationStateWithReport,
   sealSimulationState,
   tick,
 } from "./engine";
@@ -156,6 +157,10 @@ describe("Auto Jobs", () => {
     expect(failed.autoJobs?.failed).toBe(1);
     expect(failed.autoJobs?.enabled).toBe(false);
     expect(failed.autoJobs?.lastStopReason).toBe("failed-task");
+    const afterFailureTick = tick(failed, 1);
+    expect(afterFailureTick.autoJobs?.failed).toBe(1);
+    expect(afterFailureTick.autoJobs?.lastStopReason).toBe("failed-task");
+    expect(afterFailureTick.autoJobs?.enabled).toBe(false);
     expect(
       failed.ledger.some((event) => event.automationSource === "auto-jobs"),
     ).toBe(true);
@@ -191,7 +196,7 @@ describe("Auto Jobs", () => {
     expect(recovered.migration.steps).toContain("schema-v7-auto-jobs-added");
 
     const impossibleEnabledPolicy = sealSimulationState({
-      ...armed,
+      ...createEstablishedScenarioState(175_011),
       autoJobs: {
         ...createInitialAutoJobsState(),
         enabled: true,
@@ -203,6 +208,95 @@ describe("Auto Jobs", () => {
     );
     expect(safelyDisabled.autoJobs?.enabled).toBe(false);
     expect(safelyDisabled.autoJobs?.unlocked).toBe(false);
+  });
+
+  it("rejects forged accounting even when the totals would otherwise unlock", () => {
+    const base = createEstablishedScenarioState(175_012);
+    const forged = sealSimulationState({
+      ...base,
+      jobs: { ...base.jobs, completed: 3 },
+      resources: { ...base.resources, money: 20, reputation: 0 },
+      autoJobs: {
+        ...createInitialAutoJobsState(),
+        manualCompleted: 3,
+        completed: 1,
+        unlocked: true,
+        enabled: true,
+        unlockEarnedAtManualCompleted: 3,
+        minMarginPercent: 0,
+      },
+    });
+    const restored = restoreSimulationState(forged, forged.seed);
+    expect(restored.autoJobs).toMatchObject({
+      unlocked: false,
+      enabled: false,
+      lastStopReason: "locked",
+    });
+    expect(autoJobsOfferPreview(restored).offer).toBeNull();
+    expect(tick(restored, 1).autoJobs?.accepted).toBe(0);
+    expect(
+      applyCommand(restored, {
+        type: "SET_AUTO_JOBS",
+        enabled: true,
+      }).autoJobs?.enabled,
+    ).toBe(false);
+  });
+
+  it("normalizes the legacy rail without a recovery reset", () => {
+    const base = createEstablishedScenarioState(175_013);
+    const legacyPolicy = { ...createInitialAutoJobsState(), unlocked: true };
+    delete (legacyPolicy as Partial<typeof legacyPolicy>).manualCompleted;
+    delete (legacyPolicy as Partial<typeof legacyPolicy>)
+      .unlockEarnedAtManualCompleted;
+    const legacy = sealSimulationState({
+      ...base,
+      jobs: { ...base.jobs, completed: 3 },
+      resources: { ...base.resources, money: 20, reputation: 0 },
+      autoJobs: legacyPolicy,
+    } as never);
+    const restored = restoreSimulationStateWithReport(legacy, legacy.seed);
+    expect(restored.state.autoJobs).toMatchObject({
+      unlocked: true,
+      enabled: false,
+      manualCompleted: 3,
+      unlockEarnedAtManualCompleted: 3,
+    });
+    expect(restored.recovery.disposition).toBe("none");
+  });
+
+  it("keeps manual settlements out of automatic counters and rejects stale auto provenance", () => {
+    let manual = applyCommand(unlockedState(175_014), {
+      type: "SET_AUTO_JOBS",
+      enabled: false,
+      minMarginPercent: 0,
+      reserveCash: 1,
+    });
+    manual = applyCommand(manual, { type: "QUEUE_JOBS", count: 1 });
+    manual = sealSimulationState({ ...manual, rngState: 1 });
+    let completed = manual;
+    for (let index = 0; index < 5; index += 1) completed = tick(completed, 60);
+    expect(completed.jobs.completed).toBe(manual.jobs.completed + 1);
+    expect(completed.autoJobs?.manualCompleted).toBe(
+      manual.autoJobs!.manualCompleted + 1,
+    );
+    expect(completed.autoJobs?.completed).toBe(manual.autoJobs?.completed);
+    expect(completed.autoJobs?.failed).toBe(manual.autoJobs?.failed);
+    expect(completed.autoJobs?.grossEarned).toBe(manual.autoJobs?.grossEarned);
+    expect(completed.autoJobs?.operatingCostsPaid).toBe(
+      manual.autoJobs?.operatingCostsPaid,
+    );
+
+    let automatic = arm(unlockedState(175_015));
+    automatic = tick(automatic, 0.5);
+    expect(automatic.jobs.activeTask?.source).toBe("auto");
+    const stale = sealSimulationState({
+      ...automatic,
+      autoJobs: { ...automatic.autoJobs!, accepted: 0 },
+    });
+    const restored = restoreSimulationState(stale, stale.seed);
+    expect(restored.jobs.activeTask).toBeNull();
+    expect(restored.autoJobs?.accepted).toBe(0);
+    expect(restored.autoJobs?.enabled).toBe(false);
   });
 
   it("never turns the offline policy into automatic freelance tasks", () => {

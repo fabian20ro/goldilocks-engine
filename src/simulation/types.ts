@@ -939,6 +939,10 @@ export type AutoJobsStopReason =
 export interface AutoJobsState {
   /** Permanent unlock after the manual progression gate is reached. */
   unlocked: boolean;
+  /** Successful manual Jobs observed by the online settlement boundary. */
+  manualCompleted: number;
+  /** Manual-completion watermark at which the unlock was actually earned. */
+  unlockEarnedAtManualCompleted: number | null;
   enabled: boolean;
   minMarginPercent: number;
   reserveCash: number;

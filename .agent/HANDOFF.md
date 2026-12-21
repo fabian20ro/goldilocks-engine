@@ -1,3 +1,123 @@
+# Candidate handoff — Round 176 Auto Jobs integrity and portrait repair
+
+Implementation base: `d436bc12a391fa0c229612f90dbc50756c3cf71e`. Development
+candidate only; no independent Verifier verdict, publication, or deployment.
+
+## Implemented behavior summary
+
+- Added durable manual-completion provenance and an earned unlock watermark to
+  Auto Jobs. Restore, command, and Worker tick normalize the rail before any
+  preview or acceptance; forged unlocks, impossible counters, invalid realized
+  accounting, and stale automatic task provenance fail closed to disabled /
+  locked state.
+- Permanent unlocks survive later reputation loss when the stored watermark is
+  corroborated by the actual manual-vs-automatic completion total. Legacy
+  schema-7 rails without the new fields derive only the corroborated manual
+  total, preserve a legitimate earned unlock, and no longer show a malformed
+  save recovery notice.
+- Manual successful settlements increment only the manual provenance count;
+  automatic accepted/completed/failed/gross/cost/net counters update only for
+  automatic tasks. Failure stop reasons remain stable on later Worker ticks.
+- Kept the live preview's net amount and margin as separate, non-ellipsized
+  metrics. At 320px, Rules hides only secondary report/reason text while open;
+  preview, controls, Info, and 44px hit targets remain above fixed navigation.
+  The browser fixture now seals a coherent earned manual rail, avoiding a false
+  recovery overlay.
+
+## Plan requirements covered
+
+- Resolved `V-175-001` (forged durable unlock bypass) at restore, command, and
+  tick boundaries.
+- Round-176 review seams: disabled/locked contradictions, permanent unlock
+  watermark, active/queued auto provenance, forged/legacy accounting, manual
+  counter isolation, failed-task stop persistence, decimal reserve and cleared
+  workload preference, 320px Rules/Info geometry, and preview metric overflow.
+- No `plan.md` or immutable verifier report edits; no publication.
+
+## Verifier findings resolved
+
+- `V-175-001`: shape-valid persisted `unlocked:true` no longer grants Auto Jobs
+  without corroborated manual progression. Independent regression tests cover
+  restore, preview, command, tick, rep-drop permanence, malformed accounting,
+  stale auto provenance, and legacy rail normalization.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run typecheck
+npm run lint
+npx vitest run --coverage=false src/simulation/autoJobs.test.ts \
+  src/simulation/verifier-round-175-auto-jobs.test.ts --reporter=verbose
+E2E_PORT=5346 npm run test:e2e -- tests/e2e/round-175-auto-jobs.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-176-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5347 \
+  ./scripts/verify --profile=development
+```
+
+## Important architectural decisions
+
+- `manualCompleted` is the corroboration rail: `manualCompleted + autoJobs.completed`
+  must equal global successful Jobs. `unlockEarnedAtManualCompleted` is the
+  permanent watermark; current reputation is needed only for first unlock.
+- Legacy schema-7 Auto Jobs records missing both provenance fields are migrated
+  from the audited global/automatic completion totals. A current-gate unlock is
+  not inferred from a contradiction marked locked after malformed recovery.
+- Recovery reporting recognizes the safe legacy Auto Jobs normalization as a
+  sealed current save, so legitimate old saves do not surface a false malformed
+  overlay.
+- On narrow Rules disclosure, the live offer remains visible; settled report
+  and explanatory reason collapse temporarily to preserve the no-scroll layout.
+
+## Known limitations and risks
+
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- Full-release verification and independent Verifier review remain pending.
+- The production bundle retains the existing Vite chunk-size warning.
+
+## Checks not run
+
+- Independent Verifier, publication, and deployment were not run by this role.
+
+- Two earlier canonical attempts were stopped and repaired before the final
+  gate: the first exposed no-op normalization identity changes; the second
+  exposed synthetic Hype/Fear balance fixtures that needed the same legacy
+  provenance allowance. Those failed attempts are retained in
+  `.cache/verification/round-176-final` and `round-176-final-2`.
+
+## Focused evidence
+
+- Auto Jobs + independent V-175 regression: 13/13 focused tests passed.
+- Typecheck, lint, and format checks passed before the final documentation
+  update; rerun as part of the final gate.
+- Auto Jobs browser journey: 3/3 passed at 320px, 393px, and enlarged text;
+  all eligible workload preview metrics stayed within their boxes. Screenshots
+  are in `output/playwright/round-175/`, including Rules and Info disclosures.
+
+## Final evidence
+
+- Canonical command:
+
+  ```sh
+  VERIFY_EVIDENCE_DIR=.cache/verification/round-176-final-3 \
+    npm_config_cache="$PWD/.cache/npm" \
+    PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5351 \
+    ./scripts/verify --profile=development
+  ```
+
+- Result: `verification=development-candidate`; catalog/setup, format, lint,
+  typecheck, unit (102 files / 563 tests), all deterministic balance lanes,
+  production build, production audit, root PWA browser (444/444), and Pages
+  offline (2/2) passed. The M7B commercial lane remained parked under D-044.
+
+## Candidate commit
+
+- Exact SHA returned separately after the final development gate and
+  clean-status check.
+
 # Candidate handoff — Round 175 Auto Jobs
 
 Implementation base: `07e5b85764ea1e1769e0c019aaa87c0e704cd4a9`. Development
