@@ -1322,6 +1322,28 @@
         ".agent/verification/round-183.md"
       ],
       "note": "A shape-valid persisted Auto Upgrades rail accepts reinvestmentPool plus spent totals greater than realized gross profit, preserving fabricated capital instead of failing closed."
+    },
+    {
+      "id": "V-184-001",
+      "match": { "exact": ["V-184-001"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "src/simulation/verifierRound184AutoUpgrades.test.ts",
+        ".agent/verification/round-184.md"
+      ],
+      "note": "A persisted Auto Upgrades rail accepts nonzero automated spend with no matching purchase count or purchase identity, preserving an accounting deduction instead of failing closed."
+    },
+    {
+      "id": "V-184-002",
+      "match": { "exact": ["V-184-002"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "src/simulation/verifierRound184AutoUpgrades.test.ts",
+        ".agent/verification/round-184.md"
+      ],
+      "note": "A persisted Auto Upgrades rail accepts a purchase count and purchase identity with zero recorded spend, preserving a fabricated purchase instead of failing closed."
     }
   ],
   "supersededProbes": [
