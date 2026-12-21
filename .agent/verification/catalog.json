@@ -1219,6 +1219,18 @@
         ".agent/verification/round-172.md"
       ],
       "note": "A retainer accepted at the current tick can carry a forged creditedStandardSeconds ledger, matching totalEarned and cashRemainder, without any elapsed canonical time. Shape validation accepts it and passive income preserves the fabricated balance."
+    },
+    {
+      "id": "V-175-001",
+      "match": { "exact": ["V-175-001"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "src/simulation/verifier-round-175-auto-jobs.test.ts",
+        "src/simulation/engine.ts",
+        ".agent/verification/round-175.md"
+      ],
+      "note": "A shape-valid persisted autoJobs rail with unlocked=true bypasses the three-manual-jobs and 0.10-reputation gate during restore, then can accept an automatic task."
     }
   ],
   "supersededProbes": [
