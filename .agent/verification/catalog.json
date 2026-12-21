@@ -1277,6 +1277,17 @@
         ".agent/verification/round-178.md"
       ],
       "note": "When Auto Jobs is turned off while a paid Auto Routing setup remains enabled, maybeApplyAutoRouting returns the setup hold before checking manual work; an active/manual queued contract stops progressing until the route is separately disabled or Auto Jobs is re-enabled."
+    },
+    {
+      "id": "V-179-001",
+      "match": { "exact": ["V-179-001"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "src/simulation/verifierRound179AutoRouting.test.ts",
+        ".agent/verification/round-179.md"
+      ],
+      "note": "A validly sealed save with a paid Auto Routing setup and a stale active preset falls back to a fresh run instead of disabling only the stale routing rail; money, completed work, and Auto Jobs switching-cost accounting are lost."
     }
   ],
   "supersededProbes": [
