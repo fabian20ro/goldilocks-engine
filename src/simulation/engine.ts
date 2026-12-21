@@ -4047,7 +4047,7 @@ function maybeApplyAutoRouting(
         "blocked",
         "Waiting for Auto Jobs to be turned on.",
       ),
-      heldForSetup: routing.setupRemainingSeconds > 0,
+      heldForSetup: routing.setupRemainingSeconds > 0 && !manualWorkPresent,
     };
   if (normalized.jobs.paused)
     return {

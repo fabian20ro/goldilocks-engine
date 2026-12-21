@@ -1,3 +1,102 @@
+# Candidate handoff — Round 179 Auto Routing manual-priority repair
+
+Implementation base: `60572bcc505153b82b4d8324dbaa915989d16a23`. Development
+candidate only; no independent Verifier verdict, publication, or deployment.
+
+## Implemented behavior summary
+
+- Fixed the enabled-routing / Auto Jobs-off worker branch so paid setup holds
+  only automatic processing when manual work is absent. Active manual work
+  progresses and queued manual work starts through the ordinary queue path.
+- Preserved global pause semantics: active/waiting manual work and paid setup
+  remain frozen while paused, then resume without setup countdown, extra fee,
+  or route mutation.
+- Added a four-combination lifecycle regression matrix covering routing and
+  Auto Jobs enabled/disabled states, active plus waiting manual work, pause,
+  save/restore, resumed progress, and unchanged switching cost/setup.
+
+## Plan requirements covered
+
+- V-178-001 manual-priority boundary: Auto Jobs off cannot stall active or
+  queued manual contracts during paid Auto Routing setup.
+- Worker-only setup/cost accounting, pause/resume, persistence, and prior
+  Auto Routing presentation/lifecycle boundaries remain covered.
+- No `plan.md` or immutable verifier report edits; no publication.
+
+## Verifier findings resolved
+
+- V-178-001: manual work now bypasses the setup hold in the Auto Jobs-off
+  branch; only global pause keeps the worker from progressing it. Retained
+  unit and browser probes pass.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+npm ci --cache .cache/npm --prefer-offline
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npx vitest run --coverage=false src/simulation/autoRouting.test.ts \
+  src/simulation/verifierRound178AutoRouting.test.ts --reporter=dot
+E2E_PORT=5398 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- \
+  tests/e2e/verifier-round-178-auto-routing.spec.ts \
+  tests/e2e/round-177-auto-routing.spec.ts \
+  tests/e2e/verifier-round-177-auto-routing-boundaries.spec.ts \
+  tests/e2e/verifier-round-177-auto-routing-lifecycle.spec.ts --reporter=line
+VERIFY_EVIDENCE_DIR=.cache/verification/round-179-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5399 \
+  ./scripts/verify --profile=development
+```
+
+`./scripts/run` serves deterministic loopback startup. Browser dependencies
+and downloads stay under ignored repository-local `.cache/` paths.
+
+## Important architectural decisions
+
+- `maybeApplyAutoRouting` computes manual-work presence before policy gates.
+  Auto Jobs disabled and routing disabled both allow the normal manual queue
+  path; the explicit `jobs.paused` branch remains the global freeze boundary.
+- A paid route setup remains at its exact remaining seconds while manual work
+  runs. Setup is neither consumed by manual processing nor recharged after
+  reload/resume.
+- The regression matrix uses real Worker commands and two queued manual tasks,
+  rather than directly forging active-task state.
+
+## Known limitations and risks
+
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- Independent Verifier review and publication/deployment remain pending.
+- The production bundle retains the existing Vite chunk-size warning.
+
+## Checks not run
+
+- Full-release verification, WebKit, native accessibility, physical-device
+  performance, hosted deployment, and publication were not run by this role.
+
+## Focused evidence
+
+- Unit: 15/15 Auto Routing and retained Round 178 probes passed.
+- E2E: 7/7 retained Auto Routing probes passed at 320px, 393px, and large
+  text, including the formerly failing Auto Jobs-off manual lifecycle.
+- Format, lint, typecheck, and diff checks passed.
+
+## Final evidence
+
+- `./scripts/verify --profile=development` completed successfully:
+  catalog/setup, format, lint, typecheck, 106 unit files / 585 tests, all
+  balance lanes, build, production audit, 451 Chromium/PWA tests, and 2 Pages
+  tests. Development reports the parked M7B commercial gate as blocked under
+  D-044, as expected for this profile.
+
+## Candidate commit
+
+- Exact SHA returned separately after the clean-status check.
+
 # Candidate handoff — Round 178 Auto Routing repair
 
 Implementation base: `c64cc12282e796e403c27fc227473ebc94c0dda5`. Development

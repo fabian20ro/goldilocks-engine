@@ -388,6 +388,92 @@ describe("Auto Routing", () => {
     );
   });
 
+  it("keeps active and waiting manual work moving across setup toggle states", () => {
+    const modes = [
+      { routingEnabled: true, autoJobsEnabled: true },
+      { routingEnabled: true, autoJobsEnabled: false },
+      { routingEnabled: false, autoJobsEnabled: true },
+      { routingEnabled: false, autoJobsEnabled: false },
+    ] as const;
+
+    for (const [index, mode] of modes.entries()) {
+      const state = readyState(177_060 + index);
+      const unsafe = sealSimulationState({
+        ...state,
+        slots: state.slots.map((slot) =>
+          slot.slotId === "runtime" ? { ...slot, moduleId: null } : slot,
+        ),
+      });
+      const route = preset(state, `priority-route-${index}`);
+      let switching = tick(armedWithPresets(unsafe, [route]), 0.5);
+      if (!mode.routingEnabled)
+        switching = applyCommand(switching, {
+          type: "SET_AUTO_ROUTING",
+          enabled: false,
+          strategy: "profit-per-hour",
+          presets: switching.autoRouting?.presets,
+        });
+      if (!mode.autoJobsEnabled)
+        switching = applyCommand(switching, {
+          type: "SET_AUTO_JOBS",
+          enabled: false,
+          minMarginPercent: 0,
+          reserveCash: 1,
+        });
+
+      const paid = switching.autoRouting?.switchingCostsPaid;
+      const queued = applyCommand(switching, {
+        type: "QUEUE_JOBS",
+        count: 2,
+      });
+      const active = tick(queued, 0.5);
+      expect(active.jobs.activeTask?.source, JSON.stringify(mode)).toBe(
+        "manual",
+      );
+      expect(active.jobs.waitingTasks, JSON.stringify(mode)).toHaveLength(1);
+      const progressBeforePause = active.jobs.activeTask?.progress ?? 0;
+      expect(progressBeforePause, JSON.stringify(mode)).toBeGreaterThan(0);
+      expect(active.autoJobs?.accepted, JSON.stringify(mode)).toBe(0);
+      expect(active.autoRouting?.setupRemainingSeconds).toBe(
+        AUTO_ROUTING_SETUP_DELAY_SECONDS,
+      );
+      expect(active.autoRouting?.switchingCostsPaid).toBe(paid);
+
+      const paused = tick(applyCommand(active, { type: "TOGGLE_PAUSE" }), 0.5);
+      expect(paused.jobs.activeTask?.progress).toBe(progressBeforePause);
+      expect(paused.jobs.waitingTasks).toHaveLength(1);
+      expect(paused.autoRouting?.setupRemainingSeconds).toBe(
+        AUTO_ROUTING_SETUP_DELAY_SECONDS,
+      );
+      expect(paused.autoRouting?.switchingCostsPaid).toBe(paid);
+
+      const restored = restoreSimulationState(
+        sealSimulationState(paused),
+        paused.seed,
+      );
+      expect(restored.jobs.activeTask?.source).toBe("manual");
+      expect(restored.jobs.waitingTasks).toHaveLength(1);
+      expect(restored.autoRouting?.setupRemainingSeconds).toBe(
+        AUTO_ROUTING_SETUP_DELAY_SECONDS,
+      );
+      expect(restored.autoRouting?.switchingCostsPaid).toBe(paid);
+
+      const resumed = tick(
+        applyCommand(restored, { type: "TOGGLE_PAUSE" }),
+        0.5,
+      );
+      expect(resumed.jobs.activeTask?.source).toBe("manual");
+      expect(resumed.jobs.waitingTasks).toHaveLength(1);
+      expect(resumed.jobs.activeTask?.progress ?? 0).toBeGreaterThan(
+        progressBeforePause,
+      );
+      expect(resumed.autoRouting?.setupRemainingSeconds).toBe(
+        AUTO_ROUTING_SETUP_DELAY_SECONDS,
+      );
+      expect(resumed.autoRouting?.switchingCostsPaid).toBe(paid);
+    }
+  });
+
   it("does not route through manual priority and does not repeat a paid switch", () => {
     const state = readyState();
     const presets = [
