@@ -1231,6 +1231,40 @@
         ".agent/verification/round-175.md"
       ],
       "note": "A shape-valid persisted autoJobs rail with unlocked=true bypasses the three-manual-jobs and 0.10-reputation gate during restore, then can accept an automatic task."
+    },
+    {
+      "id": "V-177-001",
+      "match": { "exact": ["V-177-001"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "src/simulation/verifierRound177AutoRouting.test.ts",
+        "tests/e2e/verifier-round-177-auto-routing-lifecycle.spec.ts",
+        ".agent/verification/round-177.md"
+      ],
+      "note": "A paid Auto Routing setup cannot be stopped through the UI-shaped command because clearing the active preset leaves nonzero setup structurally invalid; the direct disable path accepts an unrelated Auto Job during the remaining setup and re-enable is rejected."
+    },
+    {
+      "id": "V-177-002",
+      "match": { "exact": ["V-177-002"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-177-auto-routing-boundaries.spec.ts",
+        ".agent/verification/round-177.md"
+      ],
+      "note": "Six approved routing presets render as two rows that push the Jobs panel 36px under the fixed navigation rail at 320x693, hiding route actions and violating the compact no-scroll presentation boundary."
+    },
+    {
+      "id": "V-177-003",
+      "match": { "exact": ["V-177-003"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/round-175-auto-jobs.spec.ts",
+        ".agent/verification/round-177.md"
+      ],
+      "note": "The Auto Routing summary added to the closed Auto Jobs panel makes the pre-existing Auto Jobs surface overlap the fixed navigation rail at both 320x693 and 393x742."
     }
   ],
   "supersededProbes": [
