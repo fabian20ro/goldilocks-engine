@@ -1,3 +1,107 @@
+# Candidate handoff — Round 180 stale Auto Routing recovery
+
+Implementation base: `f65757d4916ef19e340f72940b9d9aab4b8033d6`. Development
+candidate only; no independent Verifier verdict, publication, or deployment.
+
+## Implemented behavior summary
+
+- Stale, deleted, malformed, or missing Auto Routing state now disables only
+  that routing rail. The run, active/manual/automatic tasks, progress, and
+  Auto Jobs realized accounting remain intact.
+- The fallback copies only validated historical switch totals from the Auto
+  Jobs rail, reconstructing a coherent switch count and `$0.25` increments;
+  forged route totals cannot create a charge or alter accounting. Invalid
+  Auto Jobs switching totals fail closed to the disabled policy without
+  discarding the simulation run.
+- Restored fallback state is idempotent through another seal/restore. A valid
+  preset can be reapproved without an immediate or duplicate fee. Legacy
+  D-106 enabled Auto Jobs saves without provenance fields retain their earned
+  unlock and paid history when the routing rail is absent.
+
+## Plan requirements covered
+
+- V-179-001 stale/deleted/malformed/missing routing recovery with preserved
+  run state and historical paid-switch/net accounting.
+- D-107 fail-closed routing, Worker-only cost authority, no stale setup, and no
+  new charge after restore/reapproval.
+- D-106 legacy enabled migration and negative forged-accounting neighbors.
+- No `plan.md` or immutable verifier report edits; no publication.
+
+## Verifier findings resolved
+
+- V-179-001: valid sealed saves with stale active presets no longer fall back
+  to a fresh run; routing resets safely while `$0.25` historical accounting,
+  money, completed work, active tasks, and manual progress survive.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+npm ci --cache .cache/npm --prefer-offline
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npx vitest run --coverage=false \
+  src/simulation/autoJobs.test.ts src/simulation/autoRouting.test.ts \
+  src/simulation/verifierRound177AutoRouting.test.ts \
+  src/simulation/verifierRound178AutoRouting.test.ts \
+  src/simulation/verifierRound179AutoRouting.test.ts \
+  src/simulation/saveFixtures.test.ts src/simulation/saveRecovery.test.ts \
+  --reporter=dot
+VERIFY_EVIDENCE_DIR=.cache/verification/round-180-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5403 \
+  ./scripts/verify --profile=development
+```
+
+`./scripts/run` serves deterministic loopback startup. Browser dependencies
+and downloads stay under ignored repository-local `.cache/` paths.
+
+## Important architectural decisions
+
+- Routing recovery derives historical switch count/cost only from a valid,
+  internally consistent Auto Jobs policy and exact `$0.25` increments. Raw
+  malformed routing totals are never copied into the fallback.
+- `autoRouting` normalization always returns a coherent disabled rail with
+  no approved presets, null active ID, and zero setup. Auto Jobs accounting is
+  normalized independently, so valid history survives routing corruption.
+- A malformed switching total is an invalid optional Auto Jobs rail and is
+  reset to the safe disabled policy; the surrounding simulation remains
+  recoverable. This prevents a forged total from becoming a future charge.
+
+## Known limitations and risks
+
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- Independent Verifier review and publication/deployment remain pending.
+- The production bundle retains the existing Vite chunk-size warning.
+
+## Checks not run
+
+- Full-release verification, WebKit, native accessibility, physical-device
+  performance, hosted deployment, and publication were not run by this role.
+
+## Focused evidence
+
+- Targeted unit/persistence suite: 78 tests passed before the final gate.
+- New Auto Routing coverage includes six stale/malformed/missing variants,
+  legacy D-106 migration, forged totals, active auto work, manual progress,
+  idempotent restore, and reapproval.
+- Format, lint, typecheck, and diff checks passed.
+
+## Final evidence
+
+- `./scripts/verify --profile=development` completed successfully:
+  catalog/setup, format, lint, typecheck, 107 unit files / 592 tests, all
+  balance lanes, build, production audit, 451 Chromium/PWA tests, and 2 Pages
+  tests. Development reports the parked M7B commercial gate as blocked under
+  D-044, as expected for this profile.
+
+## Candidate commit
+
+- Exact SHA returned separately after the clean-status check.
+
 # Candidate handoff — Round 179 Auto Routing manual-priority repair
 
 Implementation base: `60572bcc505153b82b4d8324dbaa915989d16a23`. Development

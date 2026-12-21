@@ -188,6 +188,15 @@ const MAX_EVALUATION_SPEND = 10_000;
 const MAX_EVALUATION_COUNTER = 10_000;
 const MAX_META_REPLAYS = 1_000_000;
 const LEGACY_CONTENT_VERSION = "evaluation-replay-1";
+
+function autoRoutingSwitchCountForCost(value: unknown): number | null {
+  if (!isFiniteNumber(value) || value < 0) return null;
+  const switches = Math.round(value / AUTO_ROUTING_SWITCH_COST);
+  return Number.isSafeInteger(switches) &&
+    Math.abs(value - round(switches * AUTO_ROUTING_SWITCH_COST, 3)) <= 0.000_001
+    ? switches
+    : null;
+}
 const EARLIER_CONTENT_VERSION = "research-1";
 const PRIVATE_ASSESSMENTS: readonly PrivateAssessment[] = [
   "not-run",
@@ -3183,8 +3192,7 @@ export function isAutoJobsStateValid(value: unknown): value is AutoJobsState {
     [policy.grossEarned, policy.operatingCostsPaid].every(
       (value) => Number.isFinite(value) && value >= 0,
     ) &&
-    Number.isFinite(policy.switchingCostsPaid) &&
-    policy.switchingCostsPaid >= 0 &&
+    autoRoutingSwitchCountForCost(policy.switchingCostsPaid) !== null &&
     Number.isFinite(policy.netChange) &&
     Math.abs(
       policy.netChange -
@@ -3433,8 +3441,33 @@ export function createInitialAutoRoutingState(): AutoRoutingState {
   };
 }
 
-function disabledAutoRoutingFallback(): AutoRoutingState {
-  return createInitialAutoRoutingState();
+function historicalAutoRoutingTotals(state: SimulationState): {
+  switches: number;
+  switchingCostsPaid: number;
+} {
+  const policy = state.autoJobs;
+  if (
+    !policy ||
+    !isAutoJobsStateValid(policy) ||
+    !isAutoJobsStateConsistent(state)
+  )
+    return { switches: 0, switchingCostsPaid: 0 };
+  const switchingCostsPaid = policy.switchingCostsPaid;
+  const switches = autoRoutingSwitchCountForCost(switchingCostsPaid);
+  if (switches === null) return { switches: 0, switchingCostsPaid: 0 };
+  return {
+    switches,
+    switchingCostsPaid: round(switchingCostsPaid, 3),
+  };
+}
+
+function disabledAutoRoutingFallback(state: SimulationState): AutoRoutingState {
+  const historical = historicalAutoRoutingTotals(state);
+  return {
+    ...createInitialAutoRoutingState(),
+    switches: historical.switches,
+    switchingCostsPaid: historical.switchingCostsPaid,
+  };
 }
 
 function autoRoutingPresetShapeValid(
@@ -3626,9 +3659,9 @@ function isAutoRoutingStateConsistent(state: SimulationState): boolean {
 function normalizeAutoRoutingState(state: SimulationState): SimulationState {
   const raw = state.autoRouting;
   if (raw === undefined)
-    return { ...state, autoRouting: createInitialAutoRoutingState() };
+    return { ...state, autoRouting: disabledAutoRoutingFallback(state) };
   if (!isAutoRoutingStateValid(raw) || !isAutoRoutingStateConsistent(state))
-    return { ...state, autoRouting: disabledAutoRoutingFallback() };
+    return { ...state, autoRouting: disabledAutoRoutingFallback(state) };
   return state;
 }
 

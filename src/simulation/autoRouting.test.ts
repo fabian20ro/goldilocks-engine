@@ -5,6 +5,7 @@ import {
   createEstablishedScenarioState,
   createInitialAutoJobsState,
   createInitialAutoRoutingState,
+  hasValidSaveRecordIntegrity,
   restoreSimulationState,
   sealSimulationState,
   tick,
@@ -68,6 +69,21 @@ function armedWithPresets(
     strategy,
     presets,
   });
+}
+
+function paidRoutingState(seed = 180_001): {
+  state: SimulationState;
+  route: AutoRoutingPreset;
+} {
+  const base = readyState(seed);
+  const unsafe = sealSimulationState({
+    ...base,
+    slots: base.slots.map((slot) =>
+      slot.slotId === "runtime" ? { ...slot, moduleId: null } : slot,
+    ),
+  });
+  const route = preset(base, "paid-route");
+  return { state: tick(armedWithPresets(unsafe, [route]), 0.5), route };
 }
 
 describe("Auto Routing", () => {
@@ -561,6 +577,237 @@ describe("Auto Routing", () => {
     const forgedRestore = restoreSimulationState(forgedActive, state.seed);
     expect(forgedRestore.autoRouting?.activePresetId).toBeNull();
     expect(forgedRestore.autoRouting?.presets).toHaveLength(0);
+  });
+
+  it("preserves the run and paid accounting across stale routing variants", () => {
+    const variants: readonly {
+      label: string;
+      mutate: (
+        state: SimulationState,
+        route: AutoRoutingPreset,
+      ) => SimulationState;
+    }[] = [
+      {
+        label: "stale active id",
+        mutate: (state) => ({
+          ...state,
+          autoRouting: {
+            ...state.autoRouting!,
+            activePresetId: "deleted-route",
+          },
+        }),
+      },
+      {
+        label: "deleted preset",
+        mutate: (state) => ({
+          ...state,
+          autoRouting: {
+            ...state.autoRouting!,
+            presets: [],
+            activePresetId: null,
+          },
+        }),
+      },
+      {
+        label: "malformed strategy",
+        mutate: (state) => ({
+          ...state,
+          autoRouting: {
+            ...state.autoRouting!,
+            strategy: "forged-strategy" as AutoRoutingStrategy,
+          },
+        }),
+      },
+      {
+        label: "malformed preset collection",
+        mutate: (state) => ({
+          ...state,
+          autoRouting: {
+            ...state.autoRouting!,
+            presets: null as never,
+          },
+        }),
+      },
+      {
+        label: "forged route totals",
+        mutate: (state) => ({
+          ...state,
+          autoRouting: {
+            ...state.autoRouting!,
+            switches: 99,
+            switchingCostsPaid: 99 * AUTO_ROUTING_SWITCH_COST,
+          },
+        }),
+      },
+      {
+        label: "missing routing rail",
+        mutate: (state) => ({ ...state, autoRouting: undefined }),
+      },
+    ];
+
+    for (const [index, variant] of variants.entries()) {
+      const { state, route } = paidRoutingState(180_010 + index);
+      const withManual = tick(
+        applyCommand(state, { type: "QUEUE_JOBS", count: 2 }),
+        0.5,
+      );
+      const signed = sealSimulationState(variant.mutate(withManual, route));
+      expect(hasValidSaveRecordIntegrity(signed), variant.label).toBe(true);
+      const restored = restoreSimulationState(signed, signed.seed);
+
+      expect(restored.resources.money, variant.label).toBe(
+        withManual.resources.money,
+      );
+      expect(restored.jobs.completed, variant.label).toBe(
+        withManual.jobs.completed,
+      );
+      expect(restored.jobs.activeTask, variant.label).toEqual(
+        withManual.jobs.activeTask,
+      );
+      expect(restored.jobs.waitingTasks, variant.label).toEqual(
+        withManual.jobs.waitingTasks,
+      );
+      expect(restored.autoRouting?.enabled, variant.label).toBe(false);
+      expect(restored.autoRouting?.presets, variant.label).toHaveLength(0);
+      expect(restored.autoRouting?.activePresetId, variant.label).toBeNull();
+      expect(restored.autoRouting?.setupRemainingSeconds, variant.label).toBe(
+        0,
+      );
+      expect(restored.autoRouting?.switches, variant.label).toBe(1);
+      expect(restored.autoRouting?.switchingCostsPaid, variant.label).toBe(
+        AUTO_ROUTING_SWITCH_COST,
+      );
+      expect(restored.autoJobs?.switchingCostsPaid, variant.label).toBe(
+        AUTO_ROUTING_SWITCH_COST,
+      );
+      expect(restored.autoJobs?.netChange, variant.label).toBe(-0.25);
+
+      const idempotent = restoreSimulationState(
+        sealSimulationState(restored),
+        restored.seed,
+      );
+      expect(idempotent).toEqual(restored);
+
+      const reapproved = applyCommand(restored, {
+        type: "SET_AUTO_ROUTING",
+        enabled: true,
+        strategy: "profit-per-hour",
+        presets: [route],
+      });
+      const afterReapproval = tick(reapproved, 0.5);
+      expect(afterReapproval.autoRouting?.switches, variant.label).toBe(1);
+      expect(
+        afterReapproval.autoRouting?.switchingCostsPaid,
+        variant.label,
+      ).toBe(AUTO_ROUTING_SWITCH_COST);
+      expect(afterReapproval.resources.money, variant.label).toBe(
+        restored.resources.money,
+      );
+    }
+  });
+
+  it("keeps the legacy D-106 enabled policy while routing is missing", () => {
+    const { state } = paidRoutingState(180_020);
+    const legacyPolicy = {
+      ...state.autoJobs!,
+      enabled: true,
+      unlocked: true,
+    } as Record<string, unknown>;
+    delete legacyPolicy.manualCompleted;
+    delete legacyPolicy.unlockEarnedAtManualCompleted;
+    const legacy = sealSimulationState({
+      ...state,
+      resources: { ...state.resources, reputation: 0 },
+      autoJobs: legacyPolicy,
+      autoRouting: undefined,
+    } as unknown as SimulationState);
+
+    const restored = restoreSimulationState(legacy, legacy.seed);
+    expect(restored.resources.money).toBe(state.resources.money);
+    expect(restored.autoJobs).toMatchObject({
+      enabled: true,
+      unlocked: true,
+      manualCompleted: 3,
+      unlockEarnedAtManualCompleted: 3,
+      switchingCostsPaid: AUTO_ROUTING_SWITCH_COST,
+      netChange: -0.25,
+    });
+    expect(restored.autoRouting).toMatchObject({
+      enabled: false,
+      activePresetId: null,
+      setupRemainingSeconds: 0,
+      switches: 1,
+      switchingCostsPaid: AUTO_ROUTING_SWITCH_COST,
+    });
+  });
+
+  it("preserves a valid automatic task when stale routing is disabled", () => {
+    const { state } = paidRoutingState(180_025);
+    let afterSetup = state;
+    for (let index = 0; index < 4; index += 1)
+      afterSetup = tick(afterSetup, 0.5);
+    const active = tick(afterSetup, 0.5);
+    expect(active.jobs.activeTask?.source).toBe("auto");
+    const progress = active.jobs.activeTask?.progress ?? 0;
+    const stale = sealSimulationState({
+      ...active,
+      autoRouting: {
+        ...active.autoRouting!,
+        activePresetId: "removed-after-accept",
+      },
+    });
+
+    const restored = restoreSimulationState(stale, stale.seed);
+    expect(restored.jobs.activeTask?.source).toBe("auto");
+    expect(restored.jobs.activeTask?.progress).toBe(progress);
+    expect(restored.autoRouting?.enabled).toBe(false);
+    expect(restored.autoRouting?.switches).toBe(1);
+    expect(restored.autoRouting?.switchingCostsPaid).toBe(
+      AUTO_ROUTING_SWITCH_COST,
+    );
+    const progressed = tick(restored, 0.5);
+    expect(progressed.jobs.activeTask?.progress ?? 0).toBeGreaterThan(progress);
+    expect(progressed.autoRouting?.switchingCostsPaid).toBe(
+      AUTO_ROUTING_SWITCH_COST,
+    );
+  });
+
+  it("does not trust a forged switching total or charge after recovery", () => {
+    const { state } = paidRoutingState(180_030);
+    const forged = sealSimulationState({
+      ...state,
+      autoJobs: {
+        ...state.autoJobs!,
+        switchingCostsPaid: 0.1,
+        netChange: -0.1,
+      },
+      autoRouting: {
+        ...state.autoRouting!,
+        activePresetId: "missing-route",
+        switches: 99,
+        switchingCostsPaid: 99 * AUTO_ROUTING_SWITCH_COST,
+      },
+    });
+    const restored = restoreSimulationState(forged, state.seed);
+
+    expect(restored.resources.money).toBe(state.resources.money);
+    expect(restored.jobs.completed).toBe(state.jobs.completed);
+    expect(restored.autoJobs).toMatchObject({
+      enabled: false,
+      unlocked: false,
+      switchingCostsPaid: 0,
+      netChange: 0,
+    });
+    expect(restored.autoRouting).toMatchObject({
+      enabled: false,
+      switches: 0,
+      switchingCostsPaid: 0,
+      setupRemainingSeconds: 0,
+      activePresetId: null,
+    });
+    const next = tick(restored, 0.5);
+    expect(next.resources.money).toBe(restored.resources.money);
+    expect(next.autoRouting?.switchingCostsPaid).toBe(0);
   });
 
   it("clears the active route when a player manually changes the rig", () => {
