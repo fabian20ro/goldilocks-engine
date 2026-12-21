@@ -26,6 +26,7 @@ import {
   calculateMetrics,
   autoJobsOfferPreview,
   autoJobsUnlockProgress,
+  autoRoutingPreview,
   BEDROOM_EXIT_SAVINGS_REQUIRED,
   createInitialAutoJobsState,
   endingNextRunResponse,
@@ -60,6 +61,8 @@ import type {
   OpportunityStake,
   OpportunityId,
   LongProjectId,
+  AutoRoutingPreset,
+  AutoRoutingStrategy,
 } from "../simulation/types";
 import {
   TIME_SPEEDS,
@@ -434,7 +437,7 @@ function WorkstationHero({
   );
 }
 
-interface SavedPreset {
+interface SavedPreset extends AutoRoutingPreset {
   id: string;
   name: string;
   slots: readonly PipelineSlotState[];
@@ -4490,14 +4493,38 @@ function AutoJobsPanel({
   state,
   command,
   onOpenRig,
+  presets,
 }: {
   state: SimulationState;
   command: (command: SimulationCommand) => void;
   onOpenRig?: () => void;
+  presets: readonly SavedPreset[];
 }) {
   const policy = state.autoJobs ?? createInitialAutoJobsState();
+  const routing = state.autoRouting;
   const unlock = autoJobsUnlockProgress(state);
   const preview = autoJobsOfferPreview(state);
+  const routingPreview = autoRoutingPreview(state);
+  const [routingPresetIds, setRoutingPresetIds] = useState<readonly string[]>(
+    () => routing?.presets.map((preset) => preset.id) ?? [],
+  );
+  const [routingStrategy, setRoutingStrategy] = useState<AutoRoutingStrategy>(
+    () => routing?.strategy ?? "profit-per-hour",
+  );
+  const routingStrategyLabel =
+    routingStrategy === "reliability"
+      ? "reliability"
+      : routingStrategy === "resource-use"
+        ? "least operating cost"
+        : "net / hour";
+  const routingDraftKey = `${routing?.strategy ?? "profit-per-hour"}:${routing?.presets.map((preset) => preset.id).join(",") ?? ""}`;
+  const routingDraftKeyRef = useRef(routingDraftKey);
+  useEffect(() => {
+    if (routingDraftKeyRef.current === routingDraftKey) return;
+    routingDraftKeyRef.current = routingDraftKey;
+    setRoutingPresetIds(routing?.presets.map((preset) => preset.id) ?? []);
+    setRoutingStrategy(routing?.strategy ?? "profit-per-hour");
+  }, [routing, routingDraftKey]);
   const unlockedWorkloads = workloads.filter(
     (workload) => workloadUnlockProgress(state, workload.id).unlocked,
   );
@@ -4521,13 +4548,28 @@ function AutoJobsPanel({
     });
   const netLabel = `${policy.netChange >= 0 ? "+" : "−"}${formatExactCurrency(Math.abs(policy.netChange))}`;
   const activeAuto = state.jobs.activeTask?.source === "auto";
+  const selectedRoutingPresets = presets.filter((preset) =>
+    routingPresetIds.includes(preset.id),
+  );
+  const dispatchRouting = (changes: {
+    enabled?: boolean;
+    strategy?: AutoRoutingStrategy;
+    presets?: readonly SavedPreset[];
+  }) =>
+    command({
+      type: "SET_AUTO_ROUTING",
+      enabled: changes.enabled ?? routing?.enabled ?? false,
+      strategy: changes.strategy ?? routingStrategy,
+      presets: (changes.presets ??
+        selectedRoutingPresets) as readonly AutoRoutingPreset[],
+    });
   const visibleReason =
     unlock.unlocked && policy.lastStopReason === "locked"
       ? "Ready to turn on."
       : policy.lastReason;
   return (
     <section
-      className="auto-jobs-panel"
+      className={`auto-jobs-panel${activeAuto ? " auto-jobs-panel-running" : ""}`}
       aria-labelledby="auto-jobs-title"
       data-testid="auto-jobs-panel"
     >
@@ -4623,6 +4665,123 @@ function AutoJobsPanel({
               </label>
             </div>
           </details>
+          <details
+            className="auto-routing-controls"
+            data-testid="auto-routing-controls"
+          >
+            <summary>
+              Auto Routing · {routing?.presets.length ?? 0} preset
+              {(routing?.presets.length ?? 0) === 1 ? "" : "s"} ·{" "}
+              {routingStrategyLabel}
+            </summary>
+            <div className="auto-routing-body">
+              <label>
+                <span>Strategy</span>
+                <select
+                  value={routingStrategy}
+                  data-testid="auto-routing-strategy"
+                  aria-label="Auto Routing strategy"
+                  onChange={(event) =>
+                    setRoutingStrategy(
+                      event.currentTarget.value as AutoRoutingStrategy,
+                    )
+                  }
+                >
+                  <option value="profit-per-hour">Net / hour</option>
+                  <option value="reliability">Reliability</option>
+                  <option value="resource-use">Least operating cost</option>
+                </select>
+              </label>
+              <div
+                className="auto-routing-preset-list"
+                aria-label="Approved Auto Routing presets"
+              >
+                {presets.length ? (
+                  presets.map((preset) => {
+                    const checked = routingPresetIds.includes(preset.id);
+                    return (
+                      <label className="auto-routing-preset" key={preset.id}>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          aria-label={`Approve ${preset.name} for Auto Routing`}
+                          onChange={() =>
+                            setRoutingPresetIds((current) =>
+                              current.includes(preset.id)
+                                ? current.filter((id) => id !== preset.id)
+                                : [...current, preset.id],
+                            )
+                          }
+                        />
+                        <span>
+                          <strong>{preset.name}</strong>
+                          <small>
+                            {getHardware(preset.hardwareId).name} ·{" "}
+                            {getWorkload(preset.workloadId).name}
+                          </small>
+                        </span>
+                      </label>
+                    );
+                  })
+                ) : (
+                  <p className="empty-state">Save a preset in Inspect first.</p>
+                )}
+              </div>
+              <div className="auto-routing-actions">
+                <button
+                  type="button"
+                  className={
+                    routing?.enabled ? "primary-action" : "secondary-action"
+                  }
+                  disabled={
+                    !routing?.enabled && selectedRoutingPresets.length === 0
+                  }
+                  aria-pressed={routing?.enabled ?? false}
+                  data-testid="auto-routing-enable"
+                  onClick={() =>
+                    dispatchRouting({ enabled: !(routing?.enabled ?? false) })
+                  }
+                >
+                  {routing?.enabled ? "Stop routing" : "Turn on routing"}
+                </button>
+                <button
+                  type="button"
+                  className="secondary-action"
+                  disabled={selectedRoutingPresets.length === 0}
+                  data-testid="auto-routing-apply"
+                  onClick={() =>
+                    dispatchRouting({ enabled: routing?.enabled ?? false })
+                  }
+                >
+                  Apply presets
+                </button>
+              </div>
+              <div
+                className="auto-routing-preview"
+                data-testid="auto-routing-preview"
+                role="status"
+              >
+                <strong>
+                  {routingPreview.action === "switch"
+                    ? `Switch → ${routingPreview.selected?.presetName}`
+                    : routingPreview.action === "stay"
+                      ? `Stay → ${routingPreview.selected?.presetName ?? "current rig"}`
+                      : "No switch"}
+                </strong>
+                <span>{routingPreview.reason}</span>
+                {routingPreview.selected &&
+                routingPreview.action === "switch" ? (
+                  <small>
+                    −{formatExactCurrency(routingPreview.selected.switchCost)} ·{" "}
+                    {routingPreview.selected.setupDelaySeconds.toFixed(1)}s
+                    setup ·{" "}
+                    {formatExactCurrency(routingPreview.selected.expectedNet)}{" "}
+                    net
+                  </small>
+                ) : null}
+              </div>
+            </div>
+          </details>
           <div
             className="auto-jobs-preview"
             data-testid="auto-jobs-preview"
@@ -4678,7 +4837,9 @@ function AutoJobsPanel({
           live quote, protects the reserve, and never buys upgrades. Manual
           waiting work stays first; the selected workload is preferred unless it
           fails the rule, then a safe fallback is shown. Turn it off to stop new
-          accepts; the active task is not cancelled.
+          accepts; the active task is not cancelled. Auto Routing is a separate
+          opt-in: it compares only approved owned presets, charges a real setup
+          cost, and waits through setup before processing.
         </p>
       </details>
       {onOpenRig ? (
@@ -4699,6 +4860,7 @@ export function JobsView({
   state,
   command,
   commandBatch,
+  presets = [],
   reducedMotion,
   usefulTarget,
   onUsefulTargetChange,
@@ -4711,6 +4873,7 @@ export function JobsView({
   state: SimulationState;
   command: (command: SimulationCommand) => void;
   commandBatch: (commands: readonly SimulationCommand[]) => void;
+  presets?: readonly SavedPreset[];
   reducedMotion: boolean;
   usefulTarget: string | null;
   onUsefulTargetChange: (targetId: string | null) => void;
@@ -5366,6 +5529,7 @@ export function JobsView({
             <AutoJobsPanel
               state={state}
               command={command}
+              presets={presets}
               onOpenRig={() => {
                 setComparisonPage(2);
                 setComparisonOpen(true);
@@ -9033,6 +9197,18 @@ export function App() {
     const next = presets.filter((item) => item.id !== pendingDeleteId);
     if (persistPresets(next)) {
       setPresets(next);
+      const routing = state.autoRouting;
+      if (routing?.presets.some((item) => item.id === pendingDeleteId)) {
+        const remaining = routing.presets.filter(
+          (item) => item.id !== pendingDeleteId,
+        );
+        command({
+          type: "SET_AUTO_ROUTING",
+          enabled: routing.enabled && remaining.length > 0,
+          strategy: routing.strategy,
+          presets: remaining,
+        });
+      }
       setDeletedPreset({ preset, index });
       setPendingDeleteId(null);
     }
@@ -9265,6 +9441,7 @@ export function App() {
               state={state}
               command={command}
               commandBatch={commandBatch}
+              presets={presets}
               reducedMotion={reducedMotion}
               usefulTarget={usefulTarget}
               onUsefulTargetChange={setUsefulTarget}

@@ -109,6 +109,10 @@ import {
   type WorkloadQuote,
   type AutoJobsState,
   type AutoJobsStopReason,
+  type AutoRoutingDecision,
+  type AutoRoutingPreset,
+  type AutoRoutingState,
+  type AutoRoutingStrategy,
   type AudienceId,
   type FearResponseId,
   type HypeFearState,
@@ -161,6 +165,10 @@ import {
 const MAX_LEDGER_EVENTS = 80;
 const MAX_QUEUED_TASKS = 99;
 const FIXED_TICK_SECONDS = 0.5;
+export const AUTO_ROUTING_SWITCH_COST = 0.25;
+export const AUTO_ROUTING_SETUP_DELAY_SECONDS = 2;
+const AUTO_ROUTING_MAX_PRESETS = 6;
+const AUTO_ROUTING_SCORE_EPSILON = 0.000_001;
 const EVENING_HOURS = 4;
 const ELECTRICITY_RATE = 0.24;
 const CAREER_HOUR_INCREMENT = 0.25;
@@ -492,6 +500,8 @@ export function isRuntimeSimulationCommand(command: unknown): boolean {
     minMarginPercent?: unknown;
     reserveCash?: unknown;
     preferredWorkloadId?: unknown;
+    strategy?: unknown;
+    presets?: unknown;
     requestedHours?: unknown;
     offerId?: unknown;
     choiceId?: unknown;
@@ -576,6 +586,15 @@ export function isRuntimeSimulationCommand(command: unknown): boolean {
         (input.preferredWorkloadId === undefined ||
           input.preferredWorkloadId === null ||
           typeof input.preferredWorkloadId === "string")
+      );
+    case "SET_AUTO_ROUTING":
+      return (
+        typeof input.enabled === "boolean" &&
+        (input.strategy === undefined ||
+          ["profit-per-hour", "reliability", "resource-use"].includes(
+            input.strategy as string,
+          )) &&
+        (input.presets === undefined || Array.isArray(input.presets))
       );
     case "APPLY_OFFLINE_POLICY":
       return isFiniteNumber(input.requestedHours);
@@ -3039,6 +3058,7 @@ export function createInitialAutoJobsState(): AutoJobsState {
     failed: 0,
     grossEarned: 0,
     operatingCostsPaid: 0,
+    switchingCostsPaid: 0,
     netChange: 0,
     lastTaskId: null,
     lastReason: "Complete three successful jobs to unlock Auto Jobs.",
@@ -3163,10 +3183,17 @@ export function isAutoJobsStateValid(value: unknown): value is AutoJobsState {
     [policy.grossEarned, policy.operatingCostsPaid].every(
       (value) => Number.isFinite(value) && value >= 0,
     ) &&
+    Number.isFinite(policy.switchingCostsPaid) &&
+    policy.switchingCostsPaid >= 0 &&
     Number.isFinite(policy.netChange) &&
     Math.abs(
       policy.netChange -
-        round(policy.grossEarned - policy.operatingCostsPaid, 3),
+        round(
+          policy.grossEarned -
+            policy.operatingCostsPaid -
+            policy.switchingCostsPaid,
+          3,
+        ),
     ) <= 0.000_001 &&
     (policy.lastTaskId === null || isText(policy.lastTaskId, 128)) &&
     isText(policy.lastReason, 400) &&
@@ -3192,6 +3219,7 @@ function autoJobsPolicyEqual(
     left.failed === right.failed &&
     left.grossEarned === right.grossEarned &&
     left.operatingCostsPaid === right.operatingCostsPaid &&
+    left.switchingCostsPaid === right.switchingCostsPaid &&
     left.netChange === right.netChange &&
     left.lastTaskId === right.lastTaskId &&
     left.lastReason === right.lastReason &&
@@ -3228,7 +3256,12 @@ function isAutoJobsStateConsistent(state: SimulationState): boolean {
     policy.operatingCostsPaid <= state.jobs.operatingCostsPaid + 0.000_001 &&
     Math.abs(
       policy.netChange -
-        round(policy.grossEarned - policy.operatingCostsPaid, 3),
+        round(
+          policy.grossEarned -
+            policy.operatingCostsPaid -
+            policy.switchingCostsPaid,
+          3,
+        ),
     ) <= 0.000_001 &&
     (automaticTasks.length === 0 || policy.unlocked)
   );
@@ -3316,8 +3349,9 @@ function normalizeAutoJobsState(state: SimulationState): SimulationState {
     manualCompleted,
     unlockEarnedAtManualCompleted: null,
   } as AutoJobsState;
-  if (!isAutoJobsStateValid(candidate))
+  if (!isAutoJobsStateValid(candidate)) {
     return { ...state, autoJobs: disabledAutoJobsFallback(state) };
+  }
   if (
     manualCompleted + candidate.completed !== state.jobs.completed ||
     candidate.failed > state.jobs.failed ||
@@ -3325,10 +3359,16 @@ function normalizeAutoJobsState(state: SimulationState): SimulationState {
     candidate.operatingCostsPaid > state.jobs.operatingCostsPaid + 0.000_001 ||
     Math.abs(
       candidate.netChange -
-        round(candidate.grossEarned - candidate.operatingCostsPaid, 3),
+        round(
+          candidate.grossEarned -
+            candidate.operatingCostsPaid -
+            candidate.switchingCostsPaid,
+          3,
+        ),
     ) > 0.000_001
-  )
+  ) {
     return { ...state, autoJobs: disabledAutoJobsFallback(state) };
+  }
   const watermark =
     Number.isSafeInteger(record.unlockEarnedAtManualCompleted) &&
     (record.unlockEarnedAtManualCompleted as number) >=
@@ -3378,6 +3418,767 @@ function normalizeAutoJobsState(state: SimulationState): SimulationState {
     : { ...state, autoJobs: nextPolicy };
 }
 
+export function createInitialAutoRoutingState(): AutoRoutingState {
+  return {
+    enabled: false,
+    strategy: "profit-per-hour",
+    presets: [],
+    activePresetId: null,
+    setupRemainingSeconds: 0,
+    switches: 0,
+    switchingCostsPaid: 0,
+    lastDecision: "idle",
+    lastReason: "Add at least one approved preset to route Auto Jobs.",
+    lastSwitchTick: null,
+  };
+}
+
+function disabledAutoRoutingFallback(): AutoRoutingState {
+  return createInitialAutoRoutingState();
+}
+
+function autoRoutingPresetShapeValid(
+  value: unknown,
+): value is AutoRoutingPreset {
+  if (typeof value !== "object" || value === null) return false;
+  const preset = value as AutoRoutingPreset;
+  return (
+    isText(preset.id, 64) &&
+    preset.id.length > 0 &&
+    isText(preset.name, 64) &&
+    preset.name.trim().length > 0 &&
+    Array.isArray(preset.slots) &&
+    (preset.slots.length === starterSlots.length ||
+      preset.slots.length === slots.length) &&
+    isText(preset.hardwareId, 64) &&
+    isText(preset.workloadId, 64) &&
+    typeof preset.branchEnabled === "boolean" &&
+    Number.isInteger(preset.computeAllocation) &&
+    preset.computeAllocation >= 25 &&
+    preset.computeAllocation <= 100 &&
+    Number.isInteger(preset.memoryReserve) &&
+    preset.memoryReserve >= 0 &&
+    preset.memoryReserve <= 30 &&
+    (preset.activeExpansionId === null ||
+      isText(preset.activeExpansionId, 64)) &&
+    preset.slots.every(
+      (slot) =>
+        typeof slot === "object" &&
+        slot !== null &&
+        isText(slot.slotId, 64) &&
+        (slot.moduleId === null || isText(slot.moduleId, 64)),
+    )
+  );
+}
+
+function autoRoutingPresetInvalidReason(
+  state: SimulationState,
+  preset: AutoRoutingPreset,
+): string | null {
+  if (!autoRoutingPresetShapeValid(preset)) return "malformed preset";
+  const hardwareItem = findHardware(preset.hardwareId);
+  if (!hardwareItem) return "unknown hardware";
+  if (!state.ownedHardwareIds.includes(hardwareItem.id))
+    return "hardware is not owned";
+  const workload = findWorkload(preset.workloadId);
+  if (!workload) return "unknown workload";
+  if (!workloadUnlockProgress(state, workload.id).unlocked)
+    return "workload is locked";
+  if (preset.activeExpansionId !== null) {
+    const expansion = findPipelineExpansion(preset.activeExpansionId);
+    if (!expansion) return "unknown expansion";
+    if (!state.ownedExpansionIds.includes(expansion.id))
+      return "expansion is not owned";
+  }
+  const expectedSlots = preset.activeExpansionId ? slots : starterSlots;
+  if (preset.slots.length !== expectedSlots.length)
+    return "topology does not match expansion";
+  const moduleIds: string[] = [];
+  for (let index = 0; index < expectedSlots.length; index += 1) {
+    const expected = expectedSlots[index];
+    const actual = preset.slots[index];
+    if (!expected || !actual || actual.slotId !== expected.id)
+      return "slot order is stale";
+    if (actual.moduleId === null) {
+      if (expected.type !== "process")
+        return `${expected.name} cannot be empty`;
+      continue;
+    }
+    const module = findModule(actual.moduleId);
+    if (!module) return "unknown module";
+    if (!state.ownedModuleIds.includes(module.id))
+      return `${module.name} is not owned`;
+    if (!module.slotTypes.includes(expected.type))
+      return `${module.name} does not fit ${expected.name}`;
+    moduleIds.push(module.id);
+  }
+  if (new Set(moduleIds).size !== moduleIds.length)
+    return "a module is installed twice";
+  return null;
+}
+
+function autoRoutingPresetMatchesState(
+  state: SimulationState,
+  preset: AutoRoutingPreset,
+): boolean {
+  return (
+    state.hardwareId === preset.hardwareId &&
+    state.workloadId === preset.workloadId &&
+    state.branchEnabled === preset.branchEnabled &&
+    state.computeAllocation === preset.computeAllocation &&
+    state.memoryReserve === preset.memoryReserve &&
+    state.activeExpansionId === preset.activeExpansionId &&
+    state.slots.length === preset.slots.length &&
+    state.slots.every(
+      (slot, index) =>
+        slot.slotId === preset.slots[index]?.slotId &&
+        slot.moduleId === preset.slots[index]?.moduleId,
+    )
+  );
+}
+
+export function isAutoRoutingStateValid(
+  value: unknown,
+): value is AutoRoutingState {
+  if (typeof value !== "object" || value === null) return false;
+  const routing = value as AutoRoutingState;
+  return (
+    typeof routing.enabled === "boolean" &&
+    ["profit-per-hour", "reliability", "resource-use"].includes(
+      routing.strategy,
+    ) &&
+    Array.isArray(routing.presets) &&
+    routing.presets.length <= AUTO_ROUTING_MAX_PRESETS &&
+    routing.presets.every(autoRoutingPresetShapeValid) &&
+    new Set(routing.presets.map((preset) => preset.id)).size ===
+      routing.presets.length &&
+    (routing.activePresetId === null ||
+      (isText(routing.activePresetId, 64) &&
+        routing.presets.some(
+          (preset) => preset.id === routing.activePresetId,
+        ))) &&
+    Number.isFinite(routing.setupRemainingSeconds) &&
+    routing.setupRemainingSeconds >= 0 &&
+    routing.setupRemainingSeconds <= AUTO_ROUTING_SETUP_DELAY_SECONDS &&
+    Number.isSafeInteger(routing.switches) &&
+    routing.switches >= 0 &&
+    Number.isFinite(routing.switchingCostsPaid) &&
+    routing.switchingCostsPaid >= 0 &&
+    Math.abs(
+      routing.switchingCostsPaid -
+        round(routing.switches * AUTO_ROUTING_SWITCH_COST, 3),
+    ) <= 0.000_001 &&
+    ["idle", "stay", "switch", "blocked"].includes(routing.lastDecision) &&
+    isText(routing.lastReason, 400) &&
+    (routing.lastSwitchTick === null ||
+      (Number.isSafeInteger(routing.lastSwitchTick) &&
+        routing.lastSwitchTick >= 0))
+  );
+}
+
+function isAutoRoutingStateConsistent(state: SimulationState): boolean {
+  const routing = state.autoRouting;
+  if (!routing) return true;
+  if (!isAutoRoutingStateValid(routing)) return false;
+  if (
+    routing.presets.some(
+      (preset) => autoRoutingPresetInvalidReason(state, preset) !== null,
+    )
+  )
+    return false;
+  if (
+    routing.activePresetId !== null &&
+    !autoRoutingPresetMatchesState(
+      state,
+      routing.presets.find((preset) => preset.id === routing.activePresetId)!,
+    )
+  )
+    return false;
+  if (
+    state.autoJobs &&
+    Math.abs(state.autoJobs.switchingCostsPaid - routing.switchingCostsPaid) >
+      0.000_001
+  )
+    return false;
+  return routing.setupRemainingSeconds === 0 || routing.activePresetId !== null;
+}
+
+function normalizeAutoRoutingState(state: SimulationState): SimulationState {
+  const raw = state.autoRouting;
+  if (raw === undefined)
+    return { ...state, autoRouting: createInitialAutoRoutingState() };
+  if (!isAutoRoutingStateValid(raw) || !isAutoRoutingStateConsistent(state))
+    return { ...state, autoRouting: disabledAutoRoutingFallback() };
+  return state;
+}
+
+function normalizeAutomationState(state: SimulationState): SimulationState {
+  return normalizeAutoRoutingState(normalizeAutoJobsState(state));
+}
+
+function isManualRigConfigurationCommand(command: SimulationCommand): boolean {
+  return (
+    command.type === "PLACE_MODULE" ||
+    command.type === "REMOVE_MODULE" ||
+    command.type === "EQUIP_HARDWARE" ||
+    command.type === "SET_WORKLOAD" ||
+    command.type === "SET_EXPANSION_ACTIVE" ||
+    command.type === "SET_COMPUTE_ALLOCATION" ||
+    command.type === "SET_MEMORY_RESERVE" ||
+    command.type === "TOGGLE_BRANCH"
+  );
+}
+
+function detachManualRigFromAutoRouting(
+  state: SimulationState,
+): SimulationState {
+  const routing = state.autoRouting;
+  if (!routing || routing.activePresetId === null) return state;
+  return {
+    ...state,
+    autoRouting: {
+      ...routing,
+      activePresetId: null,
+      setupRemainingSeconds: 0,
+      lastDecision: "idle",
+      lastReason:
+        "Manual rig change detected; route comparison will resume before the next Auto Job.",
+    },
+  };
+}
+
+export interface AutoRoutingCandidatePreview {
+  presetId: string;
+  presetName: string;
+  workloadId: string;
+  eligible: boolean;
+  reason: string;
+  fallback: boolean;
+  switchCost: number;
+  setupDelaySeconds: number;
+  expectedGross: number;
+  expectedNet: number;
+  marginPercent: number;
+  netPerHour: number;
+  reliability: number;
+  resourceUse: number;
+  metrics: PipelineMetrics | null;
+}
+
+export interface AutoRoutingPreview {
+  action: "stay" | "switch" | "blocked";
+  reason: string;
+  currentPresetId: string | null;
+  selected: AutoRoutingCandidatePreview | null;
+  candidates: readonly AutoRoutingCandidatePreview[];
+}
+
+function autoRoutingProjectedState(
+  state: SimulationState,
+  preset: AutoRoutingPreset,
+): SimulationState {
+  return {
+    ...state,
+    hardwareId: preset.hardwareId,
+    workloadId: preset.workloadId,
+    slots: preset.slots.map((slot) => ({ ...slot })),
+    activeExpansionId: preset.activeExpansionId,
+    branchEnabled: preset.branchEnabled,
+    computeAllocation: preset.computeAllocation,
+    memoryReserve: preset.memoryReserve,
+  };
+}
+
+function autoRoutingScore(
+  candidate: AutoRoutingCandidatePreview,
+  strategy: AutoRoutingStrategy,
+): number {
+  if (strategy === "reliability") return candidate.reliability;
+  if (strategy === "resource-use") return -candidate.resourceUse;
+  return candidate.netPerHour;
+}
+
+function autoRoutingCurrentCandidate(
+  state: SimulationState,
+  policy: AutoJobsState,
+): AutoRoutingCandidatePreview {
+  const metrics = calculateMetrics(state);
+  const quote = getWorkloadQuote(state, state.workloadId);
+  const estimate = estimateWorkloadOffer(metrics, quote);
+  const expectedNet = estimate.expectedNet;
+  const marginPercent =
+    estimate.expectedGrossPayout > 0
+      ? (expectedNet / estimate.expectedGrossPayout) * 100
+      : -Infinity;
+  const processingSeconds = 60 / Math.max(metrics.throughputPerMinute, 0.05);
+  const unsafe = estimate.guaranteedFailure || metrics.reliability < 0.7;
+  const enoughCash =
+    state.resources.money >= policy.reserveCash + metrics.operatingCost;
+  const eligible =
+    !unsafe &&
+    enoughCash &&
+    expectedNet > 0 &&
+    marginPercent + AUTO_ROUTING_SCORE_EPSILON >= policy.minMarginPercent;
+  return {
+    presetId: "__current__",
+    presetName: "current rig",
+    workloadId: state.workloadId,
+    eligible,
+    reason: unsafe
+      ? "unsafe pipeline"
+      : !enoughCash
+        ? "reserve protected"
+        : expectedNet <= 0
+          ? "nonpositive net"
+          : marginPercent + AUTO_ROUTING_SCORE_EPSILON < policy.minMarginPercent
+            ? `below ${policy.minMarginPercent.toFixed(0)}% margin`
+            : "current route",
+    fallback: false,
+    switchCost: 0,
+    setupDelaySeconds: 0,
+    expectedGross: estimate.expectedGrossPayout,
+    expectedNet,
+    marginPercent,
+    netPerHour: round(
+      (expectedNet * 3600) / Math.max(0.1, processingSeconds),
+      3,
+    ),
+    reliability: metrics.reliability,
+    resourceUse: metrics.operatingCost,
+    metrics,
+  };
+}
+
+function compareAutoRoutingCandidates(
+  left: AutoRoutingCandidatePreview,
+  right: AutoRoutingCandidatePreview,
+  strategy: AutoRoutingStrategy,
+  currentPresetId: string | null,
+): number {
+  const difference =
+    autoRoutingScore(left, strategy) - autoRoutingScore(right, strategy);
+  if (Math.abs(difference) > AUTO_ROUTING_SCORE_EPSILON)
+    return difference > 0 ? -1 : 1;
+  if (left.presetId === currentPresetId && right.presetId !== currentPresetId)
+    return -1;
+  if (right.presetId === currentPresetId && left.presetId !== currentPresetId)
+    return 1;
+  return left.presetId.localeCompare(right.presetId);
+}
+
+function autoRoutingBlockedPreview(
+  reason: string,
+  currentPresetId: string | null = null,
+): AutoRoutingPreview {
+  return {
+    action: "blocked",
+    reason,
+    currentPresetId,
+    selected: null,
+    candidates: [],
+  };
+}
+
+/** Pure Worker preview shared by the Jobs panel and the online route decision. */
+export function autoRoutingPreview(state: SimulationState): AutoRoutingPreview {
+  const normalized = normalizeAutomationState(state);
+  const routing = normalized.autoRouting ?? createInitialAutoRoutingState();
+  const policy = normalized.autoJobs ?? createInitialAutoJobsState();
+  const currentPresetId =
+    routing.activePresetId ??
+    routing.presets.find((preset) =>
+      autoRoutingPresetMatchesState(normalized, preset),
+    )?.id ??
+    null;
+  if (!routing.enabled)
+    return autoRoutingBlockedPreview("Auto Routing is off.", currentPresetId);
+  if (!autoJobsUnlockProgress(normalized).unlocked)
+    return autoRoutingBlockedPreview(
+      "Unlock Auto Jobs first.",
+      currentPresetId,
+    );
+  if (!policy.enabled)
+    return autoRoutingBlockedPreview(
+      "Turn on Auto Jobs before routing.",
+      currentPresetId,
+    );
+  if (normalized.jobs.paused)
+    return autoRoutingBlockedPreview("Processing is paused.", currentPresetId);
+  if (normalized.career.runEnding)
+    return autoRoutingBlockedPreview("Run ended.", currentPresetId);
+  if (
+    normalized.jobs.activeTask &&
+    normalized.jobs.activeTask.source !== "auto"
+  )
+    return autoRoutingBlockedPreview(
+      "Manual task has priority.",
+      currentPresetId,
+    );
+  if (normalized.jobs.waitingTasks.some((task) => task.source !== "auto"))
+    return autoRoutingBlockedPreview(
+      "Manual queue has priority.",
+      currentPresetId,
+    );
+  if (
+    normalized.jobs.activeTask?.source === "auto" ||
+    normalized.jobs.waitingTasks.some((task) => task.source === "auto")
+  )
+    return autoRoutingBlockedPreview("Auto task in progress.", currentPresetId);
+  if (routing.setupRemainingSeconds > 0)
+    return autoRoutingBlockedPreview(
+      `Setting up ${routing.presets.find((preset) => preset.id === currentPresetId)?.name ?? "route"} · ${routing.setupRemainingSeconds.toFixed(1)}s left.`,
+      currentPresetId,
+    );
+  if (routing.presets.length === 0)
+    return autoRoutingBlockedPreview(
+      "Add an approved preset to route Auto Jobs.",
+      currentPresetId,
+    );
+
+  const preferredId = policy.preferredWorkloadId;
+  const candidates = routing.presets.map((preset) => {
+    const invalidReason = autoRoutingPresetInvalidReason(normalized, preset);
+    if (invalidReason)
+      return {
+        presetId: preset.id,
+        presetName: preset.name,
+        workloadId: preset.workloadId,
+        eligible: false,
+        reason: invalidReason,
+        fallback: false,
+        switchCost: 0,
+        setupDelaySeconds: 0,
+        expectedGross: 0,
+        expectedNet: 0,
+        marginPercent: 0,
+        netPerHour: 0,
+        reliability: 0,
+        resourceUse: 0,
+        metrics: null,
+      } satisfies AutoRoutingCandidatePreview;
+    const projected = autoRoutingProjectedState(normalized, preset);
+    const metrics = calculateMetrics(projected);
+    const quote = getWorkloadQuote(projected, preset.workloadId);
+    const estimate = estimateWorkloadOffer(metrics, quote);
+    const sameConfig = autoRoutingPresetMatchesState(normalized, preset);
+    const switchCost =
+      sameConfig || currentPresetId === preset.id
+        ? 0
+        : AUTO_ROUTING_SWITCH_COST;
+    const setupDelaySeconds =
+      switchCost > 0 ? AUTO_ROUTING_SETUP_DELAY_SECONDS : 0;
+    const expectedNet = round(estimate.expectedNet - switchCost, 3);
+    const marginPercent =
+      estimate.expectedGrossPayout > 0
+        ? (expectedNet / estimate.expectedGrossPayout) * 100
+        : -Infinity;
+    const processingSeconds = 60 / Math.max(metrics.throughputPerMinute, 0.05);
+    const netPerHour = round(
+      (expectedNet * 3600) /
+        Math.max(0.1, processingSeconds + setupDelaySeconds),
+      3,
+    );
+    const unsafe = estimate.guaranteedFailure || metrics.reliability < 0.7;
+    const enoughCash =
+      normalized.resources.money >=
+      policy.reserveCash + metrics.operatingCost + switchCost;
+    const meetsRule =
+      !unsafe &&
+      enoughCash &&
+      expectedNet > 0 &&
+      marginPercent + AUTO_ROUTING_SCORE_EPSILON >= policy.minMarginPercent;
+    return {
+      presetId: preset.id,
+      presetName: preset.name,
+      workloadId: preset.workloadId,
+      eligible: meetsRule,
+      reason: unsafe
+        ? "unsafe pipeline"
+        : !enoughCash
+          ? "reserve or switch cost protected"
+          : expectedNet <= 0
+            ? "nonpositive net"
+            : marginPercent + AUTO_ROUTING_SCORE_EPSILON <
+                policy.minMarginPercent
+              ? `below ${policy.minMarginPercent.toFixed(0)}% margin`
+              : sameConfig
+                ? "current route"
+                : "eligible",
+      fallback: false,
+      switchCost,
+      setupDelaySeconds,
+      expectedGross: estimate.expectedGrossPayout,
+      expectedNet,
+      marginPercent,
+      netPerHour,
+      reliability: metrics.reliability,
+      resourceUse: metrics.operatingCost,
+      metrics,
+    } satisfies AutoRoutingCandidatePreview;
+  });
+  const eligible = candidates.filter((candidate) => candidate.eligible);
+  const preferredEligible = preferredId
+    ? eligible.filter((candidate) => candidate.workloadId === preferredId)
+    : [];
+  const pool = preferredEligible.length > 0 ? preferredEligible : eligible;
+  const fallback = preferredId !== null && preferredEligible.length === 0;
+  const ranked = pool
+    .map((candidate) => ({ ...candidate, fallback }))
+    .sort((left, right) =>
+      compareAutoRoutingCandidates(
+        left,
+        right,
+        routing.strategy,
+        currentPresetId,
+      ),
+    );
+  const selected = ranked[0] ?? null;
+  if (!selected)
+    return {
+      action: "blocked",
+      reason: "No approved preset meets the safety, reserve, and margin rules.",
+      currentPresetId,
+      selected: null,
+      candidates,
+    };
+  const current = candidates.find(
+    (candidate) => candidate.presetId === currentPresetId,
+  );
+  const incumbent = current ?? autoRoutingCurrentCandidate(normalized, policy);
+  const currentScore = incumbent.eligible
+    ? autoRoutingScore(incumbent, routing.strategy)
+    : -Infinity;
+  const selectedScore = autoRoutingScore(selected, routing.strategy);
+  const incumbentServesPreferred =
+    preferredId !== null && incumbent.workloadId === preferredId;
+  const shouldSwitch =
+    selected.presetId !== currentPresetId &&
+    ((!incumbentServesPreferred && preferredEligible.length > 0) ||
+      !incumbent.eligible ||
+      selectedScore > currentScore + AUTO_ROUTING_SCORE_EPSILON);
+  if (!shouldSwitch) {
+    const stayReason =
+      Math.abs(selectedScore - currentScore) <= AUTO_ROUTING_SCORE_EPSILON
+        ? `Stay on ${incumbent.presetName}: it wins the ${routing.strategy} tie-break.`
+        : `Stay on ${incumbent.presetName}: it leads the ${routing.strategy} ranking for this workload.`;
+    return {
+      action: "stay",
+      reason: stayReason,
+      currentPresetId,
+      selected: incumbent,
+      candidates,
+    };
+  }
+  return {
+    action: "switch",
+    reason: `Switch to ${selected.presetName}: ${selected.fallback ? "preferred route failed, so this is the safe fallback" : `${routing.strategy} leads`} after ${formatExactCurrency(selected.switchCost)} and ${selected.setupDelaySeconds.toFixed(1)}s setup.`,
+    currentPresetId,
+    selected,
+    candidates,
+  };
+}
+
+function setAutoRoutingStatus(
+  state: SimulationState,
+  lastDecision: AutoRoutingDecision,
+  lastReason: string,
+): SimulationState {
+  const routing = state.autoRouting ?? createInitialAutoRoutingState();
+  if (
+    routing.lastDecision === lastDecision &&
+    routing.lastReason === lastReason
+  )
+    return state;
+  return {
+    ...state,
+    autoRouting: { ...routing, lastDecision, lastReason },
+  };
+}
+
+function maybeApplyAutoRouting(
+  state: SimulationState,
+  elapsed: number,
+): { state: SimulationState; heldForSetup: boolean } {
+  const normalized = normalizeAutomationState(state);
+  const routing = normalized.autoRouting ?? createInitialAutoRoutingState();
+  if (!routing.enabled) return { state: normalized, heldForSetup: false };
+  const policy = normalized.autoJobs ?? createInitialAutoJobsState();
+  if (!autoJobsUnlockProgress(normalized).unlocked)
+    return {
+      state: setAutoRoutingStatus(
+        normalized,
+        "blocked",
+        "Unlock Auto Jobs before enabling a route.",
+      ),
+      heldForSetup: false,
+    };
+  if (!policy.enabled)
+    return {
+      state: setAutoRoutingStatus(
+        normalized,
+        "blocked",
+        "Waiting for Auto Jobs to be turned on.",
+      ),
+      heldForSetup: routing.setupRemainingSeconds > 0,
+    };
+  if (normalized.jobs.paused)
+    return {
+      state: setAutoRoutingStatus(
+        normalized,
+        "blocked",
+        "Processing is paused.",
+      ),
+      heldForSetup: routing.setupRemainingSeconds > 0,
+    };
+  if (normalized.career.runEnding)
+    return {
+      state: setAutoRoutingStatus(normalized, "blocked", "Run ended."),
+      heldForSetup: false,
+    };
+  if (
+    (normalized.jobs.activeTask &&
+      normalized.jobs.activeTask.source !== "auto") ||
+    normalized.jobs.waitingTasks.some((task) => task.source !== "auto")
+  )
+    return {
+      state: setAutoRoutingStatus(
+        normalized,
+        "blocked",
+        normalized.jobs.activeTask
+          ? "Manual task has priority."
+          : "Manual queue has priority.",
+      ),
+      heldForSetup: false,
+    };
+  if (
+    normalized.jobs.activeTask?.source === "auto" ||
+    normalized.jobs.waitingTasks.some((task) => task.source === "auto")
+  )
+    return {
+      state: setAutoRoutingStatus(
+        normalized,
+        "blocked",
+        "Auto task in progress.",
+      ),
+      heldForSetup: false,
+    };
+  if (routing.setupRemainingSeconds > 0) {
+    const remaining = round(
+      Math.max(0, routing.setupRemainingSeconds - elapsed),
+      3,
+    );
+    const next = recalculate({
+      ...normalized,
+      autoRouting: {
+        ...routing,
+        setupRemainingSeconds: remaining,
+        lastDecision: "switch",
+        lastReason:
+          remaining > 0
+            ? `Setting up ${routing.presets.find((preset) => preset.id === routing.activePresetId)?.name ?? "route"} · ${remaining.toFixed(1)}s left.`
+            : "Setup complete; the next contract may process.",
+      },
+    });
+    return { state: next, heldForSetup: true };
+  }
+  const preview = autoRoutingPreview(normalized);
+  if (preview.action === "blocked" || !preview.selected)
+    return {
+      state: setAutoRoutingStatus(normalized, "blocked", preview.reason),
+      heldForSetup:
+        preview.reason.startsWith("No approved preset") ||
+        preview.reason.startsWith("Add an approved preset") ||
+        preview.reason.startsWith("Switch blocked"),
+    };
+  if (preview.action === "stay") {
+    const activePresetId =
+      routing.activePresetId ??
+      (preview.selected.presetId === "__current__"
+        ? null
+        : preview.selected.presetId);
+    const nextRouting = {
+      ...routing,
+      activePresetId,
+      lastDecision: "stay" as const,
+      lastReason: preview.reason,
+    };
+    return {
+      state:
+        JSON.stringify(nextRouting) === JSON.stringify(routing)
+          ? normalized
+          : { ...normalized, autoRouting: nextRouting },
+      heldForSetup: false,
+    };
+  }
+  const preset = routing.presets.find(
+    (candidate) => candidate.id === preview.selected?.presetId,
+  );
+  if (!preset)
+    return {
+      state: setAutoRoutingStatus(
+        normalized,
+        "blocked",
+        "The selected preset disappeared; routing is waiting for a new approval.",
+      ),
+      heldForSetup: false,
+    };
+  const switchCost = preview.selected.switchCost;
+  const setupDelaySeconds = preview.selected.setupDelaySeconds;
+  if (
+    switchCost <= 0 ||
+    normalized.resources.money < policy.reserveCash + switchCost
+  )
+    return {
+      state: setAutoRoutingStatus(
+        normalized,
+        "blocked",
+        "Switch blocked by the protected reserve.",
+      ),
+      heldForSetup: false,
+    };
+  const paid = round(
+    (normalized.autoJobs?.switchingCostsPaid ?? 0) + switchCost,
+    3,
+  );
+  const next = recalculate({
+    ...autoRoutingProjectedState(normalized, preset),
+    resources: {
+      ...normalized.resources,
+      money: round(normalized.resources.money - switchCost, 3),
+    },
+    autoJobs: {
+      ...policy,
+      switchingCostsPaid: paid,
+      netChange: round(
+        policy.grossEarned - policy.operatingCostsPaid - paid,
+        3,
+      ),
+    },
+    autoRouting: {
+      ...routing,
+      activePresetId: preset.id,
+      setupRemainingSeconds: setupDelaySeconds,
+      switches: routing.switches + 1,
+      switchingCostsPaid: paid,
+      lastDecision: "switch",
+      lastReason: preview.reason,
+      lastSwitchTick: normalized.tick,
+    },
+  });
+  return {
+    state: appendEvent(next, {
+      kind: "info",
+      message: `Auto Routing switched to ${preset.name}. Paid ${formatExactCurrency(switchCost)} setup cost; processing begins after ${setupDelaySeconds.toFixed(1)}s setup. ${preview.selected.reason}.`,
+      routingPresetId: preset.id,
+      routingAction: "switch",
+      routingStrategy: routing.strategy,
+      routingSwitchCost: switchCost,
+      routingSetupDelaySeconds: setupDelaySeconds,
+    }),
+    heldForSetup: true,
+  };
+}
+
 type AutoOffer = {
   workloadId: string;
   quote: WorkloadQuote;
@@ -3387,6 +4188,17 @@ type AutoOffer = {
   marginPercent: number;
   fallback: boolean;
 };
+
+function normalizedAutoRoutingPreset(
+  state: SimulationState,
+): AutoRoutingPreset | null {
+  const routing = state.autoRouting;
+  if (!routing?.enabled || routing.activePresetId === null) return null;
+  return (
+    routing.presets.find((preset) => preset.id === routing.activePresetId) ??
+    null
+  );
+}
 
 export function autoJobsOfferPreview(state: SimulationState): {
   offer: AutoOffer | null;
@@ -3408,7 +4220,10 @@ export function autoJobsOfferPreview(state: SimulationState): {
     state.jobs.waitingTasks.some((task) => task.source === "auto")
   )
     return { offer: null, reason: "Auto task in progress." };
+  const activeRoutingPreset = normalizedAutoRoutingPreset(state);
+  const routeWorkloadId = activeRoutingPreset?.workloadId ?? null;
   const ids = [
+    ...(routeWorkloadId ? [routeWorkloadId] : []),
     ...(policy.preferredWorkloadId ? [policy.preferredWorkloadId] : []),
     state.workloadId,
     ...workloads.map((workload) => workload.id),
@@ -3416,6 +4231,8 @@ export function autoJobsOfferPreview(state: SimulationState): {
   let unsafe = false;
   let reserve = false;
   let bestOffer: AutoOffer | null = null;
+  const priorityWorkloadId =
+    routeWorkloadId ?? policy.preferredWorkloadId ?? state.workloadId;
   for (const workloadId of [...new Set(ids)]) {
     const unlockState = workloadUnlockProgress(state, workloadId);
     if (!unlockState.unlocked) continue;
@@ -3446,9 +4263,8 @@ export function autoJobsOfferPreview(state: SimulationState): {
       expectedGross: estimate.expectedGrossPayout,
       expectedNet: estimate.expectedNet,
       marginPercent,
-      fallback: workloadId !== (policy.preferredWorkloadId ?? state.workloadId),
+      fallback: workloadId !== priorityWorkloadId,
     };
-    const priorityWorkloadId = policy.preferredWorkloadId ?? state.workloadId;
     if (workloadId === priorityWorkloadId) {
       return {
         offer: candidate,
@@ -3486,7 +4302,7 @@ function setAutoJobsStatus(
   lastReason: string,
   lastStopReason: AutoJobsStopReason,
 ): SimulationState {
-  const normalized = normalizeAutoJobsState(state);
+  const normalized = normalizeAutomationState(state);
   const current = normalized.autoJobs ?? createInitialAutoJobsState();
   const unlock = autoJobsUnlockProgress(normalized);
   const manualCompleted = autoJobsManualCompletedForState(normalized);
@@ -3523,7 +4339,7 @@ function setAutoJobsStatus(
  * work or payouts.
  */
 function maybeAcceptAutoJob(state: SimulationState): SimulationState {
-  const normalized = normalizeAutoJobsState(state);
+  const normalized = normalizeAutomationState(state);
   const policy = normalized.autoJobs ?? createInitialAutoJobsState();
   if (!autoJobsUnlockProgress(normalized).unlocked)
     return setAutoJobsStatus(
@@ -3747,6 +4563,7 @@ export function createInitialState(
       nextTaskSequence: 1,
     },
     autoJobs: createInitialAutoJobsState(),
+    autoRouting: createInitialAutoRoutingState(),
     lastSettlement: null,
     metrics: {} as PipelineMetrics,
     baselineMetrics: null,
@@ -6540,7 +7357,7 @@ function applyValidCommand(
     case "FOUND_LAB":
       return applyLaboratoryCommand(state, command);
     case "SET_AUTO_JOBS": {
-      const normalized = normalizeAutoJobsState(state);
+      const normalized = normalizeAutomationState(state);
       const current = normalized.autoJobs ?? createInitialAutoJobsState();
       const unlock = autoJobsUnlockProgress(normalized);
       if (!unlock.unlocked && command.enabled)
@@ -6596,6 +7413,67 @@ function applyValidCommand(
           message: enabled
             ? `Auto Jobs enabled: accepts only safe, profitable offers at or above ${minMarginPercent.toFixed(0)}% estimated margin and protects ${formatExactCurrency(reserveCash)} cash.`
             : "Auto Jobs disabled. Active work can finish; no new automatic jobs will be accepted.",
+        },
+      );
+    }
+    case "SET_AUTO_ROUTING": {
+      const normalized = normalizeAutomationState(state);
+      const current = normalized.autoRouting ?? createInitialAutoRoutingState();
+      const unlock = autoJobsUnlockProgress(normalized);
+      if (command.enabled && !unlock.unlocked)
+        return appendEvent(normalized, {
+          kind: "warning",
+          message: `Auto Routing is locked with Auto Jobs: ${unlock.requirements.join(" · ")}.`,
+        });
+      const presets = command.presets ?? current.presets;
+      if (
+        presets.length > AUTO_ROUTING_MAX_PRESETS ||
+        new Set(presets.map((preset) => preset.id)).size !== presets.length ||
+        presets.some(
+          (preset) =>
+            autoRoutingPresetInvalidReason(normalized, preset) !== null,
+        )
+      )
+        return appendEvent(normalized, {
+          kind: "warning",
+          message:
+            "Auto Routing rejected: every preset must be an owned, unlocked, compatible full configuration.",
+        });
+      const strategy = command.strategy ?? current.strategy;
+      const activePresetId =
+        command.presets === undefined &&
+        current.activePresetId !== null &&
+        presets.some((preset) => preset.id === current.activePresetId)
+          ? current.activePresetId
+          : null;
+      const nextRouting: AutoRoutingState = {
+        ...current,
+        enabled: command.enabled,
+        strategy,
+        presets: presets.map((preset) => ({
+          ...preset,
+          slots: preset.slots.map((slot) => ({ ...slot })),
+        })),
+        activePresetId,
+        setupRemainingSeconds: current.setupRemainingSeconds,
+        lastDecision: command.enabled ? "idle" : "blocked",
+        lastReason: command.enabled
+          ? `Ready: ${presets.length} approved preset${presets.length === 1 ? "" : "s"}; ${strategy}.`
+          : "Auto Routing is off.",
+      };
+      if (command.enabled && presets.length === 0)
+        return appendEvent(normalized, {
+          kind: "warning",
+          message:
+            "Auto Routing needs at least one approved preset before it can turn on.",
+        });
+      return appendEvent(
+        { ...normalized, autoRouting: nextRouting },
+        {
+          kind: "info",
+          message: command.enabled
+            ? `Auto Routing enabled for ${presets.length} approved preset${presets.length === 1 ? "" : "s"}; ${strategy} ranking. It only switches between owned configurations before an automatic contract.`
+            : "Auto Routing disabled. No configuration switch or setup charge will occur.",
         },
       );
     }
@@ -6782,11 +7660,14 @@ export function applyCommand(
   command: SimulationCommand,
 ): SimulationState {
   if (!isRuntimeSimulationCommand(command)) return state;
-  const normalizedState = normalizeAutoJobsState(state);
+  const normalizedState = normalizeAutomationState(state);
   if (normalizedState.career.runEnding && command.type !== "RESET")
     return normalizedState;
+  const commandState = isManualRigConfigurationCommand(command)
+    ? detachManualRigFromAutoRouting(normalizedState)
+    : normalizedState;
   const appliedBeforeOfflineClock = advanceHypeFear(
-    applyValidCommand(normalizedState, command),
+    applyValidCommand(commandState, command),
   );
   const offlineAppliedHours =
     command.type === "APPLY_OFFLINE_POLICY"
@@ -6945,6 +7826,9 @@ function advanceTickQuantum(
   }
   next = advanceResearch(next, elapsed);
   next = advanceLaboratory(next, elapsed);
+  const routingStep = maybeApplyAutoRouting(next, elapsed);
+  next = routingStep.state;
+  if (routingStep.heldForSetup) return recalculate(next);
   next = maybeAcceptAutoJob(next);
   if (next.jobs.paused) return recalculate(next);
   next = startNextTask(next);
@@ -7181,7 +8065,7 @@ function advanceTickQuantum(
 
 export function tick(state: SimulationState, seconds: number): SimulationState {
   if (!isFiniteNumber(seconds)) return state;
-  const normalizedState = normalizeAutoJobsState(state);
+  const normalizedState = normalizeAutomationState(state);
   if (normalizedState.career.runEnding) return normalizedState;
   const elapsed = clamp(seconds, 0, 60);
   if (elapsed === 0) return normalizedState;
@@ -7788,6 +8672,28 @@ function isAutomationLedgerPayloadValid(event: LedgerEvent): boolean {
   );
 }
 
+function isAutoRoutingLedgerPayloadValid(event: LedgerEvent): boolean {
+  const fields = [
+    event.routingPresetId,
+    event.routingAction,
+    event.routingStrategy,
+    event.routingSwitchCost,
+    event.routingSetupDelaySeconds,
+  ];
+  if (fields.every((field) => field === undefined)) return true;
+  return (
+    event.kind === "info" &&
+    isText(event.routingPresetId, 64) &&
+    event.routingAction === "switch" &&
+    ["profit-per-hour", "reliability", "resource-use"].includes(
+      event.routingStrategy as string,
+    ) &&
+    event.routingSwitchCost === AUTO_ROUTING_SWITCH_COST &&
+    event.routingSetupDelaySeconds === AUTO_ROUTING_SETUP_DELAY_SECONDS &&
+    event.message.startsWith("Auto Routing switched to ")
+  );
+}
+
 function longProjectAssetProvenanceValid(state: SimulationState): boolean {
   const earned = new Set<string>();
   for (const record of state.longProjects?.records ?? []) {
@@ -7960,6 +8866,9 @@ function isStateStructurallyValid(value: unknown): value is SimulationState {
       (state.autoJobs === undefined ||
         (isAutoJobsStateValid(state.autoJobs) &&
           isAutoJobsStateConsistent(state))) &&
+      (state.autoRouting === undefined ||
+        (isAutoRoutingStateValid(state.autoRouting) &&
+          isAutoRoutingStateConsistent(state))) &&
       nonnegativeIntegers.every(
         (value) => Number.isSafeInteger(value) && value >= 0,
       ) &&
@@ -8067,6 +8976,7 @@ function isStateStructurallyValid(value: unknown): value is SimulationState {
               isJobSettlementFailureCause(event.settlementFailureCause))) &&
           isSettlementLedgerPayloadValid(event) &&
           isAutomationLedgerPayloadValid(event) &&
+          isAutoRoutingLedgerPayloadValid(event) &&
           isCapitalPurchaseLedgerPayloadValid(event) &&
           isExpansionActivationLedgerPayloadValid(event) &&
           isModuleTopologyLedgerPayloadValid(event) &&
@@ -8376,6 +9286,7 @@ export function restoreSimulationState(
     const storedOpportunities = record.opportunities;
     const storedRelationships = record.relationships;
     const storedAutoJobs = record.autoJobs;
+    const storedAutoRouting = record.autoRouting;
     const storedCareer = record.career;
     const careerWithSpecialization =
       typeof storedCareer === "object" && storedCareer !== null
@@ -8441,6 +9352,7 @@ export function restoreSimulationState(
       ? storedRelationships
       : createInitialRelationshipState();
     const autoJobsShapeValid = isAutoJobsStateValid(storedAutoJobs);
+    const autoRoutingShapeValid = isAutoRoutingStateValid(storedAutoRouting);
     let candidate = {
       ...record,
       contentVersion: CONTENT_VERSION,
@@ -8452,13 +9364,14 @@ export function restoreSimulationState(
       opportunities,
       relationships,
       autoJobs: storedAutoJobs as AutoJobsState | undefined,
+      autoRouting: storedAutoRouting as AutoRoutingState | undefined,
       career: careerWithSpecialization,
       migration,
       integrity: isIntegrityShapeValid(record.integrity)
         ? record.integrity
         : EMPTY_INTEGRITY,
     } as unknown as SimulationState;
-    candidate = normalizeAutoJobsState(candidate);
+    candidate = normalizeAutomationState(candidate);
     if (storedOpportunities === undefined || !opportunitiesShapeValid)
       candidate = baselineOpportunityProgress(candidate);
     if (storedRelationships === undefined || !relationshipsShapeValid)
@@ -8514,6 +9427,8 @@ export function restoreSimulationState(
       );
     if (storedAutoJobs === undefined || !autoJobsShapeValid)
       migration = withMigrationStep(migration, "schema-v7-auto-jobs-added");
+    if (storedAutoRouting === undefined || !autoRoutingShapeValid)
+      migration = withMigrationStep(migration, "schema-v7-auto-routing-added");
     // The seal authenticates the complete source snapshot. Validate its
     // migrated shape, then refresh only derived metadata before resealing;
     // no mutable ledger reconstruction is permitted at this boundary.
@@ -8559,7 +9474,7 @@ export function restoreSimulationState(
       typeof record.career === "object" && record.career !== null
         ? (record.career as Record<string, unknown>)
         : {};
-    const candidate = normalizeAutoJobsState(
+    const candidate = normalizeAutomationState(
       baselineOpportunityProgress({
         ...record,
         schemaVersion: SCHEMA_VERSION,
@@ -8614,7 +9529,7 @@ export function restoreSimulationState(
       "schema-v7-relationship-rail-added",
     );
     migration = withMigrationStep(migration, "schema-v7-auto-jobs-added");
-    const candidate = normalizeAutoJobsState(
+    const candidate = normalizeAutomationState(
       baselineOpportunityProgress({
         ...record,
         schemaVersion: SCHEMA_VERSION,
@@ -8792,7 +9707,7 @@ export function restoreSimulationState(
   };
   const migrated = sealSimulationState(
     recalculate(
-      normalizeAutoJobsState(baselineOpportunityProgress(migratedBase)),
+      normalizeAutomationState(baselineOpportunityProgress(migratedBase)),
     ),
   );
   return isStateValid(migrated) ? migrated : fallback;

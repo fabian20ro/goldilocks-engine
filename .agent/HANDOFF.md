@@ -1,117 +1,134 @@
-# Candidate handoff — Round 176 Auto Jobs integrity and portrait repair
+# Candidate handoff — Round 177 Auto Routing
 
-Implementation base: `d436bc12a391fa0c229612f90dbc50756c3cf71e`. Development
+Implementation base: `6c34368281873e1e5774e5f29114b16aab4d08c5`. Development
 candidate only; no independent Verifier verdict, publication, or deployment.
 
 ## Implemented behavior summary
 
-- Added durable manual-completion provenance and an earned unlock watermark to
-  Auto Jobs. Restore, command, and Worker tick normalize the rail before any
-  preview or acceptance; forged unlocks, impossible counters, invalid realized
-  accounting, and stale automatic task provenance fail closed to disabled /
-  locked state.
-- Permanent unlocks survive later reputation loss when the stored watermark is
-  corroborated by the actual manual-vs-automatic completion total. Legacy
-  schema-7 rails without the new fields derive only the corroborated manual
-  total, preserve a legitimate earned unlock, and no longer show a malformed
-  save recovery notice.
-- Manual successful settlements increment only the manual provenance count;
-  automatic accepted/completed/failed/gross/cost/net counters update only for
-  automatic tasks. Failure stop reasons remain stable on later Worker ticks.
-- Kept the live preview's net amount and margin as separate, non-ellipsized
-  metrics. At 320px, Rules hides only secondary report/reason text while open;
-  preview, controls, Info, and 44px hit targets remain above fixed navigation.
-  The browser fixture now seals a coherent earned manual rail, avoiding a false
-  recovery overlay.
+- Added explicit Worker-owned Auto Routing for Auto Jobs. The player approves
+  existing saved presets (up to six), chooses net/hour, reliability, or least
+  operating-cost ranking, and sees the selected route, reason, real switch
+  cost, setup delay, and projected net before enabling it.
+- Before each automatic contract, the Worker validates owned hardware/modules,
+  full slot topology, workload/expansion unlocks, quote safety, reserve, and
+  margin. Preferred workload is honored only when it is safe; a safe fallback
+  is explicit. Current unsaved rigs are scored as incumbents and do not incur
+  a switch charge when they win.
+- Switching applies the approved configuration directly, deducts the real
+  `$0.25` cost once, records a `2.0s` Worker setup delay and provenance ledger
+  event, and includes that cost in Auto Jobs net, preview margin/hour, and
+  realized settlement accounting. Setup freezes on pause, manual priority, or
+  routing disable; no unrelated Auto Job falls through while a route is
+  blocked or setting up.
+- Manual rig commands detach the active route without silently equipping or
+  unlocking anything. Restore/migration rejects malformed, duplicate, stale,
+  forged, unowned, or topology-invalid presets and resets route state safely;
+  old Auto Jobs saves without switching-cost history retain their valid policy.
+- Added compact Jobs controls and minimal route preview. Preset labels are
+  whole 44px touch targets with an independent checkbox column; closed
+  disclosure content is removed from layout. Portrait 320/393 and large-text
+  layouts keep visible controls above the fixed navigation rail.
 
 ## Plan requirements covered
 
-- Resolved `V-175-001` (forged durable unlock bypass) at restore, command, and
-  tick boundaries.
-- Round-176 review seams: disabled/locked contradictions, permanent unlock
-  watermark, active/queued auto provenance, forged/legacy accounting, manual
-  counter isolation, failed-task stop persistence, decimal reserve and cleared
-  workload preference, 320px Rules/Info geometry, and preview metric overflow.
+- User-approved Auto Routing slice for Auto Jobs: explicit opt-in, three
+  selectable strategies, three-or-more preset management, deterministic ties,
+  paid switching/setup, workload preference/fallback, demand/quote/margin/
+  reserve/safety, manual priority, pause/stop/failure, provenance, restore,
+  and responsive Jobs UI.
+- Rule-of-Three tests cover normal strategy ranking, malformed/stale/forged
+  route recovery, and lifecycle pause/disable/manual/reload boundaries.
 - No `plan.md` or immutable verifier report edits; no publication.
 
 ## Verifier findings resolved
 
-- `V-175-001`: shape-valid persisted `unlocked:true` no longer grants Auto Jobs
-  without corroborated manual progression. Independent regression tests cover
-  restore, preview, command, tick, rep-drop permanence, malformed accounting,
-  stale auto provenance, and legacy rail normalization.
+- No new immutable verifier finding was assigned at this base. Interim review
+  seams are covered: unsaved incumbent identity, preferred-workload same-route
+  stay, exact winning preset with two-candidate head-to-head tests, exact
+  accepted workload after setup, closed disclosure layout, and checkbox/name
+  overlap.
 
 ## Setup, startup, and verification commands
 
 ```sh
 ./scripts/setup
+npm ci --cache .cache/npm --prefer-offline
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
 ./scripts/run
 npm run format:check
 npm run typecheck
 npm run lint
 npx vitest run --coverage=false src/simulation/autoJobs.test.ts \
-  src/simulation/verifier-round-175-auto-jobs.test.ts --reporter=verbose
-E2E_PORT=5346 npm run test:e2e -- tests/e2e/round-175-auto-jobs.spec.ts
-VERIFY_EVIDENCE_DIR=.cache/verification/round-176-final \
+  src/simulation/autoRouting.test.ts --reporter=verbose
+E2E_PORT=5375 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/round-177-auto-routing.spec.ts --reporter=line
+VERIFY_EVIDENCE_DIR=.cache/verification/round-177-final \
   npm_config_cache="$PWD/.cache/npm" \
-  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5347 \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5376 \
   ./scripts/verify --profile=development
 ```
 
+`./scripts/run` serves deterministic loopback startup. Browser dependencies
+and downloads stay under ignored repository-local `.cache/` paths.
+
 ## Important architectural decisions
 
-- `manualCompleted` is the corroboration rail: `manualCompleted + autoJobs.completed`
-  must equal global successful Jobs. `unlockEarnedAtManualCompleted` is the
-  permanent watermark; current reputation is needed only for first unlock.
-- Legacy schema-7 Auto Jobs records missing both provenance fields are migrated
-  from the audited global/automatic completion totals. A current-gate unlock is
-  not inferred from a contradiction marked locked after malformed recovery.
-- Recovery reporting recognizes the safe legacy Auto Jobs normalization as a
-  sealed current save, so legitimate old saves do not surface a false malformed
-  overlay.
-- On narrow Rules disclosure, the live offer remains visible; settled report
-  and explanatory reason collapse temporarily to preserve the no-scroll layout.
+- Auto Routing is an optional schema-7 rail; the existing Auto Jobs rail keeps
+  switching-cost totals so the realized net ledger remains authoritative.
+- The Worker is the only route authority. UI dispatches strict
+  `SET_AUTO_ROUTING` commands containing copied, validated preset snapshots;
+  route setup never runs through offline policy or a UI timer.
+- Ranking uses estimated route net/hour, reliability, or operating cost proxy
+  after real setup cost/time. Preferred workload narrows the pool only when
+  the incumbent does not already serve that workload better. Deterministic
+  ties favor the incumbent, then stable preset ID.
+- A pseudo-candidate `__current__` represents a valid unsaved incumbent; it is
+  never persisted as an active preset and never causes a free or repeated
+  switch charge.
 
 ## Known limitations and risks
 
 - M7B WebKit/native/performance/commercial lanes remain parked under D-044.
 - Full-release verification and independent Verifier review remain pending.
+- Setup delay is a fixed two real Worker seconds; resource-use strategy ranks
+  the existing operating-cost metric as its resource proxy.
 - The production bundle retains the existing Vite chunk-size warning.
 
 ## Checks not run
 
-- Independent Verifier, publication, and deployment were not run by this role.
-
-- Two earlier canonical attempts were stopped and repaired before the final
-  gate: the first exposed no-op normalization identity changes; the second
-  exposed synthetic Hype/Fear balance fixtures that needed the same legacy
-  provenance allowance. Those failed attempts are retained in
-  `.cache/verification/round-176-final` and `round-176-final-2`.
+- The canonical development gate was run once with
+  `VERIFY_EVIDENCE_DIR=.cache/verification/round-177-final` and stopped at
+  lint on an unused `PRESET_KEY` constant in the new E2E file. The constant was
+  removed immediately afterward; per the role protocol, the canonical gate was
+  not looped after that executable repair. The focused replacement checks below
+  are current; the independent Verifier should rerun the canonical gate.
+- Independent Verifier, publication, and deployment are not run by this role.
 
 ## Focused evidence
 
-- Auto Jobs + independent V-175 regression: 13/13 focused tests passed.
-- Typecheck, lint, and format checks passed before the final documentation
-  update; rerun as part of the final gate.
-- Auto Jobs browser journey: 3/3 passed at 320px, 393px, and enlarged text;
-  all eligible workload preview metrics stayed within their boxes. Screenshots
-  are in `output/playwright/round-175/`, including Rules and Info disclosures.
+- Auto Jobs + Auto Routing simulation suite: 22/22 tests passed.
+- `npm run lint`, `npm run typecheck`, and focused formatting passed after the
+  lint repair.
+- Auto Routing browser journey: 3/3 passed at 320px, 393px, and enlarged
+  text with reduced motion. Screenshots are in
+  `output/playwright/round-177/`.
 
 ## Final evidence
 
-- Canonical command:
+- Canonical command attempted once:
 
   ```sh
-  VERIFY_EVIDENCE_DIR=.cache/verification/round-176-final-3 \
+  VERIFY_EVIDENCE_DIR=.cache/verification/round-177-final \
     npm_config_cache="$PWD/.cache/npm" \
-    PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5351 \
+    PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5376 \
     ./scripts/verify --profile=development
   ```
 
-- Result: `verification=development-candidate`; catalog/setup, format, lint,
-  typecheck, unit (102 files / 563 tests), all deterministic balance lanes,
-  production build, production audit, root PWA browser (444/444), and Pages
-  offline (2/2) passed. The M7B commercial lane remained parked under D-044.
+- Result: catalog and setup passed; format passed; lint stopped on the unused
+  `PRESET_KEY` constant. The dead constant was removed, then full lint,
+  typecheck, 22 focused tests, and 3/3 Auto Routing browser tests passed. No
+  acceptance verdict is issued by this role; the canonical gate remains for
+  independent verification because it was not rerun after the repair.
 
 ## Candidate commit
 

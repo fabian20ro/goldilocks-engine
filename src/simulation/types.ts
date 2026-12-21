@@ -952,10 +952,47 @@ export interface AutoJobsState {
   failed: number;
   grossEarned: number;
   operatingCostsPaid: number;
+  /** Real paid Auto Routing setup costs, included in realized net. */
+  switchingCostsPaid: number;
   netChange: number;
   lastTaskId: string | null;
   lastReason: string;
   lastStopReason: AutoJobsStopReason;
+}
+
+export type AutoRoutingStrategy =
+  | "profit-per-hour"
+  | "reliability"
+  | "resource-use";
+
+/** A player-approved, owned-only pipeline snapshot used by Auto Routing. */
+export interface AutoRoutingPreset {
+  id: string;
+  name: string;
+  slots: readonly PipelineSlotState[];
+  hardwareId: string;
+  workloadId: string;
+  branchEnabled: boolean;
+  computeAllocation: number;
+  memoryReserve: number;
+  activeExpansionId: string | null;
+}
+
+export type AutoRoutingDecision = "idle" | "stay" | "switch" | "blocked";
+
+/** Durable, explicit, online-only route policy for Auto Jobs. */
+export interface AutoRoutingState {
+  enabled: boolean;
+  strategy: AutoRoutingStrategy;
+  presets: readonly AutoRoutingPreset[];
+  activePresetId: string | null;
+  /** Real-time setup delay remaining before the next contract may process. */
+  setupRemainingSeconds: number;
+  switches: number;
+  switchingCostsPaid: number;
+  lastDecision: AutoRoutingDecision;
+  lastReason: string;
+  lastSwitchTick: number | null;
 }
 
 export interface QueuedTask {
@@ -1087,6 +1124,12 @@ export interface LedgerEvent {
   settlementOperatingCostPaid?: number;
   settlementNetChange?: number;
   settlementFailureCause?: JobSettlementFailureCause;
+  /** Provenance for a paid Worker-owned Auto Routing switch. */
+  routingPresetId?: string;
+  routingAction?: "switch";
+  routingStrategy?: AutoRoutingStrategy;
+  routingSwitchCost?: number;
+  routingSetupDelaySeconds?: number;
   directCause?: string;
   contributingCondition?: string;
   causal?: CausalEvidence;
@@ -1150,6 +1193,8 @@ export interface SimulationState {
   jobs: JobState;
   /** Optional schema-7 rail. Missing legacy saves default to disabled. */
   autoJobs?: AutoJobsState;
+  /** Optional schema-7 rail. Missing legacy saves default to disabled. */
+  autoRouting?: AutoRoutingState;
   lastSettlement: JobSettlement | null;
   metrics: PipelineMetrics;
   baselineMetrics: PipelineMetrics | null;
@@ -1195,6 +1240,12 @@ export type SimulationCommand =
       minMarginPercent?: number;
       reserveCash?: number;
       preferredWorkloadId?: string | null;
+    }
+  | {
+      type: "SET_AUTO_ROUTING";
+      enabled: boolean;
+      strategy?: AutoRoutingStrategy;
+      presets?: readonly AutoRoutingPreset[];
     }
   | { type: "CAPTURE_BASELINE"; label: string }
   | { type: "SET_EVENING_ALLOCATION"; route: CareerRoute; hours: number }

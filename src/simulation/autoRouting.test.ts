@@ -1,0 +1,407 @@
+import { describe, expect, it } from "vitest";
+import {
+  applyCommand,
+  autoRoutingPreview,
+  createEstablishedScenarioState,
+  createInitialAutoJobsState,
+  createInitialAutoRoutingState,
+  restoreSimulationState,
+  sealSimulationState,
+  tick,
+  AUTO_ROUTING_SETUP_DELAY_SECONDS,
+  AUTO_ROUTING_SWITCH_COST,
+} from "./engine";
+import type {
+  AutoRoutingPreset,
+  AutoRoutingStrategy,
+  SimulationState,
+} from "./types";
+
+function readyState(seed = 177_001): SimulationState {
+  const base = createEstablishedScenarioState(seed);
+  return sealSimulationState({
+    ...base,
+    jobs: { ...base.jobs, completed: 3 },
+    resources: { ...base.resources, money: 20, reputation: 0.2 },
+    autoJobs: {
+      ...createInitialAutoJobsState(),
+      minMarginPercent: 0,
+      reserveCash: 1,
+    },
+    autoRouting: createInitialAutoRoutingState(),
+  });
+}
+
+function preset(
+  state: SimulationState,
+  id: string,
+  changes: Partial<AutoRoutingPreset> = {},
+): AutoRoutingPreset {
+  return {
+    id,
+    name: id,
+    slots: state.slots.map((slot) => ({ ...slot })),
+    hardwareId: state.hardwareId,
+    workloadId: state.workloadId,
+    branchEnabled: state.branchEnabled,
+    computeAllocation: state.computeAllocation,
+    memoryReserve: state.memoryReserve,
+    activeExpansionId: state.activeExpansionId,
+    ...changes,
+  };
+}
+
+function armedWithPresets(
+  state: SimulationState,
+  presets: readonly AutoRoutingPreset[],
+  strategy: AutoRoutingStrategy = "profit-per-hour",
+): SimulationState {
+  const armed = applyCommand(state, {
+    type: "SET_AUTO_JOBS",
+    enabled: true,
+    minMarginPercent: 0,
+    reserveCash: 1,
+  });
+  return applyCommand(armed, {
+    type: "SET_AUTO_ROUTING",
+    enabled: true,
+    strategy,
+    presets,
+  });
+}
+
+describe("Auto Routing", () => {
+  it("ranks every selectable strategy and keeps the chosen route explainable", () => {
+    const state = readyState();
+    const presets = [
+      preset(state, "steady", { computeAllocation: 80 }),
+      preset(state, "fast", { computeAllocation: 100 }),
+      preset(state, "cool", { computeAllocation: 60, memoryReserve: 30 }),
+    ];
+    for (const strategy of [
+      "profit-per-hour",
+      "reliability",
+      "resource-use",
+    ] as const) {
+      const routed = armedWithPresets(state, presets, strategy);
+      const preview = autoRoutingPreview(routed);
+      expect(preview.candidates).toHaveLength(3);
+      expect(preview.selected?.presetId).toBeTruthy();
+      expect(preview.reason).toMatch(/stay|Switch|wins|leads/i);
+      expect(preview.selected?.switchCost).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it("ranks two eligible candidates by each strategy and respects preference", () => {
+    const state = readyState(177_021);
+    const reliabilityState = sealSimulationState({
+      ...state,
+      slots: state.slots.map((slot) =>
+        slot.slotId === "sink" ? { ...slot, moduleId: "fast-export" } : slot,
+      ),
+    });
+    const cases: readonly {
+      state: SimulationState;
+      strategy: AutoRoutingStrategy;
+      preferredWorkloadId: string;
+      winner: AutoRoutingPreset;
+      other: AutoRoutingPreset;
+    }[] = [
+      {
+        state,
+        strategy: "profit-per-hour",
+        preferredWorkloadId: "batch-classification",
+        winner: preset(state, "profit-winner", {
+          workloadId: "batch-classification",
+          computeAllocation: 80,
+        }),
+        other: preset(state, "profit-other", {
+          workloadId: "batch-classification",
+          computeAllocation: 100,
+        }),
+      },
+      {
+        state: reliabilityState,
+        strategy: "reliability",
+        preferredWorkloadId: "interactive-chat",
+        winner: preset(reliabilityState, "reliability-winner", {
+          slots: reliabilityState.slots.map((slot) =>
+            slot.slotId === "sink"
+              ? { ...slot, moduleId: "delivery-gate" }
+              : slot,
+          ),
+        }),
+        other: preset(reliabilityState, "reliability-other"),
+      },
+      {
+        state,
+        strategy: "resource-use",
+        preferredWorkloadId: "interactive-chat",
+        winner: preset(state, "economy-winner", {
+          slots: state.slots.map((slot) =>
+            slot.slotId === "sink"
+              ? { ...slot, moduleId: "fast-export" }
+              : slot,
+          ),
+        }),
+        other: preset(state, "economy-other"),
+      },
+    ];
+    for (const testCase of cases) {
+      let routed = armedWithPresets(
+        testCase.state,
+        [testCase.other, testCase.winner],
+        testCase.strategy,
+      );
+      routed = applyCommand(routed, {
+        type: "SET_AUTO_JOBS",
+        enabled: true,
+        minMarginPercent: 0,
+        reserveCash: 1,
+        preferredWorkloadId: testCase.preferredWorkloadId,
+      });
+      const preview = autoRoutingPreview(routed);
+      expect(preview.action, testCase.strategy).toBe("switch");
+      expect(
+        preview.candidates.filter((candidate) => candidate.eligible),
+      ).toHaveLength(2);
+      expect(preview.selected?.presetId).toBe(testCase.winner.id);
+    }
+  });
+
+  it("switches to the ranked workload and accepts that exact workload", () => {
+    const state = readyState(177_031);
+    const winner = preset(state, "batch-winner", {
+      workloadId: "batch-classification",
+      computeAllocation: 80,
+    });
+    const other = preset(state, "batch-other", {
+      workloadId: "batch-classification",
+      computeAllocation: 100,
+    });
+    let routed = armedWithPresets(state, [other, winner], "profit-per-hour");
+    routed = applyCommand(routed, {
+      type: "SET_AUTO_JOBS",
+      enabled: true,
+      minMarginPercent: 0,
+      reserveCash: 1,
+      preferredWorkloadId: "batch-classification",
+    });
+    const switched = tick(routed, 0.5);
+    expect(switched.autoRouting?.activePresetId).toBe(winner.id);
+    let settled = switched;
+    for (let index = 0; index < 4; index += 1) settled = tick(settled, 0.5);
+    const accepted = tick(settled, 0.5);
+    expect(accepted.jobs.activeTask?.source).toBe("auto");
+    expect(accepted.jobs.activeTask?.workloadId).toBe("batch-classification");
+  });
+
+  it("keeps an unsaved incumbent when it already serves the preferred workload", () => {
+    const state = readyState(177_041);
+    const lowerPreset = preset(state, "lower", {
+      workloadId: "interactive-chat",
+      computeAllocation: 60,
+    });
+    let routed = armedWithPresets(state, [lowerPreset], "profit-per-hour");
+    routed = applyCommand(routed, {
+      type: "SET_AUTO_JOBS",
+      enabled: true,
+      minMarginPercent: 0,
+      reserveCash: 1,
+      preferredWorkloadId: "interactive-chat",
+    });
+    const preview = autoRoutingPreview(routed);
+    expect(preview.action).toBe("stay");
+    expect(preview.reason).toMatch(/leads the profit-per-hour ranking/i);
+    expect(preview.currentPresetId).toBeNull();
+    expect(preview.selected?.presetId).toBe("__current__");
+    const stayed = tick(routed, 0.5);
+    expect(stayed.autoRouting?.switches).toBe(0);
+    expect(stayed.autoRouting?.activePresetId).toBeNull();
+    expect(stayed.jobs.activeTask?.workloadId).toBe("interactive-chat");
+  });
+
+  it("charges one switch, holds processing through setup, then lets Auto Jobs accept", () => {
+    const state = readyState();
+    const unsafe = sealSimulationState({
+      ...state,
+      slots: state.slots.map((slot) =>
+        slot.slotId === "runtime" ? { ...slot, moduleId: null } : slot,
+      ),
+    });
+    const safePreset = preset(state, "safe-route", {
+      workloadId: "batch-classification",
+    });
+    const routed = armedWithPresets(unsafe, [safePreset]);
+    const before = routed.resources.money;
+    const switched = tick(routed, 0.5);
+    expect(switched.autoRouting?.activePresetId).toBe("safe-route");
+    expect(switched.autoRouting?.switches).toBe(1);
+    expect(switched.autoRouting?.switchingCostsPaid).toBe(
+      AUTO_ROUTING_SWITCH_COST,
+    );
+    expect(switched.autoJobs?.switchingCostsPaid).toBe(
+      AUTO_ROUTING_SWITCH_COST,
+    );
+    expect(switched.autoJobs?.netChange).toBe(-AUTO_ROUTING_SWITCH_COST);
+    expect(switched.resources.money).toBe(before - AUTO_ROUTING_SWITCH_COST);
+    expect(switched.jobs.activeTask).toBeNull();
+    expect(switched.autoRouting?.setupRemainingSeconds).toBe(
+      AUTO_ROUTING_SETUP_DELAY_SECONDS,
+    );
+    expect(
+      switched.ledger.some(
+        (event) =>
+          event.routingPresetId === "safe-route" &&
+          event.routingSwitchCost === AUTO_ROUTING_SWITCH_COST,
+      ),
+    ).toBe(true);
+
+    let afterSetup = switched;
+    for (let index = 0; index < 4; index += 1)
+      afterSetup = tick(afterSetup, 0.5);
+    expect(afterSetup.autoRouting?.setupRemainingSeconds).toBe(0);
+    expect(afterSetup.autoJobs?.accepted).toBe(0);
+    const accepted = tick(afterSetup, 0.5);
+    expect(accepted.autoJobs?.accepted).toBe(1);
+    expect(accepted.jobs.activeTask?.source).toBe("auto");
+    expect(accepted.jobs.activeTask?.workloadId).toBe("batch-classification");
+  });
+
+  it("freezes paid setup while paused or disabled and resumes the same setup", () => {
+    const state = readyState();
+    const unsafe = sealSimulationState({
+      ...state,
+      slots: state.slots.map((slot) =>
+        slot.slotId === "runtime" ? { ...slot, moduleId: null } : slot,
+      ),
+    });
+    const routed = armedWithPresets(unsafe, [preset(state, "paused-route")]);
+    let switching = tick(routed, 0.5);
+    expect(switching.autoRouting?.setupRemainingSeconds).toBe(2);
+    switching = applyCommand(switching, { type: "TOGGLE_PAUSE" });
+    const paused = tick(switching, 1);
+    expect(paused.autoRouting?.setupRemainingSeconds).toBe(2);
+    const disabled = applyCommand(paused, {
+      type: "SET_AUTO_ROUTING",
+      enabled: false,
+      strategy: "profit-per-hour",
+      presets: paused.autoRouting?.presets,
+    });
+    expect(disabled.autoRouting?.setupRemainingSeconds).toBe(2);
+    const enabled = applyCommand(disabled, {
+      type: "SET_AUTO_ROUTING",
+      enabled: true,
+      strategy: "profit-per-hour",
+      presets: disabled.autoRouting?.presets,
+    });
+    expect(enabled.autoRouting?.setupRemainingSeconds).toBe(2);
+    const resumed = applyCommand(enabled, { type: "TOGGLE_PAUSE" });
+    expect(tick(resumed, 0.5).autoRouting?.setupRemainingSeconds).toBe(1.5);
+  });
+
+  it("does not route through manual priority and does not repeat a paid switch", () => {
+    const state = readyState();
+    const presets = [
+      preset(state, "route-a", {
+        computeAllocation: 100,
+        workloadId: "batch-classification",
+      }),
+    ];
+    let routed = armedWithPresets(state, presets);
+    routed = applyCommand(routed, {
+      type: "SET_AUTO_JOBS",
+      enabled: true,
+      minMarginPercent: 0,
+      reserveCash: 1,
+      preferredWorkloadId: "batch-classification",
+    });
+    routed = applyCommand(routed, { type: "QUEUE_JOBS", count: 1 });
+    const waiting = tick(routed, 0.5);
+    expect(waiting.autoRouting?.switches).toBe(0);
+    expect(autoRoutingPreview(waiting).reason).toMatch(
+      /Manual task has priority/i,
+    );
+
+    const noManual = sealSimulationState({
+      ...waiting,
+      jobs: {
+        ...waiting.jobs,
+        activeTask: null,
+        waitingTasks: [],
+        queued: 0,
+        processingCarry: 0,
+      },
+    });
+    const switched = tick(noManual, 0.5);
+    const repeated = tick(switched, 0.5);
+    expect(switched.autoRouting?.switches).toBe(1);
+    expect(repeated.autoRouting?.switches).toBe(1);
+    expect(repeated.autoRouting?.switchingCostsPaid).toBe(
+      AUTO_ROUTING_SWITCH_COST,
+    );
+  });
+
+  it("does not fall through to an unrelated contract when every approved route is blocked", () => {
+    const state = readyState();
+    const unsafe = sealSimulationState({
+      ...state,
+      slots: state.slots.map((slot) =>
+        slot.slotId === "runtime" ? { ...slot, moduleId: null } : slot,
+      ),
+    });
+    const route = preset(unsafe, "unsafe-route");
+    const routed = armedWithPresets(unsafe, [route]);
+    const next = tick(routed, 0.5);
+    expect(next.autoJobs?.accepted).toBe(0);
+    expect(next.jobs.activeTask).toBeNull();
+    expect(next.autoRouting?.lastDecision).toBe("blocked");
+  });
+
+  it("fails closed for stale, duplicate, or unowned presets across restore", () => {
+    const state = readyState();
+    const stale = preset(state, "stale", {
+      hardwareId: "workstation-gpu",
+    });
+    const sealed = sealSimulationState({
+      ...state,
+      autoRouting: {
+        ...createInitialAutoRoutingState(),
+        enabled: true,
+        presets: [stale, stale],
+      },
+    });
+    const restored = restoreSimulationState(sealed, state.seed);
+    expect(restored.autoRouting?.enabled).toBe(false);
+    expect(restored.autoRouting?.presets).toHaveLength(0);
+    expect(restored.resources.money).toBe(state.resources.money);
+
+    const forgedActive = sealSimulationState({
+      ...state,
+      autoRouting: {
+        ...createInitialAutoRoutingState(),
+        presets: [preset(state, "valid")],
+        activePresetId: "missing",
+      },
+    });
+    const forgedRestore = restoreSimulationState(forgedActive, state.seed);
+    expect(forgedRestore.autoRouting?.activePresetId).toBeNull();
+    expect(forgedRestore.autoRouting?.presets).toHaveLength(0);
+  });
+
+  it("clears the active route when a player manually changes the rig", () => {
+    const state = readyState();
+    const route = preset(state, "manual-boundary");
+    const routed = armedWithPresets(state, [route]);
+    const selected = sealSimulationState({
+      ...routed,
+      autoRouting: { ...routed.autoRouting!, activePresetId: route.id },
+    });
+    const manual = applyCommand(selected, {
+      type: "SET_COMPUTE_ALLOCATION",
+      percent: 90,
+    });
+    expect(manual.autoRouting?.activePresetId).toBeNull();
+    expect(manual.autoRouting?.switches).toBe(0);
+  });
+});
