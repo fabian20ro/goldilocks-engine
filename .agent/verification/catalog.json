@@ -1265,6 +1265,18 @@
         ".agent/verification/round-177.md"
       ],
       "note": "The Auto Routing summary added to the closed Auto Jobs panel makes the pre-existing Auto Jobs surface overlap the fixed navigation rail at both 320x693 and 393x742."
+    },
+    {
+      "id": "V-178-001",
+      "match": { "exact": ["V-178-001"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "src/simulation/verifierRound178AutoRouting.test.ts",
+        "tests/e2e/verifier-round-178-auto-routing.spec.ts",
+        ".agent/verification/round-178.md"
+      ],
+      "note": "When Auto Jobs is turned off while a paid Auto Routing setup remains enabled, maybeApplyAutoRouting returns the setup hold before checking manual work; an active/manual queued contract stops progressing until the route is separately disabled or Auto Jobs is re-enabled."
     }
   ],
   "supersededProbes": [
