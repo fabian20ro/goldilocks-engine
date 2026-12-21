@@ -300,6 +300,94 @@ describe("Auto Routing", () => {
     expect(tick(resumed, 0.5).autoRouting?.setupRemainingSeconds).toBe(1.5);
   });
 
+  it("keeps both disable command shapes safe and preserves manual priority", () => {
+    const state = readyState(177_052);
+    const unsafe = sealSimulationState({
+      ...state,
+      slots: state.slots.map((slot) =>
+        slot.slotId === "runtime" ? { ...slot, moduleId: null } : slot,
+      ),
+    });
+    const route = preset(state, "command-shape-route");
+    const switching = tick(armedWithPresets(unsafe, [route]), 0.5);
+    expect(switching.autoRouting?.setupRemainingSeconds).toBe(
+      AUTO_ROUTING_SETUP_DELAY_SECONDS,
+    );
+
+    const directDisable = applyCommand(switching, {
+      type: "SET_AUTO_ROUTING",
+      enabled: false,
+      strategy: "profit-per-hour",
+    });
+    expect(directDisable.autoRouting?.activePresetId).toBe(route.id);
+    expect(directDisable.autoRouting?.setupRemainingSeconds).toBe(
+      AUTO_ROUTING_SETUP_DELAY_SECONDS,
+    );
+    expect(directDisable.autoRouting?.switchingCostsPaid).toBe(
+      AUTO_ROUTING_SWITCH_COST,
+    );
+
+    const held = tick(directDisable, 0.5);
+    expect(held.autoRouting?.setupRemainingSeconds).toBe(
+      AUTO_ROUTING_SETUP_DELAY_SECONDS,
+    );
+    expect(held.autoJobs?.accepted).toBe(0);
+    expect(held.jobs.activeTask).toBeNull();
+
+    const manual = tick(
+      applyCommand(directDisable, { type: "QUEUE_JOBS", count: 1 }),
+      0.5,
+    );
+    expect(manual.jobs.activeTask?.source).toBe("manual");
+    expect(manual.autoRouting?.setupRemainingSeconds).toBe(
+      AUTO_ROUTING_SETUP_DELAY_SECONDS,
+    );
+    expect(manual.autoJobs?.accepted).toBe(0);
+
+    const restored = restoreSimulationState(directDisable, directDisable.seed);
+    expect(restored.autoRouting?.enabled).toBe(false);
+    expect(restored.autoRouting?.activePresetId).toBe(route.id);
+    expect(restored.autoRouting?.setupRemainingSeconds).toBe(
+      AUTO_ROUTING_SETUP_DELAY_SECONDS,
+    );
+
+    const reEnabled = applyCommand(directDisable, {
+      type: "SET_AUTO_ROUTING",
+      enabled: true,
+      strategy: "profit-per-hour",
+      presets: directDisable.autoRouting?.presets,
+    });
+    expect(reEnabled.autoRouting?.setupRemainingSeconds).toBe(
+      AUTO_ROUTING_SETUP_DELAY_SECONDS,
+    );
+    expect(reEnabled.autoRouting?.switches).toBe(
+      switching.autoRouting?.switches,
+    );
+    expect(reEnabled.autoRouting?.switchingCostsPaid).toBe(
+      switching.autoRouting?.switchingCostsPaid,
+    );
+
+    const deleted = applyCommand(directDisable, {
+      type: "SET_AUTO_ROUTING",
+      enabled: false,
+      strategy: "profit-per-hour",
+      presets: [],
+    });
+    expect(deleted.autoRouting?.activePresetId).toBeNull();
+    expect(deleted.autoRouting?.setupRemainingSeconds).toBe(0);
+    expect(deleted.autoRouting?.switchingCostsPaid).toBe(
+      switching.autoRouting?.switchingCostsPaid,
+    );
+    const afterDeletion = tick(deleted, 0.5);
+    expect(afterDeletion.autoRouting?.activePresetId).toBeNull();
+    expect(afterDeletion.autoRouting?.switches).toBe(
+      switching.autoRouting?.switches,
+    );
+    expect(afterDeletion.autoRouting?.switchingCostsPaid).toBe(
+      switching.autoRouting?.switchingCostsPaid,
+    );
+  });
+
   it("does not route through manual priority and does not repeat a paid switch", () => {
     const state = readyState();
     const presets = [

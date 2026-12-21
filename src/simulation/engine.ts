@@ -3537,6 +3537,26 @@ function autoRoutingPresetMatchesState(
   );
 }
 
+function autoRoutingPresetConfigurationEqual(
+  left: AutoRoutingPreset,
+  right: AutoRoutingPreset,
+): boolean {
+  return (
+    left.hardwareId === right.hardwareId &&
+    left.workloadId === right.workloadId &&
+    left.branchEnabled === right.branchEnabled &&
+    left.computeAllocation === right.computeAllocation &&
+    left.memoryReserve === right.memoryReserve &&
+    left.activeExpansionId === right.activeExpansionId &&
+    left.slots.length === right.slots.length &&
+    left.slots.every(
+      (slot, index) =>
+        slot.slotId === right.slots[index]?.slotId &&
+        slot.moduleId === right.slots[index]?.moduleId,
+    )
+  );
+}
+
 export function isAutoRoutingStateValid(
   value: unknown,
 ): value is AutoRoutingState {
@@ -4001,7 +4021,15 @@ function maybeApplyAutoRouting(
 ): { state: SimulationState; heldForSetup: boolean } {
   const normalized = normalizeAutomationState(state);
   const routing = normalized.autoRouting ?? createInitialAutoRoutingState();
-  if (!routing.enabled) return { state: normalized, heldForSetup: false };
+  const manualWorkPresent =
+    (normalized.jobs.activeTask !== null &&
+      normalized.jobs.activeTask.source !== "auto") ||
+    normalized.jobs.waitingTasks.some((task) => task.source !== "auto");
+  if (!routing.enabled)
+    return {
+      state: normalized,
+      heldForSetup: routing.setupRemainingSeconds > 0 && !manualWorkPresent,
+    };
   const policy = normalized.autoJobs ?? createInitialAutoJobsState();
   if (!autoJobsUnlockProgress(normalized).unlocked)
     return {
@@ -7440,12 +7468,21 @@ function applyValidCommand(
             "Auto Routing rejected: every preset must be an owned, unlocked, compatible full configuration.",
         });
       const strategy = command.strategy ?? current.strategy;
-      const activePresetId =
-        command.presets === undefined &&
-        current.activePresetId !== null &&
-        presets.some((preset) => preset.id === current.activePresetId)
-          ? current.activePresetId
-          : null;
+      const currentPreset =
+        current.activePresetId === null
+          ? null
+          : (current.presets.find(
+              (preset) => preset.id === current.activePresetId,
+            ) ?? null);
+      const nextActivePreset =
+        currentPreset === null
+          ? null
+          : (presets.find((preset) => preset.id === currentPreset.id) ?? null);
+      const preserveActiveSetup =
+        currentPreset !== null &&
+        nextActivePreset !== null &&
+        autoRoutingPresetConfigurationEqual(currentPreset, nextActivePreset);
+      const activePresetId = preserveActiveSetup ? currentPreset.id : null;
       const nextRouting: AutoRoutingState = {
         ...current,
         enabled: command.enabled,
@@ -7455,7 +7492,9 @@ function applyValidCommand(
           slots: preset.slots.map((slot) => ({ ...slot })),
         })),
         activePresetId,
-        setupRemainingSeconds: current.setupRemainingSeconds,
+        setupRemainingSeconds: preserveActiveSetup
+          ? current.setupRemainingSeconds
+          : 0,
         lastDecision: command.enabled ? "idle" : "blocked",
         lastReason: command.enabled
           ? `Ready: ${presets.length} approved preset${presets.length === 1 ? "" : "s"}; ${strategy}.`

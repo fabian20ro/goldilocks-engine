@@ -4600,188 +4600,192 @@ function AutoJobsPanel({
           >
             {policy.enabled ? "Turn off" : "Turn on"}
           </button>
-          <details className="auto-jobs-rules">
-            <summary>
-              Rules · {policy.minMarginPercent}% min ·{" "}
-              {formatExactCurrency(policy.reserveCash)} reserve
-            </summary>
-            <div className="auto-jobs-controls">
-              <label>
-                <span>
-                  Min margin <strong>{policy.minMarginPercent}%</strong>
-                </span>
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  step="5"
-                  value={policy.minMarginPercent}
-                  data-testid="auto-jobs-margin"
-                  aria-label="Minimum estimated profit margin percent"
-                  onChange={(event) =>
-                    dispatchPolicy({
-                      minMarginPercent: event.currentTarget.valueAsNumber,
+          <div className="auto-jobs-policy-disclosures">
+            <details className="auto-jobs-rules">
+              <summary>
+                Rules · {policy.minMarginPercent}% min ·{" "}
+                {formatExactCurrency(policy.reserveCash)} reserve
+              </summary>
+              <div className="auto-jobs-controls">
+                <label>
+                  <span>
+                    Min margin <strong>{policy.minMarginPercent}%</strong>
+                  </span>
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="5"
+                    value={policy.minMarginPercent}
+                    data-testid="auto-jobs-margin"
+                    aria-label="Minimum estimated profit margin percent"
+                    onChange={(event) =>
+                      dispatchPolicy({
+                        minMarginPercent: event.currentTarget.valueAsNumber,
+                      })
+                    }
+                  />
+                </label>
+                <label>
+                  <span>Reserve cash</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="1000"
+                    step="0.25"
+                    value={policy.reserveCash}
+                    inputMode="decimal"
+                    data-testid="auto-jobs-reserve"
+                    aria-label="Auto Jobs cash reserve"
+                    onChange={(event) => {
+                      const value = event.currentTarget.valueAsNumber;
+                      if (Number.isFinite(value))
+                        dispatchPolicy({ reserveCash: value });
+                    }}
+                  />
+                </label>
+                <label>
+                  <span>Workload rule</span>
+                  <select
+                    value={policy.preferredWorkloadId ?? ""}
+                    data-testid="auto-jobs-workload"
+                    aria-label="Preferred automatic workload"
+                    onChange={(event) =>
+                      dispatchPolicy({
+                        preferredWorkloadId: event.currentTarget.value || null,
+                      })
+                    }
+                  >
+                    <option value="">Use selected first</option>
+                    {unlockedWorkloads.map((workload) => (
+                      <option value={workload.id} key={workload.id}>
+                        {workload.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </details>
+            <details
+              className="auto-routing-controls"
+              data-testid="auto-routing-controls"
+            >
+              <summary>
+                Auto Routing · {routing?.presets.length ?? 0} preset
+                {(routing?.presets.length ?? 0) === 1 ? "" : "s"} ·{" "}
+                {routingStrategyLabel}
+              </summary>
+              <div className="auto-routing-body">
+                <label>
+                  <span>Strategy</span>
+                  <select
+                    value={routingStrategy}
+                    data-testid="auto-routing-strategy"
+                    aria-label="Auto Routing strategy"
+                    onChange={(event) =>
+                      setRoutingStrategy(
+                        event.currentTarget.value as AutoRoutingStrategy,
+                      )
+                    }
+                  >
+                    <option value="profit-per-hour">Net / hour</option>
+                    <option value="reliability">Reliability</option>
+                    <option value="resource-use">Least operating cost</option>
+                  </select>
+                </label>
+                <div
+                  className="auto-routing-preset-list"
+                  aria-label="Approved Auto Routing presets"
+                >
+                  {presets.length ? (
+                    presets.map((preset) => {
+                      const checked = routingPresetIds.includes(preset.id);
+                      return (
+                        <label className="auto-routing-preset" key={preset.id}>
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            aria-label={`Approve ${preset.name} for Auto Routing`}
+                            onChange={() =>
+                              setRoutingPresetIds((current) =>
+                                current.includes(preset.id)
+                                  ? current.filter((id) => id !== preset.id)
+                                  : [...current, preset.id],
+                              )
+                            }
+                          />
+                          <span>
+                            <strong>{preset.name}</strong>
+                            <small>
+                              {getHardware(preset.hardwareId).name} ·{" "}
+                              {getWorkload(preset.workloadId).name}
+                            </small>
+                          </span>
+                        </label>
+                      );
                     })
-                  }
-                />
-              </label>
-              <label>
-                <span>Reserve cash</span>
-                <input
-                  type="number"
-                  min="0"
-                  max="1000"
-                  step="0.25"
-                  value={policy.reserveCash}
-                  inputMode="decimal"
-                  data-testid="auto-jobs-reserve"
-                  aria-label="Auto Jobs cash reserve"
-                  onChange={(event) => {
-                    const value = event.currentTarget.valueAsNumber;
-                    if (Number.isFinite(value))
-                      dispatchPolicy({ reserveCash: value });
-                  }}
-                />
-              </label>
-              <label>
-                <span>Workload rule</span>
-                <select
-                  value={policy.preferredWorkloadId ?? ""}
-                  data-testid="auto-jobs-workload"
-                  aria-label="Preferred automatic workload"
-                  onChange={(event) =>
-                    dispatchPolicy({
-                      preferredWorkloadId: event.currentTarget.value || null,
-                    })
-                  }
+                  ) : (
+                    <p className="empty-state">
+                      Save a preset in Inspect first.
+                    </p>
+                  )}
+                </div>
+                <div className="auto-routing-actions">
+                  <button
+                    type="button"
+                    className={
+                      routing?.enabled ? "primary-action" : "secondary-action"
+                    }
+                    disabled={
+                      !routing?.enabled && selectedRoutingPresets.length === 0
+                    }
+                    aria-pressed={routing?.enabled ?? false}
+                    data-testid="auto-routing-enable"
+                    onClick={() =>
+                      dispatchRouting({ enabled: !(routing?.enabled ?? false) })
+                    }
+                  >
+                    {routing?.enabled ? "Stop routing" : "Turn on routing"}
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary-action"
+                    disabled={selectedRoutingPresets.length === 0}
+                    data-testid="auto-routing-apply"
+                    onClick={() =>
+                      dispatchRouting({ enabled: routing?.enabled ?? false })
+                    }
+                  >
+                    Apply presets
+                  </button>
+                </div>
+                <div
+                  className="auto-routing-preview"
+                  data-testid="auto-routing-preview"
+                  role="status"
                 >
-                  <option value="">Use selected first</option>
-                  {unlockedWorkloads.map((workload) => (
-                    <option value={workload.id} key={workload.id}>
-                      {workload.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-          </details>
-          <details
-            className="auto-routing-controls"
-            data-testid="auto-routing-controls"
-          >
-            <summary>
-              Auto Routing · {routing?.presets.length ?? 0} preset
-              {(routing?.presets.length ?? 0) === 1 ? "" : "s"} ·{" "}
-              {routingStrategyLabel}
-            </summary>
-            <div className="auto-routing-body">
-              <label>
-                <span>Strategy</span>
-                <select
-                  value={routingStrategy}
-                  data-testid="auto-routing-strategy"
-                  aria-label="Auto Routing strategy"
-                  onChange={(event) =>
-                    setRoutingStrategy(
-                      event.currentTarget.value as AutoRoutingStrategy,
-                    )
-                  }
-                >
-                  <option value="profit-per-hour">Net / hour</option>
-                  <option value="reliability">Reliability</option>
-                  <option value="resource-use">Least operating cost</option>
-                </select>
-              </label>
-              <div
-                className="auto-routing-preset-list"
-                aria-label="Approved Auto Routing presets"
-              >
-                {presets.length ? (
-                  presets.map((preset) => {
-                    const checked = routingPresetIds.includes(preset.id);
-                    return (
-                      <label className="auto-routing-preset" key={preset.id}>
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          aria-label={`Approve ${preset.name} for Auto Routing`}
-                          onChange={() =>
-                            setRoutingPresetIds((current) =>
-                              current.includes(preset.id)
-                                ? current.filter((id) => id !== preset.id)
-                                : [...current, preset.id],
-                            )
-                          }
-                        />
-                        <span>
-                          <strong>{preset.name}</strong>
-                          <small>
-                            {getHardware(preset.hardwareId).name} ·{" "}
-                            {getWorkload(preset.workloadId).name}
-                          </small>
-                        </span>
-                      </label>
-                    );
-                  })
-                ) : (
-                  <p className="empty-state">Save a preset in Inspect first.</p>
-                )}
+                  <strong>
+                    {routingPreview.action === "switch"
+                      ? `Switch → ${routingPreview.selected?.presetName}`
+                      : routingPreview.action === "stay"
+                        ? `Stay → ${routingPreview.selected?.presetName ?? "current rig"}`
+                        : "No switch"}
+                  </strong>
+                  <span>{routingPreview.reason}</span>
+                  {routingPreview.selected &&
+                  routingPreview.action === "switch" ? (
+                    <small>
+                      −{formatExactCurrency(routingPreview.selected.switchCost)}{" "}
+                      · {routingPreview.selected.setupDelaySeconds.toFixed(1)}s
+                      setup ·{" "}
+                      {formatExactCurrency(routingPreview.selected.expectedNet)}{" "}
+                      net
+                    </small>
+                  ) : null}
+                </div>
               </div>
-              <div className="auto-routing-actions">
-                <button
-                  type="button"
-                  className={
-                    routing?.enabled ? "primary-action" : "secondary-action"
-                  }
-                  disabled={
-                    !routing?.enabled && selectedRoutingPresets.length === 0
-                  }
-                  aria-pressed={routing?.enabled ?? false}
-                  data-testid="auto-routing-enable"
-                  onClick={() =>
-                    dispatchRouting({ enabled: !(routing?.enabled ?? false) })
-                  }
-                >
-                  {routing?.enabled ? "Stop routing" : "Turn on routing"}
-                </button>
-                <button
-                  type="button"
-                  className="secondary-action"
-                  disabled={selectedRoutingPresets.length === 0}
-                  data-testid="auto-routing-apply"
-                  onClick={() =>
-                    dispatchRouting({ enabled: routing?.enabled ?? false })
-                  }
-                >
-                  Apply presets
-                </button>
-              </div>
-              <div
-                className="auto-routing-preview"
-                data-testid="auto-routing-preview"
-                role="status"
-              >
-                <strong>
-                  {routingPreview.action === "switch"
-                    ? `Switch → ${routingPreview.selected?.presetName}`
-                    : routingPreview.action === "stay"
-                      ? `Stay → ${routingPreview.selected?.presetName ?? "current rig"}`
-                      : "No switch"}
-                </strong>
-                <span>{routingPreview.reason}</span>
-                {routingPreview.selected &&
-                routingPreview.action === "switch" ? (
-                  <small>
-                    −{formatExactCurrency(routingPreview.selected.switchCost)} ·{" "}
-                    {routingPreview.selected.setupDelaySeconds.toFixed(1)}s
-                    setup ·{" "}
-                    {formatExactCurrency(routingPreview.selected.expectedNet)}{" "}
-                    net
-                  </small>
-                ) : null}
-              </div>
-            </div>
-          </details>
+            </details>
+          </div>
           <div
             className="auto-jobs-preview"
             data-testid="auto-jobs-preview"
@@ -4833,13 +4837,10 @@ function AutoJobsPanel({
       <details className="auto-jobs-info">
         <summary>Info</summary>
         <p>
-          Auto Jobs accepts safe, profitable online contracts only. It locks the
-          live quote, protects the reserve, and never buys upgrades. Manual
-          waiting work stays first; the selected workload is preferred unless it
-          fails the rule, then a safe fallback is shown. Turn it off to stop new
-          accepts; the active task is not cancelled. Auto Routing is a separate
-          opt-in: it compares only approved owned presets, charges a real setup
-          cost, and waits through setup before processing.
+          Online only: Auto Jobs takes safe work, protects the reserve, and
+          locks each quote. Manual work wins. No offline routing or upgrade
+          buys. Auto Routing uses approved presets, charges setup, and waits
+          before processing.
         </p>
       </details>
       {onOpenRig ? (

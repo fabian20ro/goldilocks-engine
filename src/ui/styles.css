@@ -4550,6 +4550,22 @@ h2 {
   font-size: 0.66rem;
 }
 
+.auto-jobs-policy-disclosures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.auto-jobs-policy-disclosures > details {
+  min-width: 0;
+}
+
+.auto-jobs-policy-disclosures:has(.auto-jobs-rules[open]),
+.auto-jobs-policy-disclosures:has(.auto-routing-controls[open]) {
+  display: block;
+}
+
 .auto-jobs-rules {
   border-top: 1px solid var(--line);
 }
@@ -4803,6 +4819,11 @@ h2 {
   min-height: 2.75rem;
 }
 
+.auto-jobs-panel:has(.auto-jobs-rules[open]) .auto-routing-controls,
+.auto-jobs-panel:has(.auto-jobs-info[open]) .auto-routing-controls {
+  display: none;
+}
+
 @media (max-width: 31rem) {
   .auto-jobs-panel {
     gap: 0.2rem;
@@ -4833,6 +4854,10 @@ h2 {
 
   .auto-routing-actions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .auto-jobs-panel:has(.auto-routing-controls[open]) .auto-jobs-heading {
+    display: none;
   }
 
   .auto-routing-preview {
@@ -4867,6 +4892,13 @@ h2 {
 
   .auto-jobs-panel-running .auto-jobs-reason {
     display: none;
+  }
+
+  .auto-jobs-info p {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 5;
   }
 
   .auto-jobs-reason {

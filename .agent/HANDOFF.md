@@ -1,3 +1,115 @@
+# Candidate handoff — Round 178 Auto Routing repair
+
+Implementation base: `c64cc12282e796e403c27fc227473ebc94c0dda5`. Development
+candidate only; no independent Verifier verdict, publication, or deployment.
+
+## Implemented behavior summary
+
+- Preserved the active approved configuration and paid setup across both
+  `SET_AUTO_ROUTING` command shapes. Stopping and re-enabling during setup does
+  not refund, reset, or charge a second time.
+- Paid setup remains an automatic-processing barrier while routing is stopped;
+  manual active or queued work still starts and retains priority. Removing or
+  changing the active preset clears stale active/setup state without changing
+  historical switching-cost totals. Restore keeps only valid matching route
+  state.
+- Compact Jobs policy disclosures now share one closed row and hide unrelated
+  content while a disclosure is open. Six approved presets, route actions, and
+  44px targets stay above the fixed rail at 320px and 393px, including large
+  text. Info copy is concise and clamped on narrow portraits.
+
+## Plan requirements covered
+
+- V-177-001 lifecycle boundary: UI-shaped/direct stop, paid setup barrier,
+  pause/stop/resume, manual priority, no repeated fee.
+- V-177-002 six-preset 320px presentation boundary.
+- V-177-003 retained closed Auto Jobs geometry at 320px/393px.
+- No `plan.md` or immutable verifier report edits; no publication.
+
+## Verifier findings resolved
+
+- V-177-001: active setup survives both command paths; disabled routing cannot
+  accept automatic work during paid setup; re-enable resumes without a fee.
+- V-177-002: six-preset controls and actions remain above the fixed navigation
+  rail with no horizontal overflow.
+- V-177-003: Rules and Auto Routing disclosures share a compact closed row;
+  existing Auto Jobs panel geometry remains bounded.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+npm ci --cache .cache/npm --prefer-offline
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run format:check
+npx tsc --noEmit
+npx vitest run --coverage=false src/simulation/autoRouting.test.ts \
+  src/simulation/verifierRound177AutoRouting.test.ts --reporter=verbose
+E2E_PORT=5385 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- \
+  tests/e2e/verifier-round-177-auto-routing-boundaries.spec.ts \
+  tests/e2e/verifier-round-177-auto-routing-lifecycle.spec.ts \
+  tests/e2e/round-175-auto-jobs.spec.ts \
+  tests/e2e/round-177-auto-routing.spec.ts --reporter=line
+VERIFY_EVIDENCE_DIR=.cache/verification/round-178-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5386 \
+  ./scripts/verify --profile=development
+```
+
+`./scripts/run` serves deterministic loopback startup. Browser dependencies
+and downloads stay under ignored repository-local `.cache/` paths.
+
+## Important architectural decisions
+
+- Setup is preserved only when the current active preset still exists with the
+  same owned full configuration. Preset deletion or configuration mutation
+  fails closed by clearing active/setup state; no stale configuration applies.
+- A disabled route with paid setup blocks only automatic processing. Manual
+  work bypasses that worker barrier through the ordinary queue path; no UI or
+  offline timer can advance setup.
+- The disclosure wrapper is layout-only: existing command, preview, report,
+  and Info behavior remains unchanged. Open route controls hide unrelated
+  compact content to reserve the fixed navigation rail.
+
+## Known limitations and risks
+
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- Full-release verification and independent Verifier review remain pending.
+- The canonical development gate stopped at formatting before its later lanes;
+  it was not rerun after the formatting repair under the one-gate role rule.
+- The production bundle retains the existing Vite chunk-size warning.
+
+## Checks not run
+
+- Canonical lanes after the format repair were not rerun in this role turn;
+  the independent Verifier should run the exact canonical command.
+- Independent Verifier, publication, and deployment were not run by this role.
+
+## Focused evidence
+
+- Auto Routing + independent Round 177 probes: 16/16 passed.
+- `npx tsc --noEmit`, `npm run format:check`, and `git diff --check` passed.
+- Scoped browser regression: 9/9 passed across 320px, 393px, large text,
+  six-preset bounds, paid-setup Stop, and retained Auto Jobs.
+- Screenshots: `output/playwright/round-177/auto-routing-320-configured.png`,
+  `output/playwright/round-177/auto-routing-393-large-text.png`, and the
+  retained `output/playwright/round-175/` captures.
+
+## Final evidence
+
+- Canonical command attempted once with
+  `VERIFY_EVIDENCE_DIR=.cache/verification/round-178-final` and `E2E_PORT=5386`.
+- Result: verification catalog and setup passed; `format:check` stopped on
+  `src/ui/App.tsx`. The file was formatted afterward and repository-wide
+  `npm run format:check` passed. No acceptance verdict is issued by this role;
+  later canonical lanes remain for independent verification.
+
+## Candidate commit
+
+- Exact SHA returned separately after the clean-status check.
+
 # Candidate handoff — Round 177 Auto Routing
 
 Implementation base: `6c34368281873e1e5774e5f29114b16aab4d08c5`. Development
