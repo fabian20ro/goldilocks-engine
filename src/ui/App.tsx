@@ -24,7 +24,10 @@ import {
 } from "../simulation/catalog";
 import {
   calculateMetrics,
+  autoJobsOfferPreview,
+  autoJobsUnlockProgress,
   BEDROOM_EXIT_SAVINGS_REQUIRED,
+  createInitialAutoJobsState,
   endingNextRunResponse,
   estimateWorkloadOffer,
   getPostmortemEvent,
@@ -4483,6 +4486,191 @@ function MarketChoicePanel({
   );
 }
 
+function AutoJobsPanel({
+  state,
+  command,
+  onOpenRig,
+}: {
+  state: SimulationState;
+  command: (command: SimulationCommand) => void;
+  onOpenRig?: () => void;
+}) {
+  const policy = state.autoJobs ?? createInitialAutoJobsState();
+  const unlock = autoJobsUnlockProgress(state);
+  const preview = autoJobsOfferPreview(state);
+  const unlockedWorkloads = workloads.filter(
+    (workload) => workloadUnlockProgress(state, workload.id).unlocked,
+  );
+  const dispatchPolicy = (
+    changes: Partial<{
+      enabled: boolean;
+      minMarginPercent: number;
+      reserveCash: number;
+      preferredWorkloadId: string | null;
+    }>,
+  ) =>
+    command({
+      type: "SET_AUTO_JOBS",
+      enabled: changes.enabled ?? policy.enabled,
+      minMarginPercent: changes.minMarginPercent ?? policy.minMarginPercent,
+      reserveCash: changes.reserveCash ?? policy.reserveCash,
+      preferredWorkloadId:
+        "preferredWorkloadId" in changes
+          ? changes.preferredWorkloadId
+          : policy.preferredWorkloadId,
+    });
+  const netLabel = `${policy.netChange >= 0 ? "+" : "−"}${formatExactCurrency(Math.abs(policy.netChange))}`;
+  const activeAuto = state.jobs.activeTask?.source === "auto";
+  const visibleReason =
+    unlock.unlocked && policy.lastStopReason === "locked"
+      ? "Ready to turn on."
+      : policy.lastReason;
+  return (
+    <section
+      className="auto-jobs-panel"
+      aria-labelledby="auto-jobs-title"
+      data-testid="auto-jobs-panel"
+    >
+      <div className="auto-jobs-heading">
+        <div>
+          <span className="eyebrow">Automation</span>
+          <h3 id="auto-jobs-title">Auto Jobs</h3>
+        </div>
+        <span
+          className={`auto-jobs-status ${!unlock.unlocked ? "locked" : policy.enabled ? "on" : "off"}`}
+          data-testid="auto-jobs-status"
+        >
+          {!unlock.unlocked ? "LOCKED" : policy.enabled ? "ON" : "OFF"}
+        </span>
+      </div>
+      {!unlock.unlocked ? (
+        <p className="auto-jobs-lock" data-testid="auto-jobs-unlock">
+          Unlock: {unlock.requirements.join(" · ")}
+        </p>
+      ) : (
+        <>
+          <button
+            type="button"
+            className={policy.enabled ? "primary-action" : "secondary-action"}
+            aria-pressed={policy.enabled}
+            data-testid="auto-jobs-enable"
+            onClick={() => dispatchPolicy({ enabled: !policy.enabled })}
+          >
+            {policy.enabled ? "Turn off" : "Turn on"}
+          </button>
+          <details className="auto-jobs-rules">
+            <summary>
+              Rules · {policy.minMarginPercent}% min ·{" "}
+              {formatExactCurrency(policy.reserveCash)} reserve
+            </summary>
+            <div className="auto-jobs-controls">
+              <label>
+                <span>
+                  Min margin <strong>{policy.minMarginPercent}%</strong>
+                </span>
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="5"
+                  value={policy.minMarginPercent}
+                  data-testid="auto-jobs-margin"
+                  aria-label="Minimum estimated profit margin percent"
+                  onChange={(event) =>
+                    dispatchPolicy({
+                      minMarginPercent: event.currentTarget.valueAsNumber,
+                    })
+                  }
+                />
+              </label>
+              <label>
+                <span>Reserve cash</span>
+                <input
+                  type="number"
+                  min="0"
+                  max="1000"
+                  step="0.25"
+                  value={policy.reserveCash}
+                  inputMode="decimal"
+                  data-testid="auto-jobs-reserve"
+                  aria-label="Auto Jobs cash reserve"
+                  onChange={(event) => {
+                    const value = event.currentTarget.valueAsNumber;
+                    if (Number.isFinite(value))
+                      dispatchPolicy({ reserveCash: value });
+                  }}
+                />
+              </label>
+              <label>
+                <span>Workload rule</span>
+                <select
+                  value={policy.preferredWorkloadId ?? ""}
+                  data-testid="auto-jobs-workload"
+                  aria-label="Preferred automatic workload"
+                  onChange={(event) =>
+                    dispatchPolicy({
+                      preferredWorkloadId: event.currentTarget.value || null,
+                    })
+                  }
+                >
+                  <option value="">Use selected first</option>
+                  {unlockedWorkloads.map((workload) => (
+                    <option value={workload.id} key={workload.id}>
+                      {workload.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </details>
+          <div
+            className="auto-jobs-preview"
+            data-testid="auto-jobs-preview"
+            role="status"
+          >
+            <span className="eyebrow">Next offer</span>
+            <strong>
+              {activeAuto
+                ? "Auto task in progress"
+                : preview.offer
+                  ? `${preview.offer.fallback ? "Fallback: " : policy.enabled ? "Next: " : "Off · next: "}${getWorkload(preview.offer.workloadId).name} · +${formatExactCurrency(preview.offer.expectedNet)} · ${preview.offer.marginPercent.toFixed(0)}% margin`
+                  : preview.reason}
+            </strong>
+          </div>
+          <div className="auto-jobs-report" data-testid="auto-jobs-report">
+            <span>
+              {policy.accepted} accepted · {policy.completed} complete ·{" "}
+              {policy.failed} failed
+            </span>
+            <strong>Net {netLabel}</strong>
+          </div>
+          <p className="auto-jobs-reason">{visibleReason}</p>
+        </>
+      )}
+      <details className="auto-jobs-info">
+        <summary>Info</summary>
+        <p>
+          Auto Jobs accepts safe, profitable online contracts only. It locks the
+          live quote, protects the reserve, and never buys upgrades. Manual
+          waiting work stays first; the selected workload is preferred unless it
+          fails the rule, then a safe fallback is shown. Turn it off to stop new
+          accepts; the active task is not cancelled.
+        </p>
+      </details>
+      {onOpenRig ? (
+        <button
+          type="button"
+          className="secondary-action auto-jobs-rig-button"
+          data-testid="auto-jobs-rig-controls"
+          onClick={onOpenRig}
+        >
+          Open rig controls
+        </button>
+      ) : null}
+    </section>
+  );
+}
+
 export function JobsView({
   state,
   command,
@@ -4510,6 +4698,7 @@ export function JobsView({
 }) {
   const [confirmClear, setConfirmClear] = useState(false);
   const [comparisonOpen, setComparisonOpen] = useState(false);
+  const [comparisonPage, setComparisonPage] = useState(0);
   const [dispatchedPlan, setDispatchedPlan] = useState<{
     title: string;
     taskCount: number;
@@ -4725,6 +4914,7 @@ export function JobsView({
           <ol>
             {state.jobs.waitingTasks.slice(0, 12).map((task) => (
               <li key={task.id}>
+                {task.source === "auto" ? "AUTO · " : ""}
                 {getWorkload(task.workloadId).name} · {task.id} ·{" "}
                 {formatCompactCurrency(task.lockedGrossQuote)} locked
               </li>
@@ -4822,6 +5012,38 @@ export function JobsView({
       </div>
     </section>
   );
+  const comparisonOverlay = comparisonOpen ? (
+    <div className="jobs-comparison-overlay">
+      <DetailsSurface
+        title="Workload comparison"
+        glyph={glyphs.navigation.jobs}
+        onClose={() => setComparisonOpen(false)}
+      >
+        <SurfacePager label="Jobs comparison" initialPage={comparisonPage}>
+          <section
+            className="jobs-comparison-page"
+            aria-label="Workload comparison and dispatch"
+          >
+            {onboarding.active ? moneyLoop : null}
+            {secondaryContent}
+          </section>
+          <section
+            className="jobs-comparison-page"
+            aria-label="Accepted task queue"
+          >
+            {taskQueue}
+          </section>
+          <section
+            className="jobs-comparison-page jobs-policy-page"
+            aria-label="Resource policy and current rig"
+          >
+            {policyPanel}
+            {rigPanel}
+          </section>
+        </SurfacePager>
+      </DetailsSurface>
+    </div>
+  ) : null;
   const primaryDeck = (
     <>
       <section
@@ -4966,7 +5188,10 @@ export function JobsView({
             <button
               type="button"
               className="secondary-action jobs-comparison-trigger"
-              onClick={() => setComparisonOpen(true)}
+              onClick={() => {
+                setComparisonPage(0);
+                setComparisonOpen(true);
+              }}
             >
               Open workload comparison
             </button>
@@ -5047,42 +5272,15 @@ export function JobsView({
             </button>
           </div>
         ) : null}
-        {comparisonOpen ? (
-          <div className="jobs-comparison-overlay">
-            <DetailsSurface
-              title="Workload comparison"
-              glyph={glyphs.navigation.jobs}
-              onClose={() => setComparisonOpen(false)}
-            >
-              <SurfacePager label="Jobs comparison">
-                <section
-                  className="jobs-comparison-page"
-                  aria-label="Workload comparison and dispatch"
-                >
-                  {onboarding.active ? moneyLoop : null}
-                  {secondaryContent}
-                </section>
-                <section
-                  className="jobs-comparison-page"
-                  aria-label="Accepted task queue"
-                >
-                  {taskQueue}
-                </section>
-                <section
-                  className="jobs-comparison-page jobs-policy-page"
-                  aria-label="Resource policy and current rig"
-                >
-                  {policyPanel}
-                  {rigPanel}
-                </section>
-              </SurfacePager>
-            </DetailsSurface>
-          </div>
-        ) : null}
+        {comparisonOverlay}
       </section>
     </>
   );
   if (onboarding.active) return primaryDeck;
+  const autoPolicyPage =
+    state.autoJobs?.enabled || state.autoJobs?.lastStopReason === "failed-task"
+      ? 5
+      : null;
   return (
     <>
       {dispatchRecognition}
@@ -5090,11 +5288,13 @@ export function JobsView({
         key={`${state.lastSettlement?.taskId ?? "no-settlement"}:${state.jobs.activeTask?.id ?? "no-active"}:${waitingCount > 0 ? "queued" : "empty"}`}
         label="Jobs"
         initialPage={
-          state.jobs.activeTask || waitingCount > 0
-            ? 4
-            : state.lastSettlement
-              ? 1
-              : 0
+          autoPolicyPage !== null
+            ? autoPolicyPage
+            : state.jobs.activeTask || waitingCount > 0
+              ? 4
+              : state.lastSettlement
+                ? 1
+                : 0
         }
       >
         <section
@@ -5135,13 +5335,24 @@ export function JobsView({
           {taskQueue}
         </section>
         <section
-          className="jobs-surface-page jobs-policy-page"
-          aria-label="Resource policy and current rig"
+          className={`jobs-surface-page jobs-policy-page${!onboarding.active ? " jobs-policy-page-with-auto" : ""}`}
+          aria-label="Resource policy, Auto Jobs, and current rig"
         >
+          {!onboarding.active ? (
+            <AutoJobsPanel
+              state={state}
+              command={command}
+              onOpenRig={() => {
+                setComparisonPage(2);
+                setComparisonOpen(true);
+              }}
+            />
+          ) : null}
           {policyPanel}
           {rigPanel}
         </section>
       </SurfacePager>
+      {comparisonOverlay}
     </>
   );
 }

@@ -675,6 +675,51 @@ html[data-text-scale="large"] .relationship-rail-copy small {
   }
 }
 
+html[data-text-scale="large"] .auto-jobs-panel {
+  gap: 4px;
+  margin: 4px;
+  padding: 4px;
+}
+
+html[data-text-scale="large"]
+  .auto-jobs-panel
+  > [data-testid="auto-jobs-enable"] {
+  height: 48px;
+  min-height: 48px;
+  max-height: 48px;
+  padding: 4px 8px;
+  font-size: 14px;
+}
+
+html[data-text-scale="large"] .auto-jobs-rules summary,
+html[data-text-scale="large"] .auto-jobs-info summary {
+  height: 44px;
+  min-height: 44px;
+  max-height: 44px;
+  padding: 4px 0;
+  font-size: 12px;
+  line-height: 1.1;
+}
+
+html[data-text-scale="large"] .auto-jobs-preview {
+  gap: 2px;
+  padding: 4px;
+}
+
+html[data-text-scale="large"] .auto-jobs-preview .eyebrow,
+html[data-text-scale="large"] .auto-jobs-report,
+html[data-text-scale="large"] .auto-jobs-reason {
+  font-size: 12px;
+  line-height: 1.1;
+}
+
+html[data-text-scale="large"] .auto-jobs-preview strong,
+html[data-text-scale="large"] .auto-jobs-reason {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 @media (max-width: 350px) and (max-height: 48rem) {
   .build-content > .workstation-stage {
     grid-template-columns: minmax(5.2rem, 0.67fr) minmax(7.7rem, 1.12fr) auto;
@@ -4372,6 +4417,218 @@ h2 {
   color: var(--muted);
   font-size: 0.68rem;
   line-height: 1.5;
+}
+
+.auto-jobs-panel {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.45rem 0.75rem;
+  padding: 0.65rem;
+  border: 1px solid #6f5731;
+  border-radius: 0.5rem;
+  background: linear-gradient(145deg, #1d2b3c, #111a2a);
+}
+
+.auto-jobs-heading,
+.auto-jobs-report {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.auto-jobs-heading h3 {
+  margin-top: 0.12rem;
+  color: #f0efe8;
+  font-size: 0.9rem;
+}
+
+.auto-jobs-status {
+  padding: 0.28rem 0.42rem;
+  border: 1px solid var(--line-bright);
+  border-radius: 0.25rem;
+  color: var(--muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+.auto-jobs-status.on {
+  border-color: var(--acid);
+  color: var(--acid);
+}
+
+.auto-jobs-status.locked {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
+.auto-jobs-lock,
+.auto-jobs-reason,
+.auto-jobs-info p {
+  color: var(--muted);
+  font-size: 0.66rem;
+  line-height: 1.35;
+}
+
+.auto-jobs-controls {
+  display: grid;
+  grid-template-columns:
+    minmax(5.2rem, 0.8fr) minmax(0, 1fr) minmax(4.5rem, 0.65fr)
+    minmax(6rem, 1fr);
+  gap: 0.4rem;
+  align-items: end;
+}
+
+.auto-jobs-controls > button,
+.auto-jobs-controls > label {
+  min-width: 0;
+}
+
+.auto-jobs-controls > button {
+  min-height: 2.75rem;
+  padding: 0.35rem 0.45rem;
+  font-size: 0.66rem;
+}
+
+.auto-jobs-rules {
+  border-top: 1px solid var(--line);
+}
+
+.auto-jobs-rules summary {
+  min-height: 2.75rem;
+  padding: 0.55rem 0;
+  color: var(--acid);
+  cursor: pointer;
+  font-size: 0.66rem;
+}
+
+.auto-jobs-controls > label {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--muted);
+  font-size: 0.61rem;
+}
+
+.auto-jobs-controls > label > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.3rem;
+}
+
+.auto-jobs-controls strong {
+  color: var(--acid);
+}
+
+.auto-jobs-controls input,
+.auto-jobs-controls select {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.35rem;
+  border: 1px solid var(--line-bright);
+  border-radius: 0.35rem;
+  background: #101a2a;
+  color: #f0efe8;
+  font: inherit;
+}
+
+.auto-jobs-controls input[type="range"] {
+  padding: 0;
+  accent-color: var(--acid);
+}
+
+.auto-jobs-preview {
+  display: grid;
+  gap: 0.12rem;
+  min-width: 0;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  background: #101a2a;
+}
+
+.auto-jobs-preview strong {
+  min-width: 0;
+  overflow: hidden;
+  color: #f0efe8;
+  font-size: 0.7rem;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auto-jobs-report {
+  color: var(--muted);
+  font-size: 0.63rem;
+}
+
+.auto-jobs-report strong {
+  color: var(--acid);
+  font-family: "IBM Plex Mono", monospace;
+  white-space: nowrap;
+}
+
+.auto-jobs-info {
+  border-top: 1px solid var(--line);
+  padding-top: 0.35rem;
+}
+
+.auto-jobs-info summary {
+  min-height: 2.75rem;
+  padding: 0.55rem 0;
+  color: var(--acid);
+  cursor: pointer;
+  font-size: 0.66rem;
+}
+
+.auto-jobs-info p {
+  padding-bottom: 0.25rem;
+}
+
+@media (max-width: 31rem) {
+  .auto-jobs-panel {
+    gap: 0.35rem;
+    margin: 0.25rem 0.35rem;
+    margin-bottom: 0;
+    padding: 0.45rem 0.45rem 0.25rem;
+  }
+
+  .auto-jobs-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .auto-jobs-controls > button {
+    grid-column: 1 / -1;
+  }
+
+  .auto-jobs-controls > label {
+    font-size: 0.58rem;
+  }
+
+  .auto-jobs-preview strong {
+    font-size: 0.65rem;
+  }
+
+  .auto-jobs-reason {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 0.58rem;
+    line-height: 1.15;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+  }
+
+  .auto-jobs-rig-button {
+    min-height: 2.75rem;
+    padding: 0.35rem 0.5rem;
+    font-size: 0.64rem;
+  }
+
+  .jobs-content .jobs-policy-page-with-auto > .jobs-policy-panel,
+  .jobs-content .jobs-policy-page-with-auto > .jobs-rig-panel {
+    display: none;
+  }
 }
 
 .equipment-state {

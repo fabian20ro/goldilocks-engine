@@ -1,3 +1,139 @@
+# Candidate handoff — Round 175 Auto Jobs
+
+Implementation base: `07e5b85764ea1e1769e0c019aaa87c0e704cd4a9`. Development
+candidate only; no independent Verifier verdict, publication, or deployment.
+
+## Implemented behavior summary
+
+- Added an optional, permanently unlocked Auto Jobs policy after three
+  successful manual Jobs and 0.10 reputation. It is explicit opt-in/off, has a
+  minimum estimated net-margin rule, cash reserve, selected-workload priority,
+  safe fallback preview, and compact settled accepted/completed/failed/net
+  reporting.
+- Auto acceptance and execution run only inside the deterministic online
+  Worker tick. Manual active/waiting work has priority. Quotes lock at
+  acceptance; current demand/rig metrics are re-evaluated. Negative,
+  break-even, unavailable, unsafe, unaffordable, and below-rule offers are
+  rejected. No upgrade spending and no offline-policy/UI-timer duplication.
+- Automatic tasks carry `source: "auto"`; settlement ledger entries carry
+  `automationSource: "auto-jobs"`. Actual paid operating costs, including
+  failure costs, feed Auto Jobs realized net. A failure safely disables the
+  policy and requires explicit re-enable; clearing waiting auto tasks also
+  stops restart.
+- Save restore validates the optional `autoJobs` rail and task provenance,
+  defaults malformed/missing policy state safely, and adds a schema-7
+  migration marker. The unlock remains usable if reputation later falls.
+- Integrated the panel into the existing Jobs pager's explicitly named
+  Resource policy page. The manual queue remains separate. On narrow portrait
+  layouts, the existing rig controls remain one tap away through the labelled
+  `Open rig controls` shortcut, which opens the existing comparison surface at
+  its rig page. Navy/gold styling, Info disclosure, 44px controls, live preview,
+  and responsive compact rules cover 320px, 393px, and enlarged text.
+
+## Plan requirements covered
+
+- User-approved Round 175 scope: Auto Jobs gameplay loop, unlock gate, explicit
+  policy controls, worker authority, ordinary costs, reserve protection,
+  manual priority, pause/off/clear safety, live idle reason, failure stop,
+  attribution, persistence, migration, and responsive Jobs integration.
+- Existing no-new-navigation, no-hidden-spend, offline-policy boundary,
+  integrity sealing, and reset/ended-run behavior remain unchanged. No
+  `plan.md` or immutable verifier report edits.
+
+## Verifier findings resolved
+
+- No unresolved verifier finding was present at the assigned base. Added
+  focused Auto Jobs tests for lock/preview, online acceptance, manual priority,
+  quote lock, margin/reserve boundaries, no-eligible recovery, pause/disable,
+  clear/restart, failure accounting, persistence/malformed restore, permanent
+  unlock, and offline equivalence.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run typecheck
+npm run lint
+npx vitest run --coverage=false src/simulation/autoJobs.test.ts \
+  src/simulation/engine.test.ts src/simulation/saveFixtures.test.ts \
+  src/simulation/saveRecovery.test.ts
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/round-175-auto-jobs.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-175-final-2 \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5329 \
+  ./scripts/verify --profile=development
+```
+
+## Important architectural decisions
+
+- Auto Jobs is represented by an optional schema-7 rail so existing sealed
+  saves remain compatible. The unlock bit is durable after the manual gate;
+  malformed policy state resets to the disabled default rather than being
+  coerced into an active policy.
+- `maybeAcceptAutoJob` is called from `advanceTickQuantum` before normal queue
+  start/settlement. It never runs in `applyOfflinePolicy`; manual tasks block
+  acceptance, and the active task executes through the ordinary settlement
+  path.
+- Auto preview prioritizes an explicit workload rule, then the currently
+  selected workload, then the highest expected-net safe candidate. A fallback
+  is marked in the preview. The quote is copied into the queued task and all
+  stats are updated only when a task is actually attributed as automatic.
+- The panel uses the existing Jobs pager policy page and leaves the queue page
+  focused on manual/accepted work. When automation is on or has failed, Jobs
+  keeps the policy page selected across worker state updates. Its rig shortcut
+  reuses the already-tested comparison overlay instead of adding a scroll rail.
+
+## Known limitations and risks
+
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- Full-release verification and independent Verifier review remain pending.
+- The production bundle retains the existing Vite chunk-size warning.
+
+## Checks not run
+
+- Independent Verifier, publication, and deployment were not run by this role.
+- The M7B commercial lane remains intentionally parked under D-044; the
+  development profile reports it as blocked without weakening the development
+  gate.
+
+## Focused evidence
+
+- `npm run format:check`, `npm run typecheck`, and focused simulation tests:
+  102 tests passed across Auto Jobs, engine, save fixtures, and save recovery.
+- Existing Jobs browser regressions: compact surfaces, Jobs portrait margin,
+  and settlement density: 25/25 passed.
+- Auto Jobs browser journey: 3/3 passed at 320px, 393px, and enlarged text,
+  including screenshots in `output/playwright/round-175/` and decimal reserve /
+  preferred-workload reset persistence.
+
+## Final evidence
+
+- Canonical command:
+
+  ```sh
+  VERIFY_EVIDENCE_DIR=.cache/verification/round-175-final-2 \
+    npm_config_cache="$PWD/.cache/npm" \
+    PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5329 \
+    ./scripts/verify --profile=development
+  ```
+
+- Result: `verification=development-candidate`; catalog, setup, format, lint,
+  typecheck, unit (101 files / 558 tests), balance, build, production audit,
+  root PWA browser (444/444), and Pages offline (2/2) passed. The expected M7B
+  commercial lane remained parked under D-044.
+- Auto Jobs browser evidence: 3/3 focused journeys at 320px, 393px, and
+  enlarged text, with screenshots in `output/playwright/round-175/`.
+
+## Candidate commit
+
+- Exact SHA returned separately after the final development gate and
+  clean-status check.
+
+---
+
 # Candidate handoff — Round 174 relationship-led long projects
 
 Implementation base: `571abeec0853e6407a6681b0d41a6fa084086686`. Development

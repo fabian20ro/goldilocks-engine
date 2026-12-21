@@ -2766,3 +2766,32 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   route-coded nights, locked/ready/choice/finish labels, Info, and an explicit
   Load next night draft action fit 320px, 393px, and enlarged text without a
   nested scroll surface or overlap with the fixed navigation.
+
+## D-105 — Auto Jobs is an explicit, online-only policy inside Jobs
+
+- **Decision:** Auto Jobs unlocks permanently after three successful manual
+  Jobs and 0.10 reputation, then remains an opt-in policy on the existing Jobs
+  resource-policy page. The player can turn it off, protect a cash reserve,
+  set a minimum estimated net-margin percentage, and choose a preferred
+  workload; the currently selected workload is the default priority and a
+  safe fallback is labelled when it fails the rule.
+- **Worker boundary:** Acceptance runs only in the fixed online simulation tick.
+  Manual active/waiting work stays first. The worker locks the live quote,
+  adapts to demand and current pipeline metrics, and rejects unavailable,
+  unsafe, unaffordable, break-even, negative, or below-rule work. It never
+  calls the offline route, spends on upgrades, or uses a UI timer. A failed
+  automatic task records actual paid operating cost, stops the policy, and
+  requires an explicit re-enable.
+- **Accounting/save boundary:** Queued tasks carry optional `source` provenance
+  (legacy missing source means manual). Automatic accepted/completed/failed
+  counts, gross, actual operating costs, realized net, last task, and stop
+  reason persist in an optional schema-7 `autoJobs` rail. Restore validates the
+  rail and defaults malformed/missing policy state to disabled; old saves gain
+  the permanent unlock rail only after the manual gate is met. Automatic
+  settlements carry explicit ledger attribution.
+- **Presentation boundary:** The panel stays inside the existing Jobs pager on
+  the explicitly labelled Resource policy page, keeping the manual queue deck
+  clear. Visible status, live next-offer preview, settled counts/net, Turn
+  on/off, and an Info disclosure remain compact at 320px, 393px, and enlarged
+  text with 44px hit targets. No new navigation destination or offline policy
+  duplication.

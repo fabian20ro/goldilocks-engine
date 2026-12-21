@@ -924,12 +924,44 @@ export interface JobState {
   nextTaskSequence: number;
 }
 
+export type AutoJobsStopReason =
+  | "disabled"
+  | "locked"
+  | "running"
+  | "no-eligible-offer"
+  | "unsafe-pipeline"
+  | "reserve-protected"
+  | "paused"
+  | "run-ended"
+  | "failed-task";
+
+/** Durable, opt-in online job policy. It never authorizes offline work. */
+export interface AutoJobsState {
+  /** Permanent unlock after the manual progression gate is reached. */
+  unlocked: boolean;
+  enabled: boolean;
+  minMarginPercent: number;
+  reserveCash: number;
+  preferredWorkloadId: string | null;
+  accepted: number;
+  completed: number;
+  failed: number;
+  grossEarned: number;
+  operatingCostsPaid: number;
+  netChange: number;
+  lastTaskId: string | null;
+  lastReason: string;
+  lastStopReason: AutoJobsStopReason;
+}
+
 export interface QueuedTask {
   id: string;
   workloadId: string;
   lockedGrossQuote: number;
   acceptedAtTick: number;
   progress: number;
+  /** Missing on legacy tasks and therefore treated as manual. */
+  source?: "manual" | "auto";
 }
 
 export interface WorkloadDemandState {
@@ -1042,6 +1074,8 @@ export interface LedgerEvent {
    * It avoids treating descriptive ledger prose as causal provenance.
    */
   settlementTaskId?: string;
+  /** Present only when the settled task was accepted by Auto Jobs. */
+  automationSource?: "auto-jobs";
   settlementWorkloadId?: string;
   settlementLockedGrossQuote?: number;
   settlementGrossPayout?: number;
@@ -1110,6 +1144,8 @@ export interface SimulationState {
   meta: MetaProgression;
   firstSession: FirstSessionProgress;
   jobs: JobState;
+  /** Optional schema-7 rail. Missing legacy saves default to disabled. */
+  autoJobs?: AutoJobsState;
   lastSettlement: JobSettlement | null;
   metrics: PipelineMetrics;
   baselineMetrics: PipelineMetrics | null;
@@ -1149,6 +1185,13 @@ export type SimulationCommand =
   | { type: "QUEUE_JOBS"; count: number }
   | { type: "CLEAR_WAITING_TASKS" }
   | { type: "TOGGLE_PAUSE" }
+  | {
+      type: "SET_AUTO_JOBS";
+      enabled: boolean;
+      minMarginPercent?: number;
+      reserveCash?: number;
+      preferredWorkloadId?: string | null;
+    }
   | { type: "CAPTURE_BASELINE"; label: string }
   | { type: "SET_EVENING_ALLOCATION"; route: CareerRoute; hours: number }
   | { type: "RUN_EVENING" }

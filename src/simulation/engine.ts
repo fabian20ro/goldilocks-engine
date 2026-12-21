@@ -107,6 +107,8 @@ import {
   type UpgradeNotice,
   type WorkloadDemandState,
   type WorkloadQuote,
+  type AutoJobsState,
+  type AutoJobsStopReason,
   type AudienceId,
   type FearResponseId,
   type HypeFearState,
@@ -487,6 +489,9 @@ export function isRuntimeSimulationCommand(command: unknown): boolean {
     maxElectricityCost?: unknown;
     maxOperatingCost?: unknown;
     minReliability?: unknown;
+    minMarginPercent?: unknown;
+    reserveCash?: unknown;
+    preferredWorkloadId?: unknown;
     requestedHours?: unknown;
     offerId?: unknown;
     choiceId?: unknown;
@@ -560,6 +565,17 @@ export function isRuntimeSimulationCommand(command: unknown): boolean {
         isFiniteNumber(input.maxElectricityCost) &&
         isFiniteNumber(input.maxOperatingCost) &&
         isFiniteNumber(input.minReliability)
+      );
+    case "SET_AUTO_JOBS":
+      return (
+        typeof input.enabled === "boolean" &&
+        (input.minMarginPercent === undefined ||
+          isFiniteNumber(input.minMarginPercent)) &&
+        (input.reserveCash === undefined ||
+          isFiniteNumber(input.reserveCash)) &&
+        (input.preferredWorkloadId === undefined ||
+          input.preferredWorkloadId === null ||
+          typeof input.preferredWorkloadId === "string")
       );
     case "APPLY_OFFLINE_POLICY":
       return isFiniteNumber(input.requestedHours);
@@ -3006,6 +3022,297 @@ export function estimateWorkloadOffer(
   };
 }
 
+export const AUTO_JOBS_UNLOCK_COMPLETED = 3;
+export const AUTO_JOBS_UNLOCK_REPUTATION = 0.1;
+
+export function createInitialAutoJobsState(): AutoJobsState {
+  return {
+    unlocked: false,
+    enabled: false,
+    minMarginPercent: 20,
+    reserveCash: 1,
+    preferredWorkloadId: null,
+    accepted: 0,
+    completed: 0,
+    failed: 0,
+    grossEarned: 0,
+    operatingCostsPaid: 0,
+    netChange: 0,
+    lastTaskId: null,
+    lastReason: "Complete three successful jobs to unlock Auto Jobs.",
+    lastStopReason: "locked",
+  };
+}
+
+export function autoJobsUnlockProgress(
+  state: Pick<SimulationState, "jobs" | "resources" | "autoJobs">,
+): { unlocked: boolean; requirements: readonly string[] } {
+  const requirements = [
+    `${Math.min(state.jobs.completed, AUTO_JOBS_UNLOCK_COMPLETED)}/${AUTO_JOBS_UNLOCK_COMPLETED} successful jobs`,
+    `${Math.min(state.resources.reputation, AUTO_JOBS_UNLOCK_REPUTATION).toFixed(2)}/${AUTO_JOBS_UNLOCK_REPUTATION.toFixed(2)} reputation`,
+  ];
+  return {
+    unlocked:
+      state.autoJobs?.unlocked === true ||
+      (state.jobs.completed >= AUTO_JOBS_UNLOCK_COMPLETED &&
+        state.resources.reputation >= AUTO_JOBS_UNLOCK_REPUTATION),
+    requirements,
+  };
+}
+
+export function isAutoJobsStateValid(value: unknown): value is AutoJobsState {
+  if (typeof value !== "object" || value === null) return false;
+  const policy = value as AutoJobsState;
+  const stopReasons: readonly AutoJobsStopReason[] = [
+    "disabled",
+    "locked",
+    "running",
+    "no-eligible-offer",
+    "unsafe-pipeline",
+    "reserve-protected",
+    "paused",
+    "run-ended",
+    "failed-task",
+  ];
+  return (
+    typeof policy.unlocked === "boolean" &&
+    typeof policy.enabled === "boolean" &&
+    (!policy.enabled || policy.unlocked) &&
+    Number.isFinite(policy.minMarginPercent) &&
+    policy.minMarginPercent >= 0 &&
+    policy.minMarginPercent <= 100 &&
+    Number.isFinite(policy.reserveCash) &&
+    policy.reserveCash >= 0 &&
+    policy.reserveCash <= 1000 &&
+    (policy.preferredWorkloadId === null ||
+      (typeof policy.preferredWorkloadId === "string" &&
+        findWorkload(policy.preferredWorkloadId) !== undefined)) &&
+    [policy.accepted, policy.completed, policy.failed].every(
+      (value) => Number.isSafeInteger(value) && value >= 0,
+    ) &&
+    policy.completed + policy.failed <= policy.accepted &&
+    [policy.grossEarned, policy.operatingCostsPaid].every(
+      (value) => Number.isFinite(value) && value >= 0,
+    ) &&
+    Number.isFinite(policy.netChange) &&
+    Math.abs(
+      policy.netChange -
+        round(policy.grossEarned - policy.operatingCostsPaid, 3),
+    ) <= 0.000_001 &&
+    (policy.lastTaskId === null || isText(policy.lastTaskId, 128)) &&
+    isText(policy.lastReason, 400) &&
+    stopReasons.includes(policy.lastStopReason)
+  );
+}
+
+type AutoOffer = {
+  workloadId: string;
+  quote: WorkloadQuote;
+  metrics: PipelineMetrics;
+  expectedGross: number;
+  expectedNet: number;
+  marginPercent: number;
+  fallback: boolean;
+};
+
+export function autoJobsOfferPreview(state: SimulationState): {
+  offer: AutoOffer | null;
+  reason: string;
+} {
+  const policy = state.autoJobs ?? createInitialAutoJobsState();
+  const unlock = autoJobsUnlockProgress(state);
+  if (!unlock.unlocked)
+    return { offer: null, reason: unlock.requirements.join(" · ") };
+  if (state.jobs.paused)
+    return { offer: null, reason: "Processing is paused." };
+  if (state.career.runEnding) return { offer: null, reason: "Run ended." };
+  if (state.jobs.activeTask && state.jobs.activeTask.source !== "auto")
+    return { offer: null, reason: "Manual task has priority." };
+  if (state.jobs.waitingTasks.some((task) => task.source !== "auto"))
+    return { offer: null, reason: "Manual queue has priority." };
+  if (
+    state.jobs.activeTask?.source === "auto" ||
+    state.jobs.waitingTasks.some((task) => task.source === "auto")
+  )
+    return { offer: null, reason: "Auto task in progress." };
+  const ids = [
+    ...(policy.preferredWorkloadId ? [policy.preferredWorkloadId] : []),
+    state.workloadId,
+    ...workloads.map((workload) => workload.id),
+  ];
+  let unsafe = false;
+  let reserve = false;
+  let bestOffer: AutoOffer | null = null;
+  for (const workloadId of [...new Set(ids)]) {
+    const unlockState = workloadUnlockProgress(state, workloadId);
+    if (!unlockState.unlocked) continue;
+    const metrics = calculateMetrics({ ...state, workloadId });
+    const quote = getWorkloadQuote(state, workloadId);
+    const estimate = estimateWorkloadOffer(metrics, quote);
+    const marginPercent =
+      estimate.expectedGrossPayout > 0
+        ? (estimate.expectedNet / estimate.expectedGrossPayout) * 100
+        : -Infinity;
+    if (estimate.guaranteedFailure || metrics.reliability < 0.7) {
+      unsafe = true;
+      continue;
+    }
+    if (state.resources.money < policy.reserveCash + metrics.operatingCost) {
+      reserve = true;
+      continue;
+    }
+    if (
+      estimate.expectedNet <= 0 ||
+      marginPercent + 0.000_001 < policy.minMarginPercent
+    )
+      continue;
+    const candidate: AutoOffer = {
+      workloadId,
+      quote,
+      metrics,
+      expectedGross: estimate.expectedGrossPayout,
+      expectedNet: estimate.expectedNet,
+      marginPercent,
+      fallback: workloadId !== (policy.preferredWorkloadId ?? state.workloadId),
+    };
+    const priorityWorkloadId = policy.preferredWorkloadId ?? state.workloadId;
+    if (workloadId === priorityWorkloadId) {
+      return {
+        offer: candidate,
+        reason: `${getWorkload(workloadId).name} meets the ${policy.minMarginPercent.toFixed(0)}% margin rule.`,
+      };
+    }
+    if (bestOffer === null || candidate.expectedNet > bestOffer.expectedNet)
+      bestOffer = candidate;
+  }
+  if (bestOffer)
+    return {
+      offer: bestOffer,
+      reason: `${getWorkload(bestOffer.workloadId).name} is the best eligible net offer at the ${policy.minMarginPercent.toFixed(0)}% margin rule.`,
+    };
+  return {
+    offer: null,
+    reason: reserve
+      ? `Cash reserve protected at ${formatExactCurrency(policy.reserveCash)}.`
+      : unsafe
+        ? "No safe workload matches the current rig."
+        : `No eligible quote meets the ${policy.minMarginPercent.toFixed(0)}% margin rule.`,
+  };
+}
+
+function autoJobsStopReasonFor(reason: string): AutoJobsStopReason {
+  if (reason === "Processing is paused.") return "paused";
+  if (reason === "Run ended.") return "run-ended";
+  if (reason.startsWith("Cash reserve protected")) return "reserve-protected";
+  if (reason.startsWith("No safe workload")) return "unsafe-pipeline";
+  return "no-eligible-offer";
+}
+
+function setAutoJobsStatus(
+  state: SimulationState,
+  lastReason: string,
+  lastStopReason: AutoJobsStopReason,
+): SimulationState {
+  const current = state.autoJobs ?? createInitialAutoJobsState();
+  if (
+    current.lastReason === lastReason &&
+    current.lastStopReason === lastStopReason &&
+    current.unlocked === autoJobsUnlockProgress(state).unlocked
+  )
+    return state;
+  return {
+    ...state,
+    autoJobs: {
+      ...current,
+      unlocked: current.unlocked || autoJobsUnlockProgress(state).unlocked,
+      lastReason,
+      lastStopReason,
+    },
+  };
+}
+
+/**
+ * Online-only worker policy. Keeping this beside the fixed-tick loop makes
+ * acceptance deterministic and prevents the UI/offline route from inventing
+ * work or payouts.
+ */
+function maybeAcceptAutoJob(state: SimulationState): SimulationState {
+  const policy = state.autoJobs ?? createInitialAutoJobsState();
+  if (!autoJobsUnlockProgress(state).unlocked)
+    return setAutoJobsStatus(
+      state,
+      "Complete three successful jobs to unlock Auto Jobs.",
+      "locked",
+    );
+  if (!policy.enabled && policy.lastStopReason === "failed-task") return state;
+  if (!policy.enabled)
+    return setAutoJobsStatus(state, "Auto Jobs is off.", "disabled");
+  if (state.career.runEnding)
+    return setAutoJobsStatus(state, "Run ended.", "run-ended");
+  if (state.jobs.paused)
+    return setAutoJobsStatus(state, "Processing is paused.", "paused");
+  if (state.jobs.activeTask && state.jobs.activeTask.source !== "auto")
+    return setAutoJobsStatus(
+      state,
+      "Manual task has priority.",
+      "no-eligible-offer",
+    );
+  if (state.jobs.waitingTasks.some((task) => task.source !== "auto"))
+    return setAutoJobsStatus(
+      state,
+      "Manual queue has priority.",
+      "no-eligible-offer",
+    );
+  if (
+    state.jobs.activeTask?.source === "auto" ||
+    state.jobs.waitingTasks.some((task) => task.source === "auto")
+  )
+    return setAutoJobsStatus(state, "Auto task in progress.", "running");
+  if (state.jobs.queued >= MAX_QUEUED_TASKS)
+    return setAutoJobsStatus(state, "Job queue is full.", "no-eligible-offer");
+
+  const preview = autoJobsOfferPreview(state);
+  if (!preview.offer)
+    return setAutoJobsStatus(
+      state,
+      preview.reason,
+      autoJobsStopReasonFor(preview.reason),
+    );
+
+  const sequence = state.jobs.nextTaskSequence;
+  const task: QueuedTask = {
+    id: `auto-task-${state.tick}-${sequence}`,
+    workloadId: preview.offer.workloadId,
+    lockedGrossQuote: preview.offer.quote.grossQuote,
+    acceptedAtTick: state.tick,
+    progress: 0,
+    source: "auto",
+  };
+  const next = {
+    ...state,
+    autoJobs: {
+      ...policy,
+      accepted: policy.accepted + 1,
+      lastTaskId: task.id,
+      lastReason: `Accepted ${getWorkload(task.workloadId).name} at ${formatExactCurrency(task.lockedGrossQuote)}; ${preview.offer.marginPercent.toFixed(0)}% estimated margin.`,
+      lastStopReason: "running" as const,
+    },
+    jobs: {
+      ...state.jobs,
+      queued: state.jobs.queued + 1,
+      waitingTasks: [...state.jobs.waitingTasks, task],
+      nextTaskSequence: sequence + 1,
+    },
+  };
+  return appendEvent(next, {
+    kind: "info",
+    message: `Auto Jobs accepted ${getWorkload(task.workloadId).name.toLowerCase()} at ${formatExactCurrency(task.lockedGrossQuote)} gross; estimated ${preview.offer.marginPercent.toFixed(0)}% margin.`,
+    queuedTaskIds: [task.id],
+    queuedTaskWorkloadIds: [task.workloadId],
+    queuedTaskQuotes: [task.lockedGrossQuote],
+  });
+}
+
 export function workloadUnlockProgress(
   state: Pick<
     SimulationState,
@@ -3144,6 +3451,7 @@ export function createInitialState(
       waitingTasks: [],
       nextTaskSequence: 1,
     },
+    autoJobs: createInitialAutoJobsState(),
     lastSettlement: null,
     metrics: {} as PipelineMetrics,
     baselineMetrics: null,
@@ -5014,6 +5322,7 @@ function applyValidCommand(
             .grossQuote,
           acceptedAtTick: state.tick,
           progress: 0,
+          source: "manual",
         };
       });
       return appendEvent(
@@ -5048,6 +5357,9 @@ function applyValidCommand(
     case "CLEAR_WAITING_TASKS": {
       const count = state.jobs.waitingTasks.length;
       if (count === 0) return state;
+      const clearedAutoTasks = state.jobs.waitingTasks.some(
+        (task) => task.source === "auto",
+      );
       const clearedGuidedStarter =
         state.firstSession.step === "observe-settlement" &&
         state.firstSession.starterTaskId !== null &&
@@ -5065,6 +5377,15 @@ function applyValidCommand(
             queued: state.jobs.activeTask ? 1 : 0,
             waitingTasks: [],
           },
+          autoJobs: clearedAutoTasks
+            ? {
+                ...(state.autoJobs ?? createInitialAutoJobsState()),
+                enabled: false,
+                lastReason:
+                  "Waiting automatic jobs cleared; re-enable Auto Jobs when ready.",
+                lastStopReason: "disabled",
+              }
+            : state.autoJobs,
         },
         {
           kind: "info",
@@ -5923,6 +6244,60 @@ function applyValidCommand(
     case "QUEUE_LAB_RUN":
     case "FOUND_LAB":
       return applyLaboratoryCommand(state, command);
+    case "SET_AUTO_JOBS": {
+      const current = state.autoJobs ?? createInitialAutoJobsState();
+      const unlock = autoJobsUnlockProgress(state);
+      if (!unlock.unlocked && command.enabled)
+        return appendEvent(state, {
+          kind: "warning",
+          message: `Auto Jobs is locked: ${unlock.requirements.join(" · ")}.`,
+        });
+      const preferredCandidate =
+        command.preferredWorkloadId === undefined
+          ? current.preferredWorkloadId
+          : command.preferredWorkloadId;
+      const preferredWorkloadId =
+        preferredCandidate === null ||
+        findWorkload(preferredCandidate) !== undefined
+          ? preferredCandidate
+          : null;
+      const enabled = command.enabled && unlock.unlocked;
+      const minMarginPercent = clamp(
+        command.minMarginPercent ?? current.minMarginPercent,
+        0,
+        100,
+      );
+      const reserveCash = clamp(
+        command.reserveCash ?? current.reserveCash,
+        0,
+        1000,
+      );
+      const nextPolicy: AutoJobsState = {
+        ...current,
+        unlocked: unlock.unlocked,
+        enabled,
+        minMarginPercent,
+        reserveCash,
+        preferredWorkloadId,
+        lastReason: enabled
+          ? `Auto Jobs armed at ${minMarginPercent.toFixed(0)}% minimum margin.`
+          : "Auto Jobs is off.",
+        lastStopReason: enabled
+          ? "running"
+          : unlock.unlocked
+            ? "disabled"
+            : "locked",
+      };
+      return appendEvent(
+        { ...state, autoJobs: nextPolicy },
+        {
+          kind: "info",
+          message: enabled
+            ? `Auto Jobs enabled: accepts only safe, profitable offers at or above ${minMarginPercent.toFixed(0)}% estimated margin and protects ${formatExactCurrency(reserveCash)} cash.`
+            : "Auto Jobs disabled. Active work can finish; no new automatic jobs will be accepted.",
+        },
+      );
+    }
     case "SET_OFFLINE_POLICY": {
       const maxHours = round(
         Math.floor(
@@ -6263,6 +6638,7 @@ function advanceTickQuantum(
   }
   next = advanceResearch(next, elapsed);
   next = advanceLaboratory(next, elapsed);
+  next = maybeAcceptAutoJob(next);
   if (next.jobs.paused) return recalculate(next);
   next = startNextTask(next);
   if (!next.jobs.activeTask) {
@@ -6304,6 +6680,7 @@ function advanceTickQuantum(
         ? "memory-capacity-exceeded"
         : "malformed-output"
     : null;
+  const isAutoTask = task.source === "auto";
   const grossPayout = failed ? 0 : task.lockedGrossQuote;
   const operatingCost = taskMetrics.operatingCost;
   const operatingCostPaid = round(
@@ -6348,6 +6725,35 @@ function advanceTickQuantum(
         3,
       ),
     },
+    autoJobs: isAutoTask
+      ? (() => {
+          const current = next.autoJobs ?? createInitialAutoJobsState();
+          return {
+            ...current,
+            enabled: failed ? false : current.enabled,
+            completed: current.completed + (failed ? 0 : 1),
+            failed: current.failed + (failed ? 1 : 0),
+            grossEarned: round(current.grossEarned + grossPayout, 3),
+            operatingCostsPaid: round(
+              current.operatingCostsPaid + operatingCostPaid,
+              3,
+            ),
+            netChange: round(
+              current.netChange + grossPayout - operatingCostPaid,
+              3,
+            ),
+            lastTaskId: task.id,
+            lastReason: failed
+              ? `Auto task failed; ${settlementCurrency(operatingCostPaid)} operating cost paid. Automation stopped.`
+              : `Auto task completed for ${settlementCurrency(grossPayout)} gross; ${settlementCurrency(operatingCostPaid)} operating cost paid.`,
+            lastStopReason: failed
+              ? ("failed-task" as const)
+              : current.enabled
+                ? ("running" as const)
+                : ("disabled" as const),
+          };
+        })()
+      : next.autoJobs,
     failedModuleId: failed
       ? firstFailureModule(
           next,
@@ -6406,6 +6812,7 @@ function advanceTickQuantum(
       settlementOperatingCostPaid: operatingCostPaid,
       settlementNetChange: round(moneyAfter - moneyBeforeSettlement, 3),
       message: `${workload.name} task ${task.id} completed; ${settlementCurrency(task.lockedGrossQuote)} gross payout earned before operating cost (locked quote) − ${settlementCurrency(operatingCost)} configured actual cost = ${signedSettlementCurrency(economicNet)} net. ${unpaidOperatingCost > 0 ? `${settlementCurrency(operatingCostPaid)} was paid and ${settlementCurrency(unpaidOperatingCost)} remains unpaid because cash cannot go below ${settlementCurrency(0)}.` : "The configured cost was paid in full."} Future ${workload.name} demand is lower and recovers with simulated time.`,
+      automationSource: isAutoTask ? "auto-jobs" : undefined,
     });
   } else {
     next = appendEvent(next, {
@@ -6431,6 +6838,7 @@ function advanceTickQuantum(
         taskMetrics.observability < 0.6
           ? "Low observability delayed isolation."
           : undefined,
+      automationSource: isAutoTask ? "auto-jobs" : undefined,
     });
   }
   return recalculate(refreshWorkloadUnlocks(next));
@@ -6874,6 +7282,9 @@ function isQueuedTaskValid(
     Number.isFinite(task.progress) &&
     task.progress >= 0 &&
     task.progress < 1 &&
+    (task.source === undefined ||
+      task.source === "manual" ||
+      task.source === "auto") &&
     (!waiting || task.progress === 0)
   );
 }
@@ -7026,6 +7437,15 @@ function isQueueLedgerPayloadValid(event: LedgerEvent): boolean {
     new Set(ids).size === ids.length &&
     workloadIds.every((id) => findWorkload(id) !== undefined) &&
     quotes.every((quote) => Number.isFinite(quote) && quote >= 0)
+  );
+}
+
+function isAutomationLedgerPayloadValid(event: LedgerEvent): boolean {
+  if (event.automationSource === undefined) return true;
+  return (
+    event.automationSource === "auto-jobs" &&
+    event.settlementTaskId !== undefined &&
+    (event.kind === "success" || event.kind === "failure")
   );
 }
 
@@ -7198,6 +7618,7 @@ function isStateStructurallyValid(value: unknown): value is SimulationState {
       isOpportunityStateShapeValid(state.opportunities, state.tick) &&
       (state.relationships === undefined ||
         isRelationshipStateShapeValid(state.relationships, state.tick)) &&
+      (state.autoJobs === undefined || isAutoJobsStateValid(state.autoJobs)) &&
       nonnegativeIntegers.every(
         (value) => Number.isSafeInteger(value) && value >= 0,
       ) &&
@@ -7304,6 +7725,7 @@ function isStateStructurallyValid(value: unknown): value is SimulationState {
               event.settlementTaskId !== undefined &&
               isJobSettlementFailureCause(event.settlementFailureCause))) &&
           isSettlementLedgerPayloadValid(event) &&
+          isAutomationLedgerPayloadValid(event) &&
           isCapitalPurchaseLedgerPayloadValid(event) &&
           isExpansionActivationLedgerPayloadValid(event) &&
           isModuleTopologyLedgerPayloadValid(event) &&
@@ -7612,6 +8034,7 @@ export function restoreSimulationState(
     const storedLongProjects = record.longProjects;
     const storedOpportunities = record.opportunities;
     const storedRelationships = record.relationships;
+    const storedAutoJobs = record.autoJobs;
     const storedCareer = record.career;
     const careerWithSpecialization =
       typeof storedCareer === "object" && storedCareer !== null
@@ -7676,6 +8099,10 @@ export function restoreSimulationState(
     const relationships = relationshipsShapeValid
       ? storedRelationships
       : createInitialRelationshipState();
+    const autoJobsShapeValid = isAutoJobsStateValid(storedAutoJobs);
+    const autoJobs = autoJobsShapeValid
+      ? storedAutoJobs
+      : createInitialAutoJobsState();
     let candidate = {
       ...record,
       contentVersion: CONTENT_VERSION,
@@ -7686,6 +8113,7 @@ export function restoreSimulationState(
       longProjects,
       opportunities,
       relationships,
+      autoJobs,
       career: careerWithSpecialization,
       migration,
       integrity: isIntegrityShapeValid(record.integrity)
@@ -7745,6 +8173,8 @@ export function restoreSimulationState(
         migration,
         "schema-v7-dynamic-opportunities-added",
       );
+    if (storedAutoJobs === undefined || !autoJobsShapeValid)
+      migration = withMigrationStep(migration, "schema-v7-auto-jobs-added");
     // The seal authenticates the complete source snapshot. Validate its
     // migrated shape, then refresh only derived metadata before resealing;
     // no mutable ledger reconstruction is permitted at this boundary.
@@ -7785,6 +8215,7 @@ export function restoreSimulationState(
       migration,
       "schema-v7-relationship-rail-added",
     );
+    migration = withMigrationStep(migration, "schema-v7-auto-jobs-added");
     const legacyCareer =
       typeof record.career === "object" && record.career !== null
         ? (record.career as Record<string, unknown>)
@@ -7797,6 +8228,7 @@ export function restoreSimulationState(
       integrity: EMPTY_INTEGRITY,
       firstSession: legacyFirstSessionProgress(),
       relationships: createInitialRelationshipState(),
+      autoJobs: createInitialAutoJobsState(),
       research: createInitialResearchState(),
       hypeFear: createInitialHypeFearState(),
       laboratory: createInitialLaboratoryState(
@@ -7840,6 +8272,7 @@ export function restoreSimulationState(
       migration,
       "schema-v7-relationship-rail-added",
     );
+    migration = withMigrationStep(migration, "schema-v7-auto-jobs-added");
     const candidate = baselineOpportunityProgress({
       ...record,
       schemaVersion: SCHEMA_VERSION,
@@ -7848,6 +8281,7 @@ export function restoreSimulationState(
       integrity: EMPTY_INTEGRITY,
       firstSession: legacyFirstSessionProgress(),
       relationships: createInitialRelationshipState(),
+      autoJobs: createInitialAutoJobsState(),
       research: createInitialResearchState(),
       hypeFear: createInitialHypeFearState(),
       laboratory: createInitialLaboratoryState(
