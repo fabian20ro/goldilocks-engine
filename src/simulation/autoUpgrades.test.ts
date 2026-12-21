@@ -113,4 +113,87 @@ describe("Auto Upgrades", () => {
     expect(restored.autoUpgrades?.purchased).toBe(0);
     expect(restored.ownedModuleIds).toEqual(state.ownedModuleIds);
   });
+
+  it("fails closed for missing or future unlock provenance", () => {
+    const state = readyState(183_006);
+    const missingProvenance = { ...state.autoUpgrades! } as Record<
+      string,
+      unknown
+    >;
+    delete missingProvenance.unlockEarnedAtManualCompleted;
+    const missing = restoreSimulationState(
+      sealSimulationState({
+        ...state,
+        autoUpgrades: missingProvenance as never,
+      }),
+      state.seed,
+    );
+    expect(missing.autoUpgrades).toMatchObject({
+      enabled: false,
+      unlocked: false,
+      reinvestmentPool: 0,
+    });
+
+    const future = restoreSimulationState(
+      sealSimulationState({
+        ...state,
+        autoUpgrades: {
+          ...state.autoUpgrades!,
+          unlockEarnedAtManualCompleted: 99,
+        },
+      }),
+      state.seed,
+    );
+    expect(future.autoUpgrades).toMatchObject({
+      enabled: false,
+      unlocked: false,
+      reinvestmentPool: 0,
+    });
+
+    const malformed = restoreSimulationState(
+      sealSimulationState({
+        ...state,
+        autoUpgrades: {
+          ...state.autoUpgrades!,
+          unlockEarnedAtManualCompleted: "six" as never,
+        },
+      }),
+      state.seed,
+    );
+    expect(malformed.autoUpgrades).toMatchObject({
+      enabled: false,
+      unlocked: false,
+      reinvestmentPool: 0,
+    });
+  });
+
+  it("rejects fabricated pool plus spend while preserving a valid restore", () => {
+    const valid = restoreSimulationState(readyState(183_007), 183_007);
+    expect(valid.autoUpgrades).toMatchObject({
+      enabled: true,
+      unlocked: true,
+      reinvestmentPool: 50,
+      spent: 0,
+    });
+
+    const forged = restoreSimulationState(
+      sealSimulationState({
+        ...readyState(183_008),
+        autoUpgrades: {
+          ...readyState(183_008).autoUpgrades!,
+          reinvestmentPool: 100,
+          spent: 100,
+          purchased: 1,
+        },
+      }),
+      183_008,
+    );
+    expect(forged.autoUpgrades).toMatchObject({
+      enabled: false,
+      unlocked: false,
+      reinvestmentPool: 0,
+      spent: 0,
+      purchased: 0,
+    });
+  });
 });

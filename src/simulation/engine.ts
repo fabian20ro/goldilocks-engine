@@ -3526,7 +3526,17 @@ export function autoUpgradesUnlockProgress(
   const autoJobsUnlocked = autoJobsUnlockProgress(state).unlocked;
   const policy = state.autoUpgrades;
   const watermark = policy?.unlockEarnedAtManualCompleted;
+  const autoJobsRailTrusted =
+    state.autoJobs === undefined || isAutoJobsStateValid(state.autoJobs);
+  const policyProvenanceTrusted =
+    policy === undefined ||
+    (isAutoUpgradesStateValid(policy) &&
+      (watermark === null ||
+        (typeof watermark === "number" && watermark <= manualCompleted)));
   const earnedWatermark =
+    autoJobsRailTrusted &&
+    policyProvenanceTrusted &&
+    autoJobsUnlocked &&
     policy?.unlocked === true &&
     typeof watermark === "number" &&
     Number.isSafeInteger(watermark) &&
@@ -3539,8 +3549,10 @@ export function autoUpgradesUnlockProgress(
   ];
   return {
     unlocked:
-      earnedWatermark ||
-      (autoJobsUnlocked &&
+      (autoJobsRailTrusted && policyProvenanceTrusted && earnedWatermark) ||
+      (autoJobsRailTrusted &&
+        policyProvenanceTrusted &&
+        autoJobsUnlocked &&
         manualCompleted >= AUTO_UPGRADES_UNLOCK_COMPLETED &&
         state.resources.reputation >= AUTO_UPGRADES_UNLOCK_REPUTATION),
     requirements,
@@ -4088,12 +4100,18 @@ function isAutoUpgradesStateConsistent(state: SimulationState): boolean {
   if (!policy) return true;
   const manualCompleted =
     state.autoJobs?.manualCompleted ?? state.jobs.completed;
+  const watermarkConsistent =
+    policy.unlockEarnedAtManualCompleted === null ||
+    policy.unlockEarnedAtManualCompleted <= manualCompleted;
   return (
     isAutoUpgradesStateValid(policy) &&
     policy.manualCompleted <= manualCompleted &&
+    watermarkConsistent &&
+    (!policy.unlocked || autoUpgradesUnlockProgress(state).unlocked) &&
     policy.purchased <= state.jobs.completed + 1 &&
     policy.spent <= state.jobs.grossEarned + 0.000_001 &&
-    policy.reinvestmentPool <= state.jobs.grossEarned + 0.000_001
+    policy.reinvestmentPool <= state.jobs.grossEarned + 0.000_001 &&
+    policy.spent + policy.reinvestmentPool <= state.jobs.grossEarned + 0.000_001
   );
 }
 
@@ -4135,11 +4153,7 @@ function normalizeAutoUpgradesState(state: SimulationState): SimulationState {
   }
   if (!isAutoUpgradesStateValid(raw) || !isAutoUpgradesStateConsistent(state))
     return { ...state, autoUpgrades: disabledAutoUpgradesFallback(state) };
-  const earnedWatermark =
-    raw.unlocked &&
-    raw.unlockEarnedAtManualCompleted !== null &&
-    raw.unlockEarnedAtManualCompleted <= manualCompleted;
-  const unlocked = earnedWatermark || gate;
+  const unlocked = gate;
   const next: AutoUpgradesState = {
     ...raw,
     manualCompleted,

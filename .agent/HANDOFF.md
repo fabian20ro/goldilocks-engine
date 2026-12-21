@@ -1,3 +1,105 @@
+# Candidate handoff — Round 184 Auto Upgrades trust-boundary repair
+
+Implementation base: `a341cee3b291e29e9c531ac75c07e1037bf52a16`. Development
+candidate only. Independent Verifier review and publication remain pending.
+
+## Implemented behavior summary
+
+- Auto Upgrades unlock provenance now fails closed when the optional Auto Jobs
+  rail is missing, malformed, or locked. A persisted policy watermark cannot
+  bypass the trusted Auto Jobs prerequisite or advance beyond manual progress.
+- Auto Upgrades restore consistency now bounds the combined `spent` and
+  `reinvestmentPool` ledger against realized gross earnings, rejecting forged
+  pool-plus-spend balances while preserving valid current restores.
+- Added focused recovery tests for missing, future, and malformed unlock
+  provenance; forged aggregate capital; and a valid persisted restore.
+- Pinned development `jsdom` to `27.3.0`, which brings `parse5` to `8.1.1`
+  and removes the reported high development audit advisories without changing
+  the shipped production dependency graph.
+
+## Plan requirements covered
+
+- Preserves D-108 Auto Upgrades' online-only Worker policy, explicit player
+  control, safe-save/fail-closed behavior, no retroactive or duplicate accrual,
+  and the Auto Jobs prerequisite.
+- Preserves schema 7 and the existing owned catalogue; malformed optional rails
+  reset only the affected automation policy.
+- No `plan.md` or immutable verifier report edits.
+
+## Verifier findings resolved
+
+- V-183-001: a persisted Auto Upgrades watermark no longer unlocks the policy
+  when the Auto Jobs prerequisite is explicitly locked or untrusted.
+- V-183-002: restore rejects independently plausible but jointly impossible
+  `spent + reinvestmentPool` totals instead of accepting fabricated capital.
+- Allied missing/malformed/future provenance and valid-restore cases are covered
+  by `src/simulation/autoUpgrades.test.ts`.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npm test
+npm run build:pages
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/round-183-auto-upgrades.spec.ts \
+  tests/e2e/round-175-auto-jobs.spec.ts \
+  tests/e2e/round-177-auto-routing.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-184-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5415 \
+  ./scripts/verify --profile=development
+```
+
+`./scripts/setup` uses the ignored repository-local npm and Playwright caches;
+`./scripts/run` serves deterministic loopback startup. The final development
+gate completed with 608 unit tests, 454 Chromium/PWA tests, 2 Pages/offline
+tests, and zero production vulnerabilities. The development profile records
+the M7B commercial gate as parked under D-044.
+
+## Important architectural decisions
+
+- The unlock watermark is evidence only when the Auto Jobs rail and its own
+  provenance are trusted; normalization derives the current unlock state from
+  the live gate rather than trusting a raw persisted boolean.
+- The capital ledger uses a joint invariant: realized gross earnings must cover
+  both already-spent capital and the remaining reinvestment pool.
+- `jsdom@27.3.0` is an exact Node-compatible development pin; production code
+  and the production dependency audit remain unchanged.
+
+## Known limitations and risks
+
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- Auto Upgrades does not equip, place, or activate purchased assets.
+- Independent Verifier review and publication remain pending; this is not an
+  acceptance verdict.
+
+## Checks not run
+
+- An exploratory `npm test -- --runInBand` was invalid for Vitest and failed on
+  the unknown option; canonical `npm test` passed afterward.
+- Full-release commercial verification and hosted deployment remain out of
+  scope under D-044.
+
+## Focused evidence
+
+- `npx vitest run --coverage=false src/simulation/autoUpgrades.test.ts src/simulation/verifierRound183AutoUpgrades.test.ts` passed 9 tests.
+- Focused Auto Upgrades, Auto Jobs, Auto Routing, and round-183 unit tests
+  passed 39 tests; full `npm test` passed 608 tests across 111 files.
+- `npm run format:check`, `npm run lint`, `npm run typecheck`, and
+  `npm run build:pages` passed.
+- Focused browser suites passed 9/9 at the supported portrait surfaces.
+- `npm audit --omit=dev --audit-level=high` and full high-severity audit both
+  reported zero vulnerabilities after the jsdom/parse5 pin.
+
+## Final evidence
+
+- `VERIFY_EVIDENCE_DIR=.cache/verification/round-184-final npm_config_cache="$PWD/.cache/npm" PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5415 ./scripts/verify --profile=development` exited 0. Its evidence directory records catalog validation, locked setup, formatting, lint, typecheck, 608 unit tests, balance lanes, build, production audit, 454 Chromium/PWA tests, and 2 Pages/offline tests. M7B remains parked under D-044.
+
 # Candidate handoff — Round 183 Auto Upgrades
 
 Implementation base: `e5f55c9f39d5e9a0318c99a308d499dbda028db2`. Development
