@@ -1,3 +1,99 @@
+# Candidate handoff — Round 182 dependency vulnerability remediation
+
+Implementation base: `085212d6d2ab00e516b34f72f7ce6486251adf5d`. Development
+candidate only; no independent Verifier verdict, publication, or deployment.
+
+## Implemented behavior summary
+
+- Updated the pinned development toolchain to patched compatible releases
+  `vite@8.4.5`, `vitest@4.1.12`, `@vitest/coverage-v8@4.1.12`, and
+  `typescript-eslint@8.77.0`.
+- Refreshed the lockfile transitive graph, including patched `cross-spawn`,
+  `brace-expansion`, `js-yaml`, `nanoid`, `postcss`, `semver`, `source-map-js`,
+  and `ws` versions.
+- Kept React and React DOM as the only production dependencies. No shipped
+  gameplay, simulation, persistence, navigation, or PWA behavior changed.
+
+## Plan requirements covered
+
+- Preserves D-026's production/development dependency boundary and pinned
+  manifest contract.
+- Restores the zero-vulnerability requirement in the full dependency audit
+  while retaining the existing reproducible npm/Playwright setup.
+- No `plan.md` or immutable verifier report edits.
+
+## Verifier findings resolved
+
+- No unresolved verifier finding was present at implementation start. This
+  candidate addresses the user-requested dependency advisories reported by
+  npm audit, including the critical Vite and cross-spawn chains.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npm test
+npm run test:e2e
+npm run test:e2e:pages
+npm audit
+npm audit --omit=dev --audit-level=high
+VERIFY_EVIDENCE_DIR=.cache/verification/round-182-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5415 \
+  ./scripts/verify --profile=development
+```
+
+`./scripts/setup` runs locked `npm ci` and installs pinned Chromium/WebKit into
+the ignored repository-local `.cache/ms-playwright` directory. `./scripts/run`
+serves the deterministic loopback startup.
+
+## Important architectural decisions
+
+- Direct versions remain exact pins in both `package.json` and the lockfile.
+- Updates stay within the existing Node 20.19+/22.12+ engine and tool major
+  lines, avoiding a broad toolchain migration.
+- Production audit remains separate from the all-dependency audit. Both were
+  run after the lock refresh and reported zero vulnerabilities.
+
+## Known limitations and risks
+
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- Independent Verifier review and publication/deployment remain pending.
+- The npm audit advisory database is time-sensitive and should be rerun on
+  future dependency changes.
+
+## Checks not run
+
+- Full-release commercial verification remains intentionally unrun because
+  M7B is parked under D-044. The development profile records that gate as
+  blocked and completes every locally testable lane.
+- Full-release commercial verification and hosted deployment are out of scope
+  for this candidate.
+
+## Focused evidence
+
+- Clean locked install passed with `npm ci --ignore-scripts --prefer-offline`.
+- `npm run format:check`, `npm run lint`, and `npm run typecheck` passed.
+- `npm test` passed with 109 files and 599 tests.
+- `npm audit` and `npm audit --omit=dev --audit-level=high` each reported zero
+  vulnerabilities.
+
+## Final evidence
+
+- `VERIFY_EVIDENCE_DIR=.cache/verification/round-182-final npm_config_cache="$PWD/.cache/npm" PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5415 ./scripts/verify --profile=development` passed after rerunning with external permission for the sandbox-blocked tsx IPC boundary.
+- Verification catalog, setup, format, lint, typecheck, 599 unit tests,
+  balances, build, production audit, 451 Chromium/PWA tests, and 2 Pages/
+  offline tests passed. The report records the parked M7B gate as blocked.
+
+## Candidate commit
+
+- Exact SHA returned separately after the final development gate and clean
+  status check.
+
 # Candidate handoff — Round 181 malformed Auto Jobs rail recovery
 
 Implementation base: `ff17bb0338074c462c7dcdaedc3129caf4a45296`. Development
