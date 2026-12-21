@@ -1300,6 +1300,28 @@
         ".agent/verification/round-180.md"
       ],
       "note": "A validly sealed save with malformed Auto Jobs paid accounting and an already accepted automatic task falls back to a fresh run instead of preserving unrelated progress while disabling the corrupted optional automation rails."
+    },
+    {
+      "id": "V-183-001",
+      "match": { "exact": ["V-183-001"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "src/simulation/verifierRound183AutoUpgrades.test.ts",
+        ".agent/verification/round-183.md"
+      ],
+      "note": "A persisted Auto Upgrades unlock watermark can activate the policy while the prerequisite Auto Jobs rail is explicitly locked, bypassing the required Auto Jobs prerequisite."
+    },
+    {
+      "id": "V-183-002",
+      "match": { "exact": ["V-183-002"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "src/simulation/verifierRound183AutoUpgrades.test.ts",
+        ".agent/verification/round-183.md"
+      ],
+      "note": "A shape-valid persisted Auto Upgrades rail accepts reinvestmentPool plus spent totals greater than realized gross profit, preserving fabricated capital instead of failing closed."
     }
   ],
   "supersededProbes": [
