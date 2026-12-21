@@ -2816,3 +2816,55 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   recovery notice. At 320px, Rules keeps the live preview and controls visible,
   collapsing only secondary settled/reason text; Info remains a separate
   disclosure with no fixed-nav overlap.
+
+## D-107 — Auto Routing is an explicit, paid, Worker-owned Auto Jobs policy
+
+- **Decision:** Add Auto Routing as an opt-in extension inside the existing Jobs
+  → Resource policy surface. The player approves only existing saved presets,
+  with support for three or more presets (bounded to six), then chooses one of
+  three distinct strategies: estimated net per hour, reliability, or least
+  operating cost. Routing is off by default, starts with no approved presets,
+  and defaults to estimated net per hour.
+- **Ranking boundary:** Before an automatic contract, the Worker validates each
+  approved preset against the current owned hardware, modules, slot topology,
+  workload/expansion unlocks, safety, reserve, margin, current demand, and
+  quote. Net/hour uses expected net after switching cost divided by processing
+  time plus setup delay; reliability uses modeled pipeline reliability; least
+  operating cost uses the existing per-contract operating-cost metric. A
+  preferred workload narrows the eligible pool when available, but an incumbent
+  already serving that same preferred workload and ranking better remains in
+  place. If the preferred pool has no safe candidate, routing marks the safe
+  fallback. Equal scores deterministically favor staying, then stable preset ID.
+- **Cost/setup boundary:** A real `$0.25` switch fee is deducted once before a
+  route change and is included in preview, margin/reserve checks, Auto Jobs
+  net, rankings, ledger provenance, and realized settlement accounting. Each
+  paid change creates a fixed `2.0` real Worker-second setup delay; no contract
+  processes during setup. Pause freezes the delay, disabling routing preserves
+  remaining paid setup, and re-enabling does not create a free or repeated
+  charge. An exact current saved preset costs nothing; a valid unsaved current
+  rig is scored as the incumbent and is never assigned a losing preset ID.
+- **Authority/manual boundary:** Only the online Worker may compare, switch,
+  charge, or start setup. Auto Routing never runs through offline policy, a UI
+  timer, an upgrade purchase, or an unexpected unlock/equip. Manual active or
+  queued work has priority. Any manual rig/configuration command detaches the
+  active route and leaves the player in control; the explicit Apply, Turn on,
+  and Stop controls are the only route-policy mutations.
+- **Persistence boundary:** `autoRouting` is optional schema-7 state and
+  `switchingCostsPaid` is retained in the Auto Jobs accounting rail. Saves copy
+  approved preset snapshots and restore only owned, unlocked, topology-valid,
+  duplicate-free configurations with a valid active ID and matching paid
+  totals. Missing legacy routing defaults off; malformed, stale, forged, or
+  removed presets fail closed to the disabled default without stale setup or
+  charges. Deleting a player preset removes it from the approved route set.
+- **Presentation boundary:** The route editor remains a compact nested Jobs
+  disclosure with minimal labels and a separate Info explanation. Each preset
+  is a whole 44px touch target with its checkbox in an independent column; the
+  preview names stay/switch, why, fee, delay, and expected net. Closed details
+  are removed from layout so 320px, 393px, and large-text views remain above
+  the fixed navigation rail without adding a page scroll surface.
+- **Evidence boundary:** Candidate `01d9b0edc6e428d01ef835a661c173e7dfad53bf`
+  contains the Worker, UI, persistence, focused 22-test simulation matrix,
+  and 3-case 320/393/large-text browser journey. The canonical development
+  gate reached lint and stopped on a dead E2E fixture constant; the constant
+  was repaired and focused lint, typecheck, simulation, and browser checks
+  passed afterward. Independent verification must rerun the canonical gate.
