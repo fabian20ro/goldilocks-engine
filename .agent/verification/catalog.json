@@ -1388,6 +1388,28 @@
         ".agent/verification/round-186.md"
       ],
       "note": "A manual capital purchase followed by a copied Auto Upgrades notice is accepted as automated purchase history, so the restore boundary still cannot distinguish manual from Worker-owned spending."
+    },
+    {
+      "id": "V-187-001",
+      "match": { "exact": ["V-187-001"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "src/simulation/verifierRound187AutoUpgrades.test.ts",
+        ".agent/verification/round-187.md"
+      ],
+      "note": "A persisted Auto Upgrades reinvestment pool is bounded by cumulative gross payout instead of positive realized net, so a zero-net run can restore fabricated capital."
+    },
+    {
+      "id": "V-187-002",
+      "match": { "exact": ["V-187-002"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "src/simulation/verifierRound187AutoUpgrades.test.ts",
+        ".agent/verification/round-187.md"
+      ],
+      "note": "A manual capital purchase plus copied Auto Upgrades source and notice markers is accepted as Worker-owned purchase history, so provenance is not immutable at restore."
     }
   ],
   "supersededProbes": [
