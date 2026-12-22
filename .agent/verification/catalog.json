@@ -1465,6 +1465,17 @@
         ".agent/verification/round-190.md"
       ],
       "note": "A malformed secondary Breakthroughs lane task causes the entire sealed run to reset instead of returning the task to the ordinary waiting rail with its identity and progress preserved."
+    },
+    {
+      "id": "V-192-001",
+      "match": { "exact": ["V-192-001"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "src/simulation/verifierRound192OfflineAutomation.test.ts",
+        ".agent/verification/round-192.md"
+      ],
+      "note": "A malformed Offline Automation return report with a request beyond the bounded interval and a future end tick is accepted during restore instead of resetting only the optional rail."
     }
   ],
   "supersededProbes": [
