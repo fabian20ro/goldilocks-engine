@@ -9,6 +9,7 @@ import {
   sealSimulationState,
   tick,
 } from "./engine";
+import { modules } from "./catalog";
 import type { SimulationState } from "./types";
 
 function readyState(seed = 183_001): SimulationState {
@@ -69,6 +70,15 @@ describe("Auto Upgrades", () => {
     const settled = tick(state, 60);
     expect(settled.autoUpgrades?.purchased).toBe(1);
     expect(settled.autoUpgrades?.lastPurchaseId).toBe(before?.itemId);
+    expect(settled.autoUpgrades?.purchaseHistory).toHaveLength(1);
+    expect(
+      settled.ledger.some(
+        (event) =>
+          event.id ===
+            settled.autoUpgrades?.purchaseHistory?.[0]?.ledgerEventId &&
+          event.capitalPurchaseId === before?.itemId,
+      ),
+    ).toBe(true);
     expect(settled.resources.money).toBeGreaterThanOrEqual(
       settled.autoUpgrades!.reserveCash,
     );
@@ -195,5 +205,149 @@ describe("Auto Upgrades", () => {
       spent: 0,
       purchased: 0,
     });
+  });
+
+  it("derives exact automated accounting from unique paid ownership evidence", () => {
+    const purchased = tick(
+      applyCommand(readyState(183_009), { type: "QUEUE_JOBS", count: 1 }),
+      60,
+    );
+    const history = purchased.autoUpgrades?.purchaseHistory ?? [];
+    expect(history).toHaveLength(1);
+    const record = history[0]!;
+    expect(purchased.autoUpgrades?.spent).toBe(record.cost);
+    expect(purchased.autoUpgrades?.purchased).toBe(1);
+
+    const legacyRestore = restoreSimulationState(
+      sealSimulationState({
+        ...purchased,
+        autoUpgrades: {
+          ...purchased.autoUpgrades!,
+          purchaseHistory: undefined,
+        },
+      }),
+      purchased.seed,
+    );
+    expect(legacyRestore.autoUpgrades?.purchaseHistory).toEqual(history);
+    expect(legacyRestore.autoUpgrades?.spent).toBe(record.cost);
+
+    const mismatch = restoreSimulationState(
+      sealSimulationState({
+        ...purchased,
+        autoUpgrades: {
+          ...purchased.autoUpgrades!,
+          spent: record.cost + 1,
+        },
+      }),
+      purchased.seed,
+    );
+    expect(mismatch.autoUpgrades?.purchased).toBe(0);
+    expect(mismatch.autoUpgrades?.spent).toBe(0);
+
+    const countMismatch = restoreSimulationState(
+      sealSimulationState({
+        ...purchased,
+        autoUpgrades: {
+          ...purchased.autoUpgrades!,
+          purchased: 2,
+        },
+      }),
+      purchased.seed,
+    );
+    expect(countMismatch.autoUpgrades?.purchased).toBe(0);
+
+    const staleIdentity = restoreSimulationState(
+      sealSimulationState({
+        ...purchased,
+        autoUpgrades: {
+          ...purchased.autoUpgrades!,
+          lastPurchaseId: "stale-catalogue-id",
+        },
+      }),
+      purchased.seed,
+    );
+    expect(staleIdentity.autoUpgrades?.purchased).toBe(0);
+
+    const staleLedgerIdentity = restoreSimulationState(
+      sealSimulationState({
+        ...purchased,
+        autoUpgrades: {
+          ...purchased.autoUpgrades!,
+          purchaseHistory: [{ ...record, ledgerEventId: "stale-ledger-event" }],
+        },
+      }),
+      purchased.seed,
+    );
+    expect(staleLedgerIdentity.autoUpgrades?.purchased).toBe(0);
+
+    const missingOwnership = restoreSimulationState(
+      sealSimulationState({
+        ...purchased,
+        ownedHardwareIds:
+          record.kind === "hardware"
+            ? purchased.ownedHardwareIds.filter((id) => id !== record.itemId)
+            : purchased.ownedHardwareIds,
+        ownedModuleIds:
+          record.kind === "module"
+            ? purchased.ownedModuleIds.filter((id) => id !== record.itemId)
+            : purchased.ownedModuleIds,
+        ownedExpansionIds:
+          record.kind === "expansion"
+            ? purchased.ownedExpansionIds.filter((id) => id !== record.itemId)
+            : purchased.ownedExpansionIds,
+      }),
+      purchased.seed,
+    );
+    expect(missingOwnership.autoUpgrades?.purchased).toBe(0);
+
+    const impossibleId = restoreSimulationState(
+      sealSimulationState({
+        ...purchased,
+        autoUpgrades: {
+          ...purchased.autoUpgrades!,
+          purchaseHistory: [{ ...record, itemId: "not-a-catalogue-item" }],
+        },
+      }),
+      purchased.seed,
+    );
+    expect(impossibleId.autoUpgrades?.purchased).toBe(0);
+  });
+
+  it("keeps multiple automated purchases valid after ledger rollover and manual buying", () => {
+    let state = readyState(183_010);
+    state = tick(applyCommand(state, { type: "QUEUE_JOBS", count: 1 }), 60);
+    const firstHistory = state.autoUpgrades?.purchaseHistory ?? [];
+    expect(firstHistory).toHaveLength(1);
+
+    state = tick(applyCommand(state, { type: "QUEUE_JOBS", count: 1 }), 60);
+    const secondHistory = state.autoUpgrades?.purchaseHistory ?? [];
+    expect(secondHistory.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(secondHistory.map((entry) => entry.itemId)).size).toBe(
+      secondHistory.length,
+    );
+
+    let noisy = state;
+    for (let index = 0; index < 100; index += 1)
+      noisy = applyCommand(noisy, {
+        type: "SET_WORKLOAD",
+        workloadId: "interactive-chat",
+      });
+    const restored = restoreSimulationState(noisy, noisy.seed);
+    expect(restored.autoUpgrades?.purchaseHistory).toEqual(secondHistory);
+    expect(restored.autoUpgrades?.spent).toBe(state.autoUpgrades?.spent);
+
+    const manualModule = modules.find(
+      (module) =>
+        module.purchaseCost > 0 &&
+        !module.projectRewardOnly &&
+        !secondHistory.some((entry) => entry.itemId === module.id),
+    );
+    expect(manualModule).toBeDefined();
+    const manual = applyCommand(restored, {
+      type: "BUY_MODULE",
+      moduleId: manualModule!.id,
+    });
+    expect(manual.ownedModuleIds).toContain(manualModule!.id);
+    expect(manual.autoUpgrades?.purchaseHistory).toEqual(secondHistory);
   });
 });

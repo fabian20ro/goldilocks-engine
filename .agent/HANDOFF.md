@@ -1,3 +1,122 @@
+# Candidate handoff — Round 185 Auto Upgrades purchase provenance closure
+
+Implementation base: `f373c92c8fd9bcec45ec683e96870d5e62044aaf`. Development
+candidate only. Independent Verifier review and publication remain pending.
+
+## Implemented behavior summary
+
+- Auto Upgrades now records one durable purchase-history entry for every
+  automated capital purchase: unique catalogue identity, exact catalogue cost,
+  purchase kind, simulation tick, and the exact capital-purchase ledger ID.
+- Restore consistency derives automated accounting from that unique paid
+  ownership evidence. `purchased`, `spent`, `lastPurchaseId`, and
+  `lastPurchaseKind` must match the complete history; each item must be owned,
+  non-reward-only, catalogue-priced, and backed by a matching retained ledger
+  event when that event has not rolled out of the bounded ledger.
+- Legacy schema-7 Auto Upgrades saves without the new optional history are
+  reconstructed from adjacent engine-authored capital-purchase/Auto Upgrades
+  events when retained. New history survives ledger rollover, so multiple
+  valid automated purchases remain restorable after old ledger entries age out.
+- Malformed, stale, impossible, duplicate, count-mismatched, cost-mismatched,
+  identity-mismatched, or ownership-mismatched purchase evidence fails closed
+  to the disabled Auto Upgrades rail without mutating catalogue ownership.
+- Added Rule-of-Three tests for normal exact accounting, adversarial identity /
+  count / cost / ownership recovery, legacy restore, multiple purchases across
+  ledger rollover, and coexistence with a manual purchase. The round-184
+  verifier fixture received formatting-only normalization so the canonical
+  format lane remains deterministic.
+
+## Plan requirements covered
+
+- Resolves V-184-001 and V-184-002 under D-108 and M7D-SAVE-002.
+- Preserves D-108's explicit ownership handoff: Auto Upgrades buys ownership
+  only; manual Build/Upgrades actions still equip, place, or activate items.
+- Preserves schema 7, exact capital ledger accounting, optional-rail recovery,
+  manual purchase history, and bounded ledger behavior. No `plan.md` edit and
+  no immutable verifier report edit.
+
+## Verifier findings resolved
+
+- V-184-001: nonzero persisted automated spend without a unique paid purchase
+  record now resets the rail.
+- V-184-002: persisted purchase count/identity without matching exact spend and
+  ownership evidence now resets the rail.
+- Allied coverage: positive-but-mismatched totals, count mismatch, stale last
+  identity, unknown/stale IDs, kind/cost mismatch, missing ownership, duplicate
+  identities, multiple purchases, bounded-ledger rollover, legacy auto history,
+  and manual purchase coexistence.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npm test
+npm run build:pages
+E2E_PORT=5415 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/round-183-auto-upgrades.spec.ts \
+  tests/e2e/round-175-auto-jobs.spec.ts \
+  tests/e2e/round-177-auto-routing.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-185-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5415 \
+  ./scripts/verify --profile=development
+```
+
+`./scripts/setup` uses ignored repository-local npm and Playwright caches;
+`./scripts/run` serves deterministic loopback startup. The final development
+gate completed with 614 unit tests, all balance lanes, 454 Chromium/PWA tests,
+2 Pages/offline tests, and zero production vulnerabilities. M7B remains parked
+under D-044.
+
+## Important architectural decisions
+
+- `purchaseHistory` is an optional schema-7 field for backward compatibility;
+  an empty aggregate rail remains valid without it, while nonzero legacy
+  aggregates require exact retained ledger reconstruction.
+- History records are unique by catalogue item and ledger event, and exact
+  catalogue costs are recomputed during restore rather than trusting persisted
+  cost fields. Retained ledger events are cross-checked; rolled-out events are
+  represented by the durable unique history plus current ownership.
+- Legacy history inference uses only an engine-authored structured capital
+  purchase immediately followed by the exact Auto Upgrades notice; manual
+  capital purchases are not attributed to automation.
+
+## Known limitations and risks
+
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- Auto Upgrades does not equip, place, or activate purchased assets.
+- Independent Verifier review and publication remain pending; this is not an
+  acceptance verdict.
+- An exploratory local `tsx` probe was blocked by sandbox IPC/then malformed
+  shell quoting; it was not verification evidence. Focused Vitest and browser
+  suites supplied the intended evidence.
+
+## Checks not run
+
+- Full-release commercial verification and hosted deployment remain out of
+  scope under D-044.
+- The first focused browser invocation could not bind loopback under sandbox
+  permissions; the same pinned 9-test suite passed with host permission.
+- No separate canonical retry was run after the successful Round 185 gate.
+
+## Focused evidence
+
+- Auto Upgrades + prior independent probes: 15 tests passed; combined Auto
+  Upgrades/Auto Jobs/Auto Routing/round-183/round-184 suite: 45 passed.
+- `npm test`: 614 tests across 112 files passed.
+- `npm run format:check`, `npm run lint`, `npm run typecheck`, and
+  `npm run build:pages` passed.
+- Focused portrait browser regressions passed 9/9 at 320px, 393px, and large
+  text.
+
+## Final evidence
+
+- `VERIFY_EVIDENCE_DIR=.cache/verification/round-185-final npm_config_cache="$PWD/.cache/npm" PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5415 ./scripts/verify --profile=development` exited 0. Evidence records catalog validation, locked setup, format, lint, typecheck, 614 unit tests, all balance lanes, build, production audit, 454 Chromium/PWA tests, and 2 Pages/offline tests. The M7B commercial gate remains explicitly parked under D-044.
+
 # Candidate handoff — Round 184 Auto Upgrades trust-boundary repair
 
 Implementation base: `a341cee3b291e29e9c531ac75c07e1037bf52a16`. Development

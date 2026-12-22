@@ -967,6 +967,16 @@ export type AutoUpgradeStrategy =
 
 export type AutoUpgradePurchaseKind = "hardware" | "module" | "expansion";
 
+/** Durable provenance for one unique automated capital purchase. */
+export interface AutoUpgradePurchaseRecord {
+  /** Exact capital-purchase ledger event when it remains in the bounded ledger. */
+  ledgerEventId: string;
+  itemId: string;
+  kind: AutoUpgradePurchaseKind;
+  cost: number;
+  tick: number;
+}
+
 export type AutoUpgradesStopReason =
   | "disabled"
   | "locked"
@@ -993,6 +1003,8 @@ export interface AutoUpgradesState {
   reinvestmentPool: number;
   purchased: number;
   spent: number;
+  /** Durable unique paid ownership evidence; survives bounded ledger rollover. */
+  purchaseHistory?: readonly AutoUpgradePurchaseRecord[];
   lastPurchaseId: string | null;
   lastPurchaseKind: AutoUpgradePurchaseKind | null;
   lastReason: string;

@@ -114,6 +114,7 @@ import {
   type AutoRoutingState,
   type AutoRoutingStrategy,
   type AutoUpgradePurchaseKind,
+  type AutoUpgradePurchaseRecord,
   type AutoUpgradesState,
   type AutoUpgradesStopReason,
   type AudienceId,
@@ -126,7 +127,7 @@ import {
   type OpportunityOutcome,
 } from "./types";
 import { formatCurrency, formatExactCurrency } from "./currency";
-import { allocateNextLedgerEvent } from "./ledgerIdentity";
+import { allocateNextLedgerEvent, parseLedgerEventId } from "./ledgerIdentity";
 import { findSupportedSaveGeneration } from "./saveSupport";
 import {
   careerSpecializationEffects,
@@ -3505,6 +3506,7 @@ export function createInitialAutoUpgradesState(): AutoUpgradesState {
     reinvestmentPool: 0,
     purchased: 0,
     spent: 0,
+    purchaseHistory: [],
     lastPurchaseId: null,
     lastPurchaseKind: null,
     lastReason:
@@ -4048,6 +4050,134 @@ export function autoUpgradesPreview(
   };
 }
 
+function autoUpgradePurchaseItem(
+  kind: AutoUpgradePurchaseKind,
+  itemId: string,
+):
+  | { name: string; purchaseCost: number; projectRewardOnly?: boolean }
+  | undefined {
+  if (kind === "hardware") return findHardware(itemId);
+  if (kind === "module") return findModule(itemId);
+  return findPipelineExpansion(itemId);
+}
+
+function autoUpgradePurchaseNotice(name: string, cost: number): string {
+  return `Auto Upgrades reinvested ${formatExactCurrency(cost)} in ${name}. Ownership is ready; equip, place, or activate it explicitly.`;
+}
+
+function isAutoUpgradePurchaseRecordValid(
+  value: unknown,
+): value is AutoUpgradePurchaseRecord {
+  if (typeof value !== "object" || value === null) return false;
+  const record = value as AutoUpgradePurchaseRecord;
+  const identity = parseLedgerEventId(record.ledgerEventId);
+  const item =
+    typeof record.kind === "string" && typeof record.itemId === "string"
+      ? autoUpgradePurchaseItem(record.kind, record.itemId)
+      : undefined;
+  return (
+    identity !== null &&
+    isText(record.ledgerEventId, 128) &&
+    record.ledgerEventId.length > 0 &&
+    isText(record.itemId, 128) &&
+    record.itemId.length > 0 &&
+    (record.kind === "hardware" ||
+      record.kind === "module" ||
+      record.kind === "expansion") &&
+    item !== undefined &&
+    !item.projectRewardOnly &&
+    Number.isFinite(record.cost) &&
+    record.cost > 0 &&
+    Math.abs(record.cost - item.purchaseCost) <= 0.000_001 &&
+    Number.isSafeInteger(record.tick) &&
+    record.tick >= 0 &&
+    identity.tick === record.tick
+  );
+}
+
+function legacyAutoUpgradePurchaseHistory(
+  state: SimulationState,
+): readonly AutoUpgradePurchaseRecord[] {
+  const records: AutoUpgradePurchaseRecord[] = [];
+  for (let index = 0; index < state.ledger.length - 1; index += 1) {
+    const purchase = state.ledger[index];
+    const notice = state.ledger[index + 1];
+    if (
+      !purchase ||
+      !notice ||
+      purchase.kind !== "success" ||
+      purchase.capitalPurchaseId === undefined ||
+      purchase.capitalPurchaseType === undefined ||
+      purchase.capitalPurchaseCost === undefined ||
+      !isCapitalPurchaseLedgerEvidence(purchase) ||
+      notice.kind !== "info"
+    )
+      continue;
+    const item = autoUpgradePurchaseItem(
+      purchase.capitalPurchaseType,
+      purchase.capitalPurchaseId,
+    );
+    if (
+      !item ||
+      notice.message !==
+        autoUpgradePurchaseNotice(item.name, purchase.capitalPurchaseCost)
+    )
+      continue;
+    records.push({
+      ledgerEventId: purchase.id,
+      itemId: purchase.capitalPurchaseId,
+      kind: purchase.capitalPurchaseType,
+      cost: purchase.capitalPurchaseCost,
+      tick: purchase.tick,
+    });
+  }
+  return records;
+}
+
+function autoUpgradePurchaseHistoryForState(
+  state: SimulationState,
+  policy: AutoUpgradesState,
+): readonly AutoUpgradePurchaseRecord[] | null {
+  if (policy.purchaseHistory !== undefined) return policy.purchaseHistory;
+  const legacyHistory = legacyAutoUpgradePurchaseHistory(state);
+  if (legacyHistory.length > 0) return legacyHistory;
+  if (
+    policy.purchased === 0 &&
+    policy.spent === 0 &&
+    policy.lastPurchaseId === null &&
+    policy.lastPurchaseKind === null
+  )
+    return [];
+  return legacyHistory;
+}
+
+function autoUpgradePurchaseOwned(
+  state: SimulationState,
+  record: AutoUpgradePurchaseRecord,
+): boolean {
+  return record.kind === "hardware"
+    ? state.ownedHardwareIds.includes(record.itemId)
+    : record.kind === "module"
+      ? state.ownedModuleIds.includes(record.itemId)
+      : state.ownedExpansionIds.includes(record.itemId);
+}
+
+function autoUpgradePurchaseLedgerMatches(
+  state: SimulationState,
+  record: AutoUpgradePurchaseRecord,
+): boolean {
+  const event = state.ledger.find((entry) => entry.id === record.ledgerEventId);
+  if (!event) return true;
+  return (
+    event.kind === "success" &&
+    event.tick === record.tick &&
+    event.capitalPurchaseId === record.itemId &&
+    event.capitalPurchaseType === record.kind &&
+    event.capitalPurchaseCost === record.cost &&
+    isCapitalPurchaseLedgerEvidence(event)
+  );
+}
+
 function isAutoUpgradesStateValid(value: unknown): value is AutoUpgradesState {
   if (typeof value !== "object" || value === null) return false;
   const policy = value as AutoUpgradesState;
@@ -4078,6 +4208,15 @@ function isAutoUpgradesStateValid(value: unknown): value is AutoUpgradesState {
     policy.purchased >= 0 &&
     Number.isFinite(policy.spent) &&
     policy.spent >= 0 &&
+    (policy.purchaseHistory === undefined ||
+      (Array.isArray(policy.purchaseHistory) &&
+        policy.purchaseHistory.length <=
+          hardware.length + modules.length + pipelineExpansions.length &&
+        policy.purchaseHistory.every(isAutoUpgradePurchaseRecordValid) &&
+        new Set(policy.purchaseHistory.map((record) => record.itemId)).size ===
+          policy.purchaseHistory.length &&
+        new Set(policy.purchaseHistory.map((record) => record.ledgerEventId))
+          .size === policy.purchaseHistory.length)) &&
     (policy.lastPurchaseId === null || isText(policy.lastPurchaseId, 128)) &&
     (policy.lastPurchaseKind === null ||
       ["hardware", "module", "expansion"].includes(policy.lastPurchaseKind)) &&
@@ -4103,11 +4242,37 @@ function isAutoUpgradesStateConsistent(state: SimulationState): boolean {
   const watermarkConsistent =
     policy.unlockEarnedAtManualCompleted === null ||
     policy.unlockEarnedAtManualCompleted <= manualCompleted;
+  const purchaseHistory = autoUpgradePurchaseHistoryForState(state, policy);
+  const historySpent =
+    purchaseHistory === null
+      ? Number.NaN
+      : round(
+          purchaseHistory.reduce((total, record) => total + record.cost, 0),
+          3,
+        );
+  const lastPurchase = purchaseHistory?.at(-1);
+  const purchaseHistoryConsistent =
+    purchaseHistory !== null &&
+    purchaseHistory.every(
+      (record) =>
+        isAutoUpgradePurchaseRecordValid(record) &&
+        autoUpgradePurchaseOwned(state, record) &&
+        autoUpgradePurchaseLedgerMatches(state, record),
+    ) &&
+    new Set(purchaseHistory.map((record) => record.itemId)).size ===
+      purchaseHistory.length &&
+    policy.purchased === purchaseHistory.length &&
+    Math.abs(policy.spent - historySpent) <= 0.000_001 &&
+    (lastPurchase === undefined
+      ? policy.lastPurchaseId === null && policy.lastPurchaseKind === null
+      : policy.lastPurchaseId === lastPurchase.itemId &&
+        policy.lastPurchaseKind === lastPurchase.kind);
   return (
     isAutoUpgradesStateValid(policy) &&
     policy.manualCompleted <= manualCompleted &&
     watermarkConsistent &&
     (!policy.unlocked || autoUpgradesUnlockProgress(state).unlocked) &&
+    purchaseHistoryConsistent &&
     policy.purchased <= state.jobs.completed + 1 &&
     policy.spent <= state.jobs.grossEarned + 0.000_001 &&
     policy.reinvestmentPool <= state.jobs.grossEarned + 0.000_001 &&
@@ -4153,9 +4318,13 @@ function normalizeAutoUpgradesState(state: SimulationState): SimulationState {
   }
   if (!isAutoUpgradesStateValid(raw) || !isAutoUpgradesStateConsistent(state))
     return { ...state, autoUpgrades: disabledAutoUpgradesFallback(state) };
+  const purchaseHistory = autoUpgradePurchaseHistoryForState(state, raw);
+  if (purchaseHistory === null)
+    return { ...state, autoUpgrades: disabledAutoUpgradesFallback(state) };
   const unlocked = gate;
   const next: AutoUpgradesState = {
     ...raw,
+    purchaseHistory,
     manualCompleted,
     unlocked,
     unlockEarnedAtManualCompleted: unlocked
@@ -5040,9 +5209,34 @@ function maybeApplyAutoUpgrade(
     ),
     cost,
   );
-  return appendEvent(committed, {
+  const purchaseEvent = committed.ledger.at(-1);
+  if (
+    !purchaseEvent ||
+    purchaseEvent.capitalPurchaseId !== selected.itemId ||
+    purchaseEvent.capitalPurchaseType !== selected.kind ||
+    purchaseEvent.capitalPurchaseCost !== cost ||
+    !isCapitalPurchaseLedgerEvidence(purchaseEvent)
+  )
+    return staged;
+  const committedWithHistory = {
+    ...committed,
+    autoUpgrades: {
+      ...purchasedPolicy,
+      purchaseHistory: [
+        ...(currentPolicy.purchaseHistory ?? []),
+        {
+          ledgerEventId: purchaseEvent.id,
+          itemId: selected.itemId,
+          kind: selected.kind,
+          cost,
+          tick: purchaseEvent.tick,
+        },
+      ],
+    },
+  };
+  return appendEvent(committedWithHistory, {
     kind: "info",
-    message: `Auto Upgrades reinvested ${formatExactCurrency(cost)} in ${selected.name}. Ownership is ready; equip, place, or activate it explicitly.`,
+    message: autoUpgradePurchaseNotice(selected.name, cost),
   });
 }
 

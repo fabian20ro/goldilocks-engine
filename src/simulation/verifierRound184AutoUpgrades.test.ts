@@ -131,7 +131,10 @@ describe("Round 184 independent Auto Upgrades probes", () => {
         reinvestmentPool: 50,
       },
     });
-    const settled = tick(applyCommand(state, { type: "QUEUE_JOBS", count: 1 }), 60);
+    const settled = tick(
+      applyCommand(state, { type: "QUEUE_JOBS", count: 1 }),
+      60,
+    );
     expect(settled.autoUpgrades?.purchased).toBe(1);
     expect(settled.autoUpgrades?.spent).toBeGreaterThan(0);
     const restored = restoreSimulationState(settled, settled.seed);
@@ -139,8 +142,8 @@ describe("Round 184 independent Auto Upgrades probes", () => {
       purchased: 1,
       spent: settled.autoUpgrades?.spent,
     });
-    expect(restored.ownedHardwareIds.length + restored.ownedModuleIds.length).toBe(
-      settled.ownedHardwareIds.length + settled.ownedModuleIds.length,
-    );
+    expect(
+      restored.ownedHardwareIds.length + restored.ownedModuleIds.length,
+    ).toBe(settled.ownedHardwareIds.length + settled.ownedModuleIds.length);
   });
 });
