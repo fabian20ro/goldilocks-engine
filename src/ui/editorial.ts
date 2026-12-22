@@ -81,9 +81,11 @@ export function presentBuildDecision(
   const stageName = stage ? getSlot(stage.slotId).name : "a compatible stage";
   const active = state.jobs.activeTask
     ? `${getWorkload(state.jobs.activeTask.workloadId).name} is ${Math.round(state.jobs.activeTask.progress * 100)}% through the rail.`
-    : state.jobs.paused
-      ? "The worker is paused with the current topology preserved."
-      : `${state.slots.length} ordered stages are ready for observation.`;
+    : state.jobs.parallelTask
+      ? `${getWorkload(state.jobs.parallelTask.workloadId).name} is ${Math.round(state.jobs.parallelTask.progress * 100)}% through the parallel lane.`
+      : state.jobs.paused
+        ? "The worker is paused with the current topology preserved."
+        : `${state.slots.length} ordered stages are ready for observation.`;
   return decision("Build", {
     currentState: active,
     consequence:
@@ -112,7 +114,9 @@ export function presentJobsDecision(
   const offer = estimateWorkloadOffer(metrics, quote);
   const active = state.jobs.activeTask
     ? `${getWorkload(state.jobs.activeTask.workloadId).name} · ${Math.round(state.jobs.activeTask.progress * 100)}% active`
-    : `${money(quote.grossQuote)} quote ready`;
+    : state.jobs.parallelTask
+      ? `${getWorkload(state.jobs.parallelTask.workloadId).name} · ${Math.round(state.jobs.parallelTask.progress * 100)}% parallel`
+      : `${money(quote.grossQuote)} quote ready`;
   return decision("Jobs", {
     currentState: active,
     consequence: `Net ${offer.expectedNet >= 0 ? "+" : "−"}${money(Math.abs(offer.expectedNet))} expected`,

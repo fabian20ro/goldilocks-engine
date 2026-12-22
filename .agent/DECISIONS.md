@@ -2919,3 +2919,40 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
 - **Recovery boundary:** A malformed or internally inconsistent optional rail
   preserves the surrounding simulation, ownership, resources, and ledger while
   replacing only the automation policy with its disabled safe default.
+
+## D-110 — Breakthroughs are bounded, reversible evidence specializations
+
+- **Decision:** Add five optional technological discoveries to the existing
+  Research surface: Parallel Processing, Adaptive Cooling, Self-Optimization,
+  Predictive Routing, and Experimental Overclocking. Discoveries reveal only
+  after distinct in-run evidence gates; at most three may be engaged at once,
+  and every engaged choice can be shelved and re-engaged without losing its
+  evidence.
+- **Gameplay boundary:** Parallel Processing opens a second ordinary Jobs lane
+  on the same rig at 78% lane speed, counts both lanes in queue/accounting and
+  manual-priority checks, and never starts or changes Local Laboratory runs.
+  Adaptive Cooling lowers heat and cost with a small throughput bonus;
+  Self-Optimization retains per-workload levels only after successful repeats;
+  Predictive Routing exposes its forecast quote and trend in Jobs; Experimental
+  Overclocking trades throughput for heat, cost, reliability, and accumulating
+  visible stress state.
+- **Unlock boundary:** Parallel requires successful work plus a workstation
+  expansion; Adaptive Cooling requires successful work plus measured
+  electricity exposure; Self-Optimization requires successful work plus three
+  repeats of one workload; Predictive Routing requires three completed Auto
+  Jobs; Overclocking requires successful work plus reputation. Progress and the
+  next evidence target remain visible beside a compact progress bar.
+- **Persistence boundary:** The rail is optional schema-7 state. Missing or
+  malformed breakthrough state defaults to undiscovered/inactive without
+  resetting the surrounding run; valid old saves keep their existing task,
+  quote, laboratory, automation, and accounting fields. The secondary lane is
+  included in task identity and queue invariants and is restored before resume.
+- **Presentation boundary:** Breakthroughs stay inside the existing Research
+  destination, with visual status/progress, short controls, and details-only
+  explanations. Jobs shows the active demand trend and Predictive forecast in
+  the selected workload card. Existing dark blue/amber/cyan styling remains;
+  no neon green, purple, new destination, or scroll-specific surface was added.
+- **Evidence boundary:** Round-189 focused simulation and Research/Jobs browser
+  tests cover normal discovery/effects, malformed rail recovery, two-lane
+  settlement, manual/automation priority, restore/resume, quote forecast,
+  reduced motion, portrait widths, and horizontal-fit checks.

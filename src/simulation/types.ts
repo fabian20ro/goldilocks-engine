@@ -1,4 +1,5 @@
 import type { CareerSpecializationId } from "./careerSpecializations";
+import type { BreakthroughState } from "./breakthroughs";
 
 export const SCHEMA_VERSION = 7;
 export const CONTENT_VERSION = "local-lab-1";
@@ -920,6 +921,8 @@ export interface JobState {
   grossEarned: number;
   operatingCostsPaid: number;
   activeTask: QueuedTask | null;
+  /** Optional second lane opened by the Parallel Processing breakthrough. */
+  parallelTask?: QueuedTask | null;
   waitingTasks: readonly QueuedTask[];
   nextTaskSequence: number;
 }
@@ -1089,6 +1092,9 @@ export interface WorkloadQuote {
   demandPercent: number;
   trend: "rising" | "steady" | "falling";
   reason: string;
+  /** Present only while Predictive Routing is active; keeps the forecast legible in Jobs. */
+  forecastGrossQuote?: number;
+  forecastDelta?: number;
 }
 
 export interface JobSettlement {
@@ -1270,6 +1276,8 @@ export interface SimulationState {
   autoRouting?: AutoRoutingState;
   /** Optional schema-7 rail. Missing legacy saves default to disabled. */
   autoUpgrades?: AutoUpgradesState;
+  /** Optional schema-7 rail. Missing legacy saves default to undiscovered. */
+  breakthroughs?: BreakthroughState;
   lastSettlement: JobSettlement | null;
   metrics: PipelineMetrics;
   baselineMetrics: PipelineMetrics | null;
@@ -1328,6 +1336,16 @@ export type SimulationCommand =
       investmentPercent?: number;
       reserveCash?: number;
       strategy?: AutoUpgradeStrategy;
+    }
+  | {
+      type: "SET_BREAKTHROUGH";
+      id:
+        | "parallel-processing"
+        | "adaptive-cooling"
+        | "self-optimization"
+        | "predictive-routing"
+        | "experimental-overclocking";
+      active: boolean;
     }
   | { type: "CAPTURE_BASELINE"; label: string }
   | { type: "SET_EVENING_ALLOCATION"; route: CareerRoute; hours: number }

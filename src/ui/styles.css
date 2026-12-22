@@ -19,6 +19,178 @@
   --focus: #f6d58b;
 }
 
+.breakthroughs-panel {
+  border-color: #4a6376;
+  background: radial-gradient(circle at 90% 0%, #27405255, transparent 42%),
+    var(--panel);
+}
+
+.breakthrough-rail {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+/* Keep the discovery rail in pager chrome. Its drawer follows the established
+ * Upgrades policy pattern so opening it never changes the fixed page height. */
+.research-content > .surface-pager {
+  position: relative;
+}
+
+.research-content > .surface-pager > .surface-pager-heading {
+  min-height: 44px;
+}
+
+.research-content > .surface-pager > .surface-pager-heading > .upgrade-details {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  right: 0;
+  width: 44px;
+  max-width: 44px;
+  border-color: #536a84;
+  background: #101a2a;
+}
+
+.research-content
+  > .surface-pager
+  > .surface-pager-heading
+  > .upgrade-details
+  > summary {
+  width: 44px;
+  max-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  max-height: 44px;
+  padding: 0.45rem 0.55rem;
+  overflow: hidden;
+  color: var(--acid);
+  font-size: 0;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.research-content
+  > .surface-pager
+  > .surface-pager-heading
+  > .upgrade-details
+  > summary::after {
+  content: "TECH";
+  font-size: 0.52rem;
+}
+
+.research-content
+  > .surface-pager
+  > .surface-pager-heading
+  > .upgrade-details[open]
+  > .upgrade-details-body {
+  position: fixed;
+  z-index: 50;
+  right: 0.55rem;
+  bottom: calc(6rem + env(safe-area-inset-bottom));
+  left: 0.55rem;
+  max-height: min(45dvh, 32rem);
+  overflow: auto;
+  border: 1px solid var(--cyan);
+  border-radius: 0.55rem;
+  background: var(--panel-raised);
+  box-shadow: 0 1rem 2rem #000b;
+}
+
+.breakthrough-card {
+  display: grid;
+  min-width: 0;
+  gap: 0.42rem;
+  padding: 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  background: #0e1725;
+}
+
+.breakthrough-card.is-active {
+  border-color: var(--cyan);
+  box-shadow: inset 0 0 0 1px #8bc9d944;
+}
+
+.breakthrough-card.is-locked {
+  opacity: 0.68;
+}
+
+.breakthrough-card-head {
+  display: grid;
+  grid-template-columns: 1.8rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0.35rem;
+}
+
+.breakthrough-card-head strong,
+.breakthrough-card-head small {
+  display: block;
+}
+
+.breakthrough-card-head strong {
+  color: #fff2d6;
+  font-size: 0.78rem;
+}
+
+.breakthrough-card-head small {
+  color: var(--muted);
+  font-size: 0.62rem;
+  line-height: 1.25;
+}
+
+.breakthrough-mark {
+  display: grid;
+  width: 1.8rem;
+  height: 1.8rem;
+  place-items: center;
+  border: 1px solid #536e7d;
+  border-radius: 50%;
+  color: var(--cyan);
+}
+
+.breakthrough-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.7rem;
+  line-height: 1.32;
+}
+
+.breakthrough-progress {
+  color: #f5efe5;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.breakthrough-card progress {
+  width: 100%;
+  height: 0.3rem;
+  accent-color: var(--cyan);
+}
+
+.breakthrough-info {
+  border-top: 1px solid #334258;
+  padding-top: 0.35rem;
+}
+
+.breakthrough-info summary {
+  min-height: 2rem;
+  color: var(--cyan);
+  cursor: pointer;
+  font-size: 0.66rem;
+}
+
+.breakthrough-info p {
+  color: #c5d3df;
+  font-size: 0.66rem;
+}
+
+@media (max-width: 30rem) {
+  .breakthrough-rail {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* The return report is still one decision card at 200% text. Use fixed
  * structural pixels for its short visual summary so both actions stay above
  * the fixed rail; exact values remain available in the native disclosure. */

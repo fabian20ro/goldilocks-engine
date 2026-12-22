@@ -22,6 +22,11 @@ test.describe("Research frontier", () => {
     await expect
       .poll(() => page.evaluate((key) => localStorage.getItem(key), SAVE_KEY))
       .not.toBeNull();
+    // Freeze the fixture page before editing the save. The live simulation
+    // worker writes a fresh tick every 500ms; a same-page edit can otherwise
+    // race that write and make this deterministic fixture recover the prior
+    // state on reload.
+    await page.goto("/manifest.webmanifest");
     await page.evaluate((key) => {
       const state = JSON.parse(localStorage.getItem(key) ?? "null") as {
         resources: { money: number; reputation: number };
@@ -34,7 +39,7 @@ test.describe("Research frontier", () => {
       localStorage.setItem(key, JSON.stringify(state));
     }, SAVE_KEY);
     await resealSavedRecord(page, SAVE_KEY);
-    await page.reload();
+    await page.goto("/");
   });
 
   test("normal and adversarial: goal, bounded ranges, inspect, hidden frontier, and prerequisite failure", async ({
@@ -123,5 +128,82 @@ test.describe("Research frontier", () => {
       page.getByRole("heading", { name: "Research console" }),
     ).toBeVisible();
     await page.context().setOffline(false);
+  });
+
+  test("breakthroughs: scanable progress, reversible choice, forecast, and portrait fit", async ({
+    page,
+  }) => {
+    await page.goto("/manifest.webmanifest");
+    await page.evaluate((key) => {
+      const state = JSON.parse(localStorage.getItem(key) ?? "null") as {
+        jobs: { completed: number };
+        resources: { reputation: number; electricityKwh: number };
+        ownedExpansionIds: string[];
+        workloadDemand: Array<{ successfulCompletions: number }>;
+        autoJobs: Record<string, unknown>;
+        breakthroughs: Record<string, unknown>;
+      };
+      state.jobs.completed = 14;
+      state.resources.reputation = 0.6;
+      state.resources.electricityKwh = 0.2;
+      state.ownedExpansionIds = ["workstation-expansion-i"];
+      state.workloadDemand[0].successfulCompletions = 3;
+      state.autoJobs = {
+        ...state.autoJobs,
+        unlocked: true,
+        manualCompleted: 11,
+        unlockEarnedAtManualCompleted: 3,
+        accepted: 3,
+        completed: 3,
+        failed: 0,
+      };
+      state.breakthroughs = {
+        discoveredIds: [
+          "parallel-processing",
+          "adaptive-cooling",
+          "self-optimization",
+          "predictive-routing",
+          "experimental-overclocking",
+        ],
+        activeIds: ["predictive-routing"],
+        optimizationByWorkload: {},
+        overclockStress: 0,
+        lastEvent: "Predictive Routing engaged.",
+        lastEventTick: 0,
+      };
+      localStorage.setItem(key, JSON.stringify(state));
+    }, SAVE_KEY);
+    await resealSavedRecord(page, SAVE_KEY);
+    await page.goto("/");
+    await openResearch(page);
+    await page.getByText("Open Breakthroughs", { exact: true }).click();
+    await expect(
+      page.getByRole("heading", { name: "Breakthroughs" }),
+    ).toBeVisible();
+    await expect(page.locator("[data-testid^='breakthrough-']")).toHaveCount(5);
+    await expect(page.locator(".breakthrough-progress").first()).toContainText(
+      "/",
+    );
+    await page.locator(".breakthrough-info summary").first().click();
+    await expect(page.locator(".breakthrough-info p").first()).toBeVisible();
+    const predictive = page.getByTestId("breakthrough-predictive-routing");
+    await predictive.getByRole("button", { name: "Shelve" }).click();
+    await predictive.getByRole("button", { name: "Engage" }).click();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+
+    await page.getByRole("button", { name: "Jobs", exact: true }).click();
+    await expect(page.getByTestId("jobs-demand-line")).toContainText(
+      "forecast",
+    );
+    await page.setViewportSize({ width: 320, height: 693 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
   });
 });

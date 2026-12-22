@@ -103,11 +103,18 @@ function estimateEtaMinutes(
   if (state.jobs.paused) return null;
   const queuedTasks = [
     ...(state.jobs.activeTask ? [state.jobs.activeTask] : []),
+    ...(state.jobs.parallelTask ? [state.jobs.parallelTask] : []),
     ...state.jobs.waitingTasks,
   ];
   let forecastState: SimulationState = {
     ...state,
-    jobs: { ...state.jobs, activeTask: null, waitingTasks: [], queued: 0 },
+    jobs: {
+      ...state.jobs,
+      activeTask: null,
+      parallelTask: null,
+      waitingTasks: [],
+      queued: 0,
+    },
   };
   let money = state.resources.money;
   let minutes = 0;
@@ -202,6 +209,7 @@ function etaLabel(
   if (state.jobs.paused) return "PAUSED · resume to fund";
   if (
     state.jobs.activeTask === null &&
+    state.jobs.parallelTask == null &&
     state.jobs.waitingTasks.length === 0 &&
     state.jobs.queued === 0
   )

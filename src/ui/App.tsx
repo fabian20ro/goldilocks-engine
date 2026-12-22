@@ -282,31 +282,44 @@ function WorkstationHero({
   const filled = processSlots.filter((slot) => slot.moduleId).length;
   const expanded = Boolean(state.activeExpansionId);
   const activeTask = state.jobs.activeTask;
+  const parallelTask = state.jobs.parallelTask;
   const queued = state.jobs.queued;
-  const running = activeTask !== null || queued > 0;
+  const running = activeTask !== null || parallelTask != null || queued > 0;
   const paused = state.jobs.paused;
-  const processing = activeTask !== null && !paused;
+  const processing = (activeTask !== null || parallelTask != null) && !paused;
   const stressed = state.metrics.dominantBottleneck !== "None";
   const phase = activeTask
     ? paused
       ? "PAUSED"
       : "RUNNING"
-    : queued > 0
-      ? "QUEUED"
-      : expanded
-        ? "EXPANDED"
-        : stressed
-          ? "TUNING"
-          : "BASELINE";
-  const meterLabel = activeTask ? "RUN" : queued > 0 ? "QUEUE" : "PATH";
+    : parallelTask
+      ? paused
+        ? "PAUSED"
+        : "PARALLEL"
+      : queued > 0
+        ? "QUEUED"
+        : expanded
+          ? "EXPANDED"
+          : stressed
+            ? "TUNING"
+            : "BASELINE";
+  const meterLabel = activeTask
+    ? "RUN"
+    : parallelTask
+      ? "PARALLEL"
+      : queued > 0
+        ? "QUEUE"
+        : "PATH";
   const meterValue = activeTask
     ? Math.max(0, Math.min(100, activeTask.progress * 100))
-    : queued > 0
-      ? 14
-      : Math.max(
-          14,
-          Math.min(100, (filled / Math.max(1, processSlots.length)) * 100),
-        );
+    : parallelTask
+      ? Math.max(0, Math.min(100, parallelTask.progress * 100))
+      : queued > 0
+        ? 14
+        : Math.max(
+            14,
+            Math.min(100, (filled / Math.max(1, processSlots.length)) * 100),
+          );
   return (
     <section
       className={`workstation-hero workstation-${variant} workstation-stage-${workshopStage.id} ${expanded ? "is-expanded" : ""} ${running ? "is-running" : ""} ${processing ? "is-processing" : "is-still"} ${stressed ? "is-stressed" : ""}`}
@@ -1080,7 +1093,7 @@ function ScreenInfo({
   onClose: () => void;
 }) {
   const label = screenInfoLabels[tab];
-  const activeTask = state.jobs.activeTask;
+  const activeTask = state.jobs.activeTask ?? state.jobs.parallelTask;
   const selectedWorkload = getWorkload(state.workloadId);
   const lastSettlement = state.lastSettlement;
   const offlineReport = state.career.offlinePolicy.lastReport;
@@ -1274,7 +1287,9 @@ function ScreenInfo({
 function WarningBanner({ state }: { state: SimulationState }) {
   const rig = getHardware(state.hardwareId);
   const workload = getWorkload(
-    state.jobs.activeTask?.workloadId ?? state.workloadId,
+    state.jobs.activeTask?.workloadId ??
+      state.jobs.parallelTask?.workloadId ??
+      state.workloadId,
   );
   const reserveGb = rig.memory - state.metrics.memoryAvailable;
   const canLowerReserve = state.memoryReserve > 0;
@@ -1636,7 +1651,9 @@ function Pipeline({
     ? state.slots.findIndex((slot) => slot.moduleId === state.failedModuleId)
     : -1;
   const queueSlot = state.metrics.bottleneckSlotId;
-  const processing = state.jobs.activeTask !== null && !state.jobs.paused;
+  const processing =
+    (state.jobs.activeTask !== null || state.jobs.parallelTask != null) &&
+    !state.jobs.paused;
   return (
     <section
       className={`panel pipeline-panel ${state.jobs.activeTask || state.jobs.queued > 0 ? "is-running" : "is-idle"} ${processing ? "is-processing" : "is-still"}`}
@@ -1684,14 +1701,18 @@ function Pipeline({
           <DecorativeGlyph>{glyphs.status.active}</DecorativeGlyph>
           {state.jobs.activeTask
             ? getWorkload(state.jobs.activeTask.workloadId).name
-            : state.jobs.queued > 0
-              ? "Queued for dispatch"
-              : "Awaiting dispatch"}
+            : state.jobs.parallelTask
+              ? `Parallel · ${getWorkload(state.jobs.parallelTask.workloadId).name}`
+              : state.jobs.queued > 0
+                ? "Queued for dispatch"
+                : "Awaiting dispatch"}
         </span>
         <span>
           {state.jobs.activeTask
             ? `${Math.round(state.jobs.activeTask.progress * 100)}%`
-            : "0%"}
+            : state.jobs.parallelTask
+              ? `${Math.round(state.jobs.parallelTask.progress * 100)}%`
+              : "0%"}
         </span>
         <span>{state.jobs.queued} queued</span>
         <span>{getSlot(state.metrics.bottleneckSlotId).name}</span>
@@ -2531,6 +2552,9 @@ function MoneyLoop({
             {quoteMoney(offer.expectedNet)} expected net at{" "}
             {Math.round(offerMetrics.reliability * 100)}% modeled delivery.
             Demand {quote.demandPercent}% · {quote.trend}.{" "}
+            {quote.forecastGrossQuote !== undefined
+              ? `Forecast ${quoteMoney(quote.forecastGrossQuote)} (${quote.forecastDelta && quote.forecastDelta > 0 ? "+" : ""}${quoteMoney(quote.forecastDelta ?? 0)}). `
+              : ""}
             {offer.guaranteedFailure
               ? `Guaranteed failure in this configuration: ${quoteMoney(0)} expected gross.`
               : `Failed jobs receive ${quoteMoney(0)} gross.`}
@@ -4721,7 +4745,9 @@ function AutoJobsPanel({
           : policy.preferredWorkloadId,
     });
   const netLabel = `${policy.netChange >= 0 ? "+" : "−"}${formatExactCurrency(Math.abs(policy.netChange))}`;
-  const activeAuto = state.jobs.activeTask?.source === "auto";
+  const activeAuto =
+    state.jobs.activeTask?.source === "auto" ||
+    state.jobs.parallelTask?.source === "auto";
   const selectedRoutingPresets = presets.filter((preset) =>
     routingPresetIds.includes(preset.id),
   );
@@ -5096,6 +5122,7 @@ export function JobsView({
   const dispatchFinished = Boolean(
     dispatchedPlan &&
       state.jobs.activeTask === null &&
+      state.jobs.parallelTask == null &&
       state.jobs.waitingTasks.length === 0 &&
       planSettlementEvents.length >= dispatchedPlan.taskCount,
   );
@@ -5268,6 +5295,16 @@ export function JobsView({
           <strong>None processing</strong>
         )}
       </div>
+      {state.jobs.parallelTask ? (
+        <div>
+          <span className="eyebrow">Parallel lane</span>
+          <strong>
+            {getWorkload(state.jobs.parallelTask.workloadId).name} ·{" "}
+            {formatCompactCurrency(state.jobs.parallelTask.lockedGrossQuote)}{" "}
+            locked · {Math.round(state.jobs.parallelTask.progress * 100)}%
+          </strong>
+        </div>
+      ) : null}
       <details>
         <summary>
           {waitingCount} waiting · inspect locked identities and quotes
@@ -5418,7 +5455,9 @@ export function JobsView({
             <h2 id="workload-title">Workloads</h2>
           </div>
           <span className="counter">
-            {state.jobs.activeTask ? "1 active · " : ""}
+            {state.jobs.activeTask || state.jobs.parallelTask
+              ? `${Number(Boolean(state.jobs.activeTask)) + Number(Boolean(state.jobs.parallelTask))} active · `
+              : ""}
             {waitingCount} waiting
           </span>
         </div>
@@ -5483,6 +5522,12 @@ export function JobsView({
               {formatCompactCurrency(selectedOffer.expectedNet)} expected after
               cost. A failed delivery pays {formatCompactCurrency(0)} gross.
             </p>
+            <p className="jobs-demand-line" data-testid="jobs-demand-line">
+              Demand {selectedQuote.demandPercent}% · {selectedQuote.trend}
+              {selectedQuote.forecastGrossQuote !== undefined
+                ? ` · forecast ${formatCompactCurrency(selectedQuote.forecastGrossQuote)}`
+                : ""}
+            </p>
             {observingStarter ? (
               <p className="starter-queue-note">
                 One Interactive Chat job is accepted. Observe its locked quote,
@@ -5530,7 +5575,10 @@ export function JobsView({
                 {formatExactCurrency(selectedMetrics.operatingCost)}. Success
                 pays the locked quote; failure pays {formatExactCurrency(0)}{" "}
                 gross. Demand {selectedQuote.demandPercent}%{" "}
-                {selectedQuote.trend}. {selectedQuote.reason}
+                {selectedQuote.trend}. {selectedQuote.reason}{" "}
+                {selectedQuote.forecastGrossQuote !== undefined
+                  ? `Forecast ${formatExactCurrency(selectedQuote.forecastGrossQuote)} (${selectedQuote.forecastDelta && selectedQuote.forecastDelta > 0 ? "+" : ""}${formatExactCurrency(selectedQuote.forecastDelta ?? 0)}).`
+                  : ""}
               </p>
             </details>
           </article>
@@ -5647,12 +5695,14 @@ export function JobsView({
     <>
       {dispatchRecognition}
       <SurfacePager
-        key={`${state.lastSettlement?.taskId ?? "no-settlement"}:${state.jobs.activeTask?.id ?? "no-active"}:${waitingCount > 0 ? "queued" : "empty"}`}
+        key={`${state.lastSettlement?.taskId ?? "no-settlement"}:${state.jobs.activeTask?.id ?? "no-active"}:${state.jobs.parallelTask?.id ?? "no-parallel"}:${waitingCount > 0 ? "queued" : "empty"}`}
         label="Jobs"
         initialPage={
           autoPolicyPage !== null
             ? autoPolicyPage
-            : state.jobs.activeTask || waitingCount > 0
+            : state.jobs.activeTask ||
+                state.jobs.parallelTask ||
+                waitingCount > 0
               ? 4
               : state.lastSettlement
                 ? 1

@@ -11,12 +11,18 @@ import {
   researchTeamProfile,
   researchUnlockRequirements,
 } from "../simulation/research";
+import { breakthroughProgress } from "../simulation/breakthroughs";
 import type {
   ResearchProjectSpec,
   SimulationCommand,
   SimulationState,
 } from "../simulation/types";
-import { DecisionSummary, LockedState, SurfacePager } from "./commandDeck";
+import {
+  DecisionSummary,
+  ItemDetailsDisclosure,
+  LockedState,
+  SurfacePager,
+} from "./commandDeck";
 import { presentResearchDecision } from "./editorial";
 
 interface ResearchViewProps {
@@ -26,6 +32,83 @@ interface ResearchViewProps {
 
 const formatRange = (range: { min: number; max: number }, suffix = "") =>
   `${range.min.toFixed(2)}–${range.max.toFixed(2)}${suffix}`;
+
+function BreakthroughsPanel({ state, command }: ResearchViewProps) {
+  const entries = breakthroughProgress(state);
+  const active = entries.filter((entry) => entry.active);
+  return (
+    <section
+      className="panel breakthroughs-panel"
+      aria-labelledby="breakthroughs-title"
+    >
+      <div className="section-heading">
+        <div>
+          <span className="eyebrow">Applied evidence</span>
+          <h2 id="breakthroughs-title">Breakthroughs</h2>
+        </div>
+        <span className="choice-stat">{active.length}/3 active</span>
+      </div>
+      <div className="breakthrough-rail" aria-label="Breakthrough choices">
+        {entries.map((entry) => (
+          <article
+            className={`breakthrough-card ${entry.active ? "is-active" : ""} ${entry.unlocked ? "is-open" : "is-locked"}`}
+            key={entry.id}
+            data-testid={`breakthrough-${entry.id}`}
+          >
+            <div className="breakthrough-card-head">
+              <span className="breakthrough-mark" aria-hidden="true">
+                {entry.active ? "●" : entry.unlocked ? "○" : "—"}
+              </span>
+              <div>
+                <strong>{entry.name}</strong>
+                <small>
+                  {entry.active
+                    ? "ENGAGED"
+                    : entry.unlocked
+                      ? "AVAILABLE"
+                      : "LOCKED"}
+                </small>
+              </div>
+            </div>
+            <progress
+              max={entry.target}
+              value={entry.progress}
+              aria-label={`${entry.name} evidence progress`}
+            />
+            <small className="breakthrough-progress">
+              {entry.progress}/{entry.target} evidence ·{" "}
+              {entry.unlocked
+                ? "ready to choose"
+                : `next: ${entry.requirement}`}
+            </small>
+            {entry.unlocked ? (
+              <button
+                type="button"
+                className={entry.active ? "quiet-action" : "text-action"}
+                disabled={!entry.active && active.length >= 3}
+                onClick={() =>
+                  command({
+                    type: "SET_BREAKTHROUGH",
+                    id: entry.id,
+                    active: !entry.active,
+                  })
+                }
+              >
+                {entry.active ? "Shelve" : "Engage"}
+              </button>
+            ) : null}
+            <details className="breakthrough-info">
+              <summary>Info</summary>
+              <p>
+                {entry.summary} {entry.effect}
+              </p>
+            </details>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 function contextFor(state: SimulationState) {
   return {
@@ -160,6 +243,7 @@ function ProjectCard({
 
 export function ResearchView({ state, command }: ResearchViewProps) {
   const [goalDraft, setGoalDraft] = useState(state.research.goal?.text ?? "");
+  const [breakthroughsOpen, setBreakthroughsOpen] = useState(false);
   const recognized = researchRecognition(contextFor(state));
   const team = researchTeamProfile(state.research.teamMemberIds);
   const visibleProjects = researchProjects.filter((project) =>
@@ -171,7 +255,20 @@ export function ResearchView({ state, command }: ResearchViewProps) {
   };
 
   return (
-    <SurfacePager label="Research">
+    <SurfacePager
+      label="Research"
+      headerAction={
+        <ItemDetailsDisclosure
+          summary="Open Breakthroughs"
+          title="Breakthroughs"
+          open={breakthroughsOpen}
+          onOpen={() => setBreakthroughsOpen(true)}
+          onClose={() => setBreakthroughsOpen(false)}
+        >
+          <BreakthroughsPanel state={state} command={command} />
+        </ItemDetailsDisclosure>
+      }
+    >
       <section className="panel research-hero" aria-labelledby="research-title">
         <span className="eyebrow">Milestone 4 · evidence before certainty</span>
         <h2 id="research-title">Research console</h2>

@@ -167,6 +167,15 @@ import {
   longProjectRewardIsModule,
   startLongProject,
 } from "./longProjects";
+import {
+  BREAKTHROUGH_IDS,
+  breakthroughActive,
+  breakthroughOptimizationLevel,
+  breakthroughProgress,
+  createInitialBreakthroughState,
+  isBreakthroughStateValid,
+  type BreakthroughId,
+} from "./breakthroughs";
 
 const MAX_LEDGER_EVENTS = 80;
 export const AUTO_UPGRADES_UNLOCK_COMPLETED = 6;
@@ -361,6 +370,7 @@ function hasCoherentFirstSessionProgress(state: SimulationState): boolean {
 
   const activeAndWaiting = [
     ...(state.jobs.activeTask ? [state.jobs.activeTask] : []),
+    ...(state.jobs.parallelTask ? [state.jobs.parallelTask] : []),
     ...state.jobs.waitingTasks,
   ];
   const starterTask = activeAndWaiting.find(
@@ -554,6 +564,7 @@ export function isRuntimeSimulationCommand(command: unknown): boolean {
     scenarioId?: unknown;
     decision?: unknown;
     specializationId?: unknown;
+    id?: unknown;
   };
 
   switch (input.type) {
@@ -638,6 +649,11 @@ export function isRuntimeSimulationCommand(command: unknown): boolean {
           ["performance", "efficiency", "return-on-investment"].includes(
             input.strategy as string,
           ))
+      );
+    case "SET_BREAKTHROUGH":
+      return (
+        typeof input.active === "boolean" &&
+        BREAKTHROUGH_IDS.includes(input.id as BreakthroughId)
       );
     case "APPLY_OFFLINE_POLICY":
       return isFiniteNumber(input.requestedHours);
@@ -891,7 +907,7 @@ export function calculateMetrics(
     | "branchEnabled"
     | "rngState"
   > &
-    Partial<Pick<SimulationState, "career">>,
+    Partial<Pick<SimulationState, "career" | "breakthroughs">>,
 ): PipelineMetrics {
   const selectedSlots = state.slots.flatMap((slot) =>
     slot.moduleId ? [{ slot, module: getModule(slot.moduleId) }] : [],
@@ -929,10 +945,18 @@ export function calculateMetrics(
   const computeThroughput =
     (selectedHardware.compute * allocation * 10) / workload.computeDemand;
   const branchFactor = state.branchEnabled ? 0.82 : 1;
+  const adaptiveCooling = breakthroughActive(state, "adaptive-cooling");
+  const overclocking = breakthroughActive(state, "experimental-overclocking");
+  const optimizationLevel = breakthroughOptimizationLevel(
+    state,
+    state.workloadId,
+  );
   const thermalLoad =
     selectedHardware.watts * allocation * (0.7 + workload.computeDemand / 70) +
     selectedModules.length * 1.5;
-  const thermalPressure = thermalLoad / selectedHardware.thermalLimit;
+  const thermalAdjustedLoad =
+    thermalLoad * (adaptiveCooling ? 0.88 : 1) * (overclocking ? 1.22 : 1);
+  const thermalPressure = thermalAdjustedLoad / selectedHardware.thermalLimit;
   const thermalFactor =
     thermalPressure > 1 ? 1 / (1 + (thermalPressure - 1) * 1.7) : 1;
   const memoryFactor =
@@ -945,7 +969,10 @@ export function calculateMetrics(
       branchFactor *
       thermalFactor *
       memoryFactor *
-      orderFactor,
+      orderFactor *
+      (adaptiveCooling ? 1.03 : 1) *
+      (overclocking ? 1.18 : 1) *
+      (1 + optimizationLevel * 0.03),
   );
   const baseLatency = selectedModules.reduce(
     (total, item) => total + item.latency,
@@ -991,7 +1018,8 @@ export function calculateMetrics(
       orderFactor *
       (memoryPressure > 1 ? 1 / memoryPressure : 1) +
     activeTier.reliabilityBonus +
-    quantizationReliabilityBonus;
+    quantizationReliabilityBonus -
+    (overclocking ? 0.06 : 0);
   const reliability = hasModelStage
     ? clamp(
         pipelineReliability * (workload.deliveryReliabilityMultiplier ?? 1),
@@ -1021,6 +1049,13 @@ export function calculateMetrics(
     selectedModules.reduce((total, item) => total + item.costPerJob, 0) +
     (selectedHardware.watts / 1000) * (latencySeconds / 3600) * 0.24 +
     selectedHardware.maintenance / 100;
+  const adjustedOperatingCost = round(
+    operatingCost *
+      (adaptiveCooling ? 0.96 : 1) *
+      (overclocking ? 1.12 : 1) *
+      Math.max(0.82, 1 - optimizationLevel * 0.025),
+    3,
+  );
   const candidates = [
     { label: "memory pressure", score: memoryPressure },
     { label: "thermal throttling", score: thermalPressure },
@@ -1058,14 +1093,14 @@ export function calculateMetrics(
     memoryUsed: round(memoryUsed, 1),
     memoryAvailable: round(usableMemory, 1),
     memoryPressure: round(memoryPressure, 3),
-    thermalLoad: round(thermalLoad, 1),
+    thermalLoad: round(thermalAdjustedLoad, 1),
     thermalPressure: round(thermalPressure, 3),
     predictedQuality: round(predictedQuality, 1),
     observedQuality: round(observedQuality, 1),
     reliability: round(reliability, 4),
     observability: round(observability, 3),
     evaluationCoverage: round(evaluationCoverage, 3),
-    operatingCost: round(operatingCost, 3),
+    operatingCost: adjustedOperatingCost,
     dominantBottleneck,
     bottleneckSlotId,
     orderWarnings,
@@ -2109,7 +2144,10 @@ function withUpgradeNotice(
 function recalculate(state: SimulationState): SimulationState {
   const metrics = calculateMetrics({
     ...state,
-    workloadId: state.jobs.activeTask?.workloadId ?? state.workloadId,
+    workloadId:
+      state.jobs.activeTask?.workloadId ??
+      state.jobs.parallelTask?.workloadId ??
+      state.workloadId,
   });
   let lastWarning = "System operating inside predicted limits.";
   if (metrics.memoryPressure > 1)
@@ -3013,7 +3051,8 @@ function demandFor(
 }
 
 export function getWorkloadQuote(
-  state: Pick<SimulationState, "jobs" | "workloadDemand">,
+  state: Pick<SimulationState, "jobs" | "workloadDemand"> &
+    Partial<Pick<SimulationState, "breakthroughs">>,
   workloadId: string,
   additionalReservations = 0,
 ): WorkloadQuote {
@@ -3021,6 +3060,7 @@ export function getWorkloadQuote(
   const demand = demandFor(state, workloadId);
   const acceptedReservations = [
     ...(state.jobs.activeTask ? [state.jobs.activeTask] : []),
+    ...(state.jobs.parallelTask ? [state.jobs.parallelTask] : []),
     ...state.jobs.waitingTasks,
   ].filter((task) => task.workloadId === workloadId).length;
   const pendingReservations =
@@ -3037,9 +3077,21 @@ export function getWorkloadQuote(
     (1 + Math.max(0, reservationCount - 1)) *
     workload.saturationPerSuccess;
   const effectiveLevel = clamp(demand.level - reservationPressure, 0, 1);
-  const grossQuote = round(
+  const baseGrossQuote = round(
     workload.minimumQuote +
       (workload.rewardMoney - workload.minimumQuote) * effectiveLevel,
+    3,
+  );
+  const predictive = breakthroughActive(state, "predictive-routing");
+  const forecastDelta = predictive
+    ? (baseGrossQuote - demand.previousQuote) * 0.35
+    : 0;
+  const grossQuote = round(
+    clamp(
+      baseGrossQuote + forecastDelta,
+      workload.minimumQuote,
+      workload.rewardMoney,
+    ),
     3,
   );
   const difference = grossQuote - demand.previousQuote;
@@ -3061,6 +3113,12 @@ export function getWorkloadQuote(
     demandPercent: Math.round(effectiveLevel * 100),
     trend,
     reason,
+    ...(predictive
+      ? {
+          forecastGrossQuote: grossQuote,
+          forecastDelta: round(forecastDelta, 3),
+        }
+      : {}),
   };
 }
 
@@ -3276,6 +3334,9 @@ function isAutoJobsStateConsistent(state: SimulationState): boolean {
     ...(state.jobs.activeTask?.source === "auto"
       ? [state.jobs.activeTask]
       : []),
+    ...(state.jobs.parallelTask?.source === "auto"
+      ? [state.jobs.parallelTask]
+      : []),
     ...state.jobs.waitingTasks.filter((task) => task.source === "auto"),
   ];
   if (!policy) return automaticTasks.length === 0;
@@ -3319,22 +3380,29 @@ function disabledAutoJobsFallback(state: SimulationState): AutoJobsState {
 
 function dropUntrustedAutomaticTasks(state: SimulationState): SimulationState {
   const activeIsAutomatic = state.jobs.activeTask?.source === "auto";
+  const parallelIsAutomatic = state.jobs.parallelTask?.source === "auto";
   const manualWaitingTasks = state.jobs.waitingTasks.filter(
     (task) => task.source !== "auto",
   );
   if (
     !activeIsAutomatic &&
+    !parallelIsAutomatic &&
     manualWaitingTasks.length === state.jobs.waitingTasks.length
   )
     return state;
   const activeTask = activeIsAutomatic ? null : state.jobs.activeTask;
+  const parallelTask = parallelIsAutomatic ? null : state.jobs.parallelTask;
   return {
     ...state,
     jobs: {
       ...state.jobs,
       activeTask,
+      parallelTask,
       waitingTasks: manualWaitingTasks,
-      queued: manualWaitingTasks.length + (activeTask ? 1 : 0),
+      queued:
+        manualWaitingTasks.length +
+        (activeTask ? 1 : 0) +
+        (parallelTask ? 1 : 0),
       processingCarry: activeTask?.progress ?? 0,
     },
   };
@@ -4733,9 +4801,39 @@ function normalizeAutoUpgradesState(state: SimulationState): SimulationState {
     : { ...state, autoUpgrades: next };
 }
 
+function normalizedBreakthroughState(state: SimulationState) {
+  return state.breakthroughs ?? createInitialBreakthroughState();
+}
+
+function normalizeBreakthroughState(state: SimulationState): SimulationState {
+  const raw = state.breakthroughs;
+  if (raw === undefined || !isBreakthroughStateValid(raw))
+    return { ...state, breakthroughs: createInitialBreakthroughState() };
+  const newlyEligible = breakthroughProgress({
+    ...state,
+    breakthroughs: raw,
+  }).filter((item) => item.unlocked && !raw.discoveredIds.includes(item.id));
+  if (newlyEligible.length === 0) return state;
+  const discoveredIds = [
+    ...raw.discoveredIds,
+    ...newlyEligible.map((item) => item.id),
+  ];
+  return {
+    ...state,
+    breakthroughs: {
+      ...raw,
+      discoveredIds,
+      lastEvent: `${newlyEligible.map((item) => item.name).join(", ")} revealed. Choose which evidence to activate.`,
+      lastEventTick: state.tick,
+    },
+  };
+}
+
 function normalizeAutomationState(state: SimulationState): SimulationState {
-  return normalizeAutoUpgradesState(
-    normalizeAutoRoutingState(normalizeAutoJobsState(state)),
+  return normalizeBreakthroughState(
+    normalizeAutoUpgradesState(
+      normalizeAutoRoutingState(normalizeAutoJobsState(state)),
+    ),
   );
 }
 
@@ -4937,6 +5035,14 @@ export function autoRoutingPreview(state: SimulationState): AutoRoutingPreview {
       "Manual task has priority.",
       currentPresetId,
     );
+  if (
+    normalized.jobs.parallelTask &&
+    normalized.jobs.parallelTask.source !== "auto"
+  )
+    return autoRoutingBlockedPreview(
+      "Manual task has priority.",
+      currentPresetId,
+    );
   if (normalized.jobs.waitingTasks.some((task) => task.source !== "auto"))
     return autoRoutingBlockedPreview(
       "Manual queue has priority.",
@@ -4944,6 +5050,7 @@ export function autoRoutingPreview(state: SimulationState): AutoRoutingPreview {
     );
   if (
     normalized.jobs.activeTask?.source === "auto" ||
+    normalized.jobs.parallelTask?.source === "auto" ||
     normalized.jobs.waitingTasks.some((task) => task.source === "auto")
   )
     return autoRoutingBlockedPreview("Auto task in progress.", currentPresetId);
@@ -5127,6 +5234,8 @@ function maybeApplyAutoRouting(
   const manualWorkPresent =
     (normalized.jobs.activeTask !== null &&
       normalized.jobs.activeTask.source !== "auto") ||
+    (normalized.jobs.parallelTask !== null &&
+      normalized.jobs.parallelTask?.source !== "auto") ||
     normalized.jobs.waitingTasks.some((task) => task.source !== "auto");
   if (!routing.enabled)
     return {
@@ -5169,6 +5278,8 @@ function maybeApplyAutoRouting(
   if (
     (normalized.jobs.activeTask &&
       normalized.jobs.activeTask.source !== "auto") ||
+    (normalized.jobs.parallelTask &&
+      normalized.jobs.parallelTask.source !== "auto") ||
     normalized.jobs.waitingTasks.some((task) => task.source !== "auto")
   )
     return {
@@ -5183,6 +5294,7 @@ function maybeApplyAutoRouting(
     };
   if (
     normalized.jobs.activeTask?.source === "auto" ||
+    normalized.jobs.parallelTask?.source === "auto" ||
     normalized.jobs.waitingTasks.some((task) => task.source === "auto")
   )
     return {
@@ -5344,10 +5456,13 @@ export function autoJobsOfferPreview(state: SimulationState): {
   if (state.career.runEnding) return { offer: null, reason: "Run ended." };
   if (state.jobs.activeTask && state.jobs.activeTask.source !== "auto")
     return { offer: null, reason: "Manual task has priority." };
+  if (state.jobs.parallelTask && state.jobs.parallelTask.source !== "auto")
+    return { offer: null, reason: "Manual task has priority." };
   if (state.jobs.waitingTasks.some((task) => task.source !== "auto"))
     return { offer: null, reason: "Manual queue has priority." };
   if (
     state.jobs.activeTask?.source === "auto" ||
+    state.jobs.parallelTask?.source === "auto" ||
     state.jobs.waitingTasks.some((task) => task.source === "auto")
   )
     return { offer: null, reason: "Auto task in progress." };
@@ -5741,6 +5856,15 @@ function maybeAcceptAutoJob(state: SimulationState): SimulationState {
       "Manual task has priority.",
       "no-eligible-offer",
     );
+  if (
+    normalized.jobs.parallelTask &&
+    normalized.jobs.parallelTask.source !== "auto"
+  )
+    return setAutoJobsStatus(
+      normalized,
+      "Manual task has priority.",
+      "no-eligible-offer",
+    );
   if (normalized.jobs.waitingTasks.some((task) => task.source !== "auto"))
     return setAutoJobsStatus(
       normalized,
@@ -5749,6 +5873,7 @@ function maybeAcceptAutoJob(state: SimulationState): SimulationState {
     );
   if (
     normalized.jobs.activeTask?.source === "auto" ||
+    normalized.jobs.parallelTask?.source === "auto" ||
     normalized.jobs.waitingTasks.some((task) => task.source === "auto")
   )
     return setAutoJobsStatus(normalized, "Auto task in progress.", "running");
@@ -5936,12 +6061,14 @@ export function createInitialState(
       grossEarned: 0,
       operatingCostsPaid: 0,
       activeTask: null,
+      parallelTask: null,
       waitingTasks: [],
       nextTaskSequence: 1,
     },
     autoJobs: createInitialAutoJobsState(),
     autoRouting: createInitialAutoRoutingState(),
     autoUpgrades: createInitialAutoUpgradesState(),
+    breakthroughs: createInitialBreakthroughState(),
     lastSettlement: null,
     metrics: {} as PipelineMetrics,
     baselineMetrics: null,
@@ -7864,7 +7991,9 @@ function applyValidCommand(
             : state.firstSession,
           jobs: {
             ...state.jobs,
-            queued: state.jobs.activeTask ? 1 : 0,
+            queued:
+              (state.jobs.activeTask ? 1 : 0) +
+              (state.jobs.parallelTask ? 1 : 0),
             waitingTasks: [],
           },
           autoJobs: clearedAutoTasks
@@ -8932,6 +9061,42 @@ function applyValidCommand(
         },
       );
     }
+    case "SET_BREAKTHROUGH": {
+      const current = normalizedBreakthroughState(state);
+      const progress = breakthroughProgress(state).find(
+        (item) => item.id === command.id,
+      );
+      if (!progress?.unlocked || !progress.discovered)
+        return appendEvent(state, {
+          kind: "warning",
+          message: `${progress?.name ?? "Breakthrough"} is still locked. ${progress?.requirement ?? "Complete more work to reveal it."}`,
+        });
+      const activeIds = command.active
+        ? current.activeIds.includes(command.id)
+          ? current.activeIds
+          : [...current.activeIds, command.id].slice(-3)
+        : current.activeIds.filter((id) => id !== command.id);
+      const enabled = command.active ? [...activeIds] : activeIds;
+      return appendEvent(
+        {
+          ...state,
+          breakthroughs: {
+            ...current,
+            activeIds: enabled,
+            lastEvent: command.active
+              ? `${progress.name} engaged. ${progress.effect}`
+              : `${progress.name} shelved. Its evidence remains available.`,
+            lastEventTick: state.tick,
+          },
+        },
+        {
+          kind: "info",
+          message: command.active
+            ? `${progress.name} engaged. Its tradeoff now affects the live pipeline.`
+            : `${progress.name} shelved.`,
+        },
+      );
+    }
     case "SET_OFFLINE_POLICY": {
       const maxHours = round(
         Math.floor(
@@ -9163,11 +9328,12 @@ export function applyCommand(
             },
           }
         : maybeSpawnOpportunity(applied);
+  const breakthroughAware = normalizeBreakthroughState(opportunityAware);
   const next = sealSimulationState(
     resolveRunEnding(
       refreshEvaluationWarnings(
         refreshLaboratoryAccess(
-          refreshCareerUnlocks(refreshWorkloadUnlocks(opportunityAware)),
+          refreshCareerUnlocks(refreshWorkloadUnlocks(breakthroughAware)),
         ),
       ),
     ),
@@ -9219,17 +9385,48 @@ function recoverWorkloadDemand(
 }
 
 function startNextTask(state: SimulationState): SimulationState {
-  if (state.jobs.activeTask || state.jobs.waitingTasks.length === 0)
-    return state;
-  const [first, ...rest] = state.jobs.waitingTasks;
-  if (!first) return state;
+  let next = state;
+  if (!next.jobs.activeTask && next.jobs.parallelTask) {
+    const promoted = next.jobs.parallelTask;
+    next = {
+      ...next,
+      jobs: {
+        ...next.jobs,
+        activeTask: promoted,
+        parallelTask: null,
+        processingCarry: promoted.progress,
+      },
+    };
+  }
+  if (!next.jobs.activeTask && next.jobs.waitingTasks.length > 0) {
+    const [first, ...rest] = next.jobs.waitingTasks;
+    if (first) {
+      next = {
+        ...next,
+        jobs: {
+          ...next.jobs,
+          activeTask: first,
+          waitingTasks: rest,
+          processingCarry: first.progress,
+        },
+      };
+    }
+  }
+  if (
+    !breakthroughActive(next, "parallel-processing") ||
+    !next.jobs.activeTask ||
+    next.jobs.parallelTask ||
+    next.jobs.waitingTasks.length === 0
+  )
+    return next;
+  const [parallel, ...rest] = next.jobs.waitingTasks;
+  if (!parallel) return next;
   return {
-    ...state,
+    ...next,
     jobs: {
-      ...state.jobs,
-      activeTask: first,
+      ...next.jobs,
+      parallelTask: parallel,
       waitingTasks: rest,
-      processingCarry: first.progress,
     },
   };
 }
@@ -9300,18 +9497,46 @@ function advanceTickQuantum(
     ...next,
     workloadId: task.workloadId,
   });
+  const parallelTask = next.jobs.parallelTask;
+  const parallelMetrics = parallelTask
+    ? calculateMetrics({ ...next, workloadId: parallelTask.workloadId })
+    : null;
+  const parallelSpeedFactor = parallelTask ? 0.78 : 1;
+  const parallelProgress = parallelTask
+    ? parallelTask.progress +
+      (parallelMetrics!.throughputPerMinute * elapsed * parallelSpeedFactor) /
+        60
+    : null;
+  const stateWithParallelProgress =
+    parallelTask && parallelProgress !== null
+      ? {
+          ...next,
+          jobs: {
+            ...next.jobs,
+            parallelTask: {
+              ...parallelTask,
+              // Keep a completed secondary lane just below one until the
+              // primary settlement boundary promotes it. This preserves one
+              // deterministic ledger settlement per fixed quantum.
+              progress: round(Math.min(0.999_999, parallelProgress), 8),
+            },
+          },
+        }
+      : next;
   const progress =
-    task.progress + (taskMetrics.throughputPerMinute * elapsed) / 60;
+    task.progress +
+    (taskMetrics.throughputPerMinute * elapsed * parallelSpeedFactor) / 60;
   if (progress < 1) {
     return recalculate({
-      ...next,
+      ...stateWithParallelProgress,
       jobs: {
-        ...next.jobs,
+        ...stateWithParallelProgress.jobs,
         activeTask: { ...task, progress: round(progress, 8) },
         processingCarry: round(progress, 8),
       },
     });
   }
+  next = stateWithParallelProgress;
 
   const moneyBeforeSettlement = next.resources.money;
   const sample = nextRandom(next.rngState);
@@ -9456,6 +9681,41 @@ function advanceTickQuantum(
       ledgerEventId: settlementLedgerEventId,
     },
   };
+
+  if (breakthroughActive(next, "self-optimization") && !failed) {
+    const currentBreakthroughs = normalizedBreakthroughState(next);
+    const level =
+      currentBreakthroughs.optimizationByWorkload[task.workloadId] ?? 0;
+    next = {
+      ...next,
+      breakthroughs: {
+        ...currentBreakthroughs,
+        optimizationByWorkload: {
+          ...currentBreakthroughs.optimizationByWorkload,
+          [task.workloadId]: Math.min(5, level + 1),
+        },
+        lastEvent: `${workload.name} pattern retained at optimization level ${Math.min(5, level + 1)}.`,
+        lastEventTick: next.tick,
+      },
+    };
+  }
+  if (breakthroughActive(next, "experimental-overclocking")) {
+    const currentBreakthroughs = normalizedBreakthroughState(next);
+    next = {
+      ...next,
+      breakthroughs: {
+        ...currentBreakthroughs,
+        overclockStress: round(
+          clamp(
+            currentBreakthroughs.overclockStress + (failed ? 2.5 : 0.6),
+            0,
+            100,
+          ),
+          3,
+        ),
+      },
+    };
+  }
 
   if (!failed) {
     const demand = demandFor(next, task.workloadId);
@@ -10205,6 +10465,7 @@ function isStateStructurallyValid(value: unknown): value is SimulationState {
     const expectedSlots = state.activeExpansionId ? slots : starterSlots;
     const taskIds = [
       ...(state.jobs.activeTask ? [state.jobs.activeTask.id] : []),
+      ...(state.jobs.parallelTask ? [state.jobs.parallelTask.id] : []),
       ...state.jobs.waitingTasks.map((task) => task.id),
     ];
     return (
@@ -10337,6 +10598,13 @@ function isStateStructurallyValid(value: unknown): value is SimulationState {
       (state.autoUpgrades === undefined ||
         (isAutoUpgradesStateValid(state.autoUpgrades) &&
           isAutoUpgradesStateConsistent(state))) &&
+      (state.breakthroughs === undefined ||
+        (isBreakthroughStateValid(state.breakthroughs) &&
+          state.breakthroughs.activeIds.every((id) =>
+            state.breakthroughs!.discoveredIds.includes(id),
+          ) &&
+          (state.breakthroughs.lastEventTick === null ||
+            state.breakthroughs.lastEventTick <= state.tick))) &&
       nonnegativeIntegers.every(
         (value) => Number.isSafeInteger(value) && value >= 0,
       ) &&
@@ -10355,8 +10623,13 @@ function isStateStructurallyValid(value: unknown): value is SimulationState {
       ) &&
       (state.jobs.activeTask === null ||
         isQueuedTaskValid(state.jobs.activeTask, state.tick, false)) &&
+      (state.jobs.parallelTask === undefined ||
+        state.jobs.parallelTask === null ||
+        isQueuedTaskValid(state.jobs.parallelTask, state.tick, false)) &&
       state.jobs.queued ===
-        state.jobs.waitingTasks.length + (state.jobs.activeTask ? 1 : 0) &&
+        state.jobs.waitingTasks.length +
+          (state.jobs.activeTask ? 1 : 0) +
+          (state.jobs.parallelTask ? 1 : 0) &&
       state.jobs.processingCarry === (state.jobs.activeTask?.progress ?? 0) &&
       hasCoherentFirstSessionProgress(state) &&
       Number.isSafeInteger(state.jobs.nextTaskSequence) &&
@@ -10756,6 +11029,7 @@ export function restoreSimulationState(
     const storedAutoJobs = record.autoJobs;
     const storedAutoRouting = record.autoRouting;
     const storedAutoUpgrades = record.autoUpgrades;
+    const storedBreakthroughs = record.breakthroughs;
     const storedCareer = record.career;
     const careerWithSpecialization =
       typeof storedCareer === "object" && storedCareer !== null
@@ -10836,6 +11110,9 @@ export function restoreSimulationState(
       autoJobs: storedAutoJobs as AutoJobsState | undefined,
       autoRouting: storedAutoRouting as AutoRoutingState | undefined,
       autoUpgrades: storedAutoUpgrades as AutoUpgradesState | undefined,
+      breakthroughs: isBreakthroughStateValid(storedBreakthroughs)
+        ? storedBreakthroughs
+        : createInitialBreakthroughState(),
       career: careerWithSpecialization,
       migration,
       integrity: isIntegrityShapeValid(record.integrity)

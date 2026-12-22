@@ -785,7 +785,7 @@ candidate only; no independent Verifier verdict, publication, or deployment.
   queue while dropping uncorroborated automatic work instead of falling back to
   a fresh run.
 
-## Setup, startup, and verification commands
+## Superseded Round 189 draft setup (see corrected handoff below)
 
 ```sh
 ./scripts/setup
@@ -6952,3 +6952,198 @@ is blocked by the sandbox.
 
 - Exact SHA returned separately after the final development gate and clean
   status check.
+
+## Superseded Round 189 draft setup (see corrected handoff below)
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+./node_modules/.bin/vitest run --coverage=false src/simulation/breakthroughs.test.ts src/simulation/engine.test.ts src/simulation/autoJobs.test.ts src/ui/researchView.test.tsx src/ui/commandDeck.test.tsx
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/research.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-189-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5415 \
+  ./scripts/verify --profile=development
+```
+
+`./scripts/setup` uses ignored repository-local npm and Playwright caches;
+`./scripts/run` serves deterministic loopback startup. The focused browser
+suite passed with host permission after the sandbox could not bind 127.0.0.1.
+The final canonical development gate is run once after all executable edits;
+its exact result is recorded below before commit.
+
+## Important architectural decisions
+
+- D-110 is the product boundary for this slice. Breakthroughs are an optional
+  schema-7 rail, not a schema bump or a new navigation destination.
+- The second Jobs lane uses the existing `QueuedTask` identity, worker quantum,
+  settlement ledger, and queue accounting. It is promoted only at a primary
+  settlement boundary, avoiding duplicate same-quantum ledger events while
+  preserving deterministic progress across restore/resume.
+- Predictive Routing records forecast data on the ephemeral workload quote and
+  renders it in Jobs; no separate demand state or UI timer is introduced.
+
+## Known limitations and risks
+
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- The initial inline Breakthroughs rail was replaced by the fixed TECH drawer;
+  see the corrected Round 189 handoff below for the actual final layout.
+- Independent Verifier review and publication remain pending; this is not an
+  acceptance verdict.
+
+## Checks not run (superseded)
+
+- Full-release commercial verification and hosted deployment are out of scope.
+- The first focused browser invocation could not bind loopback under sandbox
+  permissions; the same pinned suite passed with host permission.
+- This draft is superseded by the corrected Round 189 handoff immediately
+  below. See its final evidence and known-risks sections.
+
+## Focused evidence
+
+- `npm run typecheck` — passed.
+- `npm run lint -- --quiet` — passed.
+- Focused Vitest — 79 tests passed across Breakthrough, engine, Auto Jobs,
+  Research, and Command Deck suites.
+- `npm run test:e2e -- tests/e2e/research.spec.ts` — 3/3 browser tests passed
+  with pinned Chromium, repository-local cache, deterministic loopback, and
+  host permission.
+
+## Final evidence (superseded)
+
+- See the corrected Round 189 handoff below. Its canonical gate and focused
+  evidence sections are authoritative for this candidate.
+# Candidate handoff — Round 189 Breakthrough specializations
+
+Implementation base: `3c94b0ef01c3a9fe9b0a6317d2f5236da028f7e5`. Development
+candidate only; independent Verifier review and publication remain pending.
+
+## Implemented behavior summary
+
+- Added five deterministic, reversible Breakthroughs: Parallel Processing,
+  Adaptive Cooling, Self-Optimization, Predictive Routing, and Experimental
+  Overclocking. Each has a distinct evidence gate, visible progress/next target,
+  bounded effect, and a real strategic tradeoff.
+- Parallel Processing is a same-rig secondary Jobs lane. It respects lab
+  boundaries, manual priority, Auto Jobs/Auto Routing provenance, queue counts,
+  settlement accounting, reload, and malformed-state recovery.
+- Adaptive Cooling, Self-Optimization, Predictive Routing, and Overclocking
+  affect throughput/cost/thermal/reliability/quote calculations. Predictive
+  Routing exposes a visible demand trend and forecast quote on Jobs, not only an
+  invisible payout modifier.
+- Breakthrough state is optional and backward-compatible. Discoveries are
+  auto-revealed only when their condition is met; up to three can be engaged,
+  shelved, and persisted. Research uses a compact TECH trigger and fixed drawer
+  so the rail never changes the fixed deck height or adds a scroll trap.
+- Jobs, Workstation, Queue, Auto Jobs, first-session presentation, personal
+  goals, and editorial summaries expose the parallel lane and forecast without
+  duplicating dense prose. Details remain available through Info.
+
+## Plan requirements covered
+
+- Covers the user-approved roadmap Step 1: Breakthroughs only; no `plan.md`
+  edit and no immutable verifier report edit.
+- Preserves Research, manual priority, automation, accounting, D-109 local
+  consistency boundaries, deterministic simulation, and old-save recovery.
+- Adds normal, adversarial/recovery, and lifecycle/cross-feature coverage for
+  secondary-lane settlement, worker priorities, cost/effect tradeoffs,
+  switching, persistence, reload, and UI boundaries.
+
+## Verifier findings resolved
+
+- No unresolved verifier finding was assigned for this round. The prior base is
+  the Round 188 accepted candidate; this handoff adds the authorized content
+  slice for independent verification.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+./node_modules/.bin/vitest run --coverage=false \
+  src/simulation/breakthroughs.test.ts \
+  src/simulation/engine.test.ts \
+  src/simulation/autoJobs.test.ts \
+  src/simulation/autoRouting.test.ts \
+  src/ui/researchView.test.tsx \
+  src/ui/commandDeck.test.tsx \
+  src/ui/personalGoals.test.ts
+npm run test:e2e -- \
+  tests/e2e/verifier-round-126-hit-testing.spec.ts \
+  tests/e2e/verifier-round-128-independent.spec.ts \
+  tests/e2e/verifier-round-133-independent.spec.ts \
+  tests/e2e/research.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-189-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5415 \
+  ./scripts/verify --profile=development
+```
+
+`./scripts/setup` uses ignored repository-local npm and Playwright caches;
+`./scripts/run` serves deterministic loopback startup. Browser checks use the
+repository-managed Chromium through the pinned `PLAYWRIGHT_BROWSERS_PATH`.
+
+## Important architectural decisions
+
+- D-110 records the optional schema-7 Breakthrough rail and its bounded
+  specializations. Parallel Processing has two ordinary Jobs lanes on the same
+  rig at 78% per-lane speed; it does not create another rig, pipeline, or Local
+  Laboratory capacity. Three active discoveries are the reversible cap.
+- Discovery gates combine progress with a different strategic condition:
+  expansion ownership, heat exposure, repeated workload, completed Auto Jobs,
+  or reputation. This avoids a flat completed-count unlock ladder.
+- The Research trigger is placed in `SurfacePager` header chrome and opens the
+  existing `ItemDetailsDisclosure` fixed drawer. It is intentionally not an
+  inline rail: archived fixed-deck hit-testing requires the bottom navigation
+  boundary to remain unchanged at 320/393px and 200% text.
+- Predictive Routing computes a demand trend from the workload demand rail and
+  shows current-versus-forecast gross quote on Jobs. Overclocking and cooling
+  remain visible as thermal/reliability/cost tradeoffs in Info.
+
+## Known limitations and risks
+
+- The canonical development gate was run once before the final drawer
+  correction. It reached 634 unit tests across 117 files, balances, build, and
+  production audit, then failed the root browser lane: 429/455 browser tests
+  passed and 26 archived fixed-deck/hit-testing cases failed because the first
+  inline Breakthroughs rail extended below the bottom navigation. The trigger
+  was moved into the fixed drawer afterward; the canonical gate was not rerun
+  in this Implementer turn under the one-gate protocol. Independent verification
+  must rerun it on the frozen candidate.
+- Parallel Processing deliberately slows each lane to 78%; two lanes increase
+  throughput but can increase operating cost/thermal exposure and share one
+  rig's limits. The overclock stress value is bounded and persisted; no random
+  failure roll was introduced.
+- Full-release commercial verification and hosted publication remain out of
+  scope. This is not an acceptance verdict.
+
+## Checks not run
+
+- No canonical verification rerun after the fixed-drawer and deterministic
+  fixture corrections; the recorded canonical result above is stale by design
+  and must not be interpreted as a pass.
+- Full-release commercial verification, hosted deployment, and publication were
+  not run.
+
+## Focused evidence
+
+- `npm run format:check` — passed.
+- `npm run typecheck` — passed.
+- `npm run lint -- --quiet` — passed.
+- Targeted Vitest command above — 102 tests passed across 7 files.
+- Focused Playwright command above — 15 tests passed, including the new
+  Breakthroughs scanability/forecast/reversible-choice flow, fixed-deck
+  hit-testing at 320/393px and 16/32px text, reduced-motion/reload/offline
+  research flow, and contextual-info boundaries.
+
+## Final evidence
+
+- The final focused evidence is listed above. The single canonical development
+  run is recorded as a pre-correction failure in the known-risks section;
+  independent verification owns the fresh canonical run and verdict.

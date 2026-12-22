@@ -118,10 +118,12 @@ export function selectFirstSessionPresentation(
   if (guide.step === "observe-settlement") {
     const starterTask = [
       state.jobs.activeTask,
+      state.jobs.parallelTask,
       ...state.jobs.waitingTasks,
     ].find((task) => task?.id === guide.starterTaskId);
     const taskStatus = starterTask
-      ? state.jobs.activeTask?.id === starterTask.id
+      ? state.jobs.activeTask?.id === starterTask.id ||
+        state.jobs.parallelTask?.id === starterTask.id
         ? `${Math.round(starterTask.progress * 100)}% complete`
         : "waiting"
       : "resolving";
