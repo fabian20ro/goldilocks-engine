@@ -187,4 +187,105 @@ describe("Breakthroughs", () => {
     );
     expect(isStateValid(restored)).toBe(true);
   });
+
+  it("keeps an old save undiscovered until new evidence is earned", () => {
+    const established = createInitialState(189_004);
+    const oldSave = sealSimulationState({
+      ...established,
+      jobs: { ...established.jobs, completed: 14 },
+      ownedExpansionIds: ["workstation-expansion-i"],
+      resources: {
+        ...established.resources,
+        electricityKwh: 0.2,
+        reputation: 0.6,
+      },
+      autoJobs: {
+        ...established.autoJobs!,
+        unlocked: true,
+        manualCompleted: 14,
+        unlockEarnedAtManualCompleted: 3,
+      },
+      breakthroughs: undefined,
+    });
+    const restored = restoreSimulationState(oldSave);
+    expect(restored.breakthroughs?.discoveredIds).toEqual([]);
+    expect(tick(restored, 0.5).breakthroughs?.discoveredIds).toEqual([]);
+  });
+
+  it("retains an earned reputation-gated discovery after reputation dips", () => {
+    const earned = applyCommand(readyState(), {
+      type: "SET_BREAKTHROUGH",
+      id: "experimental-overclocking",
+      active: true,
+    });
+    const dipped = restoreSimulationState(
+      sealSimulationState({
+        ...earned,
+        resources: { ...earned.resources, reputation: 0.1 },
+      }),
+    );
+    expect(dipped.breakthroughs?.discoveredIds).toContain(
+      "experimental-overclocking",
+    );
+    const shelved = applyCommand(dipped, {
+      type: "SET_BREAKTHROUGH",
+      id: "experimental-overclocking",
+      active: false,
+    });
+    const reengaged = applyCommand(shelved, {
+      type: "SET_BREAKTHROUGH",
+      id: "experimental-overclocking",
+      active: true,
+    });
+    expect(reengaged.breakthroughs?.activeIds).toContain(
+      "experimental-overclocking",
+    );
+  });
+
+  it("bounds progress and returns a malformed second lane to the queue", () => {
+    const huge = sealSimulationState({
+      ...createInitialState(189_005),
+      jobs: {
+        ...createInitialState(189_006).jobs,
+        completed: Number.MAX_SAFE_INTEGER,
+      },
+      resources: {
+        ...createInitialState(189_007).resources,
+        electricityKwh: Number.MAX_SAFE_INTEGER,
+        reputation: Number.MAX_SAFE_INTEGER,
+      },
+      workloadDemand: createInitialState(189_008).workloadDemand.map(
+        (item) => ({ ...item, successfulCompletions: Number.MAX_SAFE_INTEGER }),
+      ),
+      autoJobs: {
+        ...createInitialState(189_009).autoJobs!,
+        completed: Number.MAX_SAFE_INTEGER,
+        unlocked: true,
+      },
+    });
+    expect(
+      breakthroughProgress(huge).every(
+        (item) => item.progress >= 0 && item.progress <= item.target,
+      ),
+    ).toBe(true);
+
+    const running = tick(
+      applyCommand(readyState(), { type: "QUEUE_JOBS", count: 2 }),
+      0.5,
+    );
+    const malformed = sealSimulationState({
+      ...running,
+      breakthroughs: {
+        ...running.breakthroughs!,
+        activeIds: ["parallel-processing", "parallel-processing"],
+      },
+    });
+    const restored = restoreSimulationState(malformed);
+    expect(restored.breakthroughs?.activeIds).toEqual([]);
+    expect(restored.jobs.parallelTask).toBeNull();
+    expect(restored.jobs.waitingTasks[0]?.id).toBe(
+      running.jobs.parallelTask?.id,
+    );
+    expect(restored.jobs.queued).toBe(2);
+  });
 });

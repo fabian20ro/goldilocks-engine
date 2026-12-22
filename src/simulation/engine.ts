@@ -170,10 +170,15 @@ import {
 import {
   BREAKTHROUGH_IDS,
   breakthroughActive,
+  breakthroughDiscoveryIsProven,
   breakthroughOptimizationLevel,
   breakthroughProgress,
+  captureBreakthroughDiscoveryProof,
+  createBreakthroughStateAtEvidence,
   createInitialBreakthroughState,
+  isBreakthroughEvidenceCompatible,
   isBreakthroughStateValid,
+  sanitizeBreakthroughState,
   type BreakthroughId,
 } from "./breakthroughs";
 
@@ -4805,35 +4810,106 @@ function normalizedBreakthroughState(state: SimulationState) {
   return state.breakthroughs ?? createInitialBreakthroughState();
 }
 
-function normalizeBreakthroughState(state: SimulationState): SimulationState {
-  const raw = state.breakthroughs;
-  if (raw === undefined || !isBreakthroughStateValid(raw))
-    return { ...state, breakthroughs: createInitialBreakthroughState() };
-  const newlyEligible = breakthroughProgress({
-    ...state,
-    breakthroughs: raw,
-  }).filter((item) => item.unlocked && !raw.discoveredIds.includes(item.id));
-  if (newlyEligible.length === 0) return state;
-  const discoveredIds = [
-    ...raw.discoveredIds,
-    ...newlyEligible.map((item) => item.id),
-  ];
+function collapseParallelLane(state: SimulationState): SimulationState {
+  const parallelTask = state.jobs.parallelTask;
+  if (!parallelTask) return state;
   return {
     ...state,
-    breakthroughs: {
-      ...raw,
-      discoveredIds,
-      lastEvent: `${newlyEligible.map((item) => item.name).join(", ")} revealed. Choose which evidence to activate.`,
-      lastEventTick: state.tick,
+    jobs: {
+      ...state.jobs,
+      parallelTask: null,
+      waitingTasks: [parallelTask, ...state.jobs.waitingTasks],
+      queued:
+        (state.jobs.activeTask ? 1 : 0) + state.jobs.waitingTasks.length + 1,
     },
   };
 }
 
-function normalizeAutomationState(state: SimulationState): SimulationState {
+function normalizeBreakthroughState(
+  state: SimulationState,
+  options: { discoverEligible?: boolean } = { discoverEligible: true },
+): SimulationState {
+  const raw = state.breakthroughs;
+  const sanitized =
+    raw === undefined
+      ? createBreakthroughStateAtEvidence(state)
+      : sanitizeBreakthroughState(raw, state);
+  if (
+    !isBreakthroughEvidenceCompatible({ ...state, breakthroughs: sanitized })
+  ) {
+    return collapseParallelLane({
+      ...state,
+      breakthroughs: createBreakthroughStateAtEvidence(state),
+    });
+  }
+  const provenDiscoveredIds = sanitized.discoveredIds.filter((id) =>
+    breakthroughDiscoveryIsProven({ ...state, breakthroughs: sanitized }, id),
+  );
+  const provenSet = new Set(provenDiscoveredIds);
+  const normalizedProof = Object.fromEntries(
+    Object.entries(sanitized.discoveryProof ?? {}).filter(([id]) =>
+      provenSet.has(id as (typeof BREAKTHROUGH_IDS)[number]),
+    ),
+  );
+  const hasDiscoveryProof = Object.prototype.hasOwnProperty.call(
+    sanitized,
+    "discoveryProof",
+  );
+  let normalized: SimulationState = {
+    ...state,
+    breakthroughs: {
+      ...sanitized,
+      discoveredIds: provenDiscoveredIds,
+      activeIds: sanitized.activeIds.filter((id) => provenSet.has(id)),
+      ...(hasDiscoveryProof ? { discoveryProof: normalizedProof } : {}),
+    },
+  };
+  const newlyEligible = options.discoverEligible
+    ? breakthroughProgress(normalized).filter(
+        (item) => item.unlocked && !provenSet.has(item.id),
+      )
+    : [];
+  if (newlyEligible.length > 0) {
+    const discoveryProof = {
+      ...normalized.breakthroughs?.discoveryProof,
+    };
+    for (const item of newlyEligible)
+      discoveryProof[item.id] = captureBreakthroughDiscoveryProof(normalized);
+    normalized = {
+      ...normalized,
+      breakthroughs: {
+        ...normalized.breakthroughs!,
+        discoveredIds: [
+          ...provenDiscoveredIds,
+          ...newlyEligible.map((item) => item.id),
+        ],
+        discoveryProof,
+        lastEvent: `${newlyEligible.map((item) => item.name).join(", ")} revealed. Choose which evidence to activate.`,
+        lastEventTick: state.tick,
+      },
+    };
+  }
+  const collapsed = breakthroughActive(normalized, "parallel-processing")
+    ? normalized
+    : collapseParallelLane(normalized);
+  if (
+    raw !== undefined &&
+    collapsed.jobs === state.jobs &&
+    JSON.stringify(collapsed.breakthroughs) === JSON.stringify(raw)
+  )
+    return state;
+  return collapsed;
+}
+
+function normalizeAutomationState(
+  state: SimulationState,
+  options: { discoverEligible?: boolean } = { discoverEligible: true },
+): SimulationState {
   return normalizeBreakthroughState(
     normalizeAutoUpgradesState(
       normalizeAutoRoutingState(normalizeAutoJobsState(state)),
     ),
+    options,
   );
 }
 
@@ -9497,7 +9573,9 @@ function advanceTickQuantum(
     ...next,
     workloadId: task.workloadId,
   });
-  const parallelTask = next.jobs.parallelTask;
+  const parallelTask = breakthroughActive(next, "parallel-processing")
+    ? next.jobs.parallelTask
+    : null;
   const parallelMetrics = parallelTask
     ? calculateMetrics({ ...next, workloadId: parallelTask.workloadId })
     : null;
@@ -10204,13 +10282,12 @@ function areMetricsValid(value: unknown): value is PipelineMetrics {
   );
 }
 
-function isQueuedTaskValid(
-  value: unknown,
-  tick: number,
-  waiting: boolean,
-): value is QueuedTask {
+function isQueuedTaskValid(value: unknown, tick: number): value is QueuedTask {
   if (typeof value !== "object" || value === null) return false;
   const task = value as QueuedTask;
+  // A secondary lane may be returned to the waiting rail during malformed
+  // Breakthrough recovery. Its partial progress is retained and promoted
+  // later; ordinary newly queued tasks still start at zero.
   return (
     isText(task.id, 128) &&
     task.id.length > 0 &&
@@ -10226,8 +10303,7 @@ function isQueuedTaskValid(
     task.progress < 1 &&
     (task.source === undefined ||
       task.source === "manual" ||
-      task.source === "auto") &&
-    (!waiting || task.progress === 0)
+      task.source === "auto")
   );
 }
 
@@ -10619,13 +10695,13 @@ function isStateStructurallyValid(value: unknown): value is SimulationState {
       typeof state.jobs.paused === "boolean" &&
       Array.isArray(state.jobs.waitingTasks) &&
       state.jobs.waitingTasks.every((task) =>
-        isQueuedTaskValid(task, state.tick, true),
+        isQueuedTaskValid(task, state.tick),
       ) &&
       (state.jobs.activeTask === null ||
-        isQueuedTaskValid(state.jobs.activeTask, state.tick, false)) &&
+        isQueuedTaskValid(state.jobs.activeTask, state.tick)) &&
       (state.jobs.parallelTask === undefined ||
         state.jobs.parallelTask === null ||
-        isQueuedTaskValid(state.jobs.parallelTask, state.tick, false)) &&
+        isQueuedTaskValid(state.jobs.parallelTask, state.tick)) &&
       state.jobs.queued ===
         state.jobs.waitingTasks.length +
           (state.jobs.activeTask ? 1 : 0) +
@@ -11110,16 +11186,16 @@ export function restoreSimulationState(
       autoJobs: storedAutoJobs as AutoJobsState | undefined,
       autoRouting: storedAutoRouting as AutoRoutingState | undefined,
       autoUpgrades: storedAutoUpgrades as AutoUpgradesState | undefined,
-      breakthroughs: isBreakthroughStateValid(storedBreakthroughs)
-        ? storedBreakthroughs
-        : createInitialBreakthroughState(),
+      breakthroughs: storedBreakthroughs as SimulationState["breakthroughs"],
       career: careerWithSpecialization,
       migration,
       integrity: isIntegrityShapeValid(record.integrity)
         ? record.integrity
         : EMPTY_INTEGRITY,
     } as unknown as SimulationState;
-    candidate = normalizeAutomationState(candidate);
+    candidate = normalizeAutomationState(candidate, {
+      discoverEligible: false,
+    });
     if (storedOpportunities === undefined || !opportunitiesShapeValid)
       candidate = baselineOpportunityProgress(candidate);
     if (storedRelationships === undefined || !relationshipsShapeValid)
@@ -11256,6 +11332,7 @@ export function restoreSimulationState(
         },
         meta: createInitialMetaProgression(),
       } as unknown as SimulationState),
+      { discoverEligible: false },
     );
     if (!isStateStructurallyValid(candidate)) return fallback;
     const migrated = sealSimulationState(recalculate(candidate));
@@ -11307,6 +11384,7 @@ export function restoreSimulationState(
         career: createInitialCareerState(),
         meta: createInitialMetaProgression(),
       } as unknown as SimulationState),
+      { discoverEligible: false },
     );
     if (!isStateStructurallyValid(candidate)) return fallback;
     const migrated = sealSimulationState(recalculate(candidate));
@@ -11459,7 +11537,9 @@ export function restoreSimulationState(
   };
   const migrated = sealSimulationState(
     recalculate(
-      normalizeAutomationState(baselineOpportunityProgress(migratedBase)),
+      normalizeAutomationState(baselineOpportunityProgress(migratedBase), {
+        discoverEligible: false,
+      }),
     ),
   );
   return isStateValid(migrated) ? migrated : fallback;

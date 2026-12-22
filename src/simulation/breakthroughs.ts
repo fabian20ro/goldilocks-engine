@@ -1,3 +1,4 @@
+import { findWorkload } from "./catalog";
 import type { SimulationState } from "./types";
 
 export const BREAKTHROUGH_IDS = [
@@ -10,6 +11,27 @@ export const BREAKTHROUGH_IDS = [
 
 export type BreakthroughId = (typeof BREAKTHROUGH_IDS)[number];
 
+/** Monotone run evidence used to distinguish a newly introduced rail from
+ * progress that was actually earned after the rail existed. */
+export interface BreakthroughEvidenceSnapshot {
+  jobsCompleted: number;
+  electricityKwh: number;
+  autoJobsCompleted: number;
+  workloadCompletions: Readonly<Record<string, number>>;
+}
+
+/** Proof captured when a discovery is revealed. Reputation and ownership are
+ * intentionally recorded here because those gates can later move backwards. */
+export interface BreakthroughDiscoveryProof {
+  jobsProgress: number;
+  heatExposure: number;
+  repeatedWorkload: number;
+  autoJobsProgress: number;
+  reputation: number;
+  hasExpansion: boolean;
+  autoJobsUnlocked: boolean;
+}
+
 export interface BreakthroughState {
   discoveredIds: readonly BreakthroughId[];
   activeIds: readonly BreakthroughId[];
@@ -17,6 +39,12 @@ export interface BreakthroughState {
   overclockStress: number;
   lastEvent: string;
   lastEventTick: number | null;
+  /** Optional for schema-7 saves written before the progress baseline existed. */
+  evidenceBaseline?: BreakthroughEvidenceSnapshot;
+  /** Optional proof for discoveries earned before a transient gate changed. */
+  discoveryProof?: Readonly<
+    Partial<Record<BreakthroughId, BreakthroughDiscoveryProof>>
+  >;
 }
 
 export interface BreakthroughProgress {
@@ -93,6 +121,70 @@ export function createInitialBreakthroughState(): BreakthroughState {
     overclockStress: 0,
     lastEvent: "Complete jobs to reveal the first breakthrough.",
     lastEventTick: null,
+    evidenceBaseline: {
+      jobsCompleted: 0,
+      electricityKwh: 0,
+      autoJobsCompleted: 0,
+      workloadCompletions: {},
+    },
+  };
+}
+
+export function captureBreakthroughEvidence(
+  state: SimulationState,
+): BreakthroughEvidenceSnapshot {
+  return {
+    jobsCompleted: Math.max(0, state.jobs.completed),
+    electricityKwh: Math.max(0, state.resources.electricityKwh),
+    autoJobsCompleted: Math.max(0, state.autoJobs?.completed ?? 0),
+    workloadCompletions: Object.fromEntries(
+      state.workloadDemand.map((item) => [
+        item.workloadId,
+        Math.max(0, item.successfulCompletions),
+      ]),
+    ),
+  };
+}
+
+export function createBreakthroughStateAtEvidence(
+  state: SimulationState,
+): BreakthroughState {
+  return {
+    ...createInitialBreakthroughState(),
+    evidenceBaseline: captureBreakthroughEvidence(state),
+  };
+}
+
+interface BreakthroughProgressSignals {
+  jobsCompleted: number;
+  heatExposure: number;
+  autoJobsCompleted: number;
+  repeatedWorkload: number;
+}
+
+function progressSignals(state: SimulationState): BreakthroughProgressSignals {
+  const baseline = state.breakthroughs?.evidenceBaseline;
+  return {
+    jobsCompleted: Math.max(
+      0,
+      state.jobs.completed - (baseline?.jobsCompleted ?? 0),
+    ),
+    heatExposure: Math.max(
+      0,
+      state.resources.electricityKwh - (baseline?.electricityKwh ?? 0),
+    ),
+    autoJobsCompleted: Math.max(
+      0,
+      (state.autoJobs?.completed ?? 0) - (baseline?.autoJobsCompleted ?? 0),
+    ),
+    repeatedWorkload: Math.max(
+      0,
+      ...state.workloadDemand.map(
+        (item) =>
+          item.successfulCompletions -
+          (baseline?.workloadCompletions[item.workloadId] ?? 0),
+      ),
+    ),
   };
 }
 
@@ -100,7 +192,12 @@ function progressFor(
   state: SimulationState,
   id: BreakthroughId,
 ): { progress: number; target: number; requirement: string } {
-  const completed = state.jobs.completed;
+  const {
+    jobsCompleted: completed,
+    heatExposure,
+    autoJobsCompleted,
+    repeatedWorkload,
+  } = progressSignals(state);
   switch (id) {
     case "parallel-processing": {
       const target = 8;
@@ -117,20 +214,16 @@ function progressFor(
     case "adaptive-cooling": {
       const target = 5;
       const progress = Math.min(target, completed);
-      const heatExposure = Math.min(0.05, state.resources.electricityKwh);
+      const visibleHeatExposure = Math.min(0.05, heatExposure);
       return {
         progress,
         target,
-        requirement: `${progress}/${target} successful jobs · ${heatExposure.toFixed(2)}/0.05 kWh heat exposure`,
+        requirement: `${progress}/${target} successful jobs · ${visibleHeatExposure.toFixed(2)}/0.05 kWh heat exposure`,
       };
     }
     case "self-optimization": {
       const target = 10;
       const progress = Math.min(target, completed);
-      const repeatedWorkload = Math.max(
-        0,
-        ...state.workloadDemand.map((item) => item.successfulCompletions),
-      );
       return {
         progress,
         target,
@@ -139,7 +232,7 @@ function progressFor(
     }
     case "predictive-routing": {
       const target = 3;
-      const progress = Math.min(target, state.autoJobs?.completed ?? 0);
+      const progress = Math.min(target, autoJobsCompleted);
       return {
         progress,
         target,
@@ -163,18 +256,13 @@ export function breakthroughIsUnlocked(
   id: BreakthroughId,
 ): boolean {
   const { progress, target } = progressFor(state, id);
+  const signals = progressSignals(state);
   if (id === "parallel-processing")
     return progress >= target && state.ownedExpansionIds.length > 0;
   if (id === "adaptive-cooling")
-    return progress >= target && state.resources.electricityKwh >= 0.05;
+    return progress >= target && signals.heatExposure >= 0.05;
   if (id === "self-optimization")
-    return (
-      progress >= target &&
-      Math.max(
-        0,
-        ...state.workloadDemand.map((item) => item.successfulCompletions),
-      ) >= 3
-    );
+    return progress >= target && signals.repeatedWorkload >= 3;
   if (id === "predictive-routing")
     return progress >= target && Boolean(state.autoJobs?.unlocked);
   if (id === "experimental-overclocking")
@@ -193,7 +281,7 @@ export function breakthroughProgress(
     return {
       id,
       ...meta,
-      unlocked: breakthroughIsUnlocked(state, id),
+      unlocked: breakthroughIsUnlocked(state, id) || discovered,
       discovered,
       active: breakthroughs.activeIds.includes(id),
       progress,
@@ -221,6 +309,224 @@ export function breakthroughOptimizationLevel(
   );
 }
 
+function isEvidenceSnapshotValid(
+  value: unknown,
+): value is BreakthroughEvidenceSnapshot {
+  if (typeof value !== "object" || value === null) return false;
+  const snapshot = value as BreakthroughEvidenceSnapshot;
+  return (
+    Number.isSafeInteger(snapshot.jobsCompleted) &&
+    snapshot.jobsCompleted >= 0 &&
+    Number.isFinite(snapshot.electricityKwh) &&
+    snapshot.electricityKwh >= 0 &&
+    Number.isSafeInteger(snapshot.autoJobsCompleted) &&
+    snapshot.autoJobsCompleted >= 0 &&
+    typeof snapshot.workloadCompletions === "object" &&
+    snapshot.workloadCompletions !== null &&
+    Object.entries(snapshot.workloadCompletions).every(
+      ([workloadId, completions]) =>
+        findWorkload(workloadId) !== undefined &&
+        Number.isSafeInteger(completions) &&
+        completions >= 0,
+    )
+  );
+}
+
+function isDiscoveryProofValid(
+  value: unknown,
+): value is BreakthroughDiscoveryProof {
+  if (typeof value !== "object" || value === null) return false;
+  const proof = value as BreakthroughDiscoveryProof;
+  return (
+    Number.isSafeInteger(proof.jobsProgress) &&
+    proof.jobsProgress >= 0 &&
+    Number.isFinite(proof.heatExposure) &&
+    proof.heatExposure >= 0 &&
+    Number.isSafeInteger(proof.repeatedWorkload) &&
+    proof.repeatedWorkload >= 0 &&
+    Number.isSafeInteger(proof.autoJobsProgress) &&
+    proof.autoJobsProgress >= 0 &&
+    Number.isFinite(proof.reputation) &&
+    proof.reputation >= 0 &&
+    typeof proof.hasExpansion === "boolean" &&
+    typeof proof.autoJobsUnlocked === "boolean"
+  );
+}
+
+function discoveryProofSatisfiesGate(
+  id: BreakthroughId,
+  proof: BreakthroughDiscoveryProof,
+): boolean {
+  if (id === "parallel-processing")
+    return proof.jobsProgress >= 8 && proof.hasExpansion;
+  if (id === "adaptive-cooling")
+    return proof.jobsProgress >= 5 && proof.heatExposure >= 0.05;
+  if (id === "self-optimization")
+    return proof.jobsProgress >= 10 && proof.repeatedWorkload >= 3;
+  if (id === "predictive-routing")
+    return proof.autoJobsProgress >= 3 && proof.autoJobsUnlocked;
+  return proof.jobsProgress >= 12 && proof.reputation >= 0.3;
+}
+
+export function captureBreakthroughDiscoveryProof(
+  state: SimulationState,
+): BreakthroughDiscoveryProof {
+  const signals = progressSignals(state);
+  return {
+    jobsProgress: signals.jobsCompleted,
+    heatExposure: signals.heatExposure,
+    repeatedWorkload: signals.repeatedWorkload,
+    autoJobsProgress: signals.autoJobsCompleted,
+    reputation: state.resources.reputation,
+    hasExpansion: state.ownedExpansionIds.length > 0,
+    autoJobsUnlocked: Boolean(state.autoJobs?.unlocked),
+  };
+}
+
+export function breakthroughDiscoveryIsProven(
+  state: SimulationState,
+  id: BreakthroughId,
+): boolean {
+  const proof = state.breakthroughs?.discoveryProof?.[id];
+  return proof && isDiscoveryProofValid(proof)
+    ? discoveryProofSatisfiesGate(id, proof)
+    : breakthroughIsUnlocked(state, id);
+}
+
+export function isBreakthroughEvidenceCompatible(
+  state: SimulationState,
+): boolean {
+  const rail = state.breakthroughs;
+  if (!rail) return true;
+  const current = captureBreakthroughEvidence(state);
+  const baseline = rail.evidenceBaseline;
+  if (baseline) {
+    if (
+      !isEvidenceSnapshotValid(baseline) ||
+      baseline.jobsCompleted > current.jobsCompleted ||
+      baseline.electricityKwh > current.electricityKwh ||
+      baseline.autoJobsCompleted > current.autoJobsCompleted
+    )
+      return false;
+    for (const [workloadId, completions] of Object.entries(
+      baseline.workloadCompletions,
+    )) {
+      if (completions > (current.workloadCompletions[workloadId] ?? 0))
+        return false;
+    }
+  }
+  const signals = progressSignals(state);
+  for (const proof of Object.values(rail.discoveryProof ?? {})) {
+    if (
+      !isDiscoveryProofValid(proof) ||
+      proof.jobsProgress > signals.jobsCompleted ||
+      proof.heatExposure > signals.heatExposure ||
+      proof.autoJobsProgress > signals.autoJobsCompleted ||
+      proof.repeatedWorkload > signals.repeatedWorkload
+    )
+      return false;
+  }
+  return true;
+}
+
+/** Recover only the trusted, catalog-shaped portion of a malformed optional
+ * rail. The surrounding simulation remains authoritative; malformed active
+ * lanes are deliberately collapsed by the engine after this boundary. */
+export function sanitizeBreakthroughState(
+  value: unknown,
+  state: SimulationState,
+): BreakthroughState {
+  if (typeof value !== "object" || value === null)
+    return createBreakthroughStateAtEvidence(state);
+  const record = value as Record<string, unknown>;
+  const fallback = createInitialBreakthroughState();
+  const hasBaseline = Object.prototype.hasOwnProperty.call(
+    record,
+    "evidenceBaseline",
+  );
+  const evidenceBaseline = isEvidenceSnapshotValid(record.evidenceBaseline)
+    ? record.evidenceBaseline
+    : hasBaseline
+      ? captureBreakthroughEvidence(state)
+      : fallback.evidenceBaseline;
+  const discoveredIds: BreakthroughId[] = [];
+  if (Array.isArray(record.discoveredIds)) {
+    for (const id of record.discoveredIds) {
+      if (
+        BREAKTHROUGH_IDS.includes(id as BreakthroughId) &&
+        !discoveredIds.includes(id as BreakthroughId)
+      )
+        discoveredIds.push(id as BreakthroughId);
+    }
+  }
+  const rawActive = record.activeIds;
+  const activeIsShapeValid =
+    Array.isArray(rawActive) &&
+    rawActive.length <= 3 &&
+    new Set(rawActive).size === rawActive.length &&
+    rawActive.every(
+      (id) =>
+        BREAKTHROUGH_IDS.includes(id as BreakthroughId) &&
+        discoveredIds.includes(id as BreakthroughId),
+    );
+  const activeIds = activeIsShapeValid ? (rawActive as BreakthroughId[]) : [];
+  const optimizationByWorkload: Record<string, number> = {};
+  if (
+    typeof record.optimizationByWorkload === "object" &&
+    record.optimizationByWorkload !== null
+  ) {
+    for (const [workloadId, level] of Object.entries(
+      record.optimizationByWorkload,
+    )) {
+      if (
+        findWorkload(workloadId) &&
+        Number.isSafeInteger(level) &&
+        level >= 0 &&
+        level <= 5
+      )
+        optimizationByWorkload[workloadId] = level;
+    }
+  }
+  const discoveryProof: Partial<
+    Record<BreakthroughId, BreakthroughDiscoveryProof>
+  > = {};
+  if (typeof record.discoveryProof === "object" && record.discoveryProof) {
+    for (const [id, proof] of Object.entries(record.discoveryProof)) {
+      if (
+        BREAKTHROUGH_IDS.includes(id as BreakthroughId) &&
+        isDiscoveryProofValid(proof)
+      )
+        discoveryProof[id as BreakthroughId] = proof;
+    }
+  }
+  return {
+    discoveredIds,
+    activeIds,
+    optimizationByWorkload,
+    overclockStress:
+      Number.isFinite(record.overclockStress) &&
+      (record.overclockStress as number) >= 0 &&
+      (record.overclockStress as number) <= 100
+        ? (record.overclockStress as number)
+        : fallback.overclockStress,
+    lastEvent:
+      typeof record.lastEvent === "string" && record.lastEvent.length <= 400
+        ? record.lastEvent
+        : fallback.lastEvent,
+    lastEventTick:
+      record.lastEventTick === null ||
+      (Number.isSafeInteger(record.lastEventTick) &&
+        (record.lastEventTick as number) >= 0 &&
+        (record.lastEventTick as number) <= state.tick)
+        ? (record.lastEventTick as number | null)
+        : null,
+    evidenceBaseline,
+    ...(Object.prototype.hasOwnProperty.call(record, "discoveryProof")
+      ? { discoveryProof }
+      : {}),
+  };
+}
+
 export function isBreakthroughStateValid(
   value: unknown,
 ): value is BreakthroughState {
@@ -239,6 +545,9 @@ export function isBreakthroughStateValid(
     new Set(state.activeIds).size === state.activeIds.length &&
     typeof state.optimizationByWorkload === "object" &&
     state.optimizationByWorkload !== null &&
+    Object.keys(state.optimizationByWorkload).every(
+      (workloadId) => findWorkload(workloadId) !== undefined,
+    ) &&
     Object.values(state.optimizationByWorkload).every(
       (level) => Number.isSafeInteger(level) && level >= 0 && level <= 5,
     ) &&
@@ -248,6 +557,17 @@ export function isBreakthroughStateValid(
     typeof state.lastEvent === "string" &&
     state.lastEvent.length <= 400 &&
     (state.lastEventTick === null ||
-      (Number.isSafeInteger(state.lastEventTick) && state.lastEventTick >= 0))
+      (Number.isSafeInteger(state.lastEventTick) &&
+        state.lastEventTick >= 0)) &&
+    (state.evidenceBaseline === undefined ||
+      isEvidenceSnapshotValid(state.evidenceBaseline)) &&
+    (state.discoveryProof === undefined ||
+      (typeof state.discoveryProof === "object" &&
+        state.discoveryProof !== null &&
+        Object.entries(state.discoveryProof).every(
+          ([id, proof]) =>
+            BREAKTHROUGH_IDS.includes(id as BreakthroughId) &&
+            isDiscoveryProofValid(proof),
+        )))
   );
 }

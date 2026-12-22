@@ -2956,3 +2956,22 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   tests cover normal discovery/effects, malformed rail recovery, two-lane
   settlement, manual/automation priority, restore/resume, quote forecast,
   reduced motion, portrait widths, and horizontal-fit checks.
+
+## D-111 — Breakthrough restore corroborates evidence without erasing valid work
+
+- **Decision:** The optional Breakthrough rail stores a monotone evidence
+  baseline and a small discovery proof. A save that predates the rail starts
+  its baseline at restore-time evidence, so old completed work cannot silently
+  reveal new discoveries. A discovery proof records the gate evidence that was
+  actually observed, allowing a valid discovery to survive a transient
+  reputation or automation-gate drop and remain shelvable/re-engageable.
+- **Recovery boundary:** Restore sanitizes optional Breakthrough data against
+  the workload catalogue and bounded ranges. Invalid active IDs, duplicate
+  lanes, unknown optimization keys, or incompatible evidence do not reset the
+  surrounding run. A malformed parallel secondary lane is returned to the
+  ordinary waiting rail with its partial progress and identity intact; it can
+  resume only after the lane is validly engaged again.
+- **Compatibility boundary:** No schema bump or new navigation destination is
+  introduced. Existing schema-7 rails retain corroborated progress; missing
+  rails remain undiscovered until post-restore evidence is earned. Restore
+  never auto-discovers eligible Breakthroughs from historical counters.

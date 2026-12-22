@@ -7016,6 +7016,7 @@ its exact result is recorded below before commit.
 
 - See the corrected Round 189 handoff below. Its canonical gate and focused
   evidence sections are authoritative for this candidate.
+
 # Candidate handoff — Round 189 Breakthrough specializations
 
 Implementation base: `3c94b0ef01c3a9fe9b0a6317d2f5236da028f7e5`. Development
@@ -7147,3 +7148,126 @@ repository-managed Chromium through the pinned `PLAYWRIGHT_BROWSERS_PATH`.
 - The final focused evidence is listed above. The single canonical development
   run is recorded as a pre-correction failure in the known-risks section;
   independent verification owns the fresh canonical run and verdict.
+
+# Candidate handoff — Round 190 Breakthrough restore-boundary repairs
+
+Implementation base: `5884243828e815d743c942e5d2a83ef18014a83e`. Development
+candidate only; independent Verifier review and publication remain pending.
+
+## Implemented behavior summary
+
+- Restored Breakthrough rails now corroborate discovered evidence before
+  keeping a discovery active. A missing rail receives a restore-time evidence
+  baseline and remains undiscovered; restore never auto-reveals historical
+  eligibility from a legacy save.
+- Discovery proofs preserve legitimately earned discoveries across transient
+  reputation or automation-gate drops while keeping choices reversible.
+  Progress signals are delta-based, bounded, and workload-catalog-backed.
+- Malformed optional data is sanitized rail-only. Unknown optimization keys,
+  duplicate/invalid active IDs, incompatible evidence, and invalid proof data
+  cannot activate locked content. A partial secondary Jobs lane is collapsed
+  back into the ordinary queue with its identity and progress preserved.
+- Waiting-task validation now permits that recovery-only partial progress;
+  normal queue creation remains zero-progress. Existing task settlement,
+  manual priority, automation, accounting, reload, and old-save behavior stay
+  deterministic.
+
+## Plan requirements covered
+
+- Repairs V-189-001, V-189-002, V-189-003, and V-189-004 under D-110, D-111,
+  and the M7D save-stability boundary.
+- Covers normal discovery, locked/sealed claims, legacy no-rail restore,
+  transient gate changes, malformed rail recovery with a second job, bounded
+  progress, valid queued-work preservation, and lifecycle reload/resume.
+- No `plan.md` edit and no immutable verifier report edit. No schema bump,
+  destination, command, or cloud/account boundary added.
+
+## Verifier findings resolved
+
+- V-189-001: restored discoveries are retained only when current evidence or a
+  durable discovery proof satisfies their gate; locked sealed claims are
+  removed from active and discovered sets.
+- V-189-002: absent Breakthrough rails use a current evidence baseline and
+  `discoverEligible: false` during every restore/migration path.
+- V-189-003: optimization progress accepts only current catalog workload IDs;
+  unknown keys are removed without resetting the surrounding simulation.
+- V-189-004: this handoff is formatted with Prettier so the canonical format
+  lane can proceed.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint -- --quiet
+npm run typecheck
+./node_modules/.bin/vitest run --coverage=false \
+  src/simulation/engine.test.ts \
+  src/simulation/verifierRound189Breakthroughs.test.ts \
+  src/simulation/breakthroughs.test.ts
+./node_modules/.bin/vitest run --coverage=false \
+  src/simulation/autoJobs.test.ts \
+  src/simulation/autoRouting.test.ts \
+  src/simulation/saveRecovery.test.ts \
+  src/simulation/saveFixtures.test.ts
+E2E_PORT=5420 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/verifier-round-126-hit-testing.spec.ts \
+  tests/e2e/verifier-round-128-independent.spec.ts \
+  tests/e2e/verifier-round-133-independent.spec.ts \
+  tests/e2e/research.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-190-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5421 \
+  ./scripts/verify --profile=development
+```
+
+Setup uses ignored repository-local npm and Playwright caches. The browser
+suite uses pinned Chromium, deterministic loopback startup, and cleans up its
+server. The final development command is the one canonical gate for this
+candidate.
+
+## Important architectural decisions
+
+- D-110 remains the gameplay boundary: five optional discoveries, three active
+  specializations, same-rig parallel work, visible forecast/effects, and no new
+  destination. D-111 adds restore-time evidence corroboration without a schema
+  bump.
+- Evidence baselines are monotone snapshots. Missing rails baseline at current
+  counters; existing rails keep corroborated progress. Discovery proofs retain
+  gate evidence needed after transient reputation/automation changes.
+- Sanitization is rail-only. A malformed parallel lane is moved to the waiting
+  rail rather than dropped, preserving task identity/progress and queue
+  accounting. It cannot run as a second lane until Parallel is active again.
+
+## Known limitations and risks
+
+- The local threat model still permits a deliberate coherent rewrite of every
+  offline field and its integrity seal; that approved boundary is unchanged.
+- M7B WebKit, native, physical performance, and commercial evidence remains
+  parked under D-044. Hosted publication is out of scope for this turn.
+- Independent Verifier review and publication remain pending; this handoff is
+  not an acceptance verdict.
+
+## Checks not run
+
+- Full-release commercial verification and hosted deployment are out of scope.
+- M7B WebKit, native, physical performance, and commercial lanes were not run;
+  the development profile records that gate as blocked/parked under D-044.
+
+## Focused evidence
+
+- `vitest` focused Breakthrough/engine suite — 66 tests passed.
+- `vitest` adjacent automation/save suite — 69 tests passed.
+- `npm run typecheck`, `npm run lint -- --quiet`, `npm run format:check`, and
+  `git diff --check` — passed.
+- Focused pinned Playwright suite — 15 tests passed at 320/393px, 16/32px
+  text, reduced motion, reload/offline, hit-testing, and Research flows.
+
+## Final evidence
+
+- `VERIFY_EVIDENCE_DIR=.cache/verification/round-190-final npm_config_cache="$PWD/.cache/npm" PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5421 ./scripts/verify --profile=development` — exited 0.
+- Canonical summary: verification catalog, setup, format, lint, typecheck, unit
+  (640 tests), balance, build, production audit, root browser/PWA (455 tests),
+  and Pages/offline (2 tests) passed. The M7B commercial gate remains
+  explicitly blocked/parked under D-044; this is not an acceptance verdict.
