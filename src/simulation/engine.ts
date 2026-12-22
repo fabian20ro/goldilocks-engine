@@ -114,6 +114,7 @@ import {
   type AutoRoutingState,
   type AutoRoutingStrategy,
   type AutoUpgradePurchaseKind,
+  type AutoUpgradePurchaseProvenance,
   type AutoUpgradePurchaseRecord,
   type AutoUpgradesState,
   type AutoUpgradesStopReason,
@@ -169,6 +170,8 @@ import {
 const MAX_LEDGER_EVENTS = 80;
 export const AUTO_UPGRADES_UNLOCK_COMPLETED = 6;
 export const AUTO_UPGRADES_UNLOCK_REPUTATION = 0.25;
+const AUTO_UPGRADE_PURCHASE_PROVENANCE: AutoUpgradePurchaseProvenance =
+  "auto-upgrades";
 const AUTO_UPGRADES_MAX_RESERVE = 1000;
 const AUTO_UPGRADES_MAX_POOL = 100_000;
 const MAX_QUEUED_TASKS = 99;
@@ -446,6 +449,15 @@ function isCapitalPurchaseLedgerEvidence(event: LedgerEvent): boolean {
           ]
         : [expansionPurchaseLedgerMessage(item.id)];
   return messages.includes(event.message);
+}
+
+function isAutoUpgradeCapitalPurchaseLedgerEvidence(
+  event: LedgerEvent,
+): boolean {
+  return (
+    event.capitalPurchaseSource === AUTO_UPGRADE_PURCHASE_PROVENANCE &&
+    isCapitalPurchaseLedgerEvidence(event)
+  );
 }
 
 function hardwarePurchaseLedgerMessage(hardwareId: string): string | null {
@@ -2077,6 +2089,7 @@ function withUpgradeNotice(
       | "capitalPurchaseId"
       | "capitalPurchaseType"
       | "capitalPurchaseCost"
+      | "capitalPurchaseSource"
       | "expansionActivationId"
       | "modulePlacementId"
       | "modulePlacementSlotId"
@@ -4087,6 +4100,8 @@ function isAutoUpgradePurchaseRecordValid(
       (noticeIdentity !== null &&
         isText(record.noticeEventId, 128) &&
         record.noticeEventId.length > 0)) &&
+    (record.provenance === undefined ||
+      record.provenance === AUTO_UPGRADE_PURCHASE_PROVENANCE) &&
     isText(record.itemId, 128) &&
     record.itemId.length > 0 &&
     (record.kind === "hardware" ||
@@ -4121,7 +4136,7 @@ function legacyAutoUpgradePurchaseHistory(
       purchase.capitalPurchaseId === undefined ||
       purchase.capitalPurchaseType === undefined ||
       purchase.capitalPurchaseCost === undefined ||
-      !isCapitalPurchaseLedgerEvidence(purchase) ||
+      !isAutoUpgradeCapitalPurchaseLedgerEvidence(purchase) ||
       notice.kind !== "info"
     )
       continue;
@@ -4138,6 +4153,7 @@ function legacyAutoUpgradePurchaseHistory(
     records.push({
       ledgerEventId: purchase.id,
       noticeEventId: notice.id,
+      provenance: AUTO_UPGRADE_PURCHASE_PROVENANCE,
       itemId: purchase.capitalPurchaseId,
       kind: purchase.capitalPurchaseType,
       cost: purchase.capitalPurchaseCost,
@@ -4193,6 +4209,21 @@ function autoUpgradePurchaseLedgerMatches(
       : state.ledger.findIndex((entry) => entry.id === record.noticeEventId);
   const notice =
     noticeIndex < 0 ? undefined : (state.ledger[noticeIndex] ?? undefined);
+  const purchaseIdentity = parseLedgerEventId(record.ledgerEventId);
+  const noticeIdentity =
+    record.noticeEventId === undefined
+      ? null
+      : parseLedgerEventId(record.noticeEventId);
+  if (
+    purchase !== undefined &&
+    !ledgerIdentityMatchesState(state, purchase, purchaseIdentity, record.tick)
+  )
+    return false;
+  if (
+    notice !== undefined &&
+    !ledgerIdentityMatchesState(state, notice, noticeIdentity, record.tick)
+  )
+    return false;
   const purchaseMatches =
     purchase !== undefined &&
     purchase.kind === "success" &&
@@ -4200,24 +4231,24 @@ function autoUpgradePurchaseLedgerMatches(
     purchase.capitalPurchaseId === record.itemId &&
     purchase.capitalPurchaseType === record.kind &&
     purchase.capitalPurchaseCost === record.cost &&
-    isCapitalPurchaseLedgerEvidence(purchase);
+    isAutoUpgradeCapitalPurchaseLedgerEvidence(purchase);
   if (purchase !== undefined && !purchaseMatches) return false;
   if (notice !== undefined) {
     if (!purchaseMatches) {
       if (
         record.noticeEventId === undefined ||
+        record.provenance !== AUTO_UPGRADE_PURCHASE_PROVENANCE ||
         noticeIndex !== 0 ||
         notice.kind !== "info" ||
         notice.message !== expectedNotice
       )
         return false;
-      const purchaseIdentity = parseLedgerEventId(record.ledgerEventId);
-      const noticeIdentity = parseLedgerEventId(notice.id);
       const firstRetainedSequence = ledgerFirstRetainedSequence(state);
       return (
         purchaseIdentity !== null &&
         noticeIdentity !== null &&
         firstRetainedSequence !== null &&
+        noticeIdentity.sequence === firstRetainedSequence &&
         purchaseIdentity.sequence < firstRetainedSequence &&
         purchaseIdentity.sequence < state.eventSequence &&
         noticeIdentity.sequence <= state.eventSequence &&
@@ -4233,7 +4264,10 @@ function autoUpgradePurchaseLedgerMatches(
     )
       return false;
     return (
-      record.noticeEventId === undefined || notice.id === record.noticeEventId
+      (record.noticeEventId === undefined ||
+        notice.id === record.noticeEventId) &&
+      (record.provenance === undefined ||
+        record.provenance === AUTO_UPGRADE_PURCHASE_PROVENANCE)
     );
   }
   if (purchaseMatches) {
@@ -4243,14 +4277,18 @@ function autoUpgradePurchaseLedgerMatches(
       adjacentNotice.kind === "info" &&
       adjacentNotice.message === expectedNotice &&
       (record.noticeEventId === undefined ||
-        adjacentNotice.id === record.noticeEventId)
+        adjacentNotice.id === record.noticeEventId) &&
+      (record.provenance === undefined ||
+        record.provenance === AUTO_UPGRADE_PURCHASE_PROVENANCE)
     );
   }
-  if (purchase !== undefined || record.noticeEventId === undefined)
+  if (
+    purchase !== undefined ||
+    record.noticeEventId === undefined ||
+    record.provenance !== AUTO_UPGRADE_PURCHASE_PROVENANCE
+  )
     return false;
 
-  const purchaseIdentity = parseLedgerEventId(record.ledgerEventId);
-  const noticeIdentity = parseLedgerEventId(record.noticeEventId);
   if (
     purchaseIdentity === null ||
     noticeIdentity === null ||
@@ -4269,14 +4307,48 @@ function autoUpgradePurchaseLedgerMatches(
   return noticeIdentity.sequence < firstRetainedSequence;
 }
 
+function ledgerIdentityMatchesState(
+  state: SimulationState,
+  event: LedgerEvent,
+  identity: ReturnType<typeof parseLedgerEventId>,
+  expectedTick: number,
+): boolean {
+  return (
+    identity !== null &&
+    event.tick === expectedTick &&
+    identity.tick === expectedTick &&
+    expectedTick <= state.tick &&
+    Number.isSafeInteger(state.eventSequence) &&
+    state.eventSequence >= 0 &&
+    identity.sequence <= state.eventSequence
+  );
+}
+
 function ledgerFirstRetainedSequence(state: SimulationState): number | null {
   if (state.ledger.length === 0) return null;
-  const retainedSequences = state.ledger.map((entry) => {
-    const identity = parseLedgerEventId(entry.id);
-    return identity?.sequence ?? null;
-  });
-  if (retainedSequences.some((sequence) => sequence === null)) return null;
-  return Math.min(...(retainedSequences as number[]));
+  const firstIdentity = parseLedgerEventId(state.ledger[0]?.id);
+  if (
+    firstIdentity === null ||
+    firstIdentity.sequence > state.eventSequence ||
+    firstIdentity.tick !== state.ledger[0]?.tick ||
+    state.ledger[0]?.tick > state.tick
+  )
+    return null;
+  for (let index = 0; index < state.ledger.length; index += 1) {
+    const entry = state.ledger[index];
+    const identity = entry ? parseLedgerEventId(entry.id) : null;
+    if (
+      entry === undefined ||
+      identity === null ||
+      firstIdentity.sequence > Number.MAX_SAFE_INTEGER - index ||
+      identity.sequence !== firstIdentity.sequence + index ||
+      identity.sequence > state.eventSequence ||
+      identity.tick !== entry.tick ||
+      entry.tick > state.tick
+    )
+      return null;
+  }
+  return firstIdentity.sequence;
 }
 
 function isAutoUpgradesStateValid(value: unknown): value is AutoUpgradesState {
@@ -4448,7 +4520,6 @@ function normalizeAutoUpgradesState(state: SimulationState): SimulationState {
   if (purchaseHistory === null)
     return { ...state, autoUpgrades: disabledAutoUpgradesFallback(state) };
   const normalizedPurchaseHistory = purchaseHistory.map((record) => {
-    if (record.noticeEventId !== undefined) return record;
     const purchaseIndex = state.ledger.findIndex(
       (entry) => entry.id === record.ledgerEventId,
     );
@@ -4461,9 +4532,14 @@ function normalizeAutoUpgradesState(state: SimulationState): SimulationState {
     return purchase &&
       notice &&
       item &&
+      isAutoUpgradeCapitalPurchaseLedgerEvidence(purchase) &&
       notice.kind === "info" &&
       notice.message === autoUpgradePurchaseNotice(item.name, record.cost)
-      ? { ...record, noticeEventId: notice.id }
+      ? {
+          ...record,
+          noticeEventId: notice.id,
+          provenance: AUTO_UPGRADE_PURCHASE_PROVENANCE,
+        }
       : record;
   });
   const unlocked = gate;
@@ -5350,6 +5426,7 @@ function maybeApplyAutoUpgrade(
         capitalPurchaseId: selected.itemId,
         capitalPurchaseType: selected.kind,
         capitalPurchaseCost: cost,
+        capitalPurchaseSource: AUTO_UPGRADE_PURCHASE_PROVENANCE,
       },
     ),
     cost,
@@ -5375,6 +5452,7 @@ function maybeApplyAutoUpgrade(
           kind: selected.kind,
           cost,
           tick: purchaseEvent.tick,
+          provenance: AUTO_UPGRADE_PURCHASE_PROVENANCE,
         },
       ],
     },
@@ -9744,7 +9822,13 @@ function isCapitalPurchaseLedgerPayloadValid(event: LedgerEvent): boolean {
     event.capitalPurchaseType,
     event.capitalPurchaseCost,
   ];
-  if (fields.every((field) => field === undefined)) return true;
+  if (
+    event.capitalPurchaseSource !== undefined &&
+    event.capitalPurchaseSource !== AUTO_UPGRADE_PURCHASE_PROVENANCE
+  )
+    return false;
+  if (fields.every((field) => field === undefined))
+    return event.capitalPurchaseSource === undefined;
   return (
     fields.every((field) => field !== undefined) &&
     Number.isFinite(event.capitalPurchaseCost) &&

@@ -967,12 +967,17 @@ export type AutoUpgradeStrategy =
 
 export type AutoUpgradePurchaseKind = "hardware" | "module" | "expansion";
 
+/** The only provenance a Worker-owned Auto Upgrades purchase may carry. */
+export type AutoUpgradePurchaseProvenance = "auto-upgrades";
+
 /** Durable provenance for one unique automated capital purchase. */
 export interface AutoUpgradePurchaseRecord {
   /** Exact capital-purchase ledger event when it remains in the bounded ledger. */
   ledgerEventId: string;
   /** Exact Worker notice paired with the capital-purchase event. */
   noticeEventId?: string;
+  /** Durable Worker-only provenance when both ledger events have rolled out. */
+  provenance?: AutoUpgradePurchaseProvenance;
   itemId: string;
   kind: AutoUpgradePurchaseKind;
   cost: number;
@@ -1152,6 +1157,8 @@ export interface LedgerEvent {
   capitalPurchaseId?: string;
   capitalPurchaseType?: "hardware" | "module" | "expansion";
   capitalPurchaseCost?: number;
+  /** Present only on Worker-owned Auto Upgrades capital-purchase events. */
+  capitalPurchaseSource?: AutoUpgradePurchaseProvenance;
   expansionActivationId?: string;
   /** Engine-authored topology transitions used by stale-save reconstruction. */
   modulePlacementId?: string;

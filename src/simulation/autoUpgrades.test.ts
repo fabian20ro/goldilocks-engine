@@ -71,12 +71,16 @@ describe("Auto Upgrades", () => {
     expect(settled.autoUpgrades?.purchased).toBe(1);
     expect(settled.autoUpgrades?.lastPurchaseId).toBe(before?.itemId);
     expect(settled.autoUpgrades?.purchaseHistory).toHaveLength(1);
+    expect(settled.autoUpgrades?.purchaseHistory?.[0]?.provenance).toBe(
+      "auto-upgrades",
+    );
     expect(
       settled.ledger.some(
         (event) =>
           event.id ===
             settled.autoUpgrades?.purchaseHistory?.[0]?.ledgerEventId &&
-          event.capitalPurchaseId === before?.itemId,
+          event.capitalPurchaseId === before?.itemId &&
+          event.capitalPurchaseSource === "auto-upgrades",
       ),
     ).toBe(true);
     expect(settled.resources.money).toBeGreaterThanOrEqual(
@@ -245,6 +249,49 @@ describe("Auto Upgrades", () => {
     expect(partialRollover.autoUpgrades?.purchaseHistory).toEqual(history);
     expect(partialRollover.autoUpgrades?.spent).toBe(record.cost);
 
+    const untypedLegacyEvent = sealSimulationState({
+      ...purchased,
+      ledger: purchased.ledger.map((event) =>
+        event.id === record.ledgerEventId
+          ? { ...event, capitalPurchaseSource: undefined }
+          : event,
+      ),
+      autoUpgrades: {
+        ...purchased.autoUpgrades!,
+        purchaseHistory: undefined,
+      },
+    });
+    const untypedLegacyRestore = restoreSimulationState(
+      untypedLegacyEvent,
+      purchased.seed,
+    );
+    expect(untypedLegacyRestore.autoUpgrades).toMatchObject({
+      enabled: false,
+      unlocked: false,
+      purchased: 0,
+      spent: 0,
+    });
+
+    const inconsistentHistory = restoreSimulationState(
+      sealSimulationState({
+        ...purchased,
+        autoUpgrades: {
+          ...purchased.autoUpgrades!,
+          purchaseHistory: [{ ...record, provenance: "copied" as never }],
+        },
+      }),
+      purchased.seed,
+    );
+    expect(inconsistentHistory.seed).toBe(purchased.seed);
+    expect(inconsistentHistory.tick).toBe(purchased.tick);
+    expect(inconsistentHistory.resources.money).toBe(purchased.resources.money);
+    expect(inconsistentHistory.autoUpgrades).toMatchObject({
+      enabled: false,
+      unlocked: false,
+      purchased: 0,
+      spent: 0,
+    });
+
     const mismatch = restoreSimulationState(
       sealSimulationState({
         ...purchased,
@@ -354,6 +401,22 @@ describe("Auto Upgrades", () => {
       state.seed,
     );
     expect(reordered.autoUpgrades?.purchased).toBe(0);
+
+    const swappedNotices = restoreSimulationState(
+      sealSimulationState({
+        ...state,
+        autoUpgrades: {
+          ...state.autoUpgrades!,
+          purchaseHistory: secondHistory.map((record, index) => ({
+            ...record,
+            noticeEventId:
+              secondHistory[(index + 1) % secondHistory.length]!.noticeEventId,
+          })),
+        },
+      }),
+      state.seed,
+    );
+    expect(swappedNotices.autoUpgrades?.purchased).toBe(0);
 
     let noisy = state;
     for (let index = 0; index < 100; index += 1)
