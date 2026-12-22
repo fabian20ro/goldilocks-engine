@@ -971,6 +971,8 @@ export type AutoUpgradePurchaseKind = "hardware" | "module" | "expansion";
 export interface AutoUpgradePurchaseRecord {
   /** Exact capital-purchase ledger event when it remains in the bounded ledger. */
   ledgerEventId: string;
+  /** Exact Worker notice paired with the capital-purchase event. */
+  noticeEventId?: string;
   itemId: string;
   kind: AutoUpgradePurchaseKind;
   cost: number;

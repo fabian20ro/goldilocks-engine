@@ -231,6 +231,20 @@ describe("Auto Upgrades", () => {
     expect(legacyRestore.autoUpgrades?.purchaseHistory).toEqual(history);
     expect(legacyRestore.autoUpgrades?.spent).toBe(record.cost);
 
+    const noticeIndex = purchased.ledger.findIndex(
+      (event) => event.id === record.noticeEventId,
+    );
+    expect(noticeIndex).toBeGreaterThanOrEqual(0);
+    const partialRollover = restoreSimulationState(
+      sealSimulationState({
+        ...purchased,
+        ledger: purchased.ledger.slice(noticeIndex),
+      }),
+      purchased.seed,
+    );
+    expect(partialRollover.autoUpgrades?.purchaseHistory).toEqual(history);
+    expect(partialRollover.autoUpgrades?.spent).toBe(record.cost);
+
     const mismatch = restoreSimulationState(
       sealSimulationState({
         ...purchased,
@@ -314,7 +328,10 @@ describe("Auto Upgrades", () => {
   });
 
   it("keeps multiple automated purchases valid after ledger rollover and manual buying", () => {
-    let state = readyState(183_010);
+    let state = {
+      ...readyState(183_010),
+      resources: { ...readyState(183_010).resources, money: 100 },
+    };
     state = tick(applyCommand(state, { type: "QUEUE_JOBS", count: 1 }), 60);
     const firstHistory = state.autoUpgrades?.purchaseHistory ?? [];
     expect(firstHistory).toHaveLength(1);
@@ -325,6 +342,18 @@ describe("Auto Upgrades", () => {
     expect(new Set(secondHistory.map((entry) => entry.itemId)).size).toBe(
       secondHistory.length,
     );
+
+    const reordered = restoreSimulationState(
+      sealSimulationState({
+        ...state,
+        autoUpgrades: {
+          ...state.autoUpgrades!,
+          purchaseHistory: [...secondHistory].reverse(),
+        },
+      }),
+      state.seed,
+    );
+    expect(reordered.autoUpgrades?.purchased).toBe(0);
 
     let noisy = state;
     for (let index = 0; index < 100; index += 1)
@@ -349,5 +378,8 @@ describe("Auto Upgrades", () => {
     });
     expect(manual.ownedModuleIds).toContain(manualModule!.id);
     expect(manual.autoUpgrades?.purchaseHistory).toEqual(secondHistory);
+    expect(
+      restoreSimulationState(manual, manual.seed).autoUpgrades?.purchaseHistory,
+    ).toEqual(secondHistory);
   });
 });

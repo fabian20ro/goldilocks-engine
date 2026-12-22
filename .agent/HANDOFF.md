@@ -1,3 +1,111 @@
+# Candidate handoff — Round 186 Auto Upgrades paired-ledger provenance
+
+Implementation base: `4cd3f4b3640cd25cfb4d61d6f0ba9e798be9b77a`. Development
+candidate only. Independent Verifier review and publication remain pending.
+
+## Implemented behavior summary
+
+- Auto Upgrades purchase history now carries the exact engine-authored
+  `noticeEventId` paired with each automated capital purchase. Restore requires
+  the expected capital success event and adjacent Auto Upgrades notice when
+  both remain in the bounded ledger.
+- Genuine partial ledger rollover remains valid: when the capital event is
+  evicted but its first retained adjacent notice remains, the exact old pair is
+  accepted. Fully evicted pairs are accepted only when both IDs are older than
+  the retained ledger tail and no future/impossible sequence can pass.
+- Manual capital events, copied or mismatched notice IDs, retained notices with
+  wrong text/order, retained capital events without notices, future IDs, and
+  malformed ledger provenance fail closed. Legacy histories reconstruct only
+  from exact engine-authored purchase/notice pairs and normalize the notice ID.
+- History ordering and tick bounds are enforced; mixed manual/automatic ledger
+  histories and multiple purchases remain attributable to the exact automated
+  pair. New purchases append the notice before recording its paired ID.
+
+## Plan requirements covered
+
+- Resolves V-185-001 and V-185-002 under D-108 and M7D-SAVE-002.
+- Preserves schema 7 compatibility, bounded ledger rollover, exact manual vs
+  automatic attribution, safe-save/fail-closed recovery, and Auto Jobs reserve
+  protection. No `plan.md` edit and no immutable verifier report edit.
+
+## Verifier findings resolved
+
+- V-185-001: future or absent `ledgerEventId` values are no longer accepted as
+  arbitrary rolled-out purchases; only exact old paired provenance survives
+  full eviction, including the capital-evicted/notice-retained boundary.
+- V-185-002: a manual purchase copied into Auto Upgrades history is rejected
+  without the adjacent exact Auto Upgrades notice; retained/legacy/mixed-order
+  histories are cross-checked against the paired ledger evidence.
+- Allied coverage: partial and full rollover, future IDs, malformed IDs,
+  retained-notice identity, exact notice text/order, legacy reconstruction,
+  reversed history, multiple purchases, and manual/automatic coexistence.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npm test
+npm run build:pages
+E2E_PORT=5415 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/round-183-auto-upgrades.spec.ts \
+  tests/e2e/round-175-auto-jobs.spec.ts \
+  tests/e2e/round-177-auto-routing.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-186-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5415 \
+  ./scripts/verify --profile=development
+```
+
+`./scripts/setup` uses ignored repository-local npm and Playwright caches;
+`./scripts/run` serves deterministic loopback startup. Focused unit coverage
+passed 48 tests; full `npm test` passed 617 tests across 113 files. Focused
+portrait browser regressions passed 9/9. The final development gate exited 0:
+all balance lanes, build, zero production vulnerabilities, 454 Chromium/PWA
+tests, and 2 Pages/offline tests. M7B remains parked under D-044.
+
+## Important architectural decisions
+
+- `noticeEventId` is optional only for schema-7 legacy compatibility. A legacy
+  record is normalized to the exact adjacent notice when that pair is retained;
+  it cannot claim a fully evicted record without both paired IDs and a safe old
+  sequence relationship.
+- Rollover validation uses parsed ledger sequence identity, not ledger array
+  position alone. The one-sided boundary is accepted only when the retained
+  notice is the first entry, is exact, and immediately follows the evicted
+  capital sequence.
+- Auto purchase processing stages and validates the notice first, then stores
+  its ID with the capital purchase history. Manual Build/Upgrades actions do
+  not emit the Auto Upgrades notice and therefore cannot satisfy provenance.
+
+## Known limitations and risks
+
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- Auto Upgrades does not equip, place, or activate purchased assets.
+- Independent Verifier review and publication remain pending; this is not an
+  acceptance verdict.
+
+## Checks not run
+
+- Full-release commercial verification and hosted deployment remain out of
+  scope under D-044.
+- No separate canonical retry was run after the successful Round 186 gate.
+
+## Focused evidence
+
+- `npx vitest run --coverage=false src/simulation/autoUpgrades.test.ts src/simulation/autoJobs.test.ts src/simulation/autoRouting.test.ts src/simulation/verifierRound183AutoUpgrades.test.ts src/simulation/verifierRound184AutoUpgrades.test.ts src/simulation/verifierRound185AutoUpgrades.test.ts` — 48 tests passed.
+- `npm test` — 617 tests across 113 files passed.
+- `npm run format:check`, `npm run lint`, `npm run typecheck`, and
+  `npm run build:pages` passed.
+- Focused browser suites passed 9/9 at supported portrait surfaces.
+
+## Final evidence
+
+- `VERIFY_EVIDENCE_DIR=.cache/verification/round-186-final npm_config_cache="$PWD/.cache/npm" PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5415 ./scripts/verify --profile=development` exited 0. Evidence records catalog validation, locked setup, formatting, lint, typecheck, 617 unit tests, all balance lanes, build, production audit, 454 Chromium/PWA tests, and 2 Pages/offline tests. M7B remains explicitly parked under D-044.
+
 # Candidate handoff — Round 185 Auto Upgrades purchase provenance closure
 
 Implementation base: `f373c92c8fd9bcec45ec683e96870d5e62044aaf`. Development
