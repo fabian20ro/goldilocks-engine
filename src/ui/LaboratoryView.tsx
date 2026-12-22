@@ -15,6 +15,9 @@ import { findResearcher } from "../simulation/researchCatalog";
 import type { SimulationCommand, SimulationState } from "../simulation/types";
 import { DecisionSummary, LockedState, SurfacePager } from "./commandDeck";
 import { presentLaboratoryDecision } from "./editorial";
+import { useMemo, useState } from "react";
+import workshopLaboratoryArt from "../assets/workshop-stage-laboratory.webp?inline";
+import workshopArt from "../assets/night-workshop-anime.webp?inline";
 
 interface LaboratoryViewProps {
   state: SimulationState;
@@ -22,6 +25,191 @@ interface LaboratoryViewProps {
 }
 
 const money = (amount: number) => `$${amount.toFixed(3)}`;
+
+const hubStationPositions: Readonly<Record<string, string>> = {
+  "bench-node": "hub-station-bench",
+  "parallel-rack": "hub-station-rack",
+  "evidence-rig": "hub-station-evidence",
+  "archive-node": "hub-station-archive",
+  "enterprise-node": "hub-station-enterprise",
+};
+
+function LaboratoryHub({ state, command }: LaboratoryViewProps) {
+  const lab = state.laboratory;
+  const owned = useMemo(
+    () => new Set(lab.machines.map((machine) => machine.id)),
+    [lab.machines],
+  );
+  const [selectedMachineId, setSelectedMachineId] = useState(
+    lab.machines[0]?.id ?? "bench-node",
+  );
+  const selected =
+    findLaboratoryMachine(selectedMachineId) ?? laboratoryMachines[0]!;
+  const selectedOwned = owned.has(selected.id);
+  const assignedPipelines = lab.pipelines.filter((pipeline) =>
+    pipeline.machineIds.includes(selected.id),
+  );
+  const free = lab.pipelines.filter(
+    (pipeline) =>
+      !pipeline.machineIds.includes(selected.id) &&
+      !lab.pipelines.some(
+        (other) =>
+          other.id !== pipeline.id && other.machineIds.includes(selected.id),
+      ),
+  );
+  const activity = assignedPipelines.find((pipeline) => pipeline.activeRun);
+  const sceneArt = lab.unlocked ? workshopLaboratoryArt : workshopArt;
+
+  return (
+    <section className="laboratory-hub" aria-labelledby="laboratory-hub-title">
+      <div className="laboratory-hub-scene">
+        <img src={sceneArt} alt="" aria-hidden="true" />
+        <div className="laboratory-hub-light" aria-hidden="true" />
+        <div className="laboratory-hub-title">
+          <span className="eyebrow">Live room</span>
+          <h2 id="laboratory-hub-title">
+            {lab.unlocked ? "The lab is awake" : "The lab is waiting"}
+          </h2>
+          <small>
+            {lab.unlocked
+              ? "Tap a station to inspect its work."
+              : "Unlock the room to place the first machine."}
+          </small>
+        </div>
+        <div
+          className="laboratory-hub-stations"
+          role="group"
+          aria-label="Laboratory equipment"
+        >
+          {laboratoryMachines.map((machine) => {
+            const isOwned = owned.has(machine.id);
+            const pipeline = lab.pipelines.find((item) =>
+              item.machineIds.includes(machine.id),
+            );
+            const isSelected = selected.id === machine.id;
+            return (
+              <button
+                type="button"
+                key={machine.id}
+                className={`laboratory-hub-station ${hubStationPositions[machine.id]} ${isOwned ? "is-owned" : "is-available"} ${isSelected ? "is-selected" : ""}`}
+                aria-pressed={isSelected}
+                aria-label={`${machine.name}, ${isOwned ? (pipeline?.id ?? "idle") : "available"}`}
+                onClick={() => setSelectedMachineId(machine.id)}
+              >
+                <span
+                  className="laboratory-hub-station-glow"
+                  aria-hidden="true"
+                />
+                <strong>{machine.name}</strong>
+                <small>
+                  {isOwned
+                    ? (pipeline?.id ?? "idle")
+                    : machine.projectRewardOnly
+                      ? "deal"
+                      : "available"}
+                </small>
+              </button>
+            );
+          })}
+        </div>
+        <div className="laboratory-hub-people" aria-label="Collaborators">
+          {lab.collaboratorIds.slice(0, 3).map((id, index) => (
+            <span
+              className={`laboratory-hub-person person-${index + 1}`}
+              key={id}
+              title={findResearcher(id)?.name ?? id}
+            />
+          ))}
+        </div>
+        <div className="laboratory-hub-status" role="status">
+          <span
+            className={`laboratory-hub-status-dot ${activity ? "is-active" : ""}`}
+            aria-hidden="true"
+          />
+          {activity
+            ? `${findLaboratoryPipeline(activity.id)?.name ?? activity.id} running`
+            : `${lab.machines.length} stations online`}
+        </div>
+      </div>
+      <aside
+        className="laboratory-hub-inspector"
+        aria-label="Selected equipment"
+      >
+        <div>
+          <span className="eyebrow">Station inspector</span>
+          <h3>{selected.name}</h3>
+          <p>
+            {selectedOwned
+              ? selected.description
+              : selected.projectRewardOnly
+                ? "Earn this station through the Enterprise Deal."
+                : `Acquire this station for ${money(selected.purchaseCost)}.`}
+          </p>
+        </div>
+        <div className="laboratory-hub-facts">
+          <span>{selectedOwned ? "ONLINE" : "OFFLINE"}</span>
+          <span>{selected.compute.toFixed(1)} compute</span>
+          <span>{Math.round(selected.reliability * 100)}% reliability</span>
+        </div>
+        {selectedOwned ? (
+          <>
+            <div className="laboratory-hub-assignments">
+              <small>
+                {assignedPipelines.length
+                  ? `Assigned · ${assignedPipelines.map((item) => findLaboratoryPipeline(item.id)?.name ?? item.id).join(" · ")}`
+                  : "No pipeline assigned"}
+              </small>
+              {free.slice(0, 2).map((pipeline) => (
+                <button
+                  type="button"
+                  className="text-action"
+                  key={pipeline.id}
+                  onClick={() =>
+                    command({
+                      type: "ASSIGN_LAB_MACHINE",
+                      pipelineId: pipeline.id,
+                      machineId: selected.id,
+                    })
+                  }
+                >
+                  Assign to{" "}
+                  {findLaboratoryPipeline(pipeline.id)?.name ?? pipeline.id}
+                </button>
+              ))}
+            </div>
+            <small className="laboratory-hub-note">
+              Tap another station to inspect it.
+            </small>
+          </>
+        ) : (
+          <button
+            type="button"
+            className="primary-action"
+            disabled={
+              !lab.unlocked ||
+              selected.projectRewardOnly === true ||
+              state.resources.money < selected.purchaseCost
+            }
+            onClick={() =>
+              command({ type: "BUY_LAB_MACHINE", machineId: selected.id })
+            }
+          >
+            {selected.projectRewardOnly
+              ? "Earn from Enterprise Deal"
+              : `Acquire station · ${money(selected.purchaseCost)}`}
+          </button>
+        )}
+        <details className="laboratory-hub-info">
+          <summary>Info</summary>
+          <p>
+            Stations show the lab as it is now. Buying a station changes the
+            room immediately. Assignment stays explicit and never spends money.
+          </p>
+        </details>
+      </aside>
+    </section>
+  );
+}
 
 function Meter({
   label,
@@ -88,6 +276,8 @@ export function LaboratoryView({ state, command }: LaboratoryViewProps) {
         )}
         <DecisionSummary decision={presentLaboratoryDecision(state)} />
       </section>
+
+      <LaboratoryHub state={state} command={command} />
 
       {lab.unlocked ? (
         <>

@@ -3089,3 +3089,21 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   no extra destination or scroll-dependent surface. Unit and pinned portrait
   Playwright coverage prove normal, boundary, persistence, offline, text-scale,
   reduced-motion, touch, and failure/recovery cases.
+
+## D-117 — Laboratory Visual Hub makes durable lab state legible
+
+- **Decision:** Add a visual, interactive room inside the existing Laboratory
+  destination. It derives station lights, machine presence, current pipeline,
+  collaborator dots, and active work only from durable Laboratory state.
+- **Interaction boundary:** Tapping or keyboard-focusing a visible station opens
+  its inspector. The inspector exposes existing acquire and assignment commands
+  with the same affordability and ownership guards as the card controls. The
+  hub never spends or assigns implicitly.
+- **Presentation boundary:** Use the existing clean night-workshop artwork as a
+  backdrop with restrained cyan, amber, and slate overlays. Keep station names,
+  activity, and one Info disclosure compact. The hub fits 320px, 393px, and
+  enlarged text without a new scroll surface or destination.
+- **Evidence boundary:** Locked, active, selected, reduced-motion, portrait,
+  and large-text journeys are covered by Round-197 Playwright screenshots. The
+  rest of the Laboratory simulation and later expansion systems remain
+  unchanged.

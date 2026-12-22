@@ -1,0 +1,150 @@
+import { mkdir } from "node:fs/promises";
+import { expect, test, type Page } from "@playwright/test";
+import {
+  createInitialState,
+  sealSaveRecord,
+} from "../../src/simulation/engine";
+import type { SimulationState } from "../../src/simulation/types";
+import { dismissQuickStart } from "./helpers";
+
+const SAVE_KEY = "goldilocks-simulation-save-v4";
+
+function labState(unlocked: boolean): SimulationState {
+  const initial = createInitialState(197_001 + (unlocked ? 1 : 0));
+  return {
+    ...initial,
+    tick: unlocked ? 20 : initial.tick,
+    laboratory: {
+      ...initial.laboratory,
+      unlocked,
+      unlockedAtTick: unlocked ? 10 : null,
+      scenarioId: "limited-hardware",
+      scenarioUnlockIds: unlocked ? ["limited-hardware"] : [],
+      scenarioProgress: {
+        ...initial.laboratory.scenarioProgress,
+        "limited-hardware": unlocked ? 0.4 : 0,
+      },
+      machines: unlocked
+        ? [{ id: "bench-node", acquiredAtTick: 10 }]
+        : initial.laboratory.machines,
+      pipelines: unlocked
+        ? [
+            {
+              ...initial.laboratory.pipelines[0],
+              machineIds: ["bench-node"],
+              activeRun: {
+                startedAtTick: 15,
+                elapsedHours: 0.08,
+                expectedDurationHours: 0.28,
+                committedCost: 0.18,
+              },
+            },
+            {
+              id: "research",
+              machineIds: [],
+              waitingRuns: 0,
+              activeRun: null,
+              completedRuns: 0,
+              failedRuns: 0,
+              lastRunTick: null,
+            },
+          ]
+        : initial.laboratory.pipelines,
+      collaboratorIds: [],
+    },
+    resources: { ...initial.resources, money: 20 },
+  };
+}
+
+async function seed(page: Page, state: SimulationState, marker: string) {
+  await page.addInitScript(
+    ({ key, serialized, marker: seedMarker }) => {
+      if (sessionStorage.getItem(seedMarker) === "1") return;
+      localStorage.setItem("goldilocks-quick-start-dismissed-v1", "true");
+      localStorage.setItem(key, serialized);
+      sessionStorage.setItem(seedMarker, "1");
+    },
+    {
+      key: SAVE_KEY,
+      serialized: JSON.stringify(
+        sealSaveRecord(state as unknown as Record<string, unknown>),
+      ),
+      marker,
+    },
+  );
+  await page.goto("/");
+  await dismissQuickStart(page);
+  await page
+    .getByRole("navigation", { name: "Primary" })
+    .getByRole("button", { name: "Lab", exact: true })
+    .click();
+  await page.getByRole("tab", { name: "Laboratory section 2" }).click();
+}
+
+test.beforeAll(async () => {
+  await mkdir("output/playwright/round-197", { recursive: true });
+});
+
+test("laboratory hub reflects locked and active equipment states", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 393, height: 742 });
+  await seed(page, labState(false), "round-197-locked");
+  await expect(
+    page.getByRole("heading", { name: "The lab is waiting" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("group", { name: "Laboratory equipment" }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: "output/playwright/round-197/lab-locked-393.png",
+    animations: "disabled",
+  });
+
+  await seed(page, labState(true), "round-197-active");
+  await expect(
+    page.getByRole("heading", { name: "The lab is awake" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Bench Node, .*reproducibility/ }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /Evidence Rig, .*available/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "Evidence Rig" }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: "output/playwright/round-197/lab-selected-393.png",
+    animations: "disabled",
+  });
+});
+
+test("laboratory hub stays within portrait bounds and exposes direct assignment", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 693 });
+  await seed(page, labState(true), "round-197-320");
+  await expect(
+    page.getByRole("heading", { name: "The lab is awake" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /Evidence Rig, .*available/ }).click();
+  await expect(
+    page.getByRole("button", { name: /Acquire station/ }).first(),
+  ).toBeVisible();
+  const layout = await page.evaluate(() => ({
+    width: innerWidth,
+    scrollWidth: document.documentElement.scrollWidth,
+  }));
+  expect(layout.scrollWidth).toBeLessThanOrEqual(layout.width + 1);
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "32px";
+  });
+  const scaled = await page.evaluate(() => ({
+    width: innerWidth,
+    scrollWidth: document.documentElement.scrollWidth,
+  }));
+  expect(scaled.scrollWidth).toBeLessThanOrEqual(scaled.width + 1);
+  await page.screenshot({
+    path: "output/playwright/round-197/lab-active-320-large.png",
+    animations: "disabled",
+  });
+});

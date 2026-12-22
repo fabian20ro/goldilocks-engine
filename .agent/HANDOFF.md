@@ -1,7 +1,60 @@
-# Candidate handoff — Round 196 Prestige signal repair
+# Candidate handoff — Round 197 Laboratory Visual Hub
 
-Implementation base: `a1353de4e1293d0dc39e862664560d2f4d9e4142`. Development
-candidate only; independent verification and publication remain pending.
+Implementation base: `934ee07e4b2e960c24356dda5cdaadd6bda1439f`. Development
+candidate only. Independent Verifier review and publication remain pending.
+
+## Current round summary
+
+- Added a visual Laboratory Hub inside the existing Lab destination.
+- Existing night-workshop art provides the room backdrop. Five visible stations
+  represent the durable machine catalogue, with owned, available, reward-only,
+  selected, and active states.
+- Station buttons are real 44px controls. Selecting a station opens an
+  inspector with its facts, current pipeline, active status, Info guidance, and
+  the existing acquire or assign commands. No command occurs from visual state
+  alone.
+- Collaborators appear as small room indicators. A live status light reports
+  whether a pipeline is currently active.
+- The locked room remains inspectable and keeps the existing laboratory gate.
+  Unlocked rooms show the same state already used by the machine and pipeline
+  cards, so the visual layer cannot imply unearned progress.
+
+## Current plan coverage
+
+- Covers the first Laboratory Expansion step, a visual hub that makes durable
+  infrastructure and activity legible.
+- Preserves D-040 machine, pipeline, collaborator, accounting, persistence,
+  offline, and founding rules. No later Laboratory Expansion step was added.
+- Keeps the existing dark blue, amber, cyan, and slate visual language. No new
+  navigation destination, emoji control, neon green/purple theme, or required
+  scroll surface was introduced.
+
+## Current setup and focused evidence
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npx vitest run --coverage=false src/simulation/laboratory.test.ts
+E2E_PORT=5437 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/round-197-laboratory-hub.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-197-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5438 \
+  ./scripts/verify --profile=development
+```
+
+- Typecheck, lint, formatting, build, and the Laboratory simulation suite
+  passed.
+- Round-197 browser lane passed 2/2 at 393px locked/selected and 320px with
+  enlarged text. Screenshots are under `output/playwright/round-197/`.
+- Full canonical development verification remains for the independent
+  Verifier. M7B WebKit/native/performance/commercial lanes remain parked under
+  D-044.
+
+Historical handoffs follow below.
 
 ## Implemented behavior summary
 
