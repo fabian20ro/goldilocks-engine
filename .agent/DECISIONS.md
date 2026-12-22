@@ -3019,3 +3019,19 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   disclosure inside Career, with a compact visual return briefing and Info
   guidance. It adds no destination and must remain usable at supported portrait
   widths without introducing a scroll-dependent control surface.
+
+## D-114 — Offline return reports validate their own bounded provenance
+
+- **Decision:** A present Offline Automation rail is valid only when its latest
+  report is internally coherent: requested/applied hours stay inside the
+  global envelope and match the durable tick interval, the end tick is not in
+  the future, and spend components add up to the reported total inside the
+  global per-return cap. Cumulative totals must include the latest report.
+- **Accounting boundary:** Report deltas must be backed by the current durable
+  job, routing, upgrade, and job-settlement counters. Historical reports are
+  not rechecked against the current editable policy caps; a later policy edit
+  may narrow or pause future delegation without invalidating an already-valid
+  return. This preserves long-absence reports and subsequent policy changes.
+- **Recovery boundary:** A malformed optional report resets only Offline
+  Automation to its disabled default. The established run, counters, ledger,
+  clock, and other automation rails remain intact.

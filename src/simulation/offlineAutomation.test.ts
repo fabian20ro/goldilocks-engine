@@ -286,6 +286,101 @@ describe("Offline Automation", () => {
     expect(restored.jobs.completed).toBe(state.jobs.completed);
   });
 
+  it("fails closed for inconsistent return-report timing, caps, totals, and accounting", () => {
+    const state = applyCommand(armed(192_010), {
+      type: "APPLY_OFFLINE_AUTOMATION",
+      requestedHours: 1,
+    });
+    const report = state.career.offlineAutomation?.lastReport;
+    expect(report).not.toBeNull();
+    if (!report) return;
+    const cases = [
+      { requestedHours: 999 },
+      { appliedHours: report.requestedHours + 0.25 },
+      { endTick: state.tick + 1_000_000 },
+      { totalSpend: report.totalSpend + 1 },
+      { operatingCost: report.operatingCost + 1 },
+      { completedJobs: state.jobs.completed + 1 },
+      { totalAppliedHours: 0 },
+    ] as const;
+
+    for (const change of cases) {
+      const malformed = sealSimulationState({
+        ...state,
+        career: {
+          ...state.career,
+          offlineAutomation: {
+            ...state.career.offlineAutomation!,
+            ...("totalAppliedHours" in change ? change : {}),
+            lastReport: {
+              ...report,
+              ...(change as Partial<typeof report>),
+            },
+          },
+        },
+      });
+      const restored = restoreSimulationState(
+        JSON.parse(JSON.stringify(malformed)),
+        state.seed,
+      );
+      expect(restored.career.offlineAutomation).toMatchObject({
+        enabled: false,
+        lastReport: null,
+        totalAppliedHours: 0,
+        totalSpend: 0,
+      });
+      expect(restored.seed).toBe(state.seed);
+      expect(restored.tick).toBe(state.tick);
+      expect(restored.jobs).toEqual(state.jobs);
+      expect(restored.resources).toEqual(state.resources);
+    }
+  });
+
+  it("keeps a legitimate bounded long absence after a later policy edit", () => {
+    const configured = applyCommand(armed(192_011), {
+      type: "SET_OFFLINE_AUTOMATION",
+      enabled: true,
+      maxHours: 8,
+      spendingCap: 100,
+      maxRetries: 1,
+      maxRisk: 0.5,
+      minEvaluationCoverage: 0,
+      reserveCash: 2,
+    });
+    const away = applyCommand(configured, {
+      type: "APPLY_OFFLINE_AUTOMATION",
+      requestedHours: 24,
+    });
+    const report = away.career.offlineAutomation?.lastReport;
+    expect(report).toMatchObject({ requestedHours: 8 });
+    expect(report?.appliedHours).toBeLessThanOrEqual(8);
+
+    const edited = applyCommand(away, {
+      type: "SET_OFFLINE_AUTOMATION",
+      enabled: true,
+      maxHours: 0,
+      spendingCap: 0,
+      maxRetries: 0,
+      maxRisk: 0,
+      minEvaluationCoverage: 1,
+      reserveCash: 25,
+    });
+    const restored = restoreSimulationState(
+      JSON.parse(JSON.stringify(edited)),
+      edited.seed,
+    );
+    expect(restored.career.offlineAutomation).toMatchObject({
+      enabled: true,
+      maxHours: 0,
+      spendingCap: 0,
+      maxRetries: 0,
+      maxRisk: 0,
+      minEvaluationCoverage: 1,
+      reserveCash: 25,
+      lastReport: report,
+    });
+  });
+
   it("rejects malformed command numbers without corrupting the delegated rail", () => {
     const state = armed(192_009);
     const configured = applyCommand(state, {

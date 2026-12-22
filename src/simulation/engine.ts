@@ -5014,26 +5014,25 @@ function normalizeAutomationState(
   state: SimulationState,
   options: { discoverEligible?: boolean } = { discoverEligible: true },
 ): SimulationState {
-  const storedOffline = state.career.offlineAutomation;
+  const normalizedRails = normalizeAutoUpgradesState(
+    normalizeAutoRoutingState(normalizeAutoJobsState(state)),
+  );
+  const storedOffline = normalizedRails.career.offlineAutomation;
   // Keep the new rail genuinely optional in legacy/current saves. A missing
   // field means the disabled default; only malformed present data is replaced
   // with an explicit disabled rail so recovery stays rail-local.
   const withOffline =
-    storedOffline === undefined || isOfflineAutomationValid(storedOffline)
-      ? state
+    storedOffline === undefined ||
+    isOfflineAutomationValid(storedOffline, normalizedRails)
+      ? normalizedRails
       : {
-          ...state,
+          ...normalizedRails,
           career: {
-            ...state.career,
+            ...normalizedRails.career,
             offlineAutomation: createInitialOfflineAutomation(),
           },
         };
-  return normalizeBreakthroughState(
-    normalizeAutoUpgradesState(
-      normalizeAutoRoutingState(normalizeAutoJobsState(withOffline)),
-    ),
-    options,
-  );
+  return normalizeBreakthroughState(withOffline, options);
 }
 
 function isManualRigConfigurationCommand(command: SimulationCommand): boolean {
@@ -10654,11 +10653,35 @@ function isIntegrityShapeValid(value: unknown): value is SaveIntegrity {
   );
 }
 
+const OFFLINE_AUTOMATION_HOURS_EPSILON = 0.005_001;
+const OFFLINE_AUTOMATION_ACCOUNTING_EPSILON = 0.001_001;
+
 function isOfflineAutomationReportValid(
   value: unknown,
+  stateTick?: number,
 ): value is OfflineAutomationReport {
   if (typeof value !== "object" || value === null) return false;
   const report = value as OfflineAutomationReport;
+  const expectedAppliedHours =
+    Number.isSafeInteger(report.startTick) &&
+    Number.isSafeInteger(report.endTick)
+      ? round(
+          ((report.endTick - report.startTick) * SIMULATION_TIME_SCALE) /
+            3_600_000,
+          2,
+        )
+      : Number.NaN;
+  const stateTimingValid =
+    stateTick === undefined ||
+    (Number.isSafeInteger(stateTick) &&
+      report.startTick <= stateTick &&
+      report.endTick <= stateTick);
+  const internalTimingValid =
+    Number.isFinite(expectedAppliedHours) &&
+    Math.abs(expectedAppliedHours - report.appliedHours) <=
+      OFFLINE_AUTOMATION_HOURS_EPSILON;
+  const componentSpend =
+    report.operatingCost + report.switchingCost + report.upgradeSpend;
   return (
     [
       report.requestedHours,
@@ -10671,10 +10694,18 @@ function isOfflineAutomationReportValid(
       report.startTick,
       report.endTick,
     ].every((item) => Number.isFinite(item) && item >= 0) &&
+    report.requestedHours <= MAX_OFFLINE_AUTOMATION_HOURS &&
     report.appliedHours <= MAX_OFFLINE_AUTOMATION_HOURS &&
+    report.appliedHours <=
+      report.requestedHours + OFFLINE_AUTOMATION_HOURS_EPSILON &&
     Number.isSafeInteger(report.startTick) &&
     Number.isSafeInteger(report.endTick) &&
     report.endTick >= report.startTick &&
+    stateTimingValid &&
+    internalTimingValid &&
+    Math.abs(report.totalSpend - round(componentSpend, 3)) <=
+      OFFLINE_AUTOMATION_ACCOUNTING_EPSILON &&
+    report.totalSpend <= MAX_OFFLINE_AUTOMATION_SPEND &&
     Number.isSafeInteger(report.completedJobs) &&
     report.completedJobs >= 0 &&
     Number.isSafeInteger(report.failedJobs) &&
@@ -10695,9 +10726,58 @@ function isOfflineAutomationReportValid(
   );
 }
 
-function isOfflineAutomationValid(value: unknown): value is OfflineAutomation {
+function isOfflineAutomationReportAccountingValid(
+  report: OfflineAutomationReport,
+  policy: OfflineAutomation,
+  state: SimulationState,
+): boolean {
+  const autoJobs = state.autoJobs;
+  const autoRouting = state.autoRouting;
+  const autoUpgrades = state.autoUpgrades;
+  const availableSwitchingCost = Math.min(
+    autoJobs?.switchingCostsPaid ?? 0,
+    autoRouting?.switchingCostsPaid ?? 0,
+  );
+  return (
+    report.completedJobs <= state.jobs.completed &&
+    report.failedJobs <= state.jobs.failed &&
+    report.completedJobs + report.failedJobs <=
+      (autoJobs?.accepted ?? 0) + OFFLINE_AUTOMATION_ACCOUNTING_EPSILON &&
+    report.gross <=
+      (autoJobs?.grossEarned ?? 0) + OFFLINE_AUTOMATION_ACCOUNTING_EPSILON &&
+    report.operatingCost <=
+      (autoJobs?.operatingCostsPaid ?? 0) +
+        OFFLINE_AUTOMATION_ACCOUNTING_EPSILON &&
+    report.switchingCost <=
+      availableSwitchingCost + OFFLINE_AUTOMATION_ACCOUNTING_EPSILON &&
+    report.upgradeSpend <=
+      (autoUpgrades?.spent ?? 0) + OFFLINE_AUTOMATION_ACCOUNTING_EPSILON &&
+    report.totalSpend <=
+      policy.totalSpend + OFFLINE_AUTOMATION_ACCOUNTING_EPSILON
+  );
+}
+
+function isOfflineAutomationValid(
+  value: unknown,
+  state?: SimulationState,
+): value is OfflineAutomation {
   if (typeof value !== "object" || value === null) return false;
   const policy = value as OfflineAutomation;
+  const reportValid =
+    policy.lastReport === null
+      ? policy.totalAppliedHours <= OFFLINE_AUTOMATION_HOURS_EPSILON &&
+        policy.totalSpend <= OFFLINE_AUTOMATION_ACCOUNTING_EPSILON
+      : isOfflineAutomationReportValid(policy.lastReport, state?.tick) &&
+        policy.totalAppliedHours + OFFLINE_AUTOMATION_HOURS_EPSILON >=
+          policy.lastReport.appliedHours &&
+        policy.totalSpend + OFFLINE_AUTOMATION_ACCOUNTING_EPSILON >=
+          policy.lastReport.totalSpend &&
+        (state === undefined ||
+          isOfflineAutomationReportAccountingValid(
+            policy.lastReport,
+            policy,
+            state,
+          ));
   return (
     typeof policy.enabled === "boolean" &&
     Number.isFinite(policy.maxHours) &&
@@ -10723,12 +10803,14 @@ function isOfflineAutomationValid(value: unknown): value is OfflineAutomation {
     policy.totalAppliedHours >= 0 &&
     Number.isFinite(policy.totalSpend) &&
     policy.totalSpend >= 0 &&
-    (policy.lastReport === null ||
-      isOfflineAutomationReportValid(policy.lastReport))
+    reportValid
   );
 }
 
-function isCareerStateValid(value: unknown): value is CareerState {
+function isCareerStateValid(
+  value: unknown,
+  ownerState?: SimulationState,
+): value is CareerState {
   if (typeof value !== "object" || value === null) return false;
   const career = value as CareerState;
   try {
@@ -10827,7 +10909,7 @@ function isCareerStateValid(value: unknown): value is CareerState {
       career.offlinePolicy.minReliability >= 0.7 &&
       career.offlinePolicy.minReliability <= 0.999 &&
       reportValid &&
-      isOfflineAutomationValid(offlineAutomation) &&
+      isOfflineAutomationValid(offlineAutomation, ownerState) &&
       typeof career.exitAchieved === "boolean" &&
       (!career.exitAchieved || careerExitSatisfied(career)) &&
       isEvaluationStateValid(career.evaluation) &&
@@ -11204,7 +11286,7 @@ function isStateStructurallyValid(value: unknown): value is SimulationState {
       nonnegativeNumbers.every(
         (value) => Number.isFinite(value) && value >= 0,
       ) &&
-      isCareerStateValid(state.career) &&
+      isCareerStateValid(state.career, state) &&
       isMetaProgressionValid(state.meta) &&
       isResearchStateShapeValid(state.research, state.tick) &&
       isHypeFearStateShapeValid(state.hypeFear, state.tick) &&

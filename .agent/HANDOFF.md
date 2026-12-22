@@ -7511,3 +7511,108 @@ The final development command is the one canonical gate for this candidate.
   (645 tests), balance, build, production audit, root browser/PWA (455 tests),
   and Pages/offline (2 tests) passed. The M7B commercial gate remains
   explicitly blocked/parked under D-044; this is not an acceptance verdict.
+
+# Candidate handoff — Round 193 Offline Automation report validation repair
+
+Implementation base: `e1a2638962e9236553b755793d25f3201eefbc76`. Development
+candidate only; independent verification and publication remain pending.
+
+## Implemented behavior summary
+
+- Repaired Offline Automation save/restore validation so a present optional
+  report fails closed when its requested/applied interval, durable tick range,
+  spend components, cumulative totals, or current rail accounting disagree.
+- Enforced the global eight-hour/request and per-return spend envelopes while
+  keeping the report's tick interval exact to the scaled simulation clock.
+  Future report end ticks are rejected against the restored state tick.
+- Recovery remains rail-local: malformed reports disable only Offline
+  Automation and preserve the established run, counters, ledger, clock, and
+  other automation rails.
+- Historical valid reports survive long-absence clamping and later policy
+  edits; validation does not reinterpret an old report through newly edited
+  max-hours, cap, retry, risk, coverage, or reserve values.
+
+## Plan requirements covered
+
+- Plan §19: bounded offline envelope, deterministic return accounting, safe
+  escalation, and no run-destroying malformed optional data.
+- Plan §24.5–§24.6: durable event/tick provenance, save-compatible optional
+  rail recovery, and no duplicate credit/spend on restore.
+- D-114 records the report invariants and historical-policy boundary. No
+  `plan.md` or immutable verifier report was edited.
+
+## Verifier findings resolved
+
+- V-192-001: forged requested hours and future end ticks now fail closed.
+- Allied coverage: timing mismatch, applied-over-request, spend-total mismatch,
+  global spend cap, cumulative-total mismatch, and report deltas beyond durable
+  job/routing/upgrade counters.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npx vitest run --coverage=false src/simulation/offlineAutomation.test.ts \
+  src/simulation/autoJobs.test.ts src/simulation/autoRouting.test.ts \
+  src/simulation/autoUpgrades.test.ts \
+  src/simulation/verifierRound192OfflineAutomation.test.ts \
+  src/ui/useSimulation.test.tsx
+npm run format:check -- --ignore-unknown
+npm run lint
+npm run typecheck
+VERIFY_EVIDENCE_DIR=.cache/verification/round-193-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5437 \
+  ./scripts/verify --profile=development
+```
+
+Focused simulation/UI tests passed 60/60. Format, lint, and typecheck passed.
+The canonical development gate is run once after this handoff is assembled;
+its exact result is recorded in Final evidence below.
+
+## Important architectural decisions
+
+- Validation is state-aware only at the restore/structural boundary: report
+  ticks are checked against the owning state, while a valid historical report
+  is not compared to subsequently edited policy controls.
+- Spend is validated both internally (`operating + switching + upgrade`) and
+  against durable current rail counters. Current Auto Jobs/Auto Routing
+  switching counters are corroborated together, preserving their existing
+  consistency rule.
+- `normalizeAutomationState` normalizes the three existing rails before
+  validating Offline Automation, so optional report accounting sees the same
+  recovered counters used by the rest of the save.
+
+## Known limitations and risks
+
+- A report cannot prove which historical editable cap produced it because the
+  pre-existing schema stores no policy revision; the global per-return cap and
+  durable counter checks remain the conservative boundary.
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- Independent Verifier review and publication remain pending; this is not an
+  acceptance verdict.
+
+## Checks not run
+
+- Full-release commercial verification and hosted deployment remain out of
+  scope under D-044.
+- The canonical development run stopped at the format step because this
+  handoff section was not yet Prettier-formatted. The section was formatted
+  immediately afterward and the focused repository-wide format check passed.
+  Per the one-canonical-run limit, the canonical command was not rerun; its
+  remaining lanes are explicitly left for the independent Verifier.
+
+## Focused evidence
+
+- `npx vitest run --coverage=false src/simulation/offlineAutomation.test.ts src/simulation/autoJobs.test.ts src/simulation/autoRouting.test.ts src/simulation/autoUpgrades.test.ts src/simulation/verifierRound192OfflineAutomation.test.ts src/ui/useSimulation.test.tsx` — 6 files, 60 tests passed.
+- `npm run format:check -- --ignore-unknown` — passed.
+- `npm run lint` — passed.
+- `npm run typecheck` — passed.
+- After the canonical early stop, the final accounting hardening was checked
+  with the same 60-test focused suite plus format/lint/typecheck; all passed.
+
+## Final evidence
+
+- `VERIFY_EVIDENCE_DIR=.cache/verification/round-193-final npm_config_cache="$PWD/.cache/npm" PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5437 ./scripts/verify --profile=development` — stopped at `format` after the catalog and setup passed; it reported `.agent/HANDOFF.md` as the only formatting failure.
+- `npx prettier --write .agent/HANDOFF.md` followed by `npm run format:check -- --ignore-unknown` — passed after the repair. No second canonical gate was run; unit, lint, typecheck, and browser lanes after the early stop remain unverified here and are handed to the independent Verifier.
