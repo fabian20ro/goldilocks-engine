@@ -155,9 +155,6 @@ export function useSimulation() {
       (state.career.offlinePolicy.enabled ||
         state.career.offlineAutomation?.enabled === true),
   );
-  const initialOfflineAutomationEnabledRef = useRef(
-    state.career.offlineAutomation?.enabled === true,
-  );
   const workerRef = useRef<Worker | null>(null);
   const workerStateRef = useRef(state);
   const nextRequestIdRef = useRef(1);
@@ -166,7 +163,19 @@ export function useSimulation() {
   const highestWorkerRequestIdRef = useRef(0);
   const initialOfflineHoursRef = useRef(offlineElapsedHours());
   const initialOfflineAppliedRef = useRef(false);
-  const offlineAutomationAppliedOnReturnRef = useRef(false);
+  const pendingWorkerRequestsRef = useRef(0);
+  const offlineAutomationPendingRef = useRef(false);
+  const offlineAutomationRequestIdsRef = useRef(new Set<number>());
+  const visibilityOfflineReturnRequestedRef = useRef(false);
+  const visibilityHiddenAtRef = useRef<number | null>(null);
+  const visibilityOfflineHoursRef = useRef(0);
+  const [offlineReturnHours, setOfflineReturnHours] = useState(
+    initialOfflineHoursRef.current,
+  );
+  const [
+    offlineAutomationAppliedOnReturn,
+    setOfflineAutomationAppliedOnReturn,
+  ] = useState(false);
   const speedRef = useRef<TimeSpeed>(1);
   const [timeSpeed, setTimeSpeedState] = useState<TimeSpeed>(1);
   // React can batch several Worker callbacks into one render. Keep each exact
@@ -188,9 +197,46 @@ export function useSimulation() {
     if (!worker) return null;
     const requestId = nextRequestIdRef.current++;
     markDurableCommandPending(requestId);
+    pendingWorkerRequestsRef.current += 1;
     worker.postMessage({ ...request, requestId } as WorkerRequest);
     return requestId;
   }, []);
+
+  const queueOfflineReturn = useCallback(
+    (requestedHours: number): boolean => {
+      const boundedHours = Math.min(
+        24,
+        Math.max(0, Number.isFinite(requestedHours) ? requestedHours : 0),
+      );
+      if (
+        boundedHours < MIN_OFFLINE_APPLY_HOURS ||
+        offlineAutomationPendingRef.current
+      )
+        return false;
+      const current = workerStateRef.current;
+      const automationEnabled =
+        current.career.offlineAutomation?.enabled === true;
+      const legacyPolicyEnabled = current.career.offlinePolicy.enabled;
+      const command: SimulationCommand | null = automationEnabled
+        ? { type: "APPLY_OFFLINE_AUTOMATION", requestedHours: boundedHours }
+        : legacyPolicyEnabled
+          ? { type: "APPLY_OFFLINE_POLICY", requestedHours: boundedHours }
+          : null;
+      if (!command) return false;
+      const requestId = postDurableRequest({
+        type: "COMMAND",
+        command,
+      });
+      if (requestId === null) return false;
+      offlineAutomationPendingRef.current = true;
+      offlineAutomationRequestIdsRef.current.add(requestId);
+      initialOfflineAppliedRef.current = true;
+      setOfflineReturnHours(boundedHours);
+      setOfflineAutomationAppliedOnReturn(true);
+      return true;
+    },
+    [postDurableRequest],
+  );
 
   const consumeWorkerResponseBoundariesThrough = useCallback(
     (requestId: number) => {
@@ -231,9 +277,18 @@ export function useSimulation() {
     worker.addEventListener(
       "message",
       (event: MessageEvent<WorkerResponse>) => {
+        pendingWorkerRequestsRef.current = Math.max(
+          0,
+          pendingWorkerRequestsRef.current - 1,
+        );
         const before = workerStateRef.current;
         workerStateRef.current = event.data.state;
         const requestId = event.data.requestId;
+        if (
+          isDurableRequestId(requestId) &&
+          offlineAutomationRequestIdsRef.current.delete(requestId)
+        )
+          offlineAutomationPendingRef.current = false;
         if (isDurableRequestId(requestId)) {
           setWorkerResponseBoundaries((current) => [
             ...current,
@@ -269,24 +324,18 @@ export function useSimulation() {
           shouldApplyInitialOfflineRef.current &&
           initialOfflineHoursRef.current >= MIN_OFFLINE_APPLY_HOURS
         ) {
-          initialOfflineAppliedRef.current = true;
-          offlineAutomationAppliedOnReturnRef.current =
-            initialOfflineAutomationEnabledRef.current;
-          postDurableRequest({
-            type: "COMMAND",
-            command: initialOfflineAutomationEnabledRef.current
-              ? {
-                  type: "APPLY_OFFLINE_AUTOMATION",
-                  requestedHours: initialOfflineHoursRef.current,
-                }
-              : {
-                  type: "APPLY_OFFLINE_POLICY",
-                  requestedHours: initialOfflineHoursRef.current,
-                },
-          });
+          queueOfflineReturn(initialOfflineHoursRef.current);
+        }
+        if (
+          visibilityOfflineReturnRequestedRef.current &&
+          pendingWorkerRequestsRef.current === 0
+        ) {
+          visibilityOfflineReturnRequestedRef.current = false;
+          queueOfflineReturn(visibilityOfflineHoursRef.current);
         }
       },
     );
+    pendingWorkerRequestsRef.current += 1;
     worker.postMessage({
       type: "INIT",
       savedState: savedStateRef.current,
@@ -296,17 +345,42 @@ export function useSimulation() {
           : undefined,
     } satisfies WorkerRequest);
     const interval = window.setInterval(() => {
+      if (document.visibilityState === "hidden") return;
+      pendingWorkerRequestsRef.current += 1;
       worker.postMessage({
         type: "TICK",
         seconds: 0.5 * speedRef.current,
       } satisfies WorkerRequest);
     }, 500);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        visibilityHiddenAtRef.current = Date.now();
+        return;
+      }
+      const hiddenAt = visibilityHiddenAtRef.current;
+      const hiddenHours =
+        hiddenAt === null
+          ? 0
+          : Math.max(0, (Date.now() - hiddenAt) / 3_600_000);
+      visibilityHiddenAtRef.current = null;
+      visibilityOfflineHoursRef.current = Math.min(
+        24,
+        Math.max(hiddenHours, offlineElapsedHours()),
+      );
+      visibilityOfflineReturnRequestedRef.current = true;
+      if (pendingWorkerRequestsRef.current === 0) {
+        visibilityOfflineReturnRequestedRef.current = false;
+        queueOfflineReturn(visibilityOfflineHoursRef.current);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
       window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       worker.terminate();
       workerRef.current = null;
     };
-  }, [postDurableRequest]);
+  }, [postDurableRequest, queueOfflineReturn]);
 
   const command = useCallback(
     (next: SimulationCommand) => {
@@ -345,9 +419,8 @@ export function useSimulation() {
     setTimeSpeed,
     // Presentation-only startup context. The saved simulation remains the
     // authority, while the shell can explain a real elapsed return window.
-    offlineReturnHours: initialOfflineHoursRef.current,
+    offlineReturnHours,
     offlineAutomationEnabledOnReturn: shouldApplyInitialOfflineRef.current,
-    offlineAutomationAppliedOnReturn:
-      offlineAutomationAppliedOnReturnRef.current,
+    offlineAutomationAppliedOnReturn,
   };
 }

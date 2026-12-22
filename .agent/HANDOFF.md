@@ -7616,3 +7616,117 @@ its exact result is recorded in Final evidence below.
 
 - `VERIFY_EVIDENCE_DIR=.cache/verification/round-193-final npm_config_cache="$PWD/.cache/npm" PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5437 ./scripts/verify --profile=development` — stopped at `format` after the catalog and setup passed; it reported `.agent/HANDOFF.md` as the only formatting failure.
 - `npx prettier --write .agent/HANDOFF.md` followed by `npm run format:check -- --ignore-unknown` — passed after the repair. No second canonical gate was run; unit, lint, typecheck, and browser lanes after the early stop remain unverified here and are handed to the independent Verifier.
+
+# Candidate handoff — Round 194 Offline Automation lifecycle closure
+
+Implementation base: `e6270d30bb6ae3c778874dfcadd2f65e6fb87869`. Development
+candidate only; independent verification and publication remain pending.
+
+## Implemented behavior summary
+
+- Offline Automation cumulative spend now stays below the durable Auto Jobs,
+  Auto Routing, and Auto Upgrades counters; cumulative applied hours stay
+  below the restored simulation clock. V-193-001 and V-193-002 therefore fail
+  closed at the optional rail boundary while preserving the run.
+- The Career Offline Automation action is now a non-mutating preview. It no
+  longer submits a fabricated eight-hour live command, so repeated clicks
+  cannot award time, jobs, spend, or clock progress.
+- Restored sessions still consume the actual saved-at interval once. A real
+  hidden-to-visible return pauses normal hidden ticks, waits for queued Worker
+  messages to drain, and sends at most one ordered offline command. The
+  persisted save timestamp then prevents duplicate visibility/reload credit.
+- Paused processing remains protected: an offline return produces the existing
+  zero-hour paused report and keeps queued work unchanged.
+
+## Plan requirements covered
+
+- Plan §19: bounded offline progression, truthful return accounting, safe
+  pause/resume behavior, and no arbitrary live awards.
+- Plan §24.5–§24.6 and M7D-SAVE-002: cumulative provenance remains tied to
+  durable counters/clock; restore and visibility lifecycle remain sealed and
+  idempotent.
+- D-114 and D-115 record the cumulative accounting and elapsed-return policy.
+  No `plan.md` or immutable verifier report was edited.
+
+## Verifier findings resolved
+
+- V-193-001: impossible cumulative spend disables only Offline Automation.
+- V-193-002: impossible cumulative applied hours disable only Offline
+  Automation.
+- Added Rule-of-Three coverage for normal cumulative restore, malformed
+  cumulative recovery, and hidden/visible/reload lifecycle; added pause and
+  repeated preview boundaries.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npx vitest run --coverage=false \
+  src/simulation/verifierRound193OfflineAutomation.test.ts \
+  src/simulation/offlineAutomation.test.ts src/simulation/autoJobs.test.ts \
+  src/simulation/autoRouting.test.ts src/simulation/autoUpgrades.test.ts \
+  src/ui/useSimulation.test.tsx
+E2E_PORT=5439 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/round-192-offline-automation.spec.ts
+npm run format:check -- --ignore-unknown
+npm run lint
+npm run typecheck
+VERIFY_EVIDENCE_DIR=.cache/verification/round-194-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5440 \
+  ./scripts/verify --profile=development
+```
+
+All browser dependencies use ignored repository-local caches; `scripts/run` and
+the pinned Playwright server use deterministic loopback startup. The canonical
+development gate is run once after this handoff is assembled; its exact result
+is recorded below.
+
+## Important architectural decisions
+
+- Cumulative validation uses only conservative upper bounds: Offline Automation
+  spend cannot exceed durable counters that also include online spend, and
+  offline hours cannot exceed the simulation clock. Valid historical reports
+  remain independent of later editable policy caps.
+- Visibility return commands share the existing Worker queue. Hidden intervals
+  do not schedule normal ticks; a pending request counter prevents an offline
+  command from overtaking already queued work, while an in-session request set
+  prevents duplicate command responses from clearing the guard incorrectly.
+- The manual Career control is deliberately presentation-only. Only startup
+  saved-at recovery and a genuine visibility return can submit offline work.
+
+## Known limitations and risks
+
+- Visibility handling depends on the browser delivering the standard
+  `visibilitychange` lifecycle event; reload recovery remains the durable
+  fallback through the saved-at marker.
+- Existing intentional manual `Apply safe offline policy now` remains the
+  legacy Career policy action; the new configured Offline Automation control
+  no longer has a live apply action.
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- Independent Verifier review and publication remain pending; this is not an
+  acceptance verdict.
+
+## Checks not run
+
+- Full-release commercial verification and hosted deployment remain out of
+  scope under D-044.
+- M7B WebKit/native/performance/commercial lanes were not run; the development
+  profile records them explicitly as parked/blocked under D-044.
+
+## Focused evidence
+
+- `npx vitest run --coverage=false src/simulation/verifierRound193OfflineAutomation.test.ts src/simulation/offlineAutomation.test.ts src/simulation/autoJobs.test.ts src/simulation/autoRouting.test.ts src/simulation/autoUpgrades.test.ts src/ui/useSimulation.test.tsx` — 6 files, 63 tests passed.
+- `E2E_PORT=5439 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-192-offline-automation.spec.ts` — 5/5 passed, including 320/393 portrait preview, enlarged text, saved-at reload, and real visibility return.
+- `npm run format:check -- --ignore-unknown`, `npm run lint`, and
+  `npm run typecheck` — passed.
+
+## Final evidence
+
+- `VERIFY_EVIDENCE_DIR=.cache/verification/round-194-final npm_config_cache="$PWD/.cache/npm" PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5440 ./scripts/verify --profile=development` — exited 0.
+- Canonical summary: verification catalog (193 reports, 198 findings, 14
+  active requirements), setup, format, lint, typecheck, unit (665 tests), all
+  balance lanes, build, production audit, root Chromium/PWA (460 tests), and
+  Pages/offline (2 tests) passed. The M7B commercial gate remains explicitly
+  blocked/parked under D-044; this is not an acceptance verdict.

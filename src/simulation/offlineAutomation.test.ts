@@ -114,6 +114,20 @@ describe("Offline Automation", () => {
     expect(report?.stoppedReason).toMatch(/cap|completed|eligible/i);
   });
 
+  it("keeps the processing pause protected during an offline return", () => {
+    const paused = applyCommand(armed(192_012), { type: "TOGGLE_PAUSE" });
+    const returned = applyCommand(paused, {
+      type: "APPLY_OFFLINE_AUTOMATION",
+      requestedHours: 1,
+    });
+    expect(returned.tick).toBe(paused.tick);
+    expect(returned.jobs).toEqual(paused.jobs);
+    expect(returned.career.offlineAutomation?.lastReport).toMatchObject({
+      appliedHours: 0,
+      stoppedReason: "processing paused",
+    });
+  });
+
   it("persists one return report and does not apply the same report twice on restore", () => {
     const applied = applyCommand(armed(192_004), {
       type: "APPLY_OFFLINE_AUTOMATION",

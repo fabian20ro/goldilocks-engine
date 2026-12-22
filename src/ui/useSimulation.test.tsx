@@ -635,4 +635,85 @@ describe("durable Worker state publication", () => {
     ).toBe(false);
     second.unmount();
   });
+
+  it("consumes one real hidden interval after the Worker queue drains", async () => {
+    const now = 1_800_000_000_000;
+    const nowSpy = vi.spyOn(Date, "now").mockReturnValue(now);
+    const saved = applyCommand(createInitialState(2034), {
+      type: "SET_OFFLINE_AUTOMATION",
+      enabled: true,
+      maxHours: 1,
+      spendingCap: 10,
+      maxRetries: 1,
+      maxRisk: 0.5,
+      minEvaluationCoverage: 0,
+      reserveCash: 2,
+    });
+    localStorage.setItem(SAVE_KEY, JSON.stringify(saved));
+    localStorage.setItem(OFFLINE_SAVED_AT_KEY, String(now));
+
+    const { result, unmount } = renderHook(() => useSimulation());
+    const worker = FakeWorker.instances[0];
+    if (!worker) throw new Error("Expected the simulation Worker");
+    act(() => worker.emit({ type: "STATE", state: saved }));
+
+    const setVisibility = (value: "hidden" | "visible") => {
+      Object.defineProperty(document, "visibilityState", {
+        configurable: true,
+        value,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    };
+    act(() => setVisibility("hidden"));
+    nowSpy.mockReturnValue(now + 3_600_000);
+    act(() => setVisibility("visible"));
+
+    await waitFor(() => {
+      expect(
+        worker.requests.filter(
+          (request) =>
+            request.type === "COMMAND" &&
+            request.command.type === "APPLY_OFFLINE_AUTOMATION",
+        ),
+      ).toHaveLength(1);
+    });
+    const request = worker.requests.find(
+      (candidate) =>
+        candidate.type === "COMMAND" &&
+        candidate.command.type === "APPLY_OFFLINE_AUTOMATION",
+    );
+    if (!request || request.type !== "COMMAND")
+      throw new Error("Expected one visibility return command");
+    if (request.command.type !== "APPLY_OFFLINE_AUTOMATION")
+      throw new Error("Expected Offline Automation command");
+    expect(request.command.requestedHours).toBe(1);
+    const advanced = reduceWorkerRequest(saved, request);
+    act(() =>
+      worker.emit({
+        type: "STATE",
+        state: advanced,
+        requestId: request.requestId,
+      }),
+    );
+    await waitFor(() =>
+      expect(
+        result.current.state.career.offlineAutomation?.lastReport,
+      ).not.toBe(null),
+    );
+    expect(localStorage.getItem(OFFLINE_SAVED_AT_KEY)).toBe(
+      String(now + 3_600_000),
+    );
+
+    act(() => setVisibility("hidden"));
+    act(() => setVisibility("visible"));
+    expect(
+      worker.requests.filter(
+        (candidate) =>
+          candidate.type === "COMMAND" &&
+          candidate.command.type === "APPLY_OFFLINE_AUTOMATION",
+      ),
+    ).toHaveLength(1);
+    nowSpy.mockRestore();
+    unmount();
+  });
 });

@@ -10763,6 +10763,21 @@ function isOfflineAutomationValid(
 ): value is OfflineAutomation {
   if (typeof value !== "object" || value === null) return false;
   const policy = value as OfflineAutomation;
+  const cumulativeHoursValid =
+    state === undefined ||
+    policy.totalAppliedHours <=
+      (state.tick * SIMULATION_TIME_SCALE) / 3_600_000 +
+        OFFLINE_AUTOMATION_HOURS_EPSILON;
+  const durableSpend = state
+    ? round(
+        (state.autoJobs?.operatingCostsPaid ?? 0) +
+          (state.autoJobs?.switchingCostsPaid ?? 0) +
+          (state.autoUpgrades?.spent ?? 0),
+        3,
+      )
+    : Number.POSITIVE_INFINITY;
+  const cumulativeSpendValid =
+    policy.totalSpend <= durableSpend + OFFLINE_AUTOMATION_ACCOUNTING_EPSILON;
   const reportValid =
     policy.lastReport === null
       ? policy.totalAppliedHours <= OFFLINE_AUTOMATION_HOURS_EPSILON &&
@@ -10803,6 +10818,8 @@ function isOfflineAutomationValid(
     policy.totalAppliedHours >= 0 &&
     Number.isFinite(policy.totalSpend) &&
     policy.totalSpend >= 0 &&
+    cumulativeHoursValid &&
+    cumulativeSpendValid &&
     reportValid
   );
 }

@@ -7316,7 +7316,6 @@ export function CareerView({
   isRunBlocked,
   onRunScheduledEvening,
   onApplySafeOfflinePolicyNow,
-  onApplyOfflineAutomation = () => undefined,
   completionFeedback,
   personalGoalId,
 }: {
@@ -7329,7 +7328,6 @@ export function CareerView({
   isRunBlocked: boolean;
   onRunScheduledEvening: () => boolean;
   onApplySafeOfflinePolicyNow: () => void;
-  onApplyOfflineAutomation?: () => void;
   completionFeedback?: CareerCompletionFeedback | null;
   personalGoalId?: PersonalGoalId | null;
 }) {
@@ -7362,6 +7360,8 @@ export function CareerView({
     };
   });
   const [offlineAutomationOpen, setOfflineAutomationOpen] = useState(false);
+  const [offlineAutomationPreviewVisible, setOfflineAutomationPreviewVisible] =
+    useState(false);
 
   if (career.runEnding)
     return <RunEndingView state={state} command={command} />;
@@ -8412,11 +8412,20 @@ export function CareerView({
                   <button
                     type="button"
                     className="primary-action"
-                    onClick={onApplyOfflineAutomation}
+                    onClick={() => setOfflineAutomationPreviewVisible(true)}
                   >
-                    Apply offline automation now
+                    Preview offline automation
                   </button>
                 </div>
+                {offlineAutomationPreviewVisible ? (
+                  <p className="offline-report" role="status">
+                    Preview only: up to{" "}
+                    {offlineAutomationDraft.maxHours.toFixed(2)}h within the
+                    saved spending cap. No time, jobs, spend, or clock progress
+                    is committed here; an actual return uses only elapsed time
+                    since the last durable save.
+                  </p>
+                ) : null}
                 {career.offlineAutomation?.lastReport ? (
                   <p className="offline-report" role="status">
                     Return report:{" "}
@@ -9170,14 +9179,6 @@ export function App() {
       kind: "safe-offline",
       requestId,
     });
-  }, [command]);
-
-  const applyOfflineAutomation = useCallback(() => {
-    const requestId = command({
-      type: "APPLY_OFFLINE_AUTOMATION",
-      requestedHours: 8,
-    });
-    if (requestId === null) return;
   }, [command]);
 
   useEffect(() => {
@@ -9966,7 +9967,6 @@ export function App() {
               isRunBlocked={careerScheduleDraft.isRunBlocked}
               onRunScheduledEvening={runCareerEvening}
               onApplySafeOfflinePolicyNow={applySafeOfflinePolicyNow}
-              onApplyOfflineAutomation={applyOfflineAutomation}
               completionFeedback={careerCompletionFeedback}
               personalGoalId={personalGoal}
             />

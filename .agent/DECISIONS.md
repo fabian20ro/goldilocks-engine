@@ -3035,3 +3035,21 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
 - **Recovery boundary:** A malformed optional report resets only Offline
   Automation to its disabled default. The established run, counters, ledger,
   clock, and other automation rails remain intact.
+
+## D-115 — Offline returns consume elapsed time, never a live button grant
+
+- **Decision:** The Career Offline Automation control is a non-mutating
+  preview. It may explain the configured envelope, but it never submits a
+  fabricated eight-hour command. Actual Offline Automation consumes only the
+  elapsed interval since the last durable save on a restored session or a
+  genuine hidden-to-visible return.
+- **Lifecycle boundary:** While hidden, normal Worker ticks are not scheduled.
+  A visibility return records the elapsed interval, waits for already queued
+  Worker messages to drain, and submits at most one ordered offline command.
+  The durable save timestamp is refreshed only by the resulting persisted
+  Worker state, so reload and repeated visibility events cannot consume the
+  same interval twice.
+- **Pause boundary:** A paused processing rail remains authoritative; the
+  offline engine returns a zero-hour paused report and preserves queued work.
+  Previewing or returning does not unpause or advance the run outside the
+  existing Worker command boundary.

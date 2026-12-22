@@ -4,13 +4,14 @@ import {
   createInitialAutoJobsState,
   createInitialAutoRoutingState,
   createInitialAutoUpgradesState,
+  createInitialOfflineAutomation,
   sealSimulationState,
 } from "../../src/simulation/engine";
 import { dismissQuickStart } from "./helpers";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 
-function savedAutomationState(): string {
+function savedAutomationState(offlineEnabled = false): string {
   const initial = createEstablishedScenarioState(192_301);
   return JSON.stringify(
     sealSimulationState({
@@ -28,18 +29,49 @@ function savedAutomationState(): string {
       },
       autoRouting: createInitialAutoRoutingState(),
       autoUpgrades: createInitialAutoUpgradesState(),
+      career: {
+        ...initial.career,
+        ...(offlineEnabled
+          ? {
+              offlineAutomation: {
+                ...createInitialOfflineAutomation(),
+                enabled: true,
+                maxHours: 1,
+                spendingCap: 10,
+                maxRetries: 1,
+                maxRisk: 0.5,
+                reserveCash: 2,
+              },
+            }
+          : {}),
+      },
     }),
   );
 }
 
-async function seed(page: Page): Promise<void> {
+async function seed(
+  page: Page,
+  offlineEnabled = false,
+  offlineSavedAt: number | null = offlineEnabled
+    ? Date.now() - 3_600_000
+    : null,
+): Promise<void> {
   await page.addInitScript(
-    ({ key, value }) => {
+    ({ key, value, offlineSavedAt }) => {
       localStorage.clear();
       localStorage.setItem("goldilocks-quick-start-dismissed-v1", "true");
       localStorage.setItem(key, value);
+      if (offlineSavedAt !== null)
+        localStorage.setItem(
+          "goldilocks-simulation-offline-saved-at-v1",
+          String(offlineSavedAt),
+        );
     },
-    { key: SAVE_KEY, value: savedAutomationState() },
+    {
+      key: SAVE_KEY,
+      value: savedAutomationState(offlineEnabled),
+      offlineSavedAt,
+    },
   );
 }
 
@@ -122,10 +154,26 @@ for (const viewport of [
       )
       .toMatchObject({ enabled: true, spendingCap: 1.5 });
 
+    const beforePreview = await page.evaluate((key) => {
+      const saved = JSON.parse(localStorage.getItem(key) ?? "null") as {
+        career?: { offlineAutomation?: unknown };
+      };
+      return saved.career?.offlineAutomation ?? null;
+    }, SAVE_KEY);
     await disclosure
-      .getByRole("button", { name: "Apply offline automation now" })
+      .getByRole("button", { name: "Preview offline automation" })
       .click();
-    await expect(disclosure.getByText(/Return report:/)).toBeVisible();
+    await expect(disclosure.getByText(/Preview only:/)).toBeVisible();
+    await disclosure
+      .getByRole("button", { name: "Preview offline automation" })
+      .click();
+    const afterPreview = await page.evaluate((key) => {
+      const saved = JSON.parse(localStorage.getItem(key) ?? "null") as {
+        career?: { offlineAutomation?: unknown };
+      };
+      return saved.career?.offlineAutomation ?? null;
+    }, SAVE_KEY);
+    expect(afterPreview).toEqual(beforePreview);
     await assertPortraitGeometry(page, disclosure);
   });
 }
@@ -144,4 +192,105 @@ test("offline automation remains compact with enlarged text", async ({
     .poll(() => page.evaluate(() => document.documentElement.dataset.textScale))
     .toBe("large");
   await assertPortraitGeometry(page, disclosure);
+});
+
+test("offline automation consumes saved return time once and survives reload", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 393, height: 742 });
+  await seed(page, true);
+  await page.goto("/");
+  await expect
+    .poll(() =>
+      page.evaluate((key) => {
+        const saved = JSON.parse(localStorage.getItem(key) ?? "null") as {
+          career?: {
+            offlineAutomation?: {
+              lastReport?: { appliedHours?: number } | null;
+              totalAppliedHours?: number;
+            };
+          };
+        };
+        return saved.career?.offlineAutomation?.lastReport?.appliedHours ?? 0;
+      }, SAVE_KEY),
+    )
+    .toBeGreaterThan(0);
+  const first = await page.evaluate((key) => {
+    const saved = JSON.parse(localStorage.getItem(key) ?? "null") as {
+      career?: { offlineAutomation?: { totalAppliedHours?: number } };
+    };
+    return saved.career?.offlineAutomation?.totalAppliedHours ?? 0;
+  }, SAVE_KEY);
+  await page.reload();
+  await expect
+    .poll(() =>
+      page.evaluate((key) => {
+        const saved = JSON.parse(localStorage.getItem(key) ?? "null") as {
+          career?: { offlineAutomation?: { totalAppliedHours?: number } };
+        };
+        return saved.career?.offlineAutomation?.totalAppliedHours ?? 0;
+      }, SAVE_KEY),
+    )
+    .toBe(first);
+});
+
+test("background visibility return consumes a suspended interval once", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 393, height: 742 });
+  await seed(page, true, Date.now());
+  await page.goto("/");
+  await page.evaluate(() => {
+    const now = Date.now();
+    localStorage.setItem(
+      "goldilocks-simulation-offline-saved-at-v1",
+      String(now - 3_600_000),
+    );
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "hidden",
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "visible",
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect
+    .poll(() =>
+      page.evaluate((key) => {
+        const saved = JSON.parse(localStorage.getItem(key) ?? "null") as {
+          career?: { offlineAutomation?: { lastReport?: unknown } };
+        };
+        return saved.career?.offlineAutomation?.lastReport ?? null;
+      }, SAVE_KEY),
+    )
+    .not.toBeNull();
+  const first = await page.evaluate((key) => {
+    const saved = JSON.parse(localStorage.getItem(key) ?? "null") as {
+      career?: { offlineAutomation?: { totalAppliedHours?: number } };
+    };
+    return saved.career?.offlineAutomation?.totalAppliedHours ?? 0;
+  }, SAVE_KEY);
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "hidden",
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "visible",
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await page.waitForTimeout(100);
+  const second = await page.evaluate((key) => {
+    const saved = JSON.parse(localStorage.getItem(key) ?? "null") as {
+      career?: { offlineAutomation?: { totalAppliedHours?: number } };
+    };
+    return saved.career?.offlineAutomation?.totalAppliedHours ?? 0;
+  }, SAVE_KEY);
+  expect(second).toBe(first);
 });
