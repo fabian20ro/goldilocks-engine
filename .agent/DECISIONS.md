@@ -3053,3 +3053,39 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   offline engine returns a zero-hour paused report and preserves queued work.
   Previewing or returning does not unpause or advance the run outside the
   existing Worker command boundary.
+
+## D-116 — Prestige retains one bounded contextual lesson
+
+- **Decision:** Per explicit user approval for the Prestige roadmap step, add a
+  voluntary restart available from normal play after visible, meaningful
+  milestones. The player previews the earned progress and next target, chooses
+  exactly one lesson from the strategies actually learned in the run, and
+  confirms or cancels before the restart. Prestige creates a fresh run and
+  adds no flat economy, production, quality, reliability, or coverage bonus.
+- **Lesson contract:** The retained lesson is contextual and bounded: an
+  evidence notebook improves evidence-oriented diagnostics, a cost map exposes
+  cost context, a recovery playbook surfaces reliability context, or a demand
+  scout reveals a restrained workload forecast. Each lesson is earned only by
+  the corresponding visible milestones; it changes decisions, not output.
+  Evidence Notebook requires both a credible private assessment and 72%
+  coverage. Recovery Playbook intentionally accepts the first bounded failure
+  signal (a failed job or reliability incident), with no unpaid cost balance
+  and at most one recorded reliability incident; it does not require both
+  failure categories.
+- **Reset and persistence:** Money, equipment, pipeline, queues, active jobs,
+  automation, pending work, away-time credit, opportunities, and run-local
+  evaluation reset together. Completed endings, replay history, earned lessons,
+  and the selected active lesson persist. A closed run may use the same
+  deterministic ending/replay path; Prestige is a separate voluntary command.
+- **Safety boundary:** The command is gated by the visible Bedroom Developer
+  exit milestone (not by `runEnding`), sufficient jobs/evidence, no unpaid
+  costs, and at least one earned lesson. It is shown in Career during normal
+  play and remains available from Run Ending. Repeated commands, malformed
+  lesson IDs, malformed optional prestige data, reload, and offline/restart
+  paths fail closed or recover only the optional rail without leaking
+  current-run work.
+- **Presentation/evidence:** Run Ending and Career expose the compact preview,
+  retained/reset summary, explicit confirmation/cancel, and Info details with
+  no extra destination or scroll-dependent surface. Unit and pinned portrait
+  Playwright coverage prove normal, boundary, persistence, offline, text-scale,
+  reduced-motion, touch, and failure/recovery cases.

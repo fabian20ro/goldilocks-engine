@@ -183,6 +183,15 @@ import {
   sanitizeBreakthroughState,
   type BreakthroughId,
 } from "./breakthroughs";
+import {
+  createInitialPrestigeProgress,
+  isPrestigeLessonId,
+  isPrestigeProgressValid,
+  prestigeHasLesson,
+  prestigeProgressFor,
+  prestigeReadiness,
+  refreshPrestigeProgress,
+} from "./prestige";
 
 const MAX_LEDGER_EVENTS = 80;
 export const AUTO_UPGRADES_UNLOCK_COMPLETED = 6;
@@ -561,6 +570,7 @@ export function isRuntimeSimulationCommand(command: unknown): boolean {
     offerId?: unknown;
     choiceId?: unknown;
     opportunityVariant?: unknown;
+    lessonId?: unknown;
     text?: unknown;
     projectId?: unknown;
     researcherId?: unknown;
@@ -589,6 +599,13 @@ export function isRuntimeSimulationCommand(command: unknown): boolean {
       return isFiniteNumber(input.count);
     case "RESET":
       return (
+        (input.seed === undefined || isFiniteNumber(input.seed)) &&
+        (input.opportunityVariant === undefined ||
+          isFiniteNumber(input.opportunityVariant))
+      );
+    case "PRESTIGE_RESTART":
+      return (
+        isPrestigeLessonId(input.lessonId) &&
         (input.seed === undefined || isFiniteNumber(input.seed)) &&
         (input.opportunityVariant === undefined ||
           isFiniteNumber(input.opportunityVariant))
@@ -2048,6 +2065,9 @@ function finalizeRunEnding(
       ...new Set([...recorded.meta.completedEndingIds, endingId]),
     ],
     replayCount: recorded.meta.replayCount,
+    ...(recorded.meta.prestige === undefined
+      ? {}
+      : { prestige: prestigeProgressFor(recorded.meta) }),
   };
   return {
     ...recorded,
@@ -2222,11 +2242,14 @@ function createInitialEvaluationState(): EvaluationState {
   };
 }
 
-function createInitialMetaProgression(): MetaProgression {
+function createInitialMetaProgression(
+  includePrestige = false,
+): MetaProgression {
   return {
     unlockedDiagnosticIds: [],
     completedEndingIds: [],
     replayCount: 0,
+    ...(includePrestige ? { prestige: createInitialPrestigeProgress() } : {}),
   };
 }
 
@@ -3093,7 +3116,7 @@ function demandFor(
 
 export function getWorkloadQuote(
   state: Pick<SimulationState, "jobs" | "workloadDemand"> &
-    Partial<Pick<SimulationState, "breakthroughs">>,
+    Partial<Pick<SimulationState, "breakthroughs" | "meta">>,
   workloadId: string,
   additionalReservations = 0,
 ): WorkloadQuote {
@@ -3124,12 +3147,26 @@ export function getWorkloadQuote(
     3,
   );
   const predictive = breakthroughActive(state, "predictive-routing");
-  const forecastDelta = predictive
-    ? (baseGrossQuote - demand.previousQuote) * 0.35
+  const demandScout =
+    state.meta !== undefined &&
+    prestigeProgressFor(state.meta).activeLessonId === "demand-scout";
+  const forecastFactor = predictive ? 0.35 : demandScout ? 0.18 : 0;
+  const forecastDelta = forecastFactor
+    ? (baseGrossQuote - demand.previousQuote) * forecastFactor
     : 0;
+  const forecastGrossQuote = forecastFactor
+    ? round(
+        clamp(
+          baseGrossQuote + forecastDelta,
+          workload.minimumQuote,
+          workload.rewardMoney,
+        ),
+        3,
+      )
+    : undefined;
   const grossQuote = round(
     clamp(
-      baseGrossQuote + forecastDelta,
+      baseGrossQuote + (predictive ? forecastDelta : 0),
       workload.minimumQuote,
       workload.rewardMoney,
     ),
@@ -3154,9 +3191,9 @@ export function getWorkloadQuote(
     demandPercent: Math.round(effectiveLevel * 100),
     trend,
     reason,
-    ...(predictive
+    ...(forecastGrossQuote !== undefined
       ? {
-          forecastGrossQuote: grossQuote,
+          forecastGrossQuote,
           forecastDelta: round(forecastDelta, 3),
         }
       : {}),
@@ -8022,6 +8059,46 @@ function applyValidCommand(
   command: SimulationCommand,
 ): SimulationState {
   switch (command.type) {
+    case "PRESTIGE_RESTART": {
+      const prepared = refreshPrestigeProgress(state);
+      const readiness = prestigeReadiness(prepared);
+      if (!readiness.ready || !prestigeHasLesson(prepared, command.lessonId))
+        return appendEvent(prepared, {
+          kind: "warning",
+          message:
+            "Prestige restart rejected: complete the visible milestones and earn the selected lesson first.",
+        });
+      const previous = prestigeProgressFor(prepared.meta);
+      const fresh = createInitialState(
+        command.seed ?? prepared.seed + previous.count + 1,
+        command.opportunityVariant ??
+          normalizeSeed(
+            prepared.opportunities.variant ^
+              ((previous.count + 1) * 0x45d9_f3b),
+          ),
+      );
+      return appendEvent(
+        {
+          ...fresh,
+          meta: {
+            ...prepared.meta,
+            replayCount: Math.min(
+              MAX_META_REPLAYS,
+              prepared.meta.replayCount + 1,
+            ),
+            prestige: {
+              ...previous,
+              count: Math.min(previous.count + 1, MAX_META_REPLAYS),
+              activeLessonId: command.lessonId,
+            },
+          },
+        },
+        {
+          kind: "success",
+          message: `Prestige restart complete. ${command.lessonId} is the one retained lesson for this fresh run; money, equipment, queues, and automation reset.`,
+        },
+      );
+    }
     case "RESET": {
       const fresh = createInitialState(
         command.seed ?? state.seed,
@@ -9853,7 +9930,11 @@ export function applyCommand(
 ): SimulationState {
   if (!isRuntimeSimulationCommand(command)) return state;
   const normalizedState = normalizeAutomationState(state);
-  if (normalizedState.career.runEnding && command.type !== "RESET")
+  if (
+    normalizedState.career.runEnding &&
+    command.type !== "RESET" &&
+    command.type !== "PRESTIGE_RESTART"
+  )
     return normalizedState;
   const commandState = isManualRigConfigurationCommand(command)
     ? detachManualRigFromAutoRouting(normalizedState)
@@ -9893,6 +9974,7 @@ export function applyCommand(
   }
   const opportunityAware =
     command.type === "RESET" ||
+    command.type === "PRESTIGE_RESTART" ||
     command.type === "RESOLVE_OPPORTUNITY" ||
     command.type === "SET_OFFLINE_POLICY" ||
     command.type === "SET_OFFLINE_AUTOMATION"
@@ -9908,11 +9990,12 @@ export function applyCommand(
           }
         : maybeSpawnOpportunity(applied);
   const breakthroughAware = normalizeBreakthroughState(opportunityAware);
+  const prestigeAware = refreshPrestigeProgress(breakthroughAware);
   const next = sealSimulationState(
     resolveRunEnding(
       refreshEvaluationWarnings(
         refreshLaboratoryAccess(
-          refreshCareerUnlocks(refreshWorkloadUnlocks(breakthroughAware)),
+          refreshCareerUnlocks(refreshWorkloadUnlocks(prestigeAware)),
         ),
       ),
     ),
@@ -10383,6 +10466,7 @@ export function tick(state: SimulationState, seconds: number): SimulationState {
   }
   next = refreshLaboratoryAccess(advanceHypeFear(next));
   next = maybeSpawnOpportunity(next);
+  next = refreshPrestigeProgress(next);
   next = sealSimulationState(next);
   // See applyCommand: the freshly sealed digest is known-good at this point.
   return isStateStructurallyValid(next) ? next : state;
@@ -10579,7 +10663,7 @@ function hasCoherentCausalEvidenceSnapshot(
   );
 }
 
-function isMetaProgressionValid(value: unknown): value is MetaProgression {
+function isMetaProgressionCoreValid(value: unknown): value is MetaProgression {
   if (typeof value !== "object" || value === null) return false;
   const meta = value as MetaProgression;
   return (
@@ -10598,6 +10682,25 @@ function isMetaProgressionValid(value: unknown): value is MetaProgression {
     meta.replayCount >= 0 &&
     meta.replayCount <= MAX_META_REPLAYS
   );
+}
+
+function isMetaProgressionValid(value: unknown): value is MetaProgression {
+  return (
+    isMetaProgressionCoreValid(value) &&
+    (value.prestige === undefined || isPrestigeProgressValid(value.prestige))
+  );
+}
+
+function normalizeMetaProgression(value: unknown): MetaProgression | null {
+  if (!isMetaProgressionCoreValid(value)) return null;
+  const meta = value as MetaProgression;
+  if (meta.prestige === undefined) return meta;
+  return {
+    ...meta,
+    prestige: isPrestigeProgressValid(meta.prestige)
+      ? meta.prestige
+      : createInitialPrestigeProgress(),
+  };
 }
 
 function isRunEndingValid(
@@ -11788,6 +11891,9 @@ export function restoreSimulationState(
     const storedAutoRouting = record.autoRouting;
     const storedAutoUpgrades = record.autoUpgrades;
     const storedBreakthroughs = record.breakthroughs;
+    const storedMeta = record.meta;
+    const normalizedMeta = normalizeMetaProgression(storedMeta);
+    if (!normalizedMeta) return fallback;
     const storedCareer = record.career;
     const careerWithSpecialization =
       typeof storedCareer === "object" && storedCareer !== null
@@ -11869,6 +11975,7 @@ export function restoreSimulationState(
       autoRouting: storedAutoRouting as AutoRoutingState | undefined,
       autoUpgrades: storedAutoUpgrades as AutoUpgradesState | undefined,
       breakthroughs: storedBreakthroughs as SimulationState["breakthroughs"],
+      meta: normalizedMeta,
       career: careerWithSpecialization,
       migration,
       integrity: isIntegrityShapeValid(record.integrity)
@@ -11937,6 +12044,18 @@ export function restoreSimulationState(
       migration = withMigrationStep(migration, "schema-v7-auto-routing-added");
     if (storedAutoUpgrades === undefined || !autoUpgradesShapeValid)
       migration = withMigrationStep(migration, "schema-v7-auto-upgrades-added");
+    const storedPrestige =
+      typeof storedMeta === "object" && storedMeta !== null
+        ? (storedMeta as MetaProgression).prestige
+        : undefined;
+    if (
+      storedPrestige !== undefined &&
+      !isPrestigeProgressValid(storedPrestige)
+    )
+      migration = withMigrationStep(
+        migration,
+        "schema-v7-prestige-memory-added",
+      );
     // The seal authenticates the complete source snapshot. Validate its
     // migrated shape, then refresh only derived metadata before resealing;
     // no mutable ledger reconstruction is permitted at this boundary.
@@ -12012,7 +12131,7 @@ export function restoreSimulationState(
           runEnding: null,
           specialization: null,
         },
-        meta: createInitialMetaProgression(),
+        meta: createInitialMetaProgression(false),
       } as unknown as SimulationState),
       { discoverEligible: false },
     );
@@ -12064,7 +12183,7 @@ export function restoreSimulationState(
             : fallback.opportunities.variant,
         ),
         career: createInitialCareerState(),
-        meta: createInitialMetaProgression(),
+        meta: createInitialMetaProgression(false),
       } as unknown as SimulationState),
       { discoverEligible: false },
     );

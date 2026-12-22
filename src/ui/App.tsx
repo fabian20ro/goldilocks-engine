@@ -67,6 +67,7 @@ import type {
   AutoRoutingPreset,
   AutoRoutingStrategy,
   AutoUpgradeStrategy,
+  PrestigeLessonId,
 } from "../simulation/types";
 import {
   TIME_SPEEDS,
@@ -144,6 +145,11 @@ import {
   careerSpecializationSpec,
   type CareerSpecializationId,
 } from "../simulation/careerSpecializations";
+import {
+  PRESTIGE_LESSONS,
+  prestigeLessonSignal,
+  prestigeReadiness,
+} from "../simulation/prestige";
 import {
   findLongProject,
   longProjectAvailability,
@@ -5822,6 +5828,179 @@ function DiagnosticMemory({ state }: { state: SimulationState }) {
   );
 }
 
+function PrestigePanel({
+  state,
+  command,
+}: {
+  state: SimulationState;
+  command: (command: SimulationCommand) => void;
+}) {
+  const readiness = prestigeReadiness(state);
+  const earned = readiness.lessons.filter((lesson) => lesson.earned);
+  const [selectedLessonId, setSelectedLessonId] =
+    useState<PrestigeLessonId | null>(
+      readiness.activeLessonId ?? earned[0]?.spec.id ?? null,
+    );
+  const [confirming, setConfirming] = useState(false);
+  const selectedLesson = selectedLessonId
+    ? PRESTIGE_LESSONS[selectedLessonId]
+    : null;
+
+  useEffect(() => {
+    if (
+      selectedLessonId &&
+      !readiness.lessons.some(
+        (lesson) => lesson.earned && lesson.spec.id === selectedLessonId,
+      )
+    )
+      setSelectedLessonId(earned[0]?.spec.id ?? null);
+  }, [earned, readiness.lessons, selectedLessonId]);
+
+  const nextSeed = state.seed >= 0xffff_ffff ? 1 : state.seed + 1;
+
+  return (
+    <section className="panel prestige-panel" aria-labelledby="prestige-title">
+      <div className="section-heading compact">
+        <div>
+          <span className="eyebrow">
+            Voluntary reset / institutional memory
+          </span>
+          <h2 id="prestige-title">Prestige</h2>
+        </div>
+        <span className={readiness.ready ? "equipment-state" : "counter"}>
+          {readiness.count} restart{readiness.count === 1 ? "" : "s"}
+        </span>
+      </div>
+      <p className="concept-note">
+        Finish a strong run, keep one lesson that changes what you can see, and
+        begin the economy again from zero. Prestige never grants money,
+        throughput, quality, reliability, or coverage.
+      </p>
+      {readiness.ready ? (
+        <>
+          <p className="prestige-ready" role="status">
+            Ready. Choose one lesson for the next run.
+          </p>
+          <div className="prestige-lesson-grid" aria-label="Retained lessons">
+            {earned.map((lesson) => {
+              const active = selectedLessonId === lesson.spec.id;
+              return (
+                <button
+                  key={lesson.spec.id}
+                  type="button"
+                  className={`prestige-lesson ${active ? "is-selected" : ""}`}
+                  aria-pressed={active}
+                  onClick={() => {
+                    setSelectedLessonId(lesson.spec.id);
+                    setConfirming(false);
+                  }}
+                >
+                  <strong>{lesson.spec.shortName}</strong>
+                  <span>{lesson.spec.summary}</span>
+                </button>
+              );
+            })}
+          </div>
+          {selectedLesson ? (
+            <p className="prestige-effect" role="status">
+              <strong>{selectedLesson.name}:</strong> {selectedLesson.effect}
+            </p>
+          ) : null}
+          <p className="prestige-reset-summary">
+            Retained: selected lesson, diagnostics, ending history. Reset:
+            money, equipment, queue, automation, Career, Research, and current
+            opportunities.
+          </p>
+          {!confirming ? (
+            <button
+              type="button"
+              className="primary-action"
+              disabled={!selectedLessonId}
+              onClick={() => setConfirming(true)}
+            >
+              Preview Prestige restart
+            </button>
+          ) : (
+            <div
+              className="prestige-confirm"
+              role="group"
+              aria-label="Confirm Prestige restart"
+            >
+              <p>
+                Start seed {nextSeed} with{" "}
+                {selectedLesson?.name ?? "one lesson"}? This cannot be undone
+                for the current run.
+              </p>
+              <div className="career-actions">
+                <button
+                  type="button"
+                  className="secondary-action"
+                  onClick={() => setConfirming(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="primary-action"
+                  disabled={!selectedLessonId}
+                  onClick={() => {
+                    if (!selectedLessonId) return;
+                    command({
+                      type: "PRESTIGE_RESTART",
+                      lessonId: selectedLessonId,
+                      seed: nextSeed,
+                      opportunityVariant: randomOpportunityVariant(),
+                    });
+                    setConfirming(false);
+                  }}
+                >
+                  Confirm Prestige restart
+                </button>
+              </div>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <p className="prestige-locked" role="status">
+            Keep building evidence. The next target is {readiness.nextTarget}.
+          </p>
+          <ul className="conclusion-reasons prestige-reasons">
+            {readiness.reasons.map((reason) => (
+              <li key={reason}>{reason}</li>
+            ))}
+          </ul>
+          <div
+            className="prestige-lesson-progress"
+            aria-label="Lesson progress"
+          >
+            {readiness.lessons.map((lesson) => (
+              <div key={lesson.spec.id}>
+                <span>
+                  <strong>{lesson.spec.shortName}</strong>
+                  <small>{lesson.spec.requirement}</small>
+                </span>
+                <progress
+                  max={lesson.target}
+                  value={Math.min(lesson.target, lesson.progress)}
+                />
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      <details className="prestige-info">
+        <summary>Info</summary>
+        <p>
+          Lessons are earned from different kinds of evidence. A lesson changes
+          a future decision surface, while the run itself stays economically
+          fresh.
+        </p>
+      </details>
+    </section>
+  );
+}
+
 function CausalPostmortem({ state }: { state: SimulationState }) {
   const ending = state.career.runEnding;
   const event = getPostmortemEvent(state);
@@ -5935,6 +6114,7 @@ function RunEndingView({
       </section>
       {state.career.runEnding ? <CausalPostmortem state={state} /> : null}
       <DiagnosticMemory state={state} />
+      <PrestigePanel state={state} command={command} />
     </>
   );
 }
@@ -7362,6 +7542,7 @@ export function CareerView({
   const [offlineAutomationOpen, setOfflineAutomationOpen] = useState(false);
   const [offlineAutomationPreviewVisible, setOfflineAutomationPreviewVisible] =
     useState(false);
+  const [prestigeOpen, setPrestigeOpen] = useState(false);
 
   if (career.runEnding)
     return <RunEndingView state={state} command={command} />;
@@ -7411,6 +7592,7 @@ export function CareerView({
     ? careerSpecializationSpec(career.specialization)
     : null;
   const specializationAvailable = careerSpecializationAvailable(state);
+  const activePrestigeSignal = prestigeLessonSignal(state);
 
   return (
     <SurfacePager label="Career" initialPage={1}>
@@ -7478,6 +7660,11 @@ export function CareerView({
             maintenance. Idle time creates no career income or progress.
           </span>
         </p>
+        {activePrestigeSignal ? (
+          <p className="prestige-signal" role="status">
+            <strong>Lesson lens:</strong> {activePrestigeSignal}
+          </p>
+        ) : null}
         <dl
           className="career-quick-resources"
           aria-label="Tonight's Career resources"
@@ -8508,6 +8695,28 @@ export function CareerView({
               : "Kiln locked"}
             .
           </p>
+          {career.exitAchieved ? (
+            <div className="prestige-inline-disclosure">
+              <button
+                type="button"
+                className="prestige-inline-toggle"
+                aria-expanded={prestigeOpen}
+                aria-label={`${prestigeOpen ? "Hide" : "Show"} Prestige`}
+                onClick={() => setPrestigeOpen((open) => !open)}
+              >
+                <span>
+                  <span className="eyebrow">Voluntary restart</span>
+                  <strong>Prestige</strong>
+                </span>
+                <span aria-hidden="true">
+                  {prestigeOpen ? "Hide" : "Details"}
+                </span>
+              </button>
+              {prestigeOpen ? (
+                <PrestigePanel state={state} command={command} />
+              ) : null}
+            </div>
+          ) : null}
         </section>
       </CareerDisclosure>
 

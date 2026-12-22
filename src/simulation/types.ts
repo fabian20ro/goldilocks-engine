@@ -851,6 +851,23 @@ export interface MetaProgression {
   unlockedDiagnosticIds: readonly DiagnosticUnlockId[];
   completedEndingIds: readonly RunEndingId[];
   replayCount: number;
+  /** Optional schema-7 rail. Missing legacy saves read as empty memory. */
+  prestige?: PrestigeProgress;
+}
+
+export type PrestigeLessonId =
+  | "evidence-notebook"
+  | "cost-map"
+  | "recovery-playbook"
+  | "demand-scout";
+
+export interface PrestigeProgress {
+  /** Number of voluntary prestige restarts completed. */
+  count: number;
+  /** Lessons earned across completed runs. */
+  earnedLessonIds: readonly PrestigeLessonId[];
+  /** Exactly one contextual lesson carried by the current run. */
+  activeLessonId: PrestigeLessonId | null;
 }
 
 export interface CareerState {
@@ -1465,6 +1482,12 @@ export type SimulationCommand =
       type: "RESOLVE_OPPORTUNITY";
       offerId: string;
       choiceId: OpportunityChoiceId | "defer";
+    }
+  | {
+      type: "PRESTIGE_RESTART";
+      lessonId: PrestigeLessonId;
+      seed?: number;
+      opportunityVariant?: number;
     }
   | { type: "RESET"; seed?: number; opportunityVariant?: number };
 
