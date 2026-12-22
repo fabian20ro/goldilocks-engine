@@ -1366,6 +1366,28 @@
         ".agent/verification/round-185.md"
       ],
       "note": "A persisted Auto Upgrades purchase history can attribute a manual capital purchase event to automated reinvestment because the required Worker notice is not validated."
+    },
+    {
+      "id": "V-186-001",
+      "match": { "exact": ["V-186-001"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "src/simulation/verifierRound186AutoUpgrades.test.ts",
+        ".agent/verification/round-186.md"
+      ],
+      "note": "A retained Auto Upgrades purchase and its paired notice can use valid-looking ledger IDs beyond the state's eventSequence and still restore as automated capital."
+    },
+    {
+      "id": "V-186-002",
+      "match": { "exact": ["V-186-002"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "src/simulation/verifierRound186AutoUpgrades.test.ts",
+        ".agent/verification/round-186.md"
+      ],
+      "note": "A manual capital purchase followed by a copied Auto Upgrades notice is accepted as automated purchase history, so the restore boundary still cannot distinguish manual from Worker-owned spending."
     }
   ],
   "supersededProbes": [
