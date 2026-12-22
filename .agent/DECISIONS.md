@@ -2975,3 +2975,20 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   introduced. Existing schema-7 rails retain corroborated progress; missing
   rails remain undiscovered until post-restore evidence is earned. Restore
   never auto-discovers eligible Breakthroughs from historical counters.
+
+## D-112 — Recover secondary task data before structural validation
+
+- **Decision:** A malformed optional Breakthrough secondary task is recovered
+  independently of the rest of the save. A task with a known workload and
+  unique bounded identity keeps its ID; progress, locked quote, and accepted
+  tick are clamped to safe task bounds, and an invalid source is treated as
+  manual. This preserves a recoverable partial job instead of discarding the
+  established run.
+- **Boundary:** A secondary task with an unknown workload, unusable identity,
+  or an ID already held by the active/waiting rail is dropped rather than
+  duplicated or guessed. The queue count is recomputed from surviving tasks;
+  only the optional secondary lane changes. A valid Parallel specialization
+  may promote the recovered waiting task again on a later tick.
+- **Compatibility:** Recovery happens before structural validation and adds no
+  schema field, command, destination, or accounting event. Existing valid
+  primary/waiting tasks and their order remain unchanged.

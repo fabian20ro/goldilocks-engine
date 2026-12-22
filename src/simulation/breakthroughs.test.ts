@@ -16,8 +16,8 @@ import {
 } from "./breakthroughs";
 import type { SimulationState } from "./types";
 
-function readyState(): SimulationState {
-  let state = createInitialState(189_001);
+function readyState(seed = 189_001): SimulationState {
+  let state = createInitialState(seed);
   state = applyCommand(state, { type: "QUEUE_JOBS", count: 1 });
   state = tick(state, 60);
   state = applyCommand(
@@ -287,5 +287,100 @@ describe("Breakthroughs", () => {
       running.jobs.parallelTask?.id,
     );
     expect(restored.jobs.queued).toBe(2);
+  });
+
+  it("recovers malformed secondary fields without losing its identity", () => {
+    const running = tick(
+      applyCommand(readyState(), { type: "QUEUE_JOBS", count: 2 }),
+      0.5,
+    );
+    const secondary = running.jobs.parallelTask!;
+    const malformed = sealSimulationState({
+      ...running,
+      jobs: {
+        ...running.jobs,
+        parallelTask: {
+          ...secondary,
+          progress: Number.NaN,
+          lockedGrossQuote: Number.POSITIVE_INFINITY,
+          acceptedAtTick: Number.MAX_SAFE_INTEGER + 1,
+          source: "copied" as never,
+        },
+      },
+    });
+    const restored = restoreSimulationState(malformed);
+    const recovered = restored.jobs.waitingTasks.find(
+      (task) => task.id === secondary.id,
+    );
+    expect(restored.jobs.completed).toBe(running.jobs.completed);
+    expect(restored.jobs.parallelTask).toBeNull();
+    expect(recovered).toMatchObject({
+      id: secondary.id,
+      workloadId: secondary.workloadId,
+      progress: 0,
+      lockedGrossQuote: 0,
+      acceptedAtTick: restored.tick,
+    });
+    expect(recovered?.source).toBeUndefined();
+    expect(isStateValid(restored)).toBe(true);
+
+    const resumed = tick(restored, 0.5);
+    const resumedIds = [
+      resumed.jobs.activeTask?.id,
+      resumed.jobs.parallelTask?.id,
+      ...resumed.jobs.waitingTasks.map((task) => task.id),
+    ].filter((id): id is string => id !== undefined);
+    expect(new Set(resumedIds).size).toBe(resumedIds.length);
+    expect(resumed.jobs.queued).toBe(2);
+  });
+
+  it("drops an unrecoverable or duplicate secondary task without resetting the run", () => {
+    const running = tick(
+      applyCommand(readyState(189_010), { type: "QUEUE_JOBS", count: 3 }),
+      0.5,
+    );
+    const secondary = running.jobs.parallelTask!;
+    const duplicate = sealSimulationState({
+      ...running,
+      jobs: {
+        ...running.jobs,
+        parallelTask: {
+          ...secondary,
+          id: running.jobs.waitingTasks[0]!.id,
+        },
+      },
+    });
+    const duplicateRestored = restoreSimulationState(duplicate);
+    const duplicateIds = [
+      duplicateRestored.jobs.activeTask?.id,
+      duplicateRestored.jobs.parallelTask?.id,
+      ...duplicateRestored.jobs.waitingTasks.map((task) => task.id),
+    ].filter((id): id is string => id !== undefined);
+    expect(duplicateRestored.jobs.completed).toBe(running.jobs.completed);
+    expect(duplicateRestored.jobs.queued).toBe(2);
+    expect(new Set(duplicateIds).size).toBe(duplicateIds.length);
+
+    const unrecoverable = sealSimulationState({
+      ...running,
+      jobs: {
+        ...running.jobs,
+        parallelTask: { ...secondary, workloadId: "deleted-workload" },
+      },
+    });
+    const unrecoverableRestored = restoreSimulationState(unrecoverable);
+    expect(unrecoverableRestored.jobs.completed).toBe(running.jobs.completed);
+    expect(unrecoverableRestored.jobs.parallelTask).toBeNull();
+    expect(unrecoverableRestored.jobs.queued).toBe(2);
+    expect(isStateValid(unrecoverableRestored)).toBe(true);
+
+    const primitive = sealSimulationState({
+      ...running,
+      jobs: { ...running.jobs, parallelTask: 0 as never },
+    });
+    const primitiveRestored = restoreSimulationState(primitive);
+    expect(primitiveRestored.jobs.completed).toBe(running.jobs.completed);
+    expect(primitiveRestored.jobs.parallelTask).toBeNull();
+    expect(primitiveRestored.jobs.queued).toBe(2);
+    expect(isStateValid(primitiveRestored)).toBe(true);
   });
 });

@@ -4810,17 +4810,81 @@ function normalizedBreakthroughState(state: SimulationState) {
   return state.breakthroughs ?? createInitialBreakthroughState();
 }
 
+const MAX_RECOVERED_TASK_PROGRESS = 0.999_999;
+
+function recoverSecondaryTask(
+  value: unknown,
+  tick: number,
+  occupiedTaskIds: ReadonlySet<string>,
+): QueuedTask | null {
+  if (typeof value !== "object" || value === null) return null;
+  const task = value as Partial<QueuedTask>;
+  if (
+    typeof task.id !== "string" ||
+    task.id.length === 0 ||
+    task.id.length > 128 ||
+    occupiedTaskIds.has(task.id) ||
+    typeof task.workloadId !== "string"
+  )
+    return null;
+  const workload = findWorkload(task.workloadId);
+  if (!workload) return null;
+  const safeTick = Number.isSafeInteger(tick) && tick >= 0 ? tick : 0;
+  const progress =
+    typeof task.progress === "number" && Number.isFinite(task.progress)
+      ? clamp(task.progress, 0, MAX_RECOVERED_TASK_PROGRESS)
+      : 0;
+  const lockedGrossQuote =
+    typeof task.lockedGrossQuote === "number" &&
+    Number.isFinite(task.lockedGrossQuote)
+      ? clamp(task.lockedGrossQuote, 0, workload.rewardMoney)
+      : 0;
+  const acceptedAtTick =
+    typeof task.acceptedAtTick === "number" &&
+    Number.isSafeInteger(task.acceptedAtTick)
+      ? clamp(task.acceptedAtTick, 0, safeTick)
+      : safeTick;
+  return {
+    id: task.id,
+    workloadId: workload.id,
+    lockedGrossQuote,
+    acceptedAtTick,
+    progress,
+    ...(task.source === "manual" || task.source === "auto"
+      ? { source: task.source }
+      : {}),
+  };
+}
+
+function occupiedTaskIds(state: SimulationState): Set<string> {
+  const ids = new Set<string>();
+  if (typeof state.jobs.activeTask?.id === "string")
+    ids.add(state.jobs.activeTask.id);
+  for (const task of state.jobs.waitingTasks) {
+    if (typeof task?.id === "string") ids.add(task.id);
+  }
+  return ids;
+}
+
 function collapseParallelLane(state: SimulationState): SimulationState {
   const parallelTask = state.jobs.parallelTask;
-  if (!parallelTask) return state;
+  if (parallelTask === undefined || parallelTask === null) return state;
+  const occupiedIds = occupiedTaskIds(state);
+  const recoveredTask = recoverSecondaryTask(
+    parallelTask,
+    state.tick,
+    occupiedIds,
+  );
+  const waitingTasks = recoveredTask
+    ? [recoveredTask, ...state.jobs.waitingTasks]
+    : state.jobs.waitingTasks;
   return {
     ...state,
     jobs: {
       ...state.jobs,
       parallelTask: null,
-      waitingTasks: [parallelTask, ...state.jobs.waitingTasks],
-      queued:
-        (state.jobs.activeTask ? 1 : 0) + state.jobs.waitingTasks.length + 1,
+      waitingTasks,
+      queued: (state.jobs.activeTask ? 1 : 0) + waitingTasks.length,
     },
   };
 }
@@ -4889,9 +4953,18 @@ function normalizeBreakthroughState(
       },
     };
   }
-  const collapsed = breakthroughActive(normalized, "parallel-processing")
-    ? normalized
-    : collapseParallelLane(normalized);
+  const parallelTask = normalized.jobs.parallelTask;
+  const malformedParallelTask =
+    parallelTask !== undefined &&
+    parallelTask !== null &&
+    (!isQueuedTaskValid(parallelTask, normalized.tick) ||
+      (typeof parallelTask.id === "string" &&
+        occupiedTaskIds(normalized).has(parallelTask.id)));
+  const collapsed =
+    breakthroughActive(normalized, "parallel-processing") &&
+    !malformedParallelTask
+      ? normalized
+      : collapseParallelLane(normalized);
   if (
     raw !== undefined &&
     collapsed.jobs === state.jobs &&

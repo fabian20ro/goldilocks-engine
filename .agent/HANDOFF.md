@@ -7271,3 +7271,110 @@ candidate.
   (640 tests), balance, build, production audit, root browser/PWA (455 tests),
   and Pages/offline (2 tests) passed. The M7B commercial gate remains
   explicitly blocked/parked under D-044; this is not an acceptance verdict.
+
+# Candidate handoff — Round 191 Secondary-lane recovery hardening
+
+Implementation base: `0966d8553a10e41c5ecfd83e0f43ecd1ced8c241`. Development
+candidate only; independent Verifier review and publication remain pending.
+
+## Implemented behavior summary
+
+- V-190-001 is repaired at the restore boundary. A malformed secondary task is
+  sanitized before structural validation, so an out-of-range progress value no
+  longer resets the established simulation to a fresh run.
+- Recoverable tasks retain their identity and known workload. Progress is
+  clamped below settlement, quotes are bounded to the workload reward, ticks
+  are bounded to the current timeline, and invalid source markers are removed.
+- Duplicate task IDs and unrecoverable workloads/identities are dropped from
+  the secondary slot. The primary/waiting rail, queue count, resources,
+  accounting, and completion history remain intact; no duplicate task is
+  introduced. A valid Parallel rail may promote the recovered waiting task on
+  a later tick.
+
+## Plan requirements covered
+
+- Resolves V-190-001 under D-111, D-112, and the M7D save-stability boundary.
+- Rule-of-Three coverage: valid two-lane operation; malformed numeric,
+  duplicate-ID, and unknown-workload recovery; reload restore followed by a
+  later tick with queue identity uniqueness.
+- No `plan.md` edit, immutable report edit, schema bump, new command, or new
+  navigation destination.
+
+## Verifier findings resolved
+
+- V-190-001: malformed secondary tasks are recovered or safely dropped before
+  structural validation, preserving the surrounding run and recoverable task
+  identity/progress without duplicate IDs.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint -- --quiet
+npm run typecheck
+./node_modules/.bin/vitest run --coverage=false \
+  src/simulation/autoJobs.test.ts \
+  src/simulation/autoRouting.test.ts \
+  src/simulation/saveRecovery.test.ts \
+  src/simulation/saveFixtures.test.ts \
+  src/simulation/verifierRound190Breakthroughs.test.ts \
+  src/simulation/breakthroughs.test.ts \
+  src/simulation/engine.test.ts
+E2E_PORT=5425 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/research.spec.ts \
+  tests/e2e/verifier-round-126-hit-testing.spec.ts \
+  tests/e2e/verifier-round-128-independent.spec.ts \
+  tests/e2e/verifier-round-133-independent.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-191-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5426 \
+  ./scripts/verify --profile=development
+```
+
+Setup uses ignored repository-local npm and Playwright caches. Browser checks
+use pinned Chromium, deterministic loopback startup, and automatic cleanup.
+The final development command is the one canonical gate for this candidate.
+
+## Important architectural decisions
+
+- D-112 keeps malformed optional task recovery rail-local. It does not rewrite
+  primary jobs, waiting-task order, resources, ledger, or completion totals.
+- Identity is preserved only when workload and ID are catalog/shape-valid and
+  unique. Numeric fields are bounded, while unknown workloads and duplicates
+  are discarded rather than guessed.
+- Recovery occurs before `isStateStructurallyValid`; this prevents an optional
+  secondary corruption from triggering the global safe-run fallback.
+
+## Known limitations and risks
+
+- The local threat model still permits a deliberate coherent rewrite of every
+  offline field and its integrity seal; that approved boundary is unchanged.
+- M7B WebKit, native, physical performance, and commercial evidence remains
+  parked under D-044. Hosted publication is out of scope.
+- Independent Verifier review and publication remain pending; this handoff is
+  not an acceptance verdict.
+
+## Checks not run
+
+- Full-release commercial verification and hosted deployment are out of scope.
+- M7B WebKit, native, physical performance, and commercial lanes were not run;
+  the development profile records that gate as blocked/parked under D-044.
+
+## Focused evidence
+
+- V-190-001 plus Breakthrough/engine and adjacent automation/save suites — 137
+  tests passed across 7 files.
+- `npm run typecheck`, `npm run lint -- --quiet`, `npm run format:check`, and
+  `git diff --check` — passed.
+- Focused pinned Playwright suite — 15 tests passed at 320/393px, 16/32px
+  text, reduced motion, reload/offline, hit-testing, and Research flows.
+
+## Final evidence
+
+- `VERIFY_EVIDENCE_DIR=.cache/verification/round-191-final npm_config_cache="$PWD/.cache/npm" PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5426 ./scripts/verify --profile=development` — exited 0.
+- Canonical summary: verification catalog, setup, format, lint, typecheck, unit
+  (645 tests), balance, build, production audit, root browser/PWA (455 tests),
+  and Pages/offline (2 tests) passed. The M7B commercial gate remains
+  explicitly blocked/parked under D-044; this is not an acceptance verdict.
