@@ -40,6 +40,7 @@ export interface WorkerResponseBoundary {
 export const SAVE_KEY = "goldilocks-simulation-save-v4";
 export const LEGACY_SAVE_KEYS = ["goldilocks-simulation-save-v3"] as const;
 export const OFFLINE_SAVED_AT_KEY = "goldilocks-simulation-offline-saved-at-v1";
+const MIN_OFFLINE_APPLY_HOURS = 0.25;
 
 const isTimeSpeed = (value: number): value is TimeSpeed =>
   TIME_SPEEDS.some((speed) => speed === value);
@@ -150,7 +151,12 @@ export function useSimulation() {
       return readSaveRecoveryStatus();
     });
   const shouldApplyInitialOfflineRef = useRef(
-    savedStateRef.current !== undefined && state.career.offlinePolicy.enabled,
+    savedStateRef.current !== undefined &&
+      (state.career.offlinePolicy.enabled ||
+        state.career.offlineAutomation?.enabled === true),
+  );
+  const initialOfflineAutomationEnabledRef = useRef(
+    state.career.offlineAutomation?.enabled === true,
   );
   const workerRef = useRef<Worker | null>(null);
   const workerStateRef = useRef(state);
@@ -160,6 +166,7 @@ export function useSimulation() {
   const highestWorkerRequestIdRef = useRef(0);
   const initialOfflineHoursRef = useRef(offlineElapsedHours());
   const initialOfflineAppliedRef = useRef(false);
+  const offlineAutomationAppliedOnReturnRef = useRef(false);
   const speedRef = useRef<TimeSpeed>(1);
   const [timeSpeed, setTimeSpeedState] = useState<TimeSpeed>(1);
   // React can batch several Worker callbacks into one render. Keep each exact
@@ -260,15 +267,22 @@ export function useSimulation() {
           !initialOfflineAppliedRef.current &&
           savedStateRef.current !== undefined &&
           shouldApplyInitialOfflineRef.current &&
-          initialOfflineHoursRef.current > 0
+          initialOfflineHoursRef.current >= MIN_OFFLINE_APPLY_HOURS
         ) {
           initialOfflineAppliedRef.current = true;
+          offlineAutomationAppliedOnReturnRef.current =
+            initialOfflineAutomationEnabledRef.current;
           postDurableRequest({
             type: "COMMAND",
-            command: {
-              type: "APPLY_OFFLINE_POLICY",
-              requestedHours: initialOfflineHoursRef.current,
-            },
+            command: initialOfflineAutomationEnabledRef.current
+              ? {
+                  type: "APPLY_OFFLINE_AUTOMATION",
+                  requestedHours: initialOfflineHoursRef.current,
+                }
+              : {
+                  type: "APPLY_OFFLINE_POLICY",
+                  requestedHours: initialOfflineHoursRef.current,
+                },
           });
         }
       },
@@ -333,5 +347,7 @@ export function useSimulation() {
     // authority, while the shell can explain a real elapsed return window.
     offlineReturnHours: initialOfflineHoursRef.current,
     offlineAutomationEnabledOnReturn: shouldApplyInitialOfflineRef.current,
+    offlineAutomationAppliedOnReturn:
+      offlineAutomationAppliedOnReturnRef.current,
   };
 }

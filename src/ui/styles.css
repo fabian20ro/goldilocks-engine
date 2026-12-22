@@ -8532,6 +8532,72 @@ html[style*="font-size"]
   padding: 0.75rem;
 }
 
+/* Offline delegation is a nested command menu. Lift its body out of the
+ * fixed-height Career deck so opening it never hides the save/apply actions
+ * below the surface; the menu owns its bounded fallback scroll at large text. */
+.career-content:has(.offline-automation-body) {
+  position: relative;
+  z-index: 90;
+}
+
+.offline-automation-body {
+  position: fixed;
+  z-index: 51;
+  top: 7.65rem;
+  right: max(calc((100vw - 31rem) / 2 + 0.65rem), 0.65rem);
+  bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  left: max(calc((100vw - 31rem) / 2 + 0.65rem), 0.65rem);
+  overflow-y: auto;
+  padding: 0.45rem;
+  border: 1px solid #e7b45b;
+  border-radius: 0.55rem;
+  background: linear-gradient(145deg, #1b293d, #101a2a 72%);
+  scrollbar-width: thin;
+}
+
+.offline-automation-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  border: 0;
+  border-radius: 0.35rem;
+  background: transparent;
+  min-height: 2.75rem;
+  margin-top: -1.15rem;
+  padding: 0.52rem 0.7rem;
+  color: var(--cyan);
+  cursor: pointer;
+}
+
+.offline-automation-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.45rem;
+  align-items: start;
+}
+
+.offline-automation-heading .concept-note {
+  margin: 0;
+}
+
+.offline-automation-close {
+  min-height: 2.75rem;
+  padding-inline: 0.65rem;
+}
+
+.offline-automation-body .offline-policy-form {
+  padding-inline: 0;
+}
+
+.offline-automation-body .career-actions {
+  padding-inline: 0;
+}
+
+html[style*="font-size"] .offline-automation-body {
+  bottom: 72px;
+}
+
 .offline-policy-form .policy-toggle {
   grid-column: 1 / -1;
   display: flex;

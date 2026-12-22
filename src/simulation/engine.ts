@@ -118,6 +118,8 @@ import {
   type AutoUpgradePurchaseProvenance,
   type AutoUpgradePurchaseRecord,
   type AutoUpgradesState,
+  type OfflineAutomation,
+  type OfflineAutomationReport,
   type AutoUpgradesStopReason,
   type AudienceId,
   type FearResponseId,
@@ -206,6 +208,9 @@ const CAREER_ROUTES: readonly CareerRoute[] = [
 ];
 const QUANTIZATION_PROFILES: readonly QuantizationProfile[] = ["q4", "q8"];
 const MAX_OFFLINE_HOURS = 4;
+const MAX_OFFLINE_AUTOMATION_HOURS = 8;
+const MAX_OFFLINE_AUTOMATION_SPEND = 100;
+const MAX_OFFLINE_AUTOMATION_RETRIES = 3;
 export const PRIVATE_EVALUATION_COST = 0.75;
 export const BEDROOM_EXIT_SAVINGS_REQUIRED = 24;
 const MIN_PRIVATE_EVALUATION_COVERAGE_GAIN = 0.25;
@@ -542,6 +547,10 @@ export function isRuntimeSimulationCommand(command: unknown): boolean {
     maxElectricityCost?: unknown;
     maxOperatingCost?: unknown;
     minReliability?: unknown;
+    spendingCap?: unknown;
+    maxRetries?: unknown;
+    maxRisk?: unknown;
+    minEvaluationCoverage?: unknown;
     minMarginPercent?: unknown;
     reserveCash?: unknown;
     preferredWorkloadId?: unknown;
@@ -661,6 +670,18 @@ export function isRuntimeSimulationCommand(command: unknown): boolean {
         BREAKTHROUGH_IDS.includes(input.id as BreakthroughId)
       );
     case "APPLY_OFFLINE_POLICY":
+      return isFiniteNumber(input.requestedHours);
+    case "SET_OFFLINE_AUTOMATION":
+      return (
+        typeof input.enabled === "boolean" &&
+        isFiniteNumber(input.maxHours) &&
+        isFiniteNumber(input.spendingCap) &&
+        isFiniteNumber(input.maxRetries) &&
+        isFiniteNumber(input.maxRisk) &&
+        isFiniteNumber(input.minEvaluationCoverage) &&
+        isFiniteNumber(input.reserveCash)
+      );
+    case "APPLY_OFFLINE_AUTOMATION":
       return isFiniteNumber(input.requestedHours);
     case "SET_RESEARCH_GOAL":
       return typeof input.text === "string";
@@ -2263,6 +2284,21 @@ function createInitialCareerState(): CareerState {
     evaluation: createInitialEvaluationState(),
     runEnding: null,
     specialization: null,
+  };
+}
+
+export function createInitialOfflineAutomation(): OfflineAutomation {
+  return {
+    enabled: false,
+    maxHours: 4,
+    spendingCap: 10,
+    maxRetries: 1,
+    maxRisk: 0.18,
+    minEvaluationCoverage: 0,
+    reserveCash: 3,
+    totalAppliedHours: 0,
+    totalSpend: 0,
+    lastReport: null,
   };
 }
 
@@ -4978,9 +5014,23 @@ function normalizeAutomationState(
   state: SimulationState,
   options: { discoverEligible?: boolean } = { discoverEligible: true },
 ): SimulationState {
+  const storedOffline = state.career.offlineAutomation;
+  // Keep the new rail genuinely optional in legacy/current saves. A missing
+  // field means the disabled default; only malformed present data is replaced
+  // with an explicit disabled rail so recovery stays rail-local.
+  const withOffline =
+    storedOffline === undefined || isOfflineAutomationValid(storedOffline)
+      ? state
+      : {
+          ...state,
+          career: {
+            ...state.career,
+            offlineAutomation: createInitialOfflineAutomation(),
+          },
+        };
   return normalizeBreakthroughState(
     normalizeAutoUpgradesState(
-      normalizeAutoRoutingState(normalizeAutoJobsState(state)),
+      normalizeAutoRoutingState(normalizeAutoJobsState(withOffline)),
     ),
     options,
   );
@@ -7662,6 +7712,312 @@ function applyLaboratoryCommand(
   }
 }
 
+function offlineAutomationSpend(state: SimulationState): number {
+  return round(
+    (state.autoJobs?.operatingCostsPaid ?? 0) +
+      (state.autoJobs?.switchingCostsPaid ?? 0) +
+      (state.autoUpgrades?.spent ?? 0),
+    3,
+  );
+}
+
+function offlineAutomationManualWorkPresent(state: SimulationState): boolean {
+  return Boolean(
+    (state.jobs.activeTask && state.jobs.activeTask.source !== "auto") ||
+      (state.jobs.parallelTask && state.jobs.parallelTask.source !== "auto") ||
+      state.jobs.waitingTasks.some((task) => task.source !== "auto"),
+  );
+}
+
+function offlineAutomationReportState(
+  state: SimulationState,
+  report: OfflineAutomationReport,
+): SimulationState {
+  const policy =
+    state.career.offlineAutomation ?? createInitialOfflineAutomation();
+  return {
+    ...state,
+    career: {
+      ...state.career,
+      offlineAutomation: {
+        ...policy,
+        totalAppliedHours: round(
+          policy.totalAppliedHours + report.appliedHours,
+          2,
+        ),
+        totalSpend: round(policy.totalSpend + report.totalSpend, 3),
+        lastReport: report,
+      },
+    },
+  };
+}
+
+function applyOfflineAutomation(
+  state: SimulationState,
+  requestedHours: number,
+): SimulationState {
+  const policy =
+    state.career.offlineAutomation ?? createInitialOfflineAutomation();
+  const startTick = state.tick;
+  const requested = round(
+    clamp(
+      isFiniteNumber(requestedHours) ? requestedHours : 0,
+      0,
+      MAX_OFFLINE_AUTOMATION_HOURS,
+    ),
+    2,
+  );
+  const emptyReport = (stoppedReason: string): OfflineAutomationReport => ({
+    requestedHours: requested,
+    appliedHours: 0,
+    completedJobs: 0,
+    failedJobs: 0,
+    gross: 0,
+    operatingCost: 0,
+    switchingCost: 0,
+    upgradeSpend: 0,
+    totalSpend: 0,
+    deferredDecisions: [],
+    incidents: [],
+    newEvidence: [],
+    policyActions: [],
+    stoppedReason,
+    startTick,
+    endTick: startTick,
+  });
+  if (!policy.enabled)
+    return appendEvent(
+      offlineAutomationReportState(state, emptyReport("policy disabled")),
+      {
+        kind: "info",
+        message:
+          "Offline Automation is disabled. No automated job, route, or upgrade action ran.",
+      },
+    );
+  if (state.jobs.paused)
+    return appendEvent(
+      offlineAutomationReportState(state, emptyReport("processing paused")),
+      {
+        kind: "info",
+        message:
+          "Offline Automation paused with the processing rail. Queued work was preserved.",
+      },
+    );
+  if (offlineAutomationManualWorkPresent(state))
+    return appendEvent(
+      offlineAutomationReportState(state, {
+        ...emptyReport("manual work has priority"),
+        deferredDecisions: ["Manual work was already active or queued."],
+      }),
+      {
+        kind: "info",
+        message:
+          "Offline Automation deferred because manual work has priority.",
+      },
+    );
+  if (
+    state.career.evaluation.coverage + 0.000_001 <
+    policy.minEvaluationCoverage
+  )
+    return appendEvent(
+      offlineAutomationReportState(state, {
+        ...emptyReport("minimum evaluation coverage not met"),
+        deferredDecisions: [
+          `Coverage ${(state.career.evaluation.coverage * 100).toFixed(0)}% is below the delegated ${(policy.minEvaluationCoverage * 100).toFixed(0)}% minimum.`,
+        ],
+      }),
+      {
+        kind: "warning",
+        message:
+          "Offline Automation deferred until the evidence coverage rule is met.",
+      },
+    );
+  const metrics = calculateMetrics(state);
+  if (metrics.reliability + policy.maxRisk < 1)
+    return appendEvent(
+      offlineAutomationReportState(state, {
+        ...emptyReport("reliability risk above delegated bound"),
+        deferredDecisions: [
+          `Reliability ${(metrics.reliability * 100).toFixed(1)}% is below the delegated risk bound.`,
+        ],
+      }),
+      {
+        kind: "warning",
+        message:
+          "Offline Automation deferred because the current rig exceeds its risk bound.",
+      },
+    );
+  const hours = round(
+    Math.floor(
+      Math.min(requested, policy.maxHours, MAX_OFFLINE_AUTOMATION_HOURS) /
+        CAREER_HOUR_INCREMENT,
+    ) * CAREER_HOUR_INCREMENT,
+    2,
+  );
+  if (hours <= 0)
+    return appendEvent(
+      offlineAutomationReportState(state, emptyReport("zero bounded hours")),
+      {
+        kind: "info",
+        message: "Offline Automation has no bounded hours to apply.",
+      },
+    );
+
+  const initialCompleted = state.jobs.completed;
+  const initialFailed = state.jobs.failed;
+  const initialGross = state.autoJobs?.grossEarned ?? 0;
+  const initialOperating = state.autoJobs?.operatingCostsPaid ?? 0;
+  const initialSwitching = state.autoRouting?.switchingCostsPaid ?? 0;
+  const initialUpgradeSpend = state.autoUpgrades?.spent ?? 0;
+  const initialSpend = offlineAutomationSpend(state);
+  const deferredDecisions: string[] = [];
+  const incidents: string[] = [];
+  const policyActions = [
+    "Auto Jobs may accept only its existing eligible offer.",
+    "Auto Routing may switch only among approved presets.",
+    "Auto Upgrades may buy ownership only inside the spending cap; equip remains manual.",
+  ];
+  let next = state;
+  let elapsedSeconds = 0;
+  let stopReason = "completed within delegated bounds";
+  // `tick` receives wall-clock seconds and applies SIMULATION_TIME_SCALE to
+  // workload/resource progress. Offline hours therefore map to scaled seconds
+  // here; using raw hours would advance the durable clock and every ledger
+  // event 70x beyond the bounded offline interval.
+  // Quantize the offline interval once in durable milliseconds. This keeps a
+  // one-hour return and two half-hour returns on the same timeline despite
+  // fixed-quantum tick rounding at each command boundary.
+  const simulationMilliseconds = Math.floor(
+    (hours * 3_600_000) / SIMULATION_TIME_SCALE,
+  );
+  const simulationSeconds = simulationMilliseconds / 1000;
+  while (elapsedSeconds < simulationSeconds - 0.001) {
+    if (offlineAutomationManualWorkPresent(next)) {
+      stopReason = "manual work has priority";
+      deferredDecisions.push(
+        "Manual work appeared while automation was running.",
+      );
+      break;
+    }
+    const spentBefore = offlineAutomationSpend(next) - initialSpend;
+    if (spentBefore >= policy.spendingCap - 0.000_001) {
+      stopReason = "delegated spending cap reached";
+      deferredDecisions.push(
+        "Further operating, switching, or upgrade spend was deferred.",
+      );
+      break;
+    }
+    if (next.resources.money < policy.reserveCash - 0.000_001) {
+      stopReason = "offline cash reserve protected";
+      deferredDecisions.push(
+        "Automation stopped before dipping below the offline reserve.",
+      );
+      break;
+    }
+    const slice = Math.min(60, simulationSeconds - elapsedSeconds);
+    const candidate = tick(next, slice);
+    const candidateSpend = offlineAutomationSpend(candidate) - initialSpend;
+    if (
+      candidateSpend > policy.spendingCap + 0.000_001 ||
+      candidate.resources.money < policy.reserveCash - 0.000_001
+    ) {
+      stopReason =
+        candidate.resources.money < policy.reserveCash - 0.000_001
+          ? "offline cash reserve protected"
+          : "delegated spending cap reached";
+      deferredDecisions.push(
+        "The next deterministic quantum exceeded a delegated boundary and was not committed.",
+      );
+      break;
+    }
+    next = candidate;
+    elapsedSeconds += slice;
+    const failedDelta = next.jobs.failed - initialFailed;
+    if (failedDelta > policy.maxRetries) {
+      stopReason = "retry limit reached";
+      incidents.push(
+        `${failedDelta} automated failure${failedDelta === 1 ? "" : "s"} recorded.`,
+      );
+      break;
+    }
+    if (next.autoJobs?.lastStopReason === "failed-task") {
+      stopReason = "Auto Jobs stopped after a failed task";
+      incidents.push("Auto Jobs stopped itself after a failed task.");
+      break;
+    }
+    if (
+      !next.autoJobs?.enabled &&
+      !next.autoRouting?.enabled &&
+      !next.autoUpgrades?.enabled
+    ) {
+      stopReason = "all delegated policies stopped";
+      break;
+    }
+  }
+  const appliedHours = round(
+    (elapsedSeconds * SIMULATION_TIME_SCALE) / 3600,
+    2,
+  );
+  const totalSpend = round(offlineAutomationSpend(next) - initialSpend, 3);
+  const report: OfflineAutomationReport = {
+    requestedHours: requested,
+    appliedHours,
+    completedJobs: Math.max(0, next.jobs.completed - initialCompleted),
+    failedJobs: Math.max(0, next.jobs.failed - initialFailed),
+    gross: round((next.autoJobs?.grossEarned ?? 0) - initialGross, 3),
+    operatingCost: round(
+      (next.autoJobs?.operatingCostsPaid ?? 0) - initialOperating,
+      3,
+    ),
+    switchingCost: round(
+      (next.autoRouting?.switchingCostsPaid ?? 0) - initialSwitching,
+      3,
+    ),
+    upgradeSpend: round(
+      (next.autoUpgrades?.spent ?? 0) - initialUpgradeSpend,
+      3,
+    ),
+    totalSpend,
+    deferredDecisions,
+    incidents,
+    newEvidence: reportEvidence(next, state),
+    policyActions,
+    stoppedReason: stopReason,
+    startTick,
+    endTick: next.tick,
+  };
+  const reported = offlineAutomationReportState(next, report);
+  return appendEvent(reported, {
+    kind:
+      report.failedJobs > 0 || deferredDecisions.length > 0
+        ? "warning"
+        : "success",
+    message: `Offline Automation applied ${appliedHours.toFixed(2)}h: ${report.completedJobs} completed, ${report.failedJobs} failed, ${formatExactCurrency(report.totalSpend)} delegated spend. ${stopReason}.`,
+  });
+}
+
+function reportEvidence(
+  next: SimulationState,
+  before: SimulationState,
+): readonly string[] {
+  const evidence: string[] = [];
+  if ((next.jobs.completed ?? 0) > (before.jobs.completed ?? 0))
+    evidence.push("Successful job settlement evidence was retained.");
+  if (
+    next.autoUpgrades?.purchased !== undefined &&
+    next.autoUpgrades.purchased > (before.autoUpgrades?.purchased ?? 0)
+  )
+    evidence.push(
+      "A new owned upgrade is ready for explicit manual installation.",
+    );
+  if (
+    next.autoRouting?.switches !== undefined &&
+    next.autoRouting.switches > (before.autoRouting?.switches ?? 0)
+  )
+    evidence.push("Approved route performance was compared before switching.");
+  return evidence;
+}
+
 function applyValidCommand(
   state: SimulationState,
   command: SimulationCommand,
@@ -9285,6 +9641,74 @@ function applyValidCommand(
         },
       );
     }
+    case "SET_OFFLINE_AUTOMATION": {
+      const current =
+        state.career.offlineAutomation ?? createInitialOfflineAutomation();
+      const finiteOr = (value: number, fallback: number): number =>
+        isFiniteNumber(value) ? value : fallback;
+      const nextPolicy: OfflineAutomation = {
+        ...current,
+        enabled: command.enabled,
+        maxHours: round(
+          Math.floor(
+            clamp(
+              finiteOr(command.maxHours, current.maxHours),
+              0,
+              MAX_OFFLINE_AUTOMATION_HOURS,
+            ) / CAREER_HOUR_INCREMENT,
+          ) * CAREER_HOUR_INCREMENT,
+          2,
+        ),
+        spendingCap: round(
+          clamp(
+            finiteOr(command.spendingCap, current.spendingCap),
+            0,
+            MAX_OFFLINE_AUTOMATION_SPEND,
+          ),
+          3,
+        ),
+        maxRetries: Math.trunc(
+          clamp(
+            finiteOr(command.maxRetries, current.maxRetries),
+            0,
+            MAX_OFFLINE_AUTOMATION_RETRIES,
+          ),
+        ),
+        maxRisk: round(
+          clamp(finiteOr(command.maxRisk, current.maxRisk), 0, 1),
+          3,
+        ),
+        minEvaluationCoverage: round(
+          clamp(
+            finiteOr(
+              command.minEvaluationCoverage,
+              current.minEvaluationCoverage,
+            ),
+            0,
+            1,
+          ),
+          3,
+        ),
+        reserveCash: round(
+          clamp(finiteOr(command.reserveCash, current.reserveCash), 0, 1000),
+          3,
+        ),
+      };
+      return appendEvent(
+        {
+          ...state,
+          career: { ...state.career, offlineAutomation: nextPolicy },
+        },
+        {
+          kind: "info",
+          message: command.enabled
+            ? `Offline Automation armed for up to ${nextPolicy.maxHours.toFixed(2)}h with a ${formatExactCurrency(nextPolicy.spendingCap)} spending cap and ${formatExactCurrency(nextPolicy.reserveCash)} reserve. Existing Auto Jobs, Routing, and Upgrades rules remain in force.`
+            : "Offline Automation disabled. Existing online automation settings remain unchanged.",
+        },
+      );
+    }
+    case "APPLY_OFFLINE_AUTOMATION":
+      return applyOfflineAutomation(state, command.requestedHours);
     case "APPLY_OFFLINE_POLICY": {
       const policy = state.career.offlinePolicy;
       const report = (
@@ -9442,7 +9866,10 @@ export function applyCommand(
     command.type === "APPLY_OFFLINE_POLICY"
       ? (appliedBeforeOfflineClock.career.offlinePolicy.lastReport
           ?.appliedHours ?? 0)
-      : 0;
+      : command.type === "APPLY_OFFLINE_AUTOMATION"
+        ? (appliedBeforeOfflineClock.career.offlineAutomation?.lastReport
+            ?.appliedHours ?? 0)
+        : 0;
   const applied =
     offlineAppliedHours > 0
       ? {
@@ -9452,10 +9879,12 @@ export function applyCommand(
           // happens after the normal Hype/Fear pass so offline automation does
           // not resolve unrelated narrative deadlines as a side effect.
           tick:
-            normalizedState.tick +
-            Math.round(
-              (offlineAppliedHours * 3_600_000) / SIMULATION_TIME_SCALE,
-            ),
+            command.type === "APPLY_OFFLINE_AUTOMATION"
+              ? appliedBeforeOfflineClock.tick
+              : normalizedState.tick +
+                Math.round(
+                  (offlineAppliedHours * 3_600_000) / SIMULATION_TIME_SCALE,
+                ),
         }
       : appliedBeforeOfflineClock;
   if (applied === normalizedState && normalizedState === state) return state;
@@ -9466,9 +9895,11 @@ export function applyCommand(
   const opportunityAware =
     command.type === "RESET" ||
     command.type === "RESOLVE_OPPORTUNITY" ||
-    command.type === "SET_OFFLINE_POLICY"
+    command.type === "SET_OFFLINE_POLICY" ||
+    command.type === "SET_OFFLINE_AUTOMATION"
       ? applied
-      : command.type === "APPLY_OFFLINE_POLICY"
+      : command.type === "APPLY_OFFLINE_POLICY" ||
+          command.type === "APPLY_OFFLINE_AUTOMATION"
         ? {
             ...applied,
             opportunities: {
@@ -10223,6 +10654,80 @@ function isIntegrityShapeValid(value: unknown): value is SaveIntegrity {
   );
 }
 
+function isOfflineAutomationReportValid(
+  value: unknown,
+): value is OfflineAutomationReport {
+  if (typeof value !== "object" || value === null) return false;
+  const report = value as OfflineAutomationReport;
+  return (
+    [
+      report.requestedHours,
+      report.appliedHours,
+      report.gross,
+      report.operatingCost,
+      report.switchingCost,
+      report.upgradeSpend,
+      report.totalSpend,
+      report.startTick,
+      report.endTick,
+    ].every((item) => Number.isFinite(item) && item >= 0) &&
+    report.appliedHours <= MAX_OFFLINE_AUTOMATION_HOURS &&
+    Number.isSafeInteger(report.startTick) &&
+    Number.isSafeInteger(report.endTick) &&
+    report.endTick >= report.startTick &&
+    Number.isSafeInteger(report.completedJobs) &&
+    report.completedJobs >= 0 &&
+    Number.isSafeInteger(report.failedJobs) &&
+    report.failedJobs >= 0 &&
+    Array.isArray(report.deferredDecisions) &&
+    report.deferredDecisions.length <= 8 &&
+    report.deferredDecisions.every((item) => isText(item, 180)) &&
+    Array.isArray(report.incidents) &&
+    report.incidents.length <= 8 &&
+    report.incidents.every((item) => isText(item, 180)) &&
+    Array.isArray(report.newEvidence) &&
+    report.newEvidence.length <= 8 &&
+    report.newEvidence.every((item) => isText(item, 180)) &&
+    Array.isArray(report.policyActions) &&
+    report.policyActions.length <= 8 &&
+    report.policyActions.every((item) => isText(item, 180)) &&
+    isText(report.stoppedReason, 180)
+  );
+}
+
+function isOfflineAutomationValid(value: unknown): value is OfflineAutomation {
+  if (typeof value !== "object" || value === null) return false;
+  const policy = value as OfflineAutomation;
+  return (
+    typeof policy.enabled === "boolean" &&
+    Number.isFinite(policy.maxHours) &&
+    policy.maxHours >= 0 &&
+    policy.maxHours <= MAX_OFFLINE_AUTOMATION_HOURS &&
+    isQuarterHour(policy.maxHours) &&
+    Number.isFinite(policy.spendingCap) &&
+    policy.spendingCap >= 0 &&
+    policy.spendingCap <= MAX_OFFLINE_AUTOMATION_SPEND &&
+    Number.isSafeInteger(policy.maxRetries) &&
+    policy.maxRetries >= 0 &&
+    policy.maxRetries <= MAX_OFFLINE_AUTOMATION_RETRIES &&
+    Number.isFinite(policy.maxRisk) &&
+    policy.maxRisk >= 0 &&
+    policy.maxRisk <= 1 &&
+    Number.isFinite(policy.minEvaluationCoverage) &&
+    policy.minEvaluationCoverage >= 0 &&
+    policy.minEvaluationCoverage <= 1 &&
+    Number.isFinite(policy.reserveCash) &&
+    policy.reserveCash >= 0 &&
+    policy.reserveCash <= 1000 &&
+    Number.isFinite(policy.totalAppliedHours) &&
+    policy.totalAppliedHours >= 0 &&
+    Number.isFinite(policy.totalSpend) &&
+    policy.totalSpend >= 0 &&
+    (policy.lastReport === null ||
+      isOfflineAutomationReportValid(policy.lastReport))
+  );
+}
+
 function isCareerStateValid(value: unknown): value is CareerState {
   if (typeof value !== "object" || value === null) return false;
   const career = value as CareerState;
@@ -10264,6 +10769,10 @@ function isCareerStateValid(value: unknown): value is CareerState {
         ].every((number) => Number.isFinite(number) && number >= 0) &&
         report.appliedHours <= EVENING_HOURS &&
         isText(report.stoppedReason, 160));
+    const offlineAutomation =
+      career.offlineAutomation === undefined
+        ? createInitialOfflineAutomation()
+        : career.offlineAutomation;
     return (
       Number.isSafeInteger(schedule.day) &&
       schedule.day >= 1 &&
@@ -10318,6 +10827,7 @@ function isCareerStateValid(value: unknown): value is CareerState {
       career.offlinePolicy.minReliability >= 0.7 &&
       career.offlinePolicy.minReliability <= 0.999 &&
       reportValid &&
+      isOfflineAutomationValid(offlineAutomation) &&
       typeof career.exitAchieved === "boolean" &&
       (!career.exitAchieved || careerExitSatisfied(career)) &&
       isEvaluationStateValid(career.evaluation) &&

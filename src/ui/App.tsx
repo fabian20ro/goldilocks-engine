@@ -1097,6 +1097,7 @@ function ScreenInfo({
   const selectedWorkload = getWorkload(state.workloadId);
   const lastSettlement = state.lastSettlement;
   const offlineReport = state.career.offlinePolicy.lastReport;
+  const offlineAutomationReport = state.career.offlineAutomation?.lastReport;
   const facts: Array<{ label: string; value: string }> = [];
   let nextAction =
     "Choose the smallest explicit action, then inspect its result.";
@@ -1160,9 +1161,17 @@ function ScreenInfo({
         value: `${offlineReport.appliedHours.toFixed(2)}h · ${net >= 0 ? "+" : ""}${formatExactCurrency(net)} net`,
       });
     }
-    nextAction = offlineReport
-      ? "Review the return, then draft the next evening or adjust policy."
-      : "Allocate time, review the forecast, then run once.";
+    if (offlineAutomationReport) {
+      facts.push({
+        label: "Delegated",
+        value: `${offlineAutomationReport.appliedHours.toFixed(2)}h · ${offlineAutomationReport.completedJobs} jobs · ${formatExactCurrency(offlineAutomationReport.totalSpend)} spend`,
+      });
+    }
+    nextAction = offlineAutomationReport
+      ? "Review delegated actions and deferred decisions before changing policy."
+      : offlineReport
+        ? "Review the return, then draft the next evening or adjust policy."
+        : "Allocate time, review the forecast, then run once.";
   } else if (tab === "upgrades") {
     facts.push({
       label: "Cash",
@@ -6105,7 +6114,8 @@ function ReturnBriefing({
   onOpenUpgrades: () => void;
 }) {
   const money = (amount: number) => formatCompactCurrency(amount);
-  if (!feedback && offlineAutomationEnabled) return null;
+  const automationReport = state.career.offlineAutomation?.lastReport;
+  if (!feedback && offlineAutomationEnabled && !automationReport) return null;
   const opportunity = feedback ? returnOpportunity(state, feedback) : null;
   const personalGoal = personalGoalOption(
     state,
@@ -6309,6 +6319,59 @@ function ReturnBriefing({
               {canOpenUpgrades
                 ? `Compare ${compareTargetName ?? "upgrade"}`
                 : "Plan the next evening"}
+            </button>
+            <button
+              type="button"
+              className="secondary-action"
+              onClick={onDismiss}
+            >
+              Continue
+            </button>
+          </div>
+        </>
+      ) : automationReport ? (
+        <>
+          <div className="return-briefing-highlight">
+            <strong>{automationReport.completedJobs}</strong>
+            <span>
+              {automationReport.appliedHours.toFixed(2)}h delegated automation ·{" "}
+              {formatCompactCurrency(automationReport.totalSpend)} spent
+            </span>
+          </div>
+          <div
+            className="return-briefing-stats"
+            aria-label="Offline automation results"
+          >
+            <div>
+              <span>Gross</span>
+              <strong>{money(automationReport.gross)}</strong>
+            </div>
+            <div>
+              <span>Costs</span>
+              <strong>
+                {money(
+                  automationReport.operatingCost +
+                    automationReport.switchingCost,
+                )}
+              </strong>
+            </div>
+            <div>
+              <span>Cash now</span>
+              <strong>{money(state.resources.money)}</strong>
+            </div>
+          </div>
+          <p className="offline-report" role="status">
+            {automationReport.stoppedReason}.{" "}
+            {automationReport.deferredDecisions[0] ??
+              "Review the return report before changing policy."}
+          </p>
+          <div className="return-briefing-actions">
+            <button
+              type="button"
+              className="primary-action"
+              onClick={onOpenCareer}
+            >
+              Review automation
             </button>
             <button
               type="button"
@@ -7253,6 +7316,7 @@ export function CareerView({
   isRunBlocked,
   onRunScheduledEvening,
   onApplySafeOfflinePolicyNow,
+  onApplyOfflineAutomation = () => undefined,
   completionFeedback,
   personalGoalId,
 }: {
@@ -7265,6 +7329,7 @@ export function CareerView({
   isRunBlocked: boolean;
   onRunScheduledEvening: () => boolean;
   onApplySafeOfflinePolicyNow: () => void;
+  onApplyOfflineAutomation?: () => void;
   completionFeedback?: CareerCompletionFeedback | null;
   personalGoalId?: PersonalGoalId | null;
 }) {
@@ -7284,6 +7349,19 @@ export function CareerView({
     maxOperatingCost: career.offlinePolicy.maxOperatingCost,
     minReliability: career.offlinePolicy.minReliability,
   }));
+  const [offlineAutomationDraft, setOfflineAutomationDraft] = useState(() => {
+    const policy = career.offlineAutomation;
+    return {
+      enabled: policy?.enabled ?? false,
+      maxHours: policy?.maxHours ?? 4,
+      spendingCap: policy?.spendingCap ?? 10,
+      maxRetries: policy?.maxRetries ?? 1,
+      maxRisk: policy?.maxRisk ?? 0.18,
+      minEvaluationCoverage: policy?.minEvaluationCoverage ?? 0,
+      reserveCash: policy?.reserveCash ?? 3,
+    };
+  });
+  const [offlineAutomationOpen, setOfflineAutomationOpen] = useState(false);
 
   if (career.runEnding)
     return <RunEndingView state={state} command={command} />;
@@ -8168,6 +8246,192 @@ export function CareerView({
               review the return or adjust policy.
             </p>
           ) : null}
+          <div className="offline-automation-disclosure">
+            <button
+              type="button"
+              className="offline-automation-toggle"
+              aria-expanded={offlineAutomationOpen}
+              onClick={() => setOfflineAutomationOpen((open) => !open)}
+            >
+              Offline Automation · Jobs / Routing / Upgrades
+            </button>
+            {offlineAutomationOpen ? (
+              <div className="offline-automation-body">
+                <div className="offline-automation-heading">
+                  <p className="concept-note">
+                    Delegates only the policies you already enabled. It never
+                    equips, activates, publishes, or resolves a sensitive
+                    decision while you are away.
+                  </p>
+                  <button
+                    type="button"
+                    className="secondary-action offline-automation-close"
+                    onClick={() => setOfflineAutomationOpen(false)}
+                  >
+                    Close
+                  </button>
+                </div>
+                <div className="offline-policy-form">
+                  <label className="policy-toggle">
+                    <input
+                      type="checkbox"
+                      checked={offlineAutomationDraft.enabled}
+                      onChange={(event) => {
+                        const enabled = event.currentTarget.checked;
+                        setOfflineAutomationDraft((draft) => ({
+                          ...draft,
+                          enabled,
+                        }));
+                      }}
+                    />
+                    Enable delegated automation
+                  </label>
+                  <label>
+                    Maximum hours
+                    <input
+                      type="number"
+                      min="0"
+                      max="8"
+                      step="0.25"
+                      value={offlineAutomationDraft.maxHours}
+                      aria-label="Offline automation maximum hours"
+                      onChange={(event) => {
+                        const maxHours = event.currentTarget.valueAsNumber;
+                        setOfflineAutomationDraft((draft) => ({
+                          ...draft,
+                          maxHours,
+                        }));
+                      }}
+                    />
+                  </label>
+                  <label>
+                    Spending cap
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.25"
+                      value={offlineAutomationDraft.spendingCap}
+                      aria-label="Offline automation spending cap"
+                      onChange={(event) => {
+                        const spendingCap = event.currentTarget.valueAsNumber;
+                        setOfflineAutomationDraft((draft) => ({
+                          ...draft,
+                          spendingCap,
+                        }));
+                      }}
+                    />
+                  </label>
+                  <label>
+                    Cash reserve
+                    <input
+                      type="number"
+                      min="0"
+                      max="1000"
+                      step="0.25"
+                      value={offlineAutomationDraft.reserveCash}
+                      aria-label="Offline automation cash reserve"
+                      onChange={(event) => {
+                        const reserveCash = event.currentTarget.valueAsNumber;
+                        setOfflineAutomationDraft((draft) => ({
+                          ...draft,
+                          reserveCash,
+                        }));
+                      }}
+                    />
+                  </label>
+                  <label>
+                    Failure retries
+                    <input
+                      type="number"
+                      min="0"
+                      max="3"
+                      step="1"
+                      value={offlineAutomationDraft.maxRetries}
+                      aria-label="Offline automation retry limit"
+                      onChange={(event) => {
+                        const maxRetries = event.currentTarget.valueAsNumber;
+                        setOfflineAutomationDraft((draft) => ({
+                          ...draft,
+                          maxRetries,
+                        }));
+                      }}
+                    />
+                  </label>
+                  <label>
+                    Max risk
+                    <input
+                      type="number"
+                      min="0"
+                      max="1"
+                      step="0.01"
+                      value={offlineAutomationDraft.maxRisk}
+                      aria-label="Offline automation maximum risk"
+                      onChange={(event) => {
+                        const maxRisk = event.currentTarget.valueAsNumber;
+                        setOfflineAutomationDraft((draft) => ({
+                          ...draft,
+                          maxRisk,
+                        }));
+                      }}
+                    />
+                  </label>
+                  <label>
+                    Minimum coverage
+                    <input
+                      type="number"
+                      min="0"
+                      max="1"
+                      step="0.01"
+                      value={offlineAutomationDraft.minEvaluationCoverage}
+                      aria-label="Offline automation minimum evaluation coverage"
+                      onChange={(event) => {
+                        const minEvaluationCoverage =
+                          event.currentTarget.valueAsNumber;
+                        setOfflineAutomationDraft((draft) => ({
+                          ...draft,
+                          minEvaluationCoverage,
+                        }));
+                      }}
+                    />
+                  </label>
+                </div>
+                <div className="career-actions">
+                  <button
+                    type="button"
+                    className="secondary-action"
+                    onClick={() =>
+                      command({
+                        type: "SET_OFFLINE_AUTOMATION",
+                        ...offlineAutomationDraft,
+                      })
+                    }
+                  >
+                    Save delegation
+                  </button>
+                  <button
+                    type="button"
+                    className="primary-action"
+                    onClick={onApplyOfflineAutomation}
+                  >
+                    Apply offline automation now
+                  </button>
+                </div>
+                {career.offlineAutomation?.lastReport ? (
+                  <p className="offline-report" role="status">
+                    Return report:{" "}
+                    {career.offlineAutomation.lastReport.appliedHours.toFixed(
+                      2,
+                    )}
+                    h · {career.offlineAutomation.lastReport.completedJobs} jobs
+                    ·{" "}
+                    {exactMoney(career.offlineAutomation.lastReport.totalSpend)}{" "}
+                    spent · {career.offlineAutomation.lastReport.stoppedReason}.
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
         </section>
       </CareerDisclosure>
 
@@ -8660,6 +8924,7 @@ export function App() {
     setTimeSpeed,
     offlineReturnHours,
     offlineAutomationEnabledOnReturn,
+    offlineAutomationAppliedOnReturn,
   } = useSimulation();
   // CareerView is conditionally mounted by tab. Keep this unsubmitted schedule
   // at App scope so Worker ticks and tab visits cannot erase player edits.
@@ -8905,6 +9170,14 @@ export function App() {
       kind: "safe-offline",
       requestId,
     });
+  }, [command]);
+
+  const applyOfflineAutomation = useCallback(() => {
+    const requestId = command({
+      type: "APPLY_OFFLINE_AUTOMATION",
+      requestedHours: 8,
+    });
+    if (requestId === null) return;
   }, [command]);
 
   useEffect(() => {
@@ -9519,7 +9792,9 @@ export function App() {
   const showReturnBriefing =
     !returnBriefingDismissed &&
     offlineReturnHours >= MIN_RETURN_BRIEFING_HOURS &&
-    (returnFeedback !== null || !offlineAutomationEnabledOnReturn);
+    (returnFeedback !== null ||
+      !offlineAutomationEnabledOnReturn ||
+      offlineAutomationAppliedOnReturn);
 
   return (
     <div
@@ -9691,6 +9966,7 @@ export function App() {
               isRunBlocked={careerScheduleDraft.isRunBlocked}
               onRunScheduledEvening={runCareerEvening}
               onApplySafeOfflinePolicyNow={applySafeOfflinePolicyNow}
+              onApplyOfflineAutomation={applyOfflineAutomation}
               completionFeedback={careerCompletionFeedback}
               personalGoalId={personalGoal}
             />

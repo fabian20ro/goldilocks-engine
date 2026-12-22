@@ -557,4 +557,82 @@ describe("durable Worker state publication", () => {
     expect(result.current.state.career.product.buildProgress).toBe(0);
     unmount();
   });
+
+  it("selects Offline Automation once across visibility-like Worker re-entry and a persisted reload", async () => {
+    const saved = applyCommand(createInitialState(2032), {
+      type: "SET_OFFLINE_AUTOMATION",
+      enabled: true,
+      maxHours: 1,
+      spendingCap: 10,
+      maxRetries: 1,
+      maxRisk: 0.5,
+      minEvaluationCoverage: 0,
+      reserveCash: 2,
+    });
+    localStorage.setItem(SAVE_KEY, JSON.stringify(saved));
+    localStorage.setItem(OFFLINE_SAVED_AT_KEY, String(Date.now() - 3_600_000));
+
+    const first = renderHook(() => useSimulation());
+    const firstWorker = FakeWorker.instances.at(-1);
+    if (!firstWorker) throw new Error("Expected the simulation Worker");
+    act(() => firstWorker.emit({ type: "STATE", state: saved }));
+
+    await waitFor(() => {
+      expect(
+        firstWorker.requests.filter(
+          (request) =>
+            request.type === "COMMAND" &&
+            request.command.type === "APPLY_OFFLINE_AUTOMATION",
+        ),
+      ).toHaveLength(1);
+    });
+    const request = firstWorker.requests.find(
+      (candidate) =>
+        candidate.type === "COMMAND" &&
+        candidate.command.type === "APPLY_OFFLINE_AUTOMATION",
+    );
+    if (!request || request.type !== "COMMAND")
+      throw new Error("Expected Offline Automation command");
+    const advanced = reduceWorkerRequest(saved, request);
+    act(() => {
+      firstWorker.emit({
+        type: "STATE",
+        state: advanced,
+        requestId: request.requestId,
+      });
+      // A repeated Worker publication can represent a visibility resume. It
+      // must not enqueue a second bounded return interval.
+      firstWorker.emit({ type: "STATE", state: advanced });
+    });
+    await waitFor(() => {
+      expect(
+        first.result.current.state.career.offlineAutomation?.lastReport,
+      ).not.toBeNull();
+    });
+    expect(
+      firstWorker.requests.filter(
+        (candidate) =>
+          candidate.type === "COMMAND" &&
+          candidate.command.type === "APPLY_OFFLINE_AUTOMATION",
+      ),
+    ).toHaveLength(1);
+    first.unmount();
+
+    const second = renderHook(() => useSimulation());
+    const secondWorker = FakeWorker.instances.at(-1);
+    if (!secondWorker)
+      throw new Error("Expected the reloaded simulation Worker");
+    act(() => secondWorker.emit({ type: "STATE", state: advanced }));
+    await waitFor(() =>
+      expect(second.result.current.state.tick).toBe(advanced.tick),
+    );
+    expect(
+      secondWorker.requests.some(
+        (candidate) =>
+          candidate.type === "COMMAND" &&
+          candidate.command.type === "APPLY_OFFLINE_AUTOMATION",
+      ),
+    ).toBe(false);
+    second.unmount();
+  });
 });

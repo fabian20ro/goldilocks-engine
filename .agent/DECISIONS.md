@@ -2992,3 +2992,30 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
 - **Compatibility:** Recovery happens before structural validation and adds no
   schema field, command, destination, or accounting event. Existing valid
   primary/waiting tasks and their order remain unchanged.
+
+## D-113 — Offline Automation is a narrow, opt-in continuation of configured rails
+
+- **Decision:** Per explicit user approval for the Offline Automation roadmap
+  step, add a separate disabled-by-default delegated policy that may continue
+  already configured Auto Jobs, Auto Routing, and Auto Upgrades while the
+  player is away. This is a narrow exception to the online-only boundaries in
+  D-105, D-107, and D-108; those defaults, manual-priority rules, and explicit
+  equipment/module activation handoffs remain unchanged.
+- **Safety envelope:** The policy is bounded by a maximum offline interval,
+  explicit spending cap, cash reserve, retry limit, maximum tolerated risk, and
+  minimum evaluation coverage. Processing is deterministic and event-driven,
+  uses the existing automation rules and switching/setup costs, stops before a
+  boundary breach, and never starts a new manual task or irreversible/high-risk
+  action. Major purchases, public launches, sensitive actions, and manual rig
+  changes remain deferred for return review.
+- **Accounting and lifecycle:** Every run stores one compact return report with
+  completed/failed jobs, gross and each spend class, deferred decisions,
+  incidents, new evidence, policy actions, stop rationale, and bounded clock
+  interval. Repeated reload/visibility application is idempotent through the
+  existing saved-at marker and durable sealed state; no report may double-credit
+  or double-spend. Malformed optional automation data resets only this rail to
+  its disabled default and preserves the surrounding run.
+- **Presentation boundary:** Offline Automation stays behind a details-only
+  disclosure inside Career, with a compact visual return briefing and Info
+  guidance. It adds no destination and must remain usable at supported portrait
+  widths without introducing a scroll-dependent control surface.

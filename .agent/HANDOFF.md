@@ -1,3 +1,136 @@
+# Candidate handoff — Round 192 Offline Automation
+
+Implementation base: `55573918b3436b0e07abd73ab16628dff61e6492`. Development
+candidate only; independent verification and publication remain pending.
+
+## Implemented behavior summary
+
+- Added a disabled-by-default, opt-in Offline Automation rail for already
+  configured Auto Jobs, Auto Routing, and Auto Upgrades. It uses bounded
+  deterministic 60-second event quanta, fixed scaled elapsed time, existing
+  setup/switch costs, retries, risk/evidence gates, spending cap, and cash
+  reserve. Manual work always keeps priority.
+- Major purchases, equipment/module activation, publication, sensitive
+  decisions, and manual rig changes remain deferred. Auto Upgrades may buy
+  eligible ownership but never equip it.
+- Added one compact durable return report: jobs, gross, operating/switching/
+  upgrade/total spend, deferred decisions, incidents, evidence, policy actions,
+  stop rationale, and bounded start/end ticks. Repeated reload/Worker
+  publication/visibility-like re-entry cannot apply the same saved interval.
+- Added a nested Career disclosure with explicit delegation controls, visual
+  return briefing, Info facts, and bounded portrait-friendly command menu.
+
+## Plan requirements covered
+
+- Covers plan §19 Offline progression: safe operating envelope, delegated
+  spending/retry/risk/coverage/reserve policy, escalation/deferred actions, and
+  compact return report.
+- Covers plan §24.1–§24.5: deterministic ordered commands, fixed scaled time,
+  event-driven bounded processing, durable accounting, and explicit lifecycle
+  handling. Existing schema-7 compatibility is retained; the new rail is an
+  optional field with an absent-by-default legacy representation and rail-only
+  malformed recovery.
+- D-113 authorizes the narrow exception to D-105/D-107/D-108. No `plan.md` or
+  immutable verifier report was edited.
+
+## Verifier findings resolved
+
+- No unresolved verifier finding was assigned on the accepted Round 191 base.
+- Added regression evidence for the new seam: normal configured continuation,
+  manual-priority/cap boundary, malformed optional-rail recovery, elapsed-time
+  partition equivalence, routing setup plus switching cost, an eligible offline
+  upgrade, restore/reload, and visibility-like repeated Worker publication.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npx vitest run --coverage=false src/simulation/offlineAutomation.test.ts \
+  src/simulation/autoJobs.test.ts src/simulation/autoRouting.test.ts \
+  src/simulation/autoUpgrades.test.ts \
+  src/simulation/verifierRound183AutoUpgrades.test.ts \
+  src/simulation/verifierRound185AutoUpgrades.test.ts \
+  src/simulation/verifierRound189Breakthroughs.test.ts \
+  src/ui/useSimulation.test.tsx
+npm run format:check -- --ignore-unknown
+npm run lint
+npm run typecheck
+E2E_PORT=5435 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/round-192-offline-automation.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-192-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5436 \
+  ./scripts/verify --profile=development
+```
+
+`./scripts/setup` uses ignored repository-local npm/Playwright caches;
+`./scripts/run` uses deterministic loopback startup. Focused simulation/UI
+tests passed 64/64, the narrower lifecycle rerun passed 15/15, format/lint/
+typecheck passed, and the focused portrait browser suite passed 3/3 with host
+permission. The one canonical development gate and its pre-repair result are
+recorded below; the repaired candidate is intentionally handed to the
+independent Verifier for the next canonical run. M7B remains parked under
+D-044.
+
+## Important architectural decisions
+
+- D-113 keeps Offline Automation separate from the existing online rails and
+  disabled by default. It delegates their current rules rather than inventing
+  an offline job/routing/upgrade model.
+- Offline hours are converted to scaled simulation milliseconds once, then
+  processed in bounded event quanta. This keeps one hour equivalent to two
+  half-hour returns and avoids 70× clock drift or repeated rounding credit.
+- The saved-at marker and one-shot Worker ref gate startup application; a
+  quarter-hour minimum ignores tiny reload noise. A durable report is written
+  only after the ordered Worker response.
+- Offline Automation data is optional and validated independently. Invalid
+  optional policy/report data falls back to the disabled rail while preserving
+  the established run.
+
+## Known limitations and risks
+
+- The rail only continues policies already configured and eligible at departure;
+  it does not create new content or resolve major/high-risk/sensitive actions.
+- Conservative deterministic quanta may defer a whole next quantum when its
+  projected cost would breach the cap/reserve; this is intentional and shown in
+  the report.
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- Independent Verifier review and publication remain pending; this is not an
+  acceptance verdict.
+
+## Checks not run
+
+- Full-release commercial verification and hosted deployment remain out of
+  scope under D-044.
+- The first focused browser invocation could not bind loopback in the sandbox
+  (`EPERM`); the same pinned suite passed with the required host permission.
+- The one canonical development verification run was not rerun after the
+  focused browser repair; its pre-repair failure and the passing repair lane
+  are recorded below. The independent Verifier must run it on the candidate.
+
+## Focused evidence
+
+- `npx vitest run --coverage=false ...` — 64 tests passed across 8 files.
+- `npx vitest run --coverage=false src/simulation/offlineAutomation.test.ts src/ui/useSimulation.test.tsx` — 15 tests passed.
+- `npm run format:check -- --ignore-unknown`, `npm run lint`, and
+  `npm run typecheck` passed.
+- `E2E_PORT=5435 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-192-offline-automation.spec.ts` — 3/3 passed.
+- The repaired focused regression set (compact surfaces, surface sweep,
+  verifier rounds 055/058/122/151, and Round 192) passed 37/37 at 320/393.
+
+## Final evidence
+
+- One canonical run was executed with host permission:
+  `VERIFY_EVIDENCE_DIR=.cache/verification/round-192-final npm_config_cache="$PWD/.cache/npm" PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5436 ./scripts/verify --profile=development`.
+  Catalog/setup/format/lint/typecheck/unit (656), all balance lanes, build, and
+  audit passed. Its root browser lane found 447/458 passing and 11 failures
+  caused by the then-nested summary selector and fixed-deck placement. Those
+  executable defects were repaired afterward; the targeted 37/37 browser
+  regression set now passes. Per protocol, no second canonical gate was run;
+  the independent Verifier must run the canonical gate on the committed
+  repaired candidate. Evidence is retained in `.cache/verification/round-192-final`.
+
 # Candidate handoff — Round 188 Auto Upgrades durable settlement funding
 
 Implementation base: `3dcee0113d80cf4e5852cc94fdbb74ffd6980f60`. Development

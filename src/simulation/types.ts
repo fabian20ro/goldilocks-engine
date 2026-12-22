@@ -564,6 +564,39 @@ export interface OfflinePolicy {
   lastReport: OfflinePolicyReport | null;
 }
 
+export interface OfflineAutomationReport {
+  requestedHours: number;
+  appliedHours: number;
+  completedJobs: number;
+  failedJobs: number;
+  gross: number;
+  operatingCost: number;
+  switchingCost: number;
+  upgradeSpend: number;
+  totalSpend: number;
+  deferredDecisions: readonly string[];
+  incidents: readonly string[];
+  newEvidence: readonly string[];
+  policyActions: readonly string[];
+  stoppedReason: string;
+  startTick: number;
+  endTick: number;
+}
+
+/** Explicit, bounded delegation for the three already-configured automation rails. */
+export interface OfflineAutomation {
+  enabled: boolean;
+  maxHours: number;
+  spendingCap: number;
+  maxRetries: number;
+  maxRisk: number;
+  minEvaluationCoverage: number;
+  reserveCash: number;
+  totalAppliedHours: number;
+  totalSpend: number;
+  lastReport: OfflineAutomationReport | null;
+}
+
 /** A private evaluation reports an evidence band, never a latent exact score. */
 export type PrivateAssessment =
   | "not-run"
@@ -835,6 +868,8 @@ export interface CareerState {
   activeModelTierId: string;
   quantization: QuantizationProfile;
   offlinePolicy: OfflinePolicy;
+  /** Optional schema-7 rail. Missing legacy saves default to disabled. */
+  offlineAutomation?: OfflineAutomation;
   exitAchieved: boolean;
   evaluation: EvaluationState;
   runEnding: RunEnding | null;
@@ -1415,6 +1450,17 @@ export type SimulationCommand =
       minReliability: number;
     }
   | { type: "APPLY_OFFLINE_POLICY"; requestedHours: number }
+  | {
+      type: "SET_OFFLINE_AUTOMATION";
+      enabled: boolean;
+      maxHours: number;
+      spendingCap: number;
+      maxRetries: number;
+      maxRisk: number;
+      minEvaluationCoverage: number;
+      reserveCash: number;
+    }
+  | { type: "APPLY_OFFLINE_AUTOMATION"; requestedHours: number }
   | {
       type: "RESOLVE_OPPORTUNITY";
       offerId: string;
