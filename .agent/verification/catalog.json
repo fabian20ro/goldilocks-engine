@@ -1498,6 +1498,17 @@
         ".agent/verification/round-193.md"
       ],
       "note": "A persisted Offline Automation cumulative applied-hours total can exceed the restored simulation clock and still restore as enabled."
+    },
+    {
+      "id": "V-197-001",
+      "match": { "exact": ["V-197-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-197-laboratory-hub.spec.ts",
+        ".agent/verification/round-197.md"
+      ],
+      "note": "At 320px with enlarged text, all five Laboratory Visual Hub station hit targets overlap, making direct station inspection ambiguous despite no document overflow."
     }
   ],
   "supersededProbes": [
