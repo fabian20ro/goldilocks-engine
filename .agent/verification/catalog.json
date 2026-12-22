@@ -1476,6 +1476,28 @@
         ".agent/verification/round-192.md"
       ],
       "note": "A malformed Offline Automation return report with a request beyond the bounded interval and a future end tick is accepted during restore instead of resetting only the optional rail."
+    },
+    {
+      "id": "V-193-001",
+      "match": { "exact": ["V-193-001"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "src/simulation/verifierRound193OfflineAutomation.test.ts",
+        ".agent/verification/round-193.md"
+      ],
+      "note": "A persisted Offline Automation cumulative spend can exceed every durable job, routing, and upgrade counter while the optional rail remains enabled after restore."
+    },
+    {
+      "id": "V-193-002",
+      "match": { "exact": ["V-193-002"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "src/simulation/verifierRound193OfflineAutomation.test.ts",
+        ".agent/verification/round-193.md"
+      ],
+      "note": "A persisted Offline Automation cumulative applied-hours total can exceed the restored simulation clock and still restore as enabled."
     }
   ],
   "supersededProbes": [
