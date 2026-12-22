@@ -1410,6 +1410,50 @@
         ".agent/verification/round-187.md"
       ],
       "note": "A manual capital purchase plus copied Auto Upgrades source and notice markers is accepted as Worker-owned purchase history, so provenance is not immutable at restore."
+    },
+    {
+      "id": "V-189-001",
+      "match": { "exact": ["V-189-001"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "src/simulation/verifierRound189Breakthroughs.test.ts",
+        ".agent/verification/round-189.md"
+      ],
+      "note": "A sealed save can claim a discovery is active before its in-run evidence gate is met, and restore preserves the active locked Breakthrough."
+    },
+    {
+      "id": "V-189-002",
+      "match": { "exact": ["V-189-002"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "src/simulation/verifierRound189Breakthroughs.test.ts",
+        ".agent/verification/round-189.md"
+      ],
+      "note": "A valid legacy save without the optional Breakthroughs rail discovers every currently eligible item during restore instead of defaulting the new rail undiscovered and inactive."
+    },
+    {
+      "id": "V-189-003",
+      "match": { "exact": ["V-189-003"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "src/simulation/verifierRound189Breakthroughs.test.ts",
+        ".agent/verification/round-189.md"
+      ],
+      "note": "Breakthrough optimization progress accepts keys outside the workload catalogue and keeps the unknown semantic state after restore."
+    },
+    {
+      "id": "V-189-004",
+      "match": { "exact": ["V-189-004"] },
+      "status": "active",
+      "requirementId": "M7C-PROFILES-001",
+      "regressionEvidence": [
+        ".cache/verification/round-189-final-verifier/summary.txt",
+        ".agent/verification/round-189.md"
+      ],
+      "note": "The canonical development profile stops at Prettier because the candidate handoff is not formatted."
     }
   ],
   "supersededProbes": [
