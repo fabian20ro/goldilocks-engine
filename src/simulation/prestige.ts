@@ -5,6 +5,7 @@ import type {
   PrivateAssessment,
   SimulationState,
 } from "./types";
+import { formatCompactCurrency } from "./currency";
 
 export const PRESTIGE_LESSON_IDS: readonly PrestigeLessonId[] = [
   "evidence-notebook",
@@ -31,7 +32,7 @@ export const PRESTIGE_LESSONS: Readonly<
     shortName: "Evidence",
     summary: "Keep the next proof requirement visible before you commit.",
     effect:
-      "Career shows the evidence gap for an independent run and keeps the evaluation decision legible.",
+      "Career keeps coverage and private assessment together before the next commitment.",
     requirement: "Credible private evaluation at 72% coverage",
   },
   "cost-map": {
@@ -40,8 +41,8 @@ export const PRESTIGE_LESSONS: Readonly<
     shortName: "Costs",
     summary: "Separate gross income from the cost of making it.",
     effect:
-      "Career keeps paid operating and electricity costs in the next-action summary before you schedule time.",
-    requirement: "Pay 3+ Career costs with no unpaid balance",
+      "Career shows exact paid and unpaid costs before you schedule time.",
+    requirement: "Pay $3.00 in Career costs with no unpaid balance",
   },
   "recovery-playbook": {
     id: "recovery-playbook",
@@ -49,8 +50,9 @@ export const PRESTIGE_LESSONS: Readonly<
     shortName: "Recovery",
     summary: "Turn one failure into a bounded recovery decision.",
     effect:
-      "The Career summary surfaces the preserved work and the safest player-directed recovery after a failure.",
-    requirement: "Recover after a failed job with no unpaid balance",
+      "Career keeps the first bounded failure and recovery context visible before retrying.",
+    requirement:
+      "One failed job or reliability incident; no unpaid balance, at most one incident",
   },
   "demand-scout": {
     id: "demand-scout",
@@ -243,24 +245,29 @@ export function prestigeLessonSignal(state: SimulationState): string | null {
   if (!id) return null;
   switch (id) {
     case "evidence-notebook": {
-      const coveragePercent = Math.round(
-        state.career.evaluation.coverage * 100,
-      );
-      const gapPercent = Math.max(
+      const coveragePercent = Math.max(
         0,
-        Math.round(PRESTIGE_MIN_COVERAGE * 100) - coveragePercent,
+        Math.floor(state.career.evaluation.coverage * 1000) / 10,
       );
-      return gapPercent > 0
-        ? `Evidence Notebook: ${coveragePercent}% covered; close the ${gapPercent}-point evidence gap before a public commitment.`
-        : "Evidence Notebook: private evidence is credible; compare the coverage and assessment before committing the next evening.";
+      const coverageText = `${coveragePercent.toFixed(1)}%`;
+      return privateEvidenceReady(state)
+        ? `Evidence Notebook: private evidence is credible at ${coverageText}; compare the evidence band before committing the next evening.`
+        : `Evidence Notebook: ${coverageText} covered, assessment ${state.career.evaluation.privateAssessment}; reach 72% with a credible assessment before committing.`;
     }
-    case "cost-map":
-      return `Cost Map: ${state.career.costsPaid.toFixed(2)} paid, ${state.career.unpaidCosts.toFixed(2)} unpaid; inspect route costs before allocating tonight.`;
+    case "cost-map": {
+      const paid = formatCompactCurrency(state.career.costsPaid, [
+        state.career.unpaidCosts,
+      ]);
+      const unpaid = formatCompactCurrency(state.career.unpaidCosts, [
+        state.career.costsPaid,
+      ]);
+      return `Cost Map: ${paid} paid / ${unpaid} unpaid; inspect route costs before allocating tonight.`;
+    }
     case "recovery-playbook": {
       const incidents =
         state.jobs.failed + state.career.evaluation.reliabilityIncidents;
       return incidents > 0
-        ? `Recovery Playbook: ${incidents} failure signal${incidents === 1 ? "" : "s"} recorded; review the cause before retrying the riskiest route.`
+        ? `Recovery Playbook: ${incidents} failure signal${incidents === 1 ? "" : "s"}; review the cause and clear any unpaid costs before retrying.`
         : "Recovery Playbook: keep the current work visible and prefer a bounded, observable retry when a failure appears.";
     }
     case "demand-scout":

@@ -7,7 +7,11 @@ import {
   sealSimulationState,
   tick,
 } from "./engine";
-import { prestigeReadiness } from "./prestige";
+import {
+  PRESTIGE_LESSONS,
+  prestigeLessonSignal,
+  prestigeReadiness,
+} from "./prestige";
 import { createOpportunityOffer } from "./opportunities";
 import type { SimulationState } from "./types";
 
@@ -52,6 +56,28 @@ function readyState(seed = 195_001): SimulationState {
       },
     },
   });
+}
+
+function withActiveLesson(
+  state: SimulationState,
+  activeLessonId: NonNullable<
+    SimulationState["meta"]["prestige"]
+  >["activeLessonId"],
+): SimulationState {
+  return {
+    ...state,
+    meta: {
+      ...state.meta,
+      prestige: {
+        ...(state.meta.prestige ?? {
+          count: 0,
+          earnedLessonIds: [],
+          activeLessonId: null,
+        }),
+        activeLessonId,
+      },
+    },
+  };
 }
 
 describe("Prestige", () => {
@@ -193,6 +219,108 @@ describe("Prestige", () => {
     expect(quote.forecastGrossQuote).toBeDefined();
     expect(quote.forecastDelta).toBeDefined();
     expect(quote.forecastGrossQuote).not.toBe(withoutLesson.forecastGrossQuote);
+  });
+
+  it("keeps Evidence Notebook truthful at the coverage and assessment boundaries", () => {
+    const state = readyState();
+    const thresholdSignal = prestigeLessonSignal(
+      withActiveLesson(state, "evidence-notebook"),
+    );
+    expect(thresholdSignal).toContain("private evidence is credible at 72.0%");
+
+    const justBelowThreshold = withActiveLesson(
+      {
+        ...state,
+        career: {
+          ...state.career,
+          evaluation: { ...state.career.evaluation, coverage: 0.7199 },
+        },
+      },
+      "evidence-notebook",
+    );
+    const roundedUpSignal = prestigeLessonSignal(justBelowThreshold);
+    expect(roundedUpSignal).toContain("71.9% covered");
+    expect(roundedUpSignal).not.toContain("private evidence is credible");
+
+    for (const privateAssessment of [
+      "failed",
+      "at-risk",
+      "inconclusive",
+    ] as const) {
+      const nonCredibleSignal = prestigeLessonSignal(
+        withActiveLesson(
+          {
+            ...state,
+            career: {
+              ...state.career,
+              evaluation: { ...state.career.evaluation, privateAssessment },
+            },
+          },
+          "evidence-notebook",
+        ),
+      );
+      expect(nonCredibleSignal).toContain(`assessment ${privateAssessment}`);
+      expect(nonCredibleSignal).not.toContain("private evidence is credible");
+    }
+  });
+
+  it("uses exact cost context and names both bounded Recovery signals", () => {
+    expect(PRESTIGE_LESSONS["cost-map"].requirement).toBe(
+      "Pay $3.00 in Career costs with no unpaid balance",
+    );
+    expect(PRESTIGE_LESSONS["recovery-playbook"].requirement).toContain(
+      "failed job or reliability incident",
+    );
+
+    const costSignal = prestigeLessonSignal(
+      withActiveLesson(
+        {
+          ...readyState(),
+          career: {
+            ...readyState().career,
+            costsPaid: 4.005,
+            unpaidCosts: 0.005,
+          },
+        },
+        "cost-map",
+      ),
+    );
+    expect(costSignal).toContain("$4.005 paid / $0.005 unpaid");
+
+    const failedJobSignal = prestigeLessonSignal(
+      withActiveLesson(
+        { ...readyState(), jobs: { ...readyState().jobs, failed: 1 } },
+        "recovery-playbook",
+      ),
+    );
+    const reliabilitySignal = prestigeLessonSignal(
+      withActiveLesson(
+        {
+          ...readyState(),
+          career: {
+            ...readyState().career,
+            evaluation: {
+              ...readyState().career.evaluation,
+              reliabilityIncidents: 1,
+            },
+          },
+        },
+        "recovery-playbook",
+      ),
+    );
+    expect(failedJobSignal).toContain("1 failure signal");
+    expect(reliabilitySignal).toContain("1 failure signal");
+  });
+
+  it("keeps the selected lesson signal after a fresh Prestige run", () => {
+    const restarted = applyCommand(readyState(), {
+      type: "PRESTIGE_RESTART",
+      lessonId: "cost-map",
+      seed: 195_102,
+    });
+    expect(prestigeLessonSignal(restarted)).toContain(
+      "$0.00 paid / $0.00 unpaid",
+    );
   });
 
   it("normalizes a malformed optional prestige rail without resetting the run", () => {

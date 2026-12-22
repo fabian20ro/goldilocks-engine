@@ -1,109 +1,82 @@
-# Candidate handoff — Round 195 Prestige
+# Candidate handoff — Round 196 Prestige signal repair
 
-Implementation base: `9526a2055da36d7b57e09d910c7f8f133ab51462`. Development
+Implementation base: `a1353de4e1293d0dc39e862664560d2f4d9e4142`. Development
 candidate only; independent verification and publication remain pending.
 
 ## Implemented behavior summary
 
-- Added a voluntary, milestone-gated Prestige restart available through the
-  normal Career/Run Ending surfaces. It previews earned lessons, the next
-  target, retained memory, and reset rails; it requires an explicit
-  confirmation and supports cancellation.
-- Added four distinct, permanently earned but bounded lessons: Evidence
-  Notebook, Cost Map, Recovery Playbook, and Demand Scout. Exactly one earned
-  lesson is active in each fresh run. The lessons expose contextual decision
-  guidance; Demand Scout adds a restrained workload forecast, never a flat
-  economy/production multiplier.
-- Prestige resets money, equipment, pipeline, queues, active/pending work,
-  automation, opportunities, Career/Research/Laboratory run state, and away
-  time together. Ending history, diagnostic unlocks, replay count, earned
-  lessons, and the selected lesson persist. Existing same-seed/next-seed
-  replay and ending commands remain unchanged.
-- Added optional-rail restore recovery for malformed Prestige data. Legacy
-  saves without the optional field remain valid and continue to read as empty
-  memory; malformed explicit Prestige data resets only that rail.
+- Prestige’s Evidence Notebook signal now calls the same `privateEvidenceReady`
+  predicate used by earning/readiness. It reports one-decimal coverage without
+  rounding a 71.9% value up to the 72% target, and shows the private assessment
+  when it is failed, at-risk, or inconclusive.
+- Cost Map copy uses the exact Career cost quantity (`$3.00` target and shared
+  currency formatting for paid/unpaid amounts). Recovery copy and requirement
+  explicitly describe either a failed job or a reliability incident, with the
+  existing unpaid-cost and incident bounds.
+- No lesson earning, reset, economy, production, or persistence rule changed.
+  The existing Prestige UI remains the only presentation surface; contextual
+  hints are compact and decision-oriented.
 
 ## Plan requirements covered
 
-- Covers plan §18 replay/meta-progression and the D-011 institutional-memory
-  contract: fresh runs, bounded non-economic lessons, persistent ending and
-  diagnostic history, deterministic replay preservation, and no universal
-  production bonus.
-- Covers the approved Prestige roadmap scope: visible milestone gate, one
-  retained strategy lesson, preview/next target, retained-vs-reset summary,
-  confirmation/cancel, normal-play access, compact Info disclosure, and no
-  extra destination or scroll-dependent surface.
-- The gate is `career.exitAchieved` plus 12 completed Jobs, credible private
-  evidence at 72% coverage, no unpaid costs, and one earned lesson; it does not
-  require `career.runEnding`, so the voluntary path is reachable during normal
-  play as well as from a frozen ending.
-- D-116 records the product boundary and safety contract. No `plan.md` or
-  immutable verifier report was edited.
+- Preserves plan §18’s bounded, non-universal institutional memory: lessons
+  change decision context, not output or economy.
+- Preserves D-116’s Evidence Notebook requirement (credible private assessment
+  plus 72% coverage) and Recovery Playbook boundary (first failed-job-or-
+  reliability signal, no unpaid balance, at most one reliability incident).
+- Adds normal, boundary, and lifecycle regression evidence for signal truth,
+  mill-level cost display, both Recovery signal paths, and retained copy after
+  a fresh Prestige run. No `plan.md` or immutable verifier report was edited.
 
 ## Verifier findings resolved
 
-- No unresolved verifier finding was assigned on the accepted Round 194 base.
-- Added Rule-of-Three evidence for normal restart/lesson effect, malformed
-  optional-rail recovery and invalid/duplicate command rejection, and
-  lifecycle reset/restore with pending work, automation, opportunities, and
-  offline automation cleared.
+- No unresolved verifier finding was assigned on the accepted Round 195 base.
+- Corrected the contextual signal defect identified for this round: rounded
+  coverage or a non-credible assessment can no longer produce the credible
+  Evidence Notebook hint.
 
 ## Setup, startup, and verification commands
 
 ```sh
 ./scripts/setup
 ./scripts/run
-npm test
 npx vitest run --coverage=false src/simulation/prestige.test.ts
 npm run format:check -- --ignore-unknown
 npm run lint -- --no-warn-ignored
 npm run typecheck
-E2E_PORT=5437 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+E2E_PORT=5452 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
   npm run test:e2e -- tests/e2e/prestige.spec.ts
-VERIFY_EVIDENCE_DIR=.cache/verification/round-195-final \
+VERIFY_EVIDENCE_DIR=.cache/verification/round-196-final \
   npm_config_cache="$PWD/.cache/npm" \
-  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5438 \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5453 \
   ./scripts/verify --profile=development
 ```
 
 `./scripts/setup` uses ignored repository-local npm/Playwright caches;
-`./scripts/run` uses deterministic loopback startup. Focused Prestige tests
-passed 8/8, full unit regression passed 676/676, format/lint/typecheck passed,
-and the focused pinned portrait browser suite passed 2/2 with host permission.
-The one canonical development gate ran before the final compatibility/UI repair
-and is recorded below; it is not being rerun in this thread by explicit
-instruction. M7B remains parked under D-044.
+`./scripts/run` uses deterministic loopback startup. The focused Prestige test
+file passed 11/11; format, lint, and typecheck passed; the pinned portrait
+Prestige browser suite passed 2/2 with host permission. The canonical command
+passed on this candidate. M7B remains parked under D-044.
 
 ## Important architectural decisions
 
-- D-116 keeps Prestige separate from RESET: RESET preserves the existing
-  replay/ending semantics, while `PRESTIGE_RESTART` is a distinct voluntary
-  command that can only consume a selected earned lesson and creates a fresh
-  deterministic run.
-- `MetaProgression.prestige` is optional for schema-7 compatibility. Current
-  valid data is preserved exactly; malformed explicit data is normalized to an
-  empty Prestige rail without discarding the surrounding run.
-- `refreshPrestigeProgress` derives lessons from visible state milestones and
-  is idempotent. Lesson effects are contextual-only; Demand Scout's forecast
-  is a decision signal in workload quotes, not a payout or production bonus.
-  Worker `tick()` refreshes the rail at the same durable boundary, so a lesson
-  is recorded immediately when its milestone settles.
-- Demand Scout computes a forward forecast for the Jobs card while preserving
-  the current locked gross quote; only the existing Predictive Routing
-  breakthrough applies a forecast delta to the live quote.
-- Evidence Notebook checks both the `credible` private assessment and 72%
-  coverage. Recovery Playbook deliberately treats one failed job or one
-  reliability incident as the first bounded recovery signal, while requiring
-  no unpaid costs and no more than one incident.
-- The UI stays in existing Career/Run Ending disclosures, with Info details
-  and explicit retained/reset copy; no global tab or scroll surface was added.
+- `prestigeLessonSignal` delegates the Evidence Notebook readiness decision to
+  `privateEvidenceReady`; it does not recreate a rounded display threshold.
+- Cost hints use `formatCompactCurrency` with both related amounts, retaining
+  mill precision whenever either paid or unpaid amount needs it.
+- Recovery remains information-only. The signal counts the existing aggregate
+  failed-job plus reliability-incident signals; it does not alter the lesson
+  earned predicate or any simulation outcome.
+- D-116 keeps Prestige separate from RESET and keeps the optional Prestige rail
+  schema-compatible. Existing Career/Run Ending disclosures and no-scroll
+  navigation remain unchanged.
 
 ## Known limitations and risks
 
-- Prestige currently offers four authored lessons; additional strategy lessons
-  require a later product decision and balance evidence.
-- The contextual lesson copy is intentionally conservative and information
-  only; it does not automate a choice or guarantee a run outcome.
+- Prestige offers four authored lessons; additional strategy lessons require a
+  later product decision and balance evidence.
+- Lesson hints are contextual only; they do not automate choices or guarantee
+  a run outcome.
 - M7B WebKit/native/performance/commercial lanes remain parked under D-044.
 - Independent Verifier review and publication remain pending; this is not an
   acceptance verdict.
@@ -112,37 +85,20 @@ instruction. M7B remains parked under D-044.
 
 - Full-release commercial verification and hosted deployment remain out of
   scope under D-044.
-- The exploratory `npm test -- --coverage=false` command was not a valid
-  package invocation because the package already supplies `--coverage`; the
-  canonical `npm test` command was run successfully instead.
-- The one canonical development verification command ran before the final
-  compatibility/UI repair. The independent Verifier must run it on the final
-  committed candidate.
 
 ## Focused evidence
 
-- `npx vitest run --coverage=false src/simulation/prestige.test.ts` — 8 tests
+- `npx vitest run --coverage=false src/simulation/prestige.test.ts` — 11 tests
   passed.
-- `npm test` — 676 tests across 125 files passed with coverage.
 - `npm run format:check -- --ignore-unknown`, `npm run lint -- --no-warn-ignored`,
   and `npm run typecheck` — passed.
-- `E2E_PORT=5446 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/prestige.spec.ts` — 2/2 passed at 393px and 320px with 200% text, reduced motion, reload, and offline context.
-- Repaired archived browser probes (`career-hierarchy`, `round-123`,
-  `verifier-round-031`, and `verifier-round-122`) — 10/10 passed after the
-  canonical compatibility/UI repair.
+- Unprivileged focused browser launch — loopback bind denied with `EPERM` by the
+  sandbox; no application process was left running.
+- `E2E_PORT=5452 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/prestige.spec.ts` — 2/2 passed at 393px and 320px with enlarged text, reduced motion, reload, and offline context after scoped host permission.
 
 ## Final evidence
 
-- `VERIFY_EVIDENCE_DIR=.cache/verification/round-195-final npm_config_cache="$PWD/.cache/npm" PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5438 ./scripts/verify --profile=development` — the one canonical run reached root-browser-pwa after catalog/setup/format/lint/typecheck, 675 unit tests, all balance lanes, build, and production audit passed. Its browser lane ran 462 tests: 453 passed and 9 failed before the final repair.
-- The 9 failures were the old exact-meta replay probe (`prestige` was added to
-  a no-memory RESET), and fixed-deck/clipped-controls probes caused by the
-  initial extra Prestige pager surface. The final candidate preserves missing
-  optional memory, gates the normal-play toggle on `exitAchieved`, and mounts
-  the panel only after an explicit controlled toggle; Worker-tick lesson
-  refresh, the no-economy Demand Scout regression, and the focused 10/10
-  archived rerun above pass these repaired paths.
-  No second canonical gate was run; independent verification must re-run the
-  canonical command on the final SHA.
+- `VERIFY_EVIDENCE_DIR=.cache/verification/round-196-final npm_config_cache="$PWD/.cache/npm" PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5453 ./scripts/verify --profile=development` — passed catalog/setup/format/lint/typecheck, 682 unit tests, all balance lanes, build, production audit, 462 root Chromium/PWA tests, and 2 Pages/offline tests. The development profile explicitly records the parked M7B commercial gate as blocked under D-044.
 
 Implementation base: `55573918b3436b0e07abd73ab16628dff61e6492`. Development
 candidate only; independent verification and publication remain pending.
