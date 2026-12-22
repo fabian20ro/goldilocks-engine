@@ -10,6 +10,7 @@ import {
   tick,
 } from "./engine";
 import { modules } from "./catalog";
+import { formatExactCurrency } from "./currency";
 import type { SimulationState } from "./types";
 
 function readyState(seed = 183_001): SimulationState {
@@ -75,6 +76,10 @@ describe("Auto Upgrades", () => {
       "auto-upgrades",
     );
     expect(
+      settled.autoUpgrades?.purchaseHistory?.[0]?.funding?.settlementEventId,
+    ).toBe(settled.lastSettlement?.ledgerEventId);
+    expect(settled.autoUpgrades?.positiveRealizedNet).toBeGreaterThan(0);
+    expect(
       settled.ledger.some(
         (event) =>
           event.id ===
@@ -126,6 +131,28 @@ describe("Auto Upgrades", () => {
     expect(restored.autoUpgrades?.enabled).toBe(false);
     expect(restored.autoUpgrades?.purchased).toBe(0);
     expect(restored.ownedModuleIds).toEqual(state.ownedModuleIds);
+  });
+
+  it("keeps prior positive funding valid after a later cumulative loss", () => {
+    const purchased = tick(
+      applyCommand(readyState(183_011), { type: "QUEUE_JOBS", count: 1 }),
+      60,
+    );
+    expect(purchased.autoUpgrades?.spent).toBeGreaterThan(0);
+    const laterLoss = sealSimulationState({
+      ...purchased,
+      jobs: {
+        ...purchased.jobs,
+        operatingCostsPaid: purchased.jobs.grossEarned + 10,
+      },
+    });
+    const restored = restoreSimulationState(laterLoss, laterLoss.seed);
+    expect(restored.autoUpgrades).toMatchObject({
+      enabled: true,
+      purchased: purchased.autoUpgrades?.purchased,
+      spent: purchased.autoUpgrades?.spent,
+      reinvestmentPool: purchased.autoUpgrades?.reinvestmentPool,
+    });
   });
 
   it("fails closed for missing or future unlock provenance", () => {
@@ -444,5 +471,70 @@ describe("Auto Upgrades", () => {
     expect(
       restoreSimulationState(manual, manual.seed).autoUpgrades?.purchaseHistory,
     ).toEqual(secondHistory);
+  });
+
+  it("rejects copied Worker markers on a manual purchase after positive earnings", () => {
+    const disabled = sealSimulationState({
+      ...readyState(183_012),
+      autoUpgrades: {
+        ...readyState(183_012).autoUpgrades!,
+        enabled: false,
+        reinvestmentPool: 0,
+      },
+    });
+    const earned = tick(
+      applyCommand(disabled, { type: "QUEUE_JOBS", count: 1 }),
+      60,
+    );
+    expect(earned.lastSettlement?.netChange).toBeGreaterThan(0);
+    const manual = applyCommand(earned, {
+      type: "BUY_MODULE",
+      moduleId: "precision-cleaner",
+    });
+    const purchase = manual.ledger.at(-1)!;
+    const noticeId = `evt-${manual.tick}-${manual.eventSequence + 1}`;
+    const forged = sealSimulationState({
+      ...manual,
+      eventSequence: manual.eventSequence + 1,
+      ledger: [
+        ...manual.ledger.map((event) =>
+          event.id === purchase.id
+            ? { ...event, capitalPurchaseSource: "auto-upgrades" as const }
+            : event,
+        ),
+        {
+          id: noticeId,
+          tick: manual.tick,
+          kind: "info" as const,
+          message: `Auto Upgrades reinvested ${formatExactCurrency(purchase.capitalPurchaseCost!)} in Precision Cleaner. Ownership is ready; equip, place, or activate it explicitly.`,
+        },
+      ],
+      autoUpgrades: {
+        ...manual.autoUpgrades!,
+        purchased: 1,
+        spent: purchase.capitalPurchaseCost!,
+        lastPurchaseId: purchase.capitalPurchaseId!,
+        lastPurchaseKind: purchase.capitalPurchaseType!,
+        purchaseHistory: [
+          {
+            ledgerEventId: purchase.id,
+            noticeEventId: noticeId,
+            provenance: "auto-upgrades" as const,
+            itemId: purchase.capitalPurchaseId!,
+            kind: purchase.capitalPurchaseType!,
+            cost: purchase.capitalPurchaseCost!,
+            tick: purchase.tick,
+          },
+        ],
+      },
+    });
+    const restored = restoreSimulationState(forged, forged.seed);
+    expect(restored.autoUpgrades).toMatchObject({
+      enabled: false,
+      purchased: 0,
+      spent: 0,
+      reinvestmentPool: 0,
+    });
+    expect(restored.resources.money).toBe(manual.resources.money);
   });
 });

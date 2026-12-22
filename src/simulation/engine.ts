@@ -113,6 +113,7 @@ import {
   type AutoRoutingPreset,
   type AutoRoutingState,
   type AutoRoutingStrategy,
+  type AutoUpgradeFundingEvidence,
   type AutoUpgradePurchaseKind,
   type AutoUpgradePurchaseProvenance,
   type AutoUpgradePurchaseRecord,
@@ -4078,6 +4079,142 @@ function autoUpgradePurchaseNotice(name: string, cost: number): string {
   return `Auto Upgrades reinvested ${formatExactCurrency(cost)} in ${name}. Ownership is ready; equip, place, or activate it explicitly.`;
 }
 
+function isPositiveSettlementLedgerEvidence(event: LedgerEvent): boolean {
+  return (
+    event.kind === "success" &&
+    event.settlementTaskId !== undefined &&
+    event.settlementNetChange !== undefined &&
+    Number.isFinite(event.settlementNetChange) &&
+    event.settlementNetChange > 0 &&
+    isSettlementLedgerPayloadValid(event)
+  );
+}
+
+function isAutoUpgradeFundingEvidenceValid(
+  value: unknown,
+): value is AutoUpgradeFundingEvidence {
+  if (typeof value !== "object" || value === null) return false;
+  const evidence = value as AutoUpgradeFundingEvidence;
+  const identity = parseLedgerEventId(evidence.settlementEventId);
+  return (
+    identity !== null &&
+    isText(evidence.settlementEventId, 128) &&
+    evidence.settlementEventId.length > 0 &&
+    Number.isSafeInteger(evidence.tick) &&
+    evidence.tick >= 0 &&
+    identity.tick === evidence.tick &&
+    Number.isFinite(evidence.positiveNet) &&
+    evidence.positiveNet > 0
+  );
+}
+
+function legacyAutoUpgradePositiveRealizedNet(state: SimulationState): number {
+  return round(
+    Math.max(0, state.jobs.grossEarned - state.jobs.operatingCostsPaid),
+    3,
+  );
+}
+
+function latestPositiveSettlementFunding(
+  state: SimulationState,
+): AutoUpgradeFundingEvidence | null {
+  for (let index = state.ledger.length - 1; index >= 0; index -= 1) {
+    const event = state.ledger[index];
+    const identity = event ? parseLedgerEventId(event.id) : null;
+    if (
+      !event ||
+      identity === null ||
+      identity.sequence > state.eventSequence ||
+      identity.tick !== event.tick ||
+      event.tick > state.tick ||
+      !isPositiveSettlementLedgerEvidence(event)
+    )
+      continue;
+    return {
+      settlementEventId: event.id,
+      tick: event.tick,
+      positiveNet: round(event.settlementNetChange!, 3),
+    };
+  }
+  return null;
+}
+
+function autoUpgradeFundingMatches(
+  state: SimulationState,
+  funding: AutoUpgradeFundingEvidence,
+  purchaseTick: number,
+  purchaseEventId?: string,
+): boolean {
+  if (
+    !isAutoUpgradeFundingEvidenceValid(funding) ||
+    funding.tick > purchaseTick ||
+    funding.tick > state.tick
+  )
+    return false;
+  const fundingIdentity = parseLedgerEventId(funding.settlementEventId);
+  if (
+    fundingIdentity === null ||
+    fundingIdentity.sequence > state.eventSequence
+  )
+    return false;
+  const purchaseIdentity =
+    purchaseEventId === undefined ? null : parseLedgerEventId(purchaseEventId);
+  if (
+    purchaseIdentity !== null &&
+    fundingIdentity.sequence >= purchaseIdentity.sequence
+  )
+    return false;
+  const retained = state.ledger.find(
+    (event) => event.id === funding.settlementEventId,
+  );
+  if (retained !== undefined) {
+    const retainedIdentity = parseLedgerEventId(retained.id);
+    return (
+      retainedIdentity !== null &&
+      retainedIdentity.tick === retained.tick &&
+      retained.tick === funding.tick &&
+      isPositiveSettlementLedgerEvidence(retained) &&
+      Math.abs(retained.settlementNetChange! - funding.positiveNet) <= 0.000_001
+    );
+  }
+  if (state.ledger.length === 0) return true;
+  const firstRetainedSequence = ledgerFirstRetainedSequence(state);
+  return (
+    firstRetainedSequence !== null &&
+    fundingIdentity.sequence < firstRetainedSequence
+  );
+}
+
+function legacyAutoUpgradeFundingForPurchase(
+  state: SimulationState,
+  purchaseEventId: string,
+  purchaseTick: number,
+): AutoUpgradeFundingEvidence | null {
+  const purchaseIndex = state.ledger.findIndex(
+    (event) => event.id === purchaseEventId,
+  );
+  const purchaseIdentity = parseLedgerEventId(purchaseEventId);
+  if (purchaseIndex < 0 || purchaseIdentity === null) return null;
+  for (let index = purchaseIndex - 1; index >= 0; index -= 1) {
+    const event = state.ledger[index];
+    const eventIdentity = event ? parseLedgerEventId(event.id) : null;
+    if (
+      !event ||
+      eventIdentity === null ||
+      eventIdentity.sequence >= purchaseIdentity.sequence ||
+      event.tick > purchaseTick ||
+      !isPositiveSettlementLedgerEvidence(event)
+    )
+      continue;
+    return {
+      settlementEventId: event.id,
+      tick: event.tick,
+      positiveNet: round(event.settlementNetChange!, 3),
+    };
+  }
+  return null;
+}
+
 function isAutoUpgradePurchaseRecordValid(
   value: unknown,
 ): value is AutoUpgradePurchaseRecord {
@@ -4102,6 +4239,8 @@ function isAutoUpgradePurchaseRecordValid(
         record.noticeEventId.length > 0)) &&
     (record.provenance === undefined ||
       record.provenance === AUTO_UPGRADE_PURCHASE_PROVENANCE) &&
+    (record.funding === undefined ||
+      isAutoUpgradeFundingEvidenceValid(record.funding)) &&
     isText(record.itemId, 128) &&
     record.itemId.length > 0 &&
     (record.kind === "hardware" ||
@@ -4150,10 +4289,17 @@ function legacyAutoUpgradePurchaseHistory(
         autoUpgradePurchaseNotice(item.name, purchase.capitalPurchaseCost)
     )
       continue;
+    const funding = legacyAutoUpgradeFundingForPurchase(
+      state,
+      purchase.id,
+      purchase.tick,
+    );
+    if (funding === null) continue;
     records.push({
       ledgerEventId: purchase.id,
       noticeEventId: notice.id,
       provenance: AUTO_UPGRADE_PURCHASE_PROVENANCE,
+      funding,
       itemId: purchase.capitalPurchaseId,
       kind: purchase.capitalPurchaseType,
       cost: purchase.capitalPurchaseCost,
@@ -4202,6 +4348,16 @@ function autoUpgradePurchaseLedgerMatches(
     purchaseIndex < 0 ? undefined : (state.ledger[purchaseIndex] ?? undefined);
   const item = autoUpgradePurchaseItem(record.kind, record.itemId);
   if (!item) return false;
+  if (
+    record.funding === undefined ||
+    !autoUpgradeFundingMatches(
+      state,
+      record.funding,
+      record.tick,
+      record.ledgerEventId,
+    )
+  )
+    return false;
   const expectedNotice = autoUpgradePurchaseNotice(item.name, record.cost);
   const noticeIndex =
     record.noticeEventId === undefined
@@ -4377,6 +4533,11 @@ function isAutoUpgradesStateValid(value: unknown): value is AutoUpgradesState {
     Number.isFinite(policy.reinvestmentPool) &&
     policy.reinvestmentPool >= 0 &&
     policy.reinvestmentPool <= AUTO_UPGRADES_MAX_POOL &&
+    (policy.positiveRealizedNet === undefined ||
+      (Number.isFinite(policy.positiveRealizedNet) &&
+        policy.positiveRealizedNet >= 0)) &&
+    (policy.lastFunding === undefined ||
+      isAutoUpgradeFundingEvidenceValid(policy.lastFunding)) &&
     Number.isSafeInteger(policy.purchased) &&
     policy.purchased >= 0 &&
     Number.isFinite(policy.spent) &&
@@ -4432,6 +4593,11 @@ function isAutoUpgradesStateConsistent(state: SimulationState): boolean {
           3,
         );
   const lastPurchase = purchaseHistory?.at(-1);
+  const positiveRealizedNet =
+    policy.positiveRealizedNet ?? legacyAutoUpgradePositiveRealizedNet(state);
+  const fundingAnchorConsistent =
+    policy.lastFunding === undefined ||
+    autoUpgradeFundingMatches(state, policy.lastFunding, state.tick);
   const purchaseHistoryOrdered =
     purchaseHistory !== null &&
     purchaseHistory.every((record, index) => {
@@ -4470,11 +4636,12 @@ function isAutoUpgradesStateConsistent(state: SimulationState): boolean {
     policy.manualCompleted <= manualCompleted &&
     watermarkConsistent &&
     (!policy.unlocked || autoUpgradesUnlockProgress(state).unlocked) &&
+    fundingAnchorConsistent &&
     purchaseHistoryConsistent &&
     policy.purchased <= state.jobs.completed + 1 &&
     policy.spent <= state.jobs.grossEarned + 0.000_001 &&
-    policy.reinvestmentPool <= state.jobs.grossEarned + 0.000_001 &&
-    policy.spent + policy.reinvestmentPool <= state.jobs.grossEarned + 0.000_001
+    positiveRealizedNet <= state.jobs.grossEarned + 0.000_001 &&
+    policy.spent + policy.reinvestmentPool <= positiveRealizedNet + 0.000_001
   );
 }
 
@@ -5289,6 +5456,15 @@ function maybeApplyAutoUpgrade(
     current.enabled && Number.isFinite(realizedNet) && realizedNet > 0
       ? round((realizedNet * current.investmentPercent) / 100, 3)
       : 0;
+  const positiveRealizedNet = current.enabled
+    ? current.positiveRealizedNet === undefined
+      ? legacyAutoUpgradePositiveRealizedNet(normalized)
+      : round(current.positiveRealizedNet + Math.max(0, realizedNet), 3)
+    : current.positiveRealizedNet;
+  const latestFunding =
+    current.enabled && realizedNet > 0
+      ? latestPositiveSettlementFunding(normalized)
+      : null;
   const staged: SimulationState = {
     ...normalized,
     autoUpgrades: {
@@ -5301,6 +5477,8 @@ function maybeApplyAutoUpgrade(
         Math.min(AUTO_UPGRADES_MAX_POOL, current.reinvestmentPool + earned),
         3,
       ),
+      positiveRealizedNet,
+      lastFunding: latestFunding ?? current.lastFunding,
     },
   };
   if (!current.enabled)
@@ -5350,6 +5528,20 @@ function maybeApplyAutoUpgrade(
   }
   const selected = preview.selected;
   const cost = selected.cost;
+  const funding = staged.autoUpgrades!.lastFunding;
+  if (
+    funding === undefined ||
+    !autoUpgradeFundingMatches(staged, funding, staged.tick)
+  )
+    return {
+      ...staged,
+      autoUpgrades: {
+        ...staged.autoUpgrades!,
+        lastReason:
+          "Waiting for a positive realized settlement to fund the next purchase.",
+        lastStopReason: "budget-building",
+      },
+    };
   if (
     staged.resources.money <
       staged.autoUpgrades!.reserveCash + cost - 0.000_001 ||
@@ -5437,7 +5629,7 @@ function maybeApplyAutoUpgrade(
     purchaseEvent.capitalPurchaseId !== selected.itemId ||
     purchaseEvent.capitalPurchaseType !== selected.kind ||
     purchaseEvent.capitalPurchaseCost !== cost ||
-    !isCapitalPurchaseLedgerEvidence(purchaseEvent)
+    !isAutoUpgradeCapitalPurchaseLedgerEvidence(purchaseEvent)
   )
     return staged;
   const committedWithHistory = {
@@ -5453,6 +5645,7 @@ function maybeApplyAutoUpgrade(
           cost,
           tick: purchaseEvent.tick,
           provenance: AUTO_UPGRADE_PURCHASE_PROVENANCE,
+          funding,
         },
       ],
     },
@@ -8695,6 +8888,7 @@ function applyValidCommand(
       );
       const strategy = command.strategy ?? current.strategy;
       const enabled = command.enabled && unlock.unlocked;
+      const enteringEnabled = enabled && !current.enabled;
       const nextPolicy: AutoUpgradesState = {
         ...current,
         unlocked: unlock.unlocked,
@@ -8709,6 +8903,14 @@ function applyValidCommand(
         investmentPercent,
         reserveCash,
         strategy,
+        positiveRealizedNet:
+          enteringEnabled && current.positiveRealizedNet === undefined
+            ? legacyAutoUpgradePositiveRealizedNet(normalized)
+            : current.positiveRealizedNet,
+        lastFunding:
+          enteringEnabled && current.lastFunding === undefined
+            ? (latestPositiveSettlementFunding(normalized) ?? undefined)
+            : current.lastFunding,
         lastReason: enabled
           ? `Auto Upgrades armed at ${investmentPercent.toFixed(0)}% reinvestment; ${strategy} ranking.`
           : unlock.unlocked

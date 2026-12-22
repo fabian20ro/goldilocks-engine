@@ -1,3 +1,116 @@
+# Candidate handoff — Round 188 Auto Upgrades durable settlement funding
+
+Implementation base: `3dcee0113d80cf4e5852cc94fdbb74ffd6980f60`. Development
+candidate only. Independent Verifier review and publication remain pending.
+
+## Implemented behavior summary
+
+- Auto Upgrades now retains cumulative positive realized settlement net. Later
+  cumulative losses cannot erase already-valid positive funding, while spent
+  capital plus the reinvestment pool remains bounded by durable positive net.
+- Every new automated purchase carries typed funding evidence: the exact
+  positive settlement event ID, settlement tick, and positive cash delta.
+  Retained settlement events are cross-checked against the ledger; evicted
+  evidence is accepted only through its old sequence boundary and durable
+  funding record.
+- Restore rejects positive-but-inconsistent pool/spend totals, copied Worker
+  markers on manual purchases, missing or malformed funding, future IDs, and
+  mismatched settlement identity without resetting the surrounding simulation.
+  The Auto Upgrades rail fails closed only.
+- Schema-7 legacy histories reconstruct only from retained typed Worker
+  purchase evidence and a retained positive settlement. Existing rollover and
+  rail-only reset behavior remains intact.
+
+## Plan requirements covered
+
+- Resolves V-187-001 and V-187-002 under D-109, D-108, and M7D-SAVE-002.
+- Preserves valid manual and automatic histories, ledger rollover, Auto Jobs
+  reserve/fee protection, exact ownership attribution, and safe-save behavior.
+  The explicit local accounting-consistency boundary is documented: deliberate
+  coherent rewriting of every offline field and its seal is outside scope.
+  No `plan.md` edit and no immutable verifier report edit.
+
+## Verifier findings resolved
+
+- V-187-001: reinvestment totals now require durable positive realized funding,
+  not merely gross earnings; previously valid positive funding survives later
+  losses without being erased.
+- V-187-002: manual purchases cannot satisfy Auto Upgrades provenance by
+  copying the Worker marker, notice, or optional history; funding must bind to
+  an actual positive settlement event and timing.
+- Allied coverage: positive-but-mismatched totals, multiple purchases, ledger
+  rollover/eviction, legacy reconstruction, future IDs, malformed evidence,
+  swapped/copy records, and rail-only recovery.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npm test
+npm run build:pages
+E2E_PORT=5415 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/round-183-auto-upgrades.spec.ts \
+  tests/e2e/round-175-auto-jobs.spec.ts \
+  tests/e2e/round-177-auto-routing.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-188-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5415 \
+  ./scripts/verify --profile=development
+```
+
+`./scripts/setup` uses ignored repository-local npm and Playwright caches;
+`./scripts/run` serves deterministic loopback startup. The final development
+gate exited 0: 623 unit tests across 115 files, all deterministic balance
+lanes, production build, zero production vulnerabilities, 454 Chromium/PWA
+tests, and 2 Pages/offline tests. M7B remains parked under D-044.
+
+## Important architectural decisions
+
+- D-109 establishes cumulative positive realized settlement net as the durable
+  local funding ledger. A later negative settlement does not subtract prior
+  positive funding; a new positive settlement adds only its positive delta.
+- `AutoUpgradeFundingEvidence` binds each automated purchase to a typed,
+  engine-authored positive settlement event, exact rounded net, and non-future
+  tick. Retained events must match exactly; evicted events require a valid old
+  sequence relationship. Missing explicit funding fails closed, while the
+  schema-7 legacy path reconstructs only from retained typed evidence.
+- Inconsistent optional Auto Upgrades data disables only that rail and keeps
+  resources, ownership, ledger, and the rest of the simulation recoverable.
+
+## Known limitations and risks
+
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- Auto Upgrades does not equip, place, or activate purchased assets.
+- The save boundary does not defend against a deliberate coherent rewrite of
+  all offline fields and the integrity seal; that case is outside the approved
+  local threat model.
+- Independent Verifier review and publication remain pending; this is not an
+  acceptance verdict.
+
+## Checks not run
+
+- Full-release commercial verification and hosted deployment remain out of
+  scope under D-044.
+- The first focused browser invocation could not bind loopback under sandbox
+  permissions; the same pinned 9-test suite passed with host permission.
+- No separate canonical retry was run after the successful Round 188 gate.
+
+## Focused evidence
+
+- `npx vitest run --coverage=false src/simulation/autoUpgrades.test.ts src/simulation/verifierRound183AutoUpgrades.test.ts src/simulation/verifierRound184AutoUpgrades.test.ts src/simulation/verifierRound185AutoUpgrades.test.ts src/simulation/verifierRound186AutoUpgrades.test.ts src/simulation/verifierRound187AutoUpgrades.test.ts src/simulation/autoJobs.test.ts src/simulation/autoRouting.test.ts` — 54 tests passed.
+- `npm test` — 623 tests across 115 files passed.
+- `npm run format:check`, `npm run lint`, `npm run typecheck`, and
+  `npm run build:pages` passed.
+- Focused browser suites passed 9/9 at supported portrait surfaces.
+
+## Final evidence
+
+- `VERIFY_EVIDENCE_DIR=.cache/verification/round-188-final npm_config_cache="$PWD/.cache/npm" PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5415 ./scripts/verify --profile=development` exited 0. Evidence records catalog validation, locked setup, formatting, lint, typecheck, 623 unit tests, all balance lanes, build, production audit, 454 Chromium/PWA tests, and 2 Pages/offline tests. M7B remains explicitly parked under D-044.
+
 # Candidate handoff — Round 187 Auto Upgrades typed Worker provenance
 
 Implementation base: `1b417da29b691a6921c2f9960402e5d938098ee5`. Development

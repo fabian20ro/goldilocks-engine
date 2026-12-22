@@ -2899,3 +2899,23 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
 - **Reversal condition:** Remove or revise this policy only after a deterministic
   balance/playtest slice demonstrates that its ranking, reserve, or ownership
   handoff is unclear or universally dominant.
+
+## D-109 — Auto Upgrades uses a local accounting-consistency boundary
+
+- **Decision:** Per explicit user approval, the save boundary validates durable
+  internal accounting consistency for Auto Upgrades but does not promise
+  protection against a deliberate rewrite of every offline field and its
+  integrity seal. A coherent, fully rewritten local snapshot is outside the
+  threat model; inconsistent optional automation evidence still fails closed.
+- **Funding boundary:** Retain cumulative positive realized settlement net,
+  without subtracting later losses, and bind each automated purchase to a
+  positive settlement event ID, exact positive cash delta, and non-future tick.
+  Retained settlement events are cross-checked; evicted events remain valid
+  only through their durable positive evidence and old sequence boundary.
+- **Legacy/rollover boundary:** Schema-7 histories without the new funding
+  evidence reconstruct only from a retained typed Worker purchase plus a
+  retained positive settlement. Fully evicted histories require durable
+  evidence; ambiguous legacy or copied-marker records reset only Auto Upgrades.
+- **Recovery boundary:** A malformed or internally inconsistent optional rail
+  preserves the surrounding simulation, ownership, resources, and ledger while
+  replacing only the automation policy with its disabled safe default.

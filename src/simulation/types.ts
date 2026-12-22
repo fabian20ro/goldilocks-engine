@@ -970,6 +970,13 @@ export type AutoUpgradePurchaseKind = "hardware" | "module" | "expansion";
 /** The only provenance a Worker-owned Auto Upgrades purchase may carry. */
 export type AutoUpgradePurchaseProvenance = "auto-upgrades";
 
+/** Durable evidence for one positive realized settlement that funded policy. */
+export interface AutoUpgradeFundingEvidence {
+  settlementEventId: string;
+  tick: number;
+  positiveNet: number;
+}
+
 /** Durable provenance for one unique automated capital purchase. */
 export interface AutoUpgradePurchaseRecord {
   /** Exact capital-purchase ledger event when it remains in the bounded ledger. */
@@ -978,6 +985,8 @@ export interface AutoUpgradePurchaseRecord {
   noticeEventId?: string;
   /** Durable Worker-only provenance when both ledger events have rolled out. */
   provenance?: AutoUpgradePurchaseProvenance;
+  /** Positive settlement evidence available when this purchase was funded. */
+  funding?: AutoUpgradeFundingEvidence;
   itemId: string;
   kind: AutoUpgradePurchaseKind;
   cost: number;
@@ -1008,6 +1017,10 @@ export interface AutoUpgradesState {
   strategy: AutoUpgradeStrategy;
   /** Positive realized profit waiting for an eligible catalogue item. */
   reinvestmentPool: number;
+  /** Cumulative positive settlement net observed while this rail was active. */
+  positiveRealizedNet?: number;
+  /** Latest positive settlement retained as a durable rollover anchor. */
+  lastFunding?: AutoUpgradeFundingEvidence;
   purchased: number;
   spent: number;
   /** Durable unique paid ownership evidence; survives bounded ledger rollover. */
