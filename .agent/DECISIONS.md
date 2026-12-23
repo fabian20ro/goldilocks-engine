@@ -3213,3 +3213,18 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   floor-space investment ($7 cumulative), preserving their original purchase
   assertions. The default 3.0/3.0 full-rack state remains separate evidence for
   machine and pipeline denial, including the rare project reward path.
+
+## D-124 — Lab starts use ordered projected capacity and truthful remedies
+
+- **Simulation boundary:** Evaluate each queued Laboratory start against a
+  projected active lane before committing it, then apply that mutation before
+  evaluating the next pipeline in the same tick. Active work and waiting queues
+  are never discarded when a later start would exceed power, cooling, or space.
+- **Warning boundary:** Emit one overload warning per latest warning message
+  while the same condition persists. Power/cooling overload may recommend the
+  no-spend Staggered mode when Balanced is active; a space-only overload must
+  recommend floor-space capacity instead.
+- **Presentation boundary:** Each bounded upgrade shows the simulation-derived
+  current→next capacity and exact cost in the compact Lab rail. Tier three is
+  rendered as MAX with current capacity, and Info describes Balanced and
+  Staggered behavior separately.

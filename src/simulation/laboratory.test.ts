@@ -14,6 +14,7 @@ import {
 import { runEndingScenario } from "./evaluationBalance";
 import {
   laboratoryEntryReadiness,
+  laboratoryInfrastructureCapacityPreview,
   laboratoryInfrastructureMetrics,
   laboratoryInfrastructureUpgradeCost,
   laboratoryPipelineReadiness,
@@ -212,6 +213,11 @@ describe("Local Laboratory endgame", () => {
   it("blocks a late full-rack run under power and cooling overload, then recovers without spend", () => {
     let state = preparedRun(20260720);
     state = applyCommand(state, {
+      type: "QUEUE_LAB_RUN",
+      pipelineId: "reproducibility",
+    });
+    state = tick(state, 1);
+    state = applyCommand(state, {
       type: "UPGRADE_LAB_INFRASTRUCTURE",
       upgrade: "space",
     });
@@ -229,23 +235,13 @@ describe("Local Laboratory endgame", () => {
     });
     state = applyCommand(state, {
       type: "QUEUE_LAB_RUN",
-      pipelineId: "reproducibility",
+      pipelineId: "research",
     });
     state = tick(state, 1);
     const overloaded = laboratoryInfrastructureMetrics(state.laboratory);
     expect(overloaded.powerOverload).toBe(true);
     expect(overloaded.thermalOverload).toBe(true);
     expect(overloaded.spaceOverload).toBe(false);
-
-    state = applyCommand(state, {
-      type: "QUEUE_LAB_RUN",
-      pipelineId: "research",
-    });
-    const queued = state.laboratory.pipelines.find(
-      (pipeline) => pipeline.id === "research",
-    );
-    expect(queued?.waitingRuns).toBeGreaterThan(0);
-    state = tick(state, 1);
     expect(state.ledger.at(-1)?.message).toContain(
       "overloaded on power, cooling",
     );
@@ -257,6 +253,142 @@ describe("Local Laboratory endgame", () => {
     const recovered = laboratoryInfrastructureMetrics(state.laboratory);
     expect(recovered.overloaded).toBe(false);
     expect(state.resources.money).toBe(moneyBeforeMode);
+  });
+
+  it("starts eligible lanes in order, preserves blocked queues, and recovers after capacity improves", () => {
+    let state = preparedRun(20260722);
+    state = tick(state, 1);
+    state = applyCommand(state, {
+      type: "UPGRADE_LAB_INFRASTRUCTURE",
+      upgrade: "space",
+    });
+    state = applyCommand(state, {
+      type: "BUY_LAB_MACHINE",
+      machineId: "evidence-rig",
+    });
+    state = applyCommand(state, {
+      type: "UPGRADE_LAB_INFRASTRUCTURE",
+      upgrade: "space",
+    });
+    state = applyCommand(state, {
+      type: "BUY_LAB_MACHINE",
+      machineId: "archive-node",
+    });
+    state = tick(state, 1);
+    state = applyCommand(state, {
+      type: "QUEUE_LAB_RUN",
+      pipelineId: "reproducibility",
+    });
+    const before = state.laboratory.pipelines.find(
+      (pipeline) => pipeline.id === "reproducibility",
+    );
+    state = tick(state, 1);
+    const blocked = state.laboratory.pipelines.find(
+      (pipeline) => pipeline.id === "reproducibility",
+    );
+    expect(blocked?.activeRun).toBeNull();
+    expect(blocked?.waitingRuns).toBe(before?.waitingRuns);
+    expect(
+      state.laboratory.pipelines.filter((pipeline) => pipeline.activeRun),
+    ).toHaveLength(1);
+    expect(
+      laboratoryInfrastructureMetrics(state.laboratory).powerOverload,
+    ).toBe(false);
+
+    state = applyCommand(state, {
+      type: "UPGRADE_LAB_INFRASTRUCTURE",
+      upgrade: "cooling",
+    });
+    state = applyCommand(state, {
+      type: "UPGRADE_LAB_INFRASTRUCTURE",
+      upgrade: "power",
+    });
+    state = tick(state, 1);
+    const recovered = state.laboratory.pipelines.find(
+      (pipeline) => pipeline.id === "reproducibility",
+    );
+    expect(recovered?.activeRun).not.toBeNull();
+    expect(recovered?.waitingRuns).toBe(0);
+    expect(
+      state.laboratory.pipelines.filter((pipeline) => pipeline.activeRun),
+    ).toHaveLength(2);
+  });
+
+  it("bounds a repeated overload warning and names floor space without suggesting staggered load", () => {
+    let state = createLaboratoryBalanceState(20260723);
+    state = sealSimulationState({
+      ...state,
+      laboratory: {
+        ...state.laboratory,
+        machines: [
+          { id: "bench-node", acquiredAtTick: 0 },
+          { id: "parallel-rack", acquiredAtTick: 1 },
+          { id: "evidence-rig", acquiredAtTick: 2 },
+        ],
+        pipelines: [
+          {
+            ...state.laboratory.pipelines[0]!,
+            waitingRuns: 1,
+            machineIds: ["bench-node"],
+          },
+        ],
+      },
+    });
+    state = tick(state, 1);
+    const warning = state.ledger.at(-1)?.message ?? "";
+    expect(warning).toContain("overloaded on space");
+    expect(warning).not.toContain("staggered");
+    const warningCount = (message: string) =>
+      state.ledger.filter((event) => event.message === message).length;
+    expect(warningCount(warning)).toBe(1);
+    state = tick(state, 1);
+    expect(warningCount(warning)).toBe(1);
+    expect(state.laboratory.pipelines[0]?.waitingRuns).toBe(1);
+  });
+
+  it("keeps staggered scheduling deterministic and visibly useful at maximum tier", () => {
+    const base = applyCommand(
+      applyCommand(preparedRun(20260724), {
+        type: "QUEUE_LAB_RUN",
+        pipelineId: "reproducibility",
+      }),
+      { type: "SET_LAB_INFRASTRUCTURE_MODE", mode: "staggered" },
+    );
+    const first = tick(base, 1);
+    const second = tick(base, 1);
+    expect(first.laboratory).toEqual(second.laboratory);
+    const active = first.laboratory.pipelines.filter(
+      (pipeline) => pipeline.activeRun,
+    );
+    expect(active).toHaveLength(2);
+    expect(active[0]?.activeRun?.elapsedHours).toBeGreaterThan(0);
+    expect(active[1]?.activeRun?.elapsedHours).toBe(0);
+
+    const maxedBase = preparedRun(20260725);
+    const maxed = sealSimulationState({
+      ...maxedBase,
+      laboratory: {
+        ...maxedBase.laboratory,
+        infrastructure: {
+          powerTier: 3,
+          coolingTier: 3,
+          spaceTier: 3,
+          mode: "balanced",
+          totalInvestment: 118,
+          lastActionTick: null,
+        },
+      },
+    });
+    expect(
+      laboratoryInfrastructureCapacityPreview(maxed.laboratory, "power"),
+    ).toEqual({
+      current: 0.38,
+      next: null,
+      unit: "kW",
+    });
+    expect(laboratoryInfrastructureUpgradeCost(maxed.laboratory, "power")).toBe(
+      null,
+    );
   });
   it("supports a coherent multi-machine, parallel, reproducible route", () => {
     const state = runLaboratoryBalance(20260715);

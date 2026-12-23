@@ -1,3 +1,111 @@
+# Candidate handoff — Round 203 Infrastructure Management follow-up
+
+Implementation base: `320509725cef3b6492fcb665eedb52083172938f`. Development
+candidate only; candidate SHA is assigned at commit. Independent Verifier review
+and publication remain pending.
+
+## Implemented behavior summary
+
+- Corrects Infrastructure Info semantics: Balanced load now describes full
+  parallel power/heat, while only Staggered load claims the 20% power/heat
+  reduction and one-lane quantum.
+- Shows every paid tier choice as a compact, truthful before→after capacity
+  preview with the exact next cost. Tier labels, previews, prices, MAX state,
+  and accessible button names remain readable at 320px large text and 393px.
+- Makes Laboratory starts deterministic and capacity-aware: each candidate
+  start is projected into the current Lab before it commits, and each pipeline
+  sees prior starts/completions in the same advance. Blocked queues and active
+  work remain intact; upgrades can unblock work without a deadlock.
+- Bounds repeated identical overload warnings and gives reason-specific actions:
+  power/cooling can recommend Staggered or paid headroom, while space only
+  recommends floor-space capacity.
+
+## Plan requirements covered
+
+- Covers only Laboratory Expansion step 2: energy, cooling, physical space, and
+  capacity decisions for existing Lab machines and pipelines.
+- Preserves D-040 Lab paths, accounting, earned rewards, active runs, pause,
+  reload, offline, automation, Prestige, and ending behavior. No other
+  expansion step or primary navigation destination was added.
+- Keeps the current dark blue, amber, cyan, slate, and salmon warning palette;
+  no emoji, neon green/purple theme, or text-heavy primary surface was added.
+
+## Verifier findings resolved
+
+- Parent-directed Round 203 repair: Balanced Info no longer makes the false
+  20%-reduction claim.
+- Parent-directed Round 203 repair: 320px large-text tier labels and prices no
+  longer clip, and each upgrade exposes an actual current→next capacity preview.
+- Parent-directed Round 203 repair: stale `activeCount` no longer permits
+  simultaneous starts past power/thermal capacity; ordered starts retain queues
+  and recover after explicit headroom is added.
+- Parent-directed Round 203 repair: identical overload warnings are deduplicated
+  and a space-only overload never recommends Staggered load.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npx vitest run --coverage=false \
+  src/simulation/laboratory.test.ts \
+  src/simulation/verifierRound202Infrastructure.test.ts
+E2E_PORT=5512 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/round-201-infrastructure.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-203-final \
+  ./scripts/verify --profile development
+```
+
+`./scripts/setup` uses ignored repository-local npm/Playwright caches;
+`./scripts/run` uses deterministic loopback startup. Focused simulation checks
+passed 22/22. Focused Infrastructure Playwright checks passed 2/2 at 393px and
+320px with enlarged text. The single canonical development gate passed the
+verification catalog, setup, format, lint, typecheck, 129 unit files / 702
+tests, all balance lanes (including 20,001 upgrade seeds), build, production
+audit, 476 root browser tests, and 2 Pages-offline tests. Browser/server binding
+required scoped host permission; no application process remained afterward.
+Evidence is retained in `.cache/verification/round-203-final/`.
+
+## Important architectural decisions
+
+- `startLaboratoryRun` evaluates a projected copy of the Lab with the candidate
+  active lane before decrementing its queue. `advanceLaboratory` now applies
+  each pipeline mutation to `next` before evaluating the next pipeline, so
+  same-tick starts observe the real projected active count.
+- Overload copy is derived from the post-advance metrics and de-duplicated
+  against the latest warning event. Remedies are split by load type so the
+  free Staggered action is never presented as a space upgrade.
+- `laboratoryInfrastructureCapacityPreview` uses the same bounded tier formulas
+  as the metrics and upgrade costs. The UI therefore cannot advertise a
+  capacity that the simulation does not grant; tier three visibly reports MAX.
+
+## Known limitations and risks
+
+- Infrastructure demand is a deterministic planning model, not an electrical
+  simulation; it intentionally stays legible and bounded for the Lab endgame.
+- Staggered mode advances one active lane per quantum, so it trades throughput
+  for headroom rather than creating free capacity.
+- WebKit/native/performance/commercial lanes remain parked under D-044 because
+  this was the development profile. Independent Verifier review and publication
+  remain pending; this is not an acceptance verdict.
+
+## Checks not run
+
+- The full-release M7B WebKit, native accessibility, mobile-performance, and
+  commercial lanes were not run; the development profile explicitly parks them
+  under D-044.
+- No hosted publication was performed by the Implementer.
+
+## Final evidence
+
+- `npx vitest run --coverage=false src/simulation/laboratory.test.ts src/simulation/verifierRound202Infrastructure.test.ts` — 22 tests passed.
+- `E2E_PORT=5512 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-201-infrastructure.spec.ts` — 2 tests passed.
+- `VERIFY_EVIDENCE_DIR=.cache/verification/round-203-final ./scripts/verify --profile development` — passed all local development lanes; M7B commercial gate explicitly remained parked under D-044.
+- Screenshots inspected: `output/playwright/round-203/infrastructure-393.png` and `output/playwright/round-203/infrastructure-320-large.png`.
+- No publication is performed by the Implementer.
+
+Historical handoffs follow below.
+
 # Candidate handoff — Round 202 Lab infrastructure repair
 
 Implementation base: `e404d71a67ca4a4b073d7ceaa11f1969ef18272b`. Development

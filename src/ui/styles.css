@@ -17624,12 +17624,31 @@ html[data-text-scale="large"]
 .lab-infrastructure-upgrade {
   display: grid;
   gap: 0.15rem;
+  align-content: center;
+  min-width: 0;
   text-align: left;
 }
 
 .lab-infrastructure-upgrade small {
   color: var(--muted);
   font-size: 0.58rem;
+}
+
+.lab-infrastructure-upgrade-label,
+.lab-infrastructure-upgrade-preview,
+.lab-infrastructure-upgrade-price {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+.lab-infrastructure-upgrade-preview {
+  color: #c4ccd7 !important;
+}
+
+.lab-infrastructure-upgrade-price {
+  color: var(--acid) !important;
 }
 
 .lab-infrastructure-info {
@@ -17807,6 +17826,23 @@ html[data-text-scale="large"]
   line-height: 1;
   text-overflow: clip;
   white-space: nowrap;
+}
+
+html[data-text-scale="large"]
+  .laboratory-content
+  .lab-infrastructure-upgrade-label {
+  font-size: 8px;
+  letter-spacing: -0.02em;
+}
+
+html[data-text-scale="large"]
+  .laboratory-content
+  .lab-infrastructure-upgrade-preview,
+html[data-text-scale="large"]
+  .laboratory-content
+  .lab-infrastructure-upgrade-price {
+  font-size: 7px;
+  letter-spacing: -0.02em;
 }
 
 html[data-text-scale="large"]
@@ -18160,6 +18196,21 @@ html[data-text-scale="large"]
     line-height: 1.05;
     text-overflow: clip;
     white-space: nowrap;
+  }
+
+  html[data-text-scale="large"]
+    .laboratory-content
+    .lab-infrastructure-upgrade-label {
+    font-size: 8px;
+  }
+
+  html[data-text-scale="large"]
+    .laboratory-content
+    .lab-infrastructure-upgrade-preview,
+  html[data-text-scale="large"]
+    .laboratory-content
+    .lab-infrastructure-upgrade-price {
+    font-size: 7px;
   }
 
   html[data-text-scale="large"] .laboratory-content .laboratory-meter-grid {

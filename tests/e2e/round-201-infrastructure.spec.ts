@@ -93,8 +93,13 @@ test("infrastructure shows load, upgrade cost, and no-spend staggered mode", asy
   await expect(panel.getByText("Info", { exact: true })).toBeVisible();
   const info = panel.getByText("Info", { exact: true });
   await info.click();
-  await expect(panel.getByText(/lowers power and heat by 20%/)).toBeVisible();
+  await expect(
+    panel.getByText(
+      /Balanced load keeps eligible lanes parallel at full power and heat/,
+    ),
+  ).toBeVisible();
   await info.click();
+  await expect(panel.getByText("0.14→0.22 kW", { exact: true })).toBeVisible();
   await expect(
     panel.getByText("Upgrade · $6.00", { exact: true }),
   ).toBeVisible();
@@ -118,9 +123,10 @@ test("infrastructure shows load, upgrade cost, and no-spend staggered mode", asy
   await expect(
     panel.getByText("Power grid · T1", { exact: true }),
   ).toBeVisible();
+  await expect(panel.getByText("0.22→0.3 kW", { exact: true })).toBeVisible();
   await expect(page.getByText("$44.00", { exact: true })).toBeVisible();
   await page.screenshot({
-    path: "output/playwright/round-201/infrastructure-393.png",
+    path: "output/playwright/round-203/infrastructure-393.png",
   });
 
   await page.getByRole("tab", { name: "Lab room" }).click();
@@ -169,6 +175,30 @@ test("infrastructure remains compact with enlarged text", async ({ page }) => {
   const panel = page.getByRole("region", { name: "Infrastructure" });
   await expect(panel).toBeVisible();
   await expect(panel.getByText("Info", { exact: true })).toBeVisible();
+  await expect(
+    panel.getByText("Power grid · T0", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    panel.getByText("Cooling loop · T0", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    panel.getByText("Floor space · T0", { exact: true }),
+  ).toBeVisible();
+  await expect(panel.getByText("0.14→0.22 kW", { exact: true })).toBeVisible();
+  await expect(panel.getByText("1.7→2.28 heat", { exact: true })).toBeVisible();
+  await expect(panel.getByText("3.0→4.5 slots", { exact: true })).toBeVisible();
+  const info = panel.getByText("Info", { exact: true });
+  await info.click();
+  const infoCopy = panel.locator(".lab-infrastructure-info p");
+  await expect(infoCopy).toContainText(
+    "Balanced load keeps eligible lanes parallel",
+  );
+  const infoGeometry = await infoCopy.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    return { bottom: box.bottom, viewport: innerHeight };
+  });
+  expect(infoGeometry.bottom).toBeLessThanOrEqual(infoGeometry.viewport + 1);
+  await info.click();
   const upperStats = page.locator(".laboratory-meter-grid");
   const upperStatsGeometry = await upperStats.evaluate((node) => ({
     clientWidth: node.clientWidth,
@@ -198,7 +228,7 @@ test("infrastructure remains compact with enlarged text", async ({ page }) => {
     );
   expect(Math.min(...touchHeights)).toBeGreaterThanOrEqual(44);
   await page.screenshot({
-    path: "output/playwright/round-201/infrastructure-320-large.png",
+    path: "output/playwright/round-203/infrastructure-320-large.png",
   });
   const geometry = await panel.evaluate((node) => {
     const box = node.getBoundingClientRect();

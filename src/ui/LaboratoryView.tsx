@@ -9,6 +9,7 @@ import {
 } from "../simulation/laboratoryCatalog";
 import {
   laboratoryInfrastructureMetrics,
+  laboratoryInfrastructureCapacityPreview,
   laboratoryInfrastructureModeLabel,
   laboratoryInfrastructureState,
   laboratoryInfrastructureUpgradeCost,
@@ -567,20 +568,44 @@ function LaboratoryInfrastructurePanel({
               upgrade,
             );
             const tier = infrastructure[`${upgrade}Tier`];
+            const capacity = laboratoryInfrastructureCapacityPreview(
+              state.laboratory,
+              upgrade,
+            );
+            const formatCapacity = (value: number) => {
+              const fixed = value.toFixed(
+                capacity.unit === "slots" ? 1 : capacity.unit === "kW" ? 3 : 2,
+              );
+              return capacity.unit === "slots"
+                ? fixed
+                : fixed.replace(/0+$/, "").replace(/\.$/, "");
+            };
+            const capacityLabel =
+              capacity.next === null
+                ? `MAX · ${formatCapacity(capacity.current)} ${capacity.unit}`
+                : `${formatCapacity(capacity.current)}→${formatCapacity(capacity.next)} ${capacity.unit}`;
+            const actionLabel =
+              cost === null
+                ? `${upgradeLabels[upgrade]} tier ${tier}; maximum capacity ${formatCapacity(capacity.current)} ${capacity.unit}`
+                : `${upgradeLabels[upgrade]} tier ${tier}; capacity ${formatCapacity(capacity.current)} to ${formatCapacity(capacity.next ?? capacity.current)} ${capacity.unit}; upgrade for $${cost.toFixed(2)}`;
             return (
               <button
                 type="button"
                 className="text-action lab-infrastructure-upgrade"
                 key={upgrade}
+                aria-label={actionLabel}
                 disabled={cost === null || state.resources.money < (cost ?? 0)}
                 onClick={() =>
                   command({ type: "UPGRADE_LAB_INFRASTRUCTURE", upgrade })
                 }
               >
-                <span>
+                <span className="lab-infrastructure-upgrade-label">
                   {upgradeLabels[upgrade]} · T{tier}
                 </span>
-                <small>
+                <small className="lab-infrastructure-upgrade-preview">
+                  {capacityLabel}
+                </small>
+                <small className="lab-infrastructure-upgrade-price">
                   {cost === null ? "MAX" : `Upgrade · $${cost.toFixed(2)}`}
                 </small>
               </button>
@@ -591,9 +616,11 @@ function LaboratoryInfrastructurePanel({
       <details className="lab-infrastructure-info">
         <summary>Info</summary>
         <p>
-          {laboratoryInfrastructureModeLabel(infrastructure.mode)} lowers power
-          and heat by 20% while advancing one active lane at a time. Capacity
-          upgrades cost money and remain visible before purchase.
+          {infrastructure.mode === "staggered"
+            ? `${laboratoryInfrastructureModeLabel(infrastructure.mode)} lowers power and heat by 20% and advances one active lane at a time. Balanced load restores parallel throughput. `
+            : `${laboratoryInfrastructureModeLabel(infrastructure.mode)} keeps eligible lanes parallel at full power and heat. Staggered load lowers power and heat by 20% and advances one active lane at a time. `}
+          Capacity upgrades show the current → next headroom and cost before
+          purchase.
         </p>
       </details>
     </section>

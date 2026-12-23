@@ -55,6 +55,12 @@ export interface LaboratoryInfrastructureMetrics {
   health: number;
 }
 
+export interface LaboratoryInfrastructureCapacityPreview {
+  current: number;
+  next: number | null;
+  unit: "kW" | "heat" | "slots";
+}
+
 export function createInitialLaboratoryInfrastructure(): LaboratoryInfrastructureState {
   return {
     powerTier: 0,
@@ -197,6 +203,31 @@ export function laboratoryInfrastructureUpgradeCost(
   return tier >= LAB_INFRASTRUCTURE_MAX_TIER
     ? null
     : (LAB_INFRASTRUCTURE_UPGRADE_COSTS[upgrade][tier] ?? null);
+}
+
+export function laboratoryInfrastructureCapacityPreview(
+  state: Pick<LaboratoryState, "machines" | "pipelines" | "infrastructure">,
+  upgrade: LaboratoryInfrastructureUpgrade,
+): LaboratoryInfrastructureCapacityPreview {
+  const infrastructure = laboratoryInfrastructureState(state);
+  const metrics = laboratoryInfrastructureMetrics(state);
+  const tier = infrastructure[`${upgrade}Tier`];
+  const current =
+    upgrade === "power"
+      ? metrics.powerCapacity
+      : upgrade === "cooling"
+        ? metrics.coolingCapacity
+        : metrics.spaceCapacity;
+  const unit =
+    upgrade === "power" ? "kW" : upgrade === "cooling" ? "heat" : "slots";
+  if (tier >= LAB_INFRASTRUCTURE_MAX_TIER) return { current, next: null, unit };
+  const next =
+    upgrade === "power"
+      ? round(0.14 + (tier + 1) * 0.08, 3)
+      : upgrade === "cooling"
+        ? round(1.7 + (tier + 1) * 0.58, 2)
+        : round(3 + (tier + 1) * 1.5, 2);
+  return { current, next, unit };
 }
 
 export function laboratoryInfrastructureModeLabel(

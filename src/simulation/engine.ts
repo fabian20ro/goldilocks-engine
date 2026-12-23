@@ -7269,8 +7269,25 @@ function startLaboratoryRun(
     pipeline.machineIds.some((machineId) => occupiedMachineIds.has(machineId))
   )
     return pipeline;
-  if (laboratoryInfrastructureMetrics(laboratory).overloaded) return pipeline;
   const duration = laboratoryRunDuration(laboratory, pipeline.id);
+  const projectedLaboratory = {
+    ...laboratory,
+    pipelines: laboratory.pipelines.map((item) =>
+      item.id === pipeline.id
+        ? {
+            ...item,
+            activeRun: {
+              startedAtTick: tick,
+              elapsedHours: 0,
+              expectedDurationHours: duration.hours,
+              committedCost: duration.cost,
+            },
+          }
+        : item,
+    ),
+  };
+  if (laboratoryInfrastructureMetrics(projectedLaboratory).overloaded)
+    return pipeline;
   return {
     ...pipeline,
     waitingRuns: pipeline.waitingRuns - 1,
@@ -7290,26 +7307,63 @@ function advanceLaboratory(
   if (!state.laboratory.unlocked || elapsedSeconds <= 0) return state;
   const elapsedHours = (elapsedSeconds * SIMULATION_TIME_SCALE) / 3_600;
   let next = refreshLaboratoryAccess(state);
-  const infrastructure = laboratoryInfrastructureMetrics(next.laboratory);
   const completedEvents: {
     kind: "success" | "failure";
     message: string;
   }[] = [];
   let staggeredSlotUsed = false;
-  const pipelines = next.laboratory.pipelines.map((pipeline) => {
+  const pipelineIds = next.laboratory.pipelines.map((pipeline) => pipeline.id);
+  for (const pipelineId of pipelineIds) {
+    const pipeline = next.laboratory.pipelines.find(
+      (item) => item.id === pipelineId,
+    );
+    if (!pipeline) continue;
     const updated = startLaboratoryRun(next.laboratory, pipeline, next.tick);
-    if (!updated.activeRun) return updated;
+    if (!updated.activeRun) {
+      if (updated !== pipeline) {
+        next = {
+          ...next,
+          laboratory: {
+            ...next.laboratory,
+            pipelines: next.laboratory.pipelines.map((item) =>
+              item.id === pipelineId ? updated : item,
+            ),
+          },
+        };
+      }
+      continue;
+    }
+    next = {
+      ...next,
+      laboratory: {
+        ...next.laboratory,
+        pipelines: next.laboratory.pipelines.map((item) =>
+          item.id === pipelineId ? updated : item,
+        ),
+      },
+    };
     const active = updated.activeRun;
     if (next.laboratory.infrastructure?.mode === "staggered") {
-      if (staggeredSlotUsed) return updated;
+      if (staggeredSlotUsed) continue;
       staggeredSlotUsed = true;
     }
     const progress = active.elapsedHours + elapsedHours;
     if (progress < active.expectedDurationHours) {
-      return {
-        ...updated,
-        activeRun: { ...active, elapsedHours: round(progress, 4) },
+      next = {
+        ...next,
+        laboratory: {
+          ...next.laboratory,
+          pipelines: next.laboratory.pipelines.map((item) =>
+            item.id === pipelineId
+              ? {
+                  ...updated,
+                  activeRun: { ...active, elapsedHours: round(progress, 4) },
+                }
+              : item,
+          ),
+        },
       };
+      continue;
     }
     const outcome = laboratoryRunOutcome(
       next,
@@ -7362,14 +7416,30 @@ function advanceLaboratory(
     const refreshed = next.laboratory.pipelines.find(
       (item) => item.id === updated.id,
     );
-    return refreshed
-      ? startLaboratoryRun(next.laboratory, refreshed, next.tick)
-      : updated;
-  });
+    if (refreshed) {
+      const restarted = startLaboratoryRun(
+        next.laboratory,
+        refreshed,
+        next.tick,
+      );
+      if (restarted !== refreshed) {
+        next = {
+          ...next,
+          laboratory: {
+            ...next.laboratory,
+            pipelines: next.laboratory.pipelines.map((item) =>
+              item.id === pipelineId ? restarted : item,
+            ),
+          },
+        };
+      }
+    }
+  }
   next = {
     ...next,
-    laboratory: refreshLaboratoryScore({ ...next.laboratory, pipelines }),
+    laboratory: refreshLaboratoryScore(next.laboratory),
   };
+  const infrastructure = laboratoryInfrastructureMetrics(next.laboratory);
   if (
     infrastructure.overloaded &&
     next.laboratory.pipelines.some((pipeline) => pipeline.waitingRuns > 0) &&
@@ -7380,10 +7450,26 @@ function advanceLaboratory(
       infrastructure.thermalOverload ? "cooling" : "",
       infrastructure.spaceOverload ? "space" : "",
     ].filter(Boolean);
-    next = appendEvent(next, {
-      kind: "warning",
-      message: `Laboratory capacity is overloaded on ${reasons.join(", ")}. Upgrade infrastructure or use staggered load before starting another run.`,
-    });
+    const hasLoadOverload =
+      infrastructure.powerOverload || infrastructure.thermalOverload;
+    const infrastructureMode = laboratoryInfrastructureState(
+      next.laboratory,
+    ).mode;
+    const remedies = [
+      hasLoadOverload && infrastructureMode !== "staggered"
+        ? "use staggered load or upgrade power/cooling"
+        : hasLoadOverload
+          ? "upgrade power/cooling"
+          : "",
+      infrastructure.spaceOverload ? "upgrade floor space" : "",
+    ].filter(Boolean);
+    const message = `Laboratory capacity is overloaded on ${reasons.join(", ")}. ${remedies.join("; ")} before starting another run.`;
+    const priorWarning = [...next.ledger]
+      .reverse()
+      .find((event) => event.kind === "warning")?.message;
+    if (priorWarning !== message) {
+      next = appendEvent(next, { kind: "warning", message });
+    }
   }
   return completedEvents.reduce(
     (current, event) => appendEvent(current, event),
