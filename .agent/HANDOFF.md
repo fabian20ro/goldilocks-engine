@@ -1,3 +1,123 @@
+# Candidate handoff — Round 206 Research Teams & Megaprojects
+
+Implementation base: `01869d589e71f0135da2d69588da023f2ef004b6`. Development
+candidate only; candidate SHA is assigned at commit. Independent Verifier review
+and publication remain pending.
+
+## Implemented behavior summary
+
+- Adds three finite, original Lab megaprojects — Evidence Atlas, Adaptive Grid,
+  and Open Foundation — with three pipeline-backed stages each. Successful
+  queue/tick completions advance only the active matching stage; failed traces
+  remain visible without stage credit.
+- Adds retained Research collaborator selection with lead/support roles,
+  differentiated discipline/trait/chemistry fit, complementary-skill gating,
+  and distinct stage choices/rewards that update existing Lab, Research,
+  infrastructure, reputation, and strategic-option state.
+- Adds reversible pause/switch/resume, persisted run-key/choice/reward guards,
+  malformed optional-rail restore recovery, active-run completion credit after
+  project start, and same-tick duplicate-start rejection without progress loss.
+- Presents the loop as a second page inside the existing Lab SurfacePager with
+  compact status/progress/next-target controls and Info disclosure. Portrait
+  320/393 and enlarged-text layouts keep 44px actions in the fixed deck without
+  an internal gameplay scrollbar.
+
+## Plan requirements covered
+
+- Covers the owner-authorized Research Teams & Megaprojects expansion using
+  existing Lab pipelines, infrastructure tiers, specialized machines, and
+  recruited collaborators; no new primary destination or unrelated system was
+  added.
+- Preserves Research, Career projects, Lab paid queues, endings, recovery,
+  offline, Prestige, schema-7 restore, and D-109 boundaries. No retroactive
+  stage credit, duplicate choice, or duplicate reward is possible.
+- Keeps the dark blue/cyan/amber/slate Lab palette, minimal primary copy, Info
+  disclosure, no emoji/neon green/purple styling, and no vertical gameplay
+  scroll surface.
+
+## Verifier findings resolved
+
+- No unresolved verifier finding IDs existed at the implementation base.
+- Parent-directed lifecycle coverage: genuine engine queue/tick progression for
+  all three authored projects, choices checked against the authored preview,
+  fit tradeoffs, inaccessible machine/infrastructure setup, malformed restore,
+  reward replay, early active-run credit, same-tick duplicate start, and
+  reversible project switching.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+node scripts/validate-verification-catalog.mjs
+npm run format:check
+npm run lint
+npm run typecheck
+npm run build
+npx vitest run --coverage=false src/simulation/labMegaprojects.test.ts src/simulation/laboratory.test.ts src/simulation/engine.test.ts
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/round-206-research-teams.spec.ts --config=playwright.config.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-206-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  ./scripts/verify --profile development
+```
+
+`./scripts/setup` uses ignored repository-local npm/Playwright caches;
+`./scripts/run` and Playwright use deterministic loopback startup. Browser lanes
+require scoped host permission to bind loopback and clean up their server.
+
+## Important architectural decisions
+
+- `src/simulation/labMegaprojects.ts` is the single authored catalog and pure
+  state-transition seam. It validates/rebuilds only the optional rail at sealed
+  restore; existing Lab state remains authoritative.
+- Stage progress is keyed by the completed pipeline run counter and persisted
+  run key. Choice IDs must match their authored stage and final reward IDs are
+  retained on the record; infrastructure tier rewards also account for their
+  authored investment cost.
+- Pause is an explicit reversible command. An active/choice project cannot be
+  restarted over itself; another project can start only after pause, and resume
+  retains progress, paid work, team, and run keys.
+- The UI reuses `SurfacePager` and applies fixed-pixel compact rules only to
+  this Lab decision deck at narrow portrait sizes, including a large root font
+  without relying solely on the app text-scale attribute.
+
+## Known limitations and risks
+
+- Projects intentionally require an already configured Lab; no project silently
+  buys machines, pipelines, infrastructure, or queue capacity.
+- Full-release M7B WebKit/native/performance/commercial lanes remain parked
+  under D-044. No hosted publication is performed by the Implementer.
+
+## Checks not run
+
+- Full-release verification and hosted publication are not run; they remain
+  outside this development candidate. The canonical development gate is run
+  once below; it stopped in the unit lane before browser/build lanes on a stale
+  golden expectation, which was repaired afterward. Per the role protocol it
+  was not looped in this turn; the independent Verifier should rerun it against
+  the committed candidate.
+
+## Final evidence
+
+- `npm run test` — 133 test files / 723 tests passed after the legacy fixture
+  expectation repair.
+- `npm run format:check`, `npm run lint`, `npm run typecheck`, and `npm run build`
+  — passed after the repair.
+- Focused megaproject unit lifecycle, recovery, balance, and existing Lab/engine
+  lanes — passed; 3 files / 84 tests, plus 2 save-fixture/lifecycle files / 42
+  tests.
+- Focused Round-206 browser lane — passed at 393px and 320px with enlarged text;
+  screenshots under `output/playwright/round-206/` inspected.
+- The single canonical development gate was started with evidence directory
+  `.cache/verification/round-206-final/`; catalog, setup, format, lint, and
+  typecheck passed, then the pre-repair unit lane reported 4 legacy fixture
+  equality failures because restore now adds the intentional initial
+  megaproject board. The failure is superseded by the focused/full unit result
+  above; the remaining root-browser, balance, build, audit, and Pages lanes
+  were not reached in that stale run.
+
 # Candidate handoff — Round 205 Machine Specialization repair
 
 Implementation base: `9e6ffcf00dfed27083c470be5a0658e81bb76a7b`. Development

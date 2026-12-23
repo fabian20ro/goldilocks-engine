@@ -3270,3 +3270,35 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   and hit-testable 44px controls. Legacy fixture expectations independently
   add only the absent Generalist role default and do not call production
   normalization.
+
+## D-127 — Research Teams and Megaprojects stay inside the Lab rail
+
+- **Decision:** Per owner authorization for roadmap step 4, add three original
+  finite Laboratory megaprojects: Evidence Atlas, Adaptive Grid, and Open
+  Foundation. Each uses real successful or failed Lab pipeline runs as its
+  staged progress, pauses for an explicit choice between stages, and records a
+  durable, distinct reward. The player selects a retained Research collaborator
+  as lead plus complementary retained support; team fit changes the retained
+  institutional value of the final result.
+- **Infrastructure boundary:** Projects use existing Lab pipelines, machines,
+  machine specializations, and infrastructure tiers as visible prerequisites.
+  A missing requirement names the next reversible Lab action; no project
+  queues work, spends cash, changes a paid reservation, or bypasses the
+  existing Lab overload recovery path.
+- **Accounting/lifecycle boundary:** A run credits only the active stage's
+  pipeline and only once through a persisted run key. Failed runs retain their
+  trace without stage credit. Choices are one-shot, final rewards cannot be
+  claimed twice, and a malformed optional megaproject rail resets only that
+  rail to the available board during sealed restore. Existing Research,
+  Career, endings, offline policy, Prestige, and schema-7 compatibility stay
+  authoritative.
+- **Presentation boundary:** The feature is a new page in the existing
+  Laboratory SurfacePager, not a primary destination. Cards keep the compact
+  Lab dark-blue/cyan/amber language, expose minimal status/progress, place
+  longer explanation in Info, and retain 44px lead/support/choice controls at
+  320px, 393px, and enlarged text without a vertical gameplay scroller.
+- **Evidence boundary:** Rule of Three covers a valid complementary team and
+  stage completion, the closest failed/wrong-lane/duplicate/recovery boundary,
+  and real queue/tick plus sealed restore lifecycle. The candidate must add
+  focused simulation tests and pinned portrait Playwright evidence; no
+  acceptance or publication claim is made by this decision.

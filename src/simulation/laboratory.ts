@@ -1,5 +1,9 @@
 import { findResearcher } from "./researchCatalog";
 import {
+  createInitialLaboratoryMegaprojectState,
+  isLaboratoryMegaprojectStateShapeValid,
+} from "./labMegaprojects";
+import {
   findLaboratoryCulture,
   findLaboratoryMachine,
   findLaboratoryPipeline,
@@ -536,6 +540,7 @@ export function createInitialLaboratoryState(seed: number): LaboratoryState {
     totalOperatingCost: 0,
     pipelineCapacity: MAX_LAB_PIPELINES,
     infrastructure: createInitialLaboratoryInfrastructure(),
+    megaprojects: createInitialLaboratoryMegaprojectState(),
   };
 }
 
@@ -816,6 +821,13 @@ export function isLaboratoryStateShapeValid(
         rawInfrastructure,
         simulationTick,
       );
+    const megaprojectsValid =
+      lab.megaprojects === undefined ||
+      isLaboratoryMegaprojectStateShapeValid(
+        lab.megaprojects,
+        lab,
+        simulationTick,
+      );
     const machineIds = lab.machines.map((machine) => machine.id);
     const pipelineIds = lab.pipelines.map((pipeline) => pipeline.id);
     const collaboratorIds = lab.collaboratorIds;
@@ -985,7 +997,8 @@ export function isLaboratoryStateShapeValid(
       (lab.pipelineCapacity === undefined ||
         lab.pipelineCapacity === MAX_LAB_PIPELINES ||
         lab.pipelineCapacity === MAX_PROJECT_LAB_PIPELINES) &&
-      infrastructureValid
+      infrastructureValid &&
+      megaprojectsValid
     );
   } catch {
     return false;

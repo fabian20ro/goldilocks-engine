@@ -362,6 +362,69 @@ export interface LaboratoryInfrastructureState {
   lastActionTick: number | null;
 }
 
+export type LaboratoryMegaprojectId =
+  | "evidence-atlas"
+  | "adaptive-grid"
+  | "open-foundation";
+
+export type LaboratoryMegaprojectStatus =
+  | "available"
+  | "active"
+  | "choice"
+  | "paused"
+  | "completed";
+
+export type LaboratoryMegaprojectChoiceId =
+  | "atlas-small-slice"
+  | "atlas-wide-slice"
+  | "atlas-lock-seed"
+  | "atlas-independent-slice"
+  | "atlas-open-protocol"
+  | "atlas-private-validation"
+  | "grid-stagger-load"
+  | "grid-batch-load"
+  | "grid-capacity-first"
+  | "grid-efficiency-first"
+  | "grid-publish-map"
+  | "grid-keep-local"
+  | "foundation-archive-method"
+  | "foundation-teach-method"
+  | "foundation-two-person-review"
+  | "foundation-fast-review"
+  | "foundation-open-standard"
+  | "foundation-local-charter";
+
+export type LaboratoryMegaprojectRewardId =
+  | "atlas-open-protocol"
+  | "atlas-private-validation"
+  | "grid-capacity-map"
+  | "grid-efficiency-map"
+  | "foundation-open-standard"
+  | "foundation-local-charter";
+
+export interface LaboratoryMegaprojectRecord {
+  id: LaboratoryMegaprojectId;
+  status: LaboratoryMegaprojectStatus;
+  stageIndex: number;
+  stageProgress: number;
+  leadResearcherId: LaboratoryCollaboratorId | null;
+  supportResearcherIds: readonly LaboratoryCollaboratorId[];
+  choiceIds: readonly LaboratoryMegaprojectChoiceId[];
+  creditedRunKeys: readonly string[];
+  teamScore: number;
+  startedAtTick: number | null;
+  completedAtTick: number | null;
+  successfulRuns: number;
+  failedRuns: number;
+  rewardId: LaboratoryMegaprojectRewardId | null;
+}
+
+export interface LaboratoryMegaprojectState {
+  records: readonly LaboratoryMegaprojectRecord[];
+  activeProjectId: LaboratoryMegaprojectId | null;
+  lastProjectId: LaboratoryMegaprojectId | null;
+}
+
 export interface LaboratoryState {
   unlocked: boolean;
   unlockedAtTick: number | null;
@@ -380,6 +443,8 @@ export interface LaboratoryState {
   /** D-040 starts at three pipelines; a completed Enterprise Deal can make a fourth purchasable. */
   pipelineCapacity?: 3 | 4;
   infrastructure?: LaboratoryInfrastructureState;
+  /** Optional schema-7 rail. Missing legacy saves receive the available project board. */
+  megaprojects?: LaboratoryMegaprojectState;
 }
 
 export type ResearchPrerequisiteKind =
@@ -1509,6 +1574,21 @@ export type SimulationCommand =
   | {
       type: "SET_LAB_INFRASTRUCTURE_MODE";
       mode: LaboratoryInfrastructureMode;
+    }
+  | {
+      type: "START_LAB_MEGAPROJECT";
+      projectId: LaboratoryMegaprojectId;
+      leadResearcherId: LaboratoryCollaboratorId;
+      supportResearcherIds: readonly LaboratoryCollaboratorId[];
+    }
+  | {
+      type: "CHOOSE_LAB_MEGAPROJECT";
+      projectId: LaboratoryMegaprojectId;
+      choiceId: LaboratoryMegaprojectChoiceId;
+    }
+  | {
+      type: "PAUSE_LAB_MEGAPROJECT";
+      projectId: LaboratoryMegaprojectId;
     }
   | {
       type: "SET_OFFLINE_POLICY";

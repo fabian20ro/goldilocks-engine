@@ -74,6 +74,17 @@ import {
   chooseLaboratoryEnding,
 } from "./laboratory";
 import {
+  applyLaboratoryMegaprojectChoice,
+  applyLaboratoryMegaprojectRunProgress,
+  findLaboratoryMegaproject,
+  isLaboratoryMegaprojectChoiceId,
+  isLaboratoryMegaprojectId,
+  laboratoryMegaprojectReadiness,
+  normalizeLaboratoryMegaprojectState,
+  pauseLaboratoryMegaproject,
+  startLaboratoryMegaproject,
+} from "./labMegaprojects";
+import {
   findLaboratoryCulture,
   findLaboratoryMachine,
   findLaboratoryPipeline,
@@ -127,6 +138,7 @@ import {
   type OfflineAutomation,
   type OfflineAutomationReport,
   type AutoUpgradesStopReason,
+  type LaboratoryPipelineId,
   type AudienceId,
   type FearResponseId,
   type HypeFearState,
@@ -817,6 +829,28 @@ export function isRuntimeSimulationCommand(command: unknown): boolean {
       return ["balanced", "staggered"].includes(
         (input as { mode?: unknown }).mode as string,
       );
+    case "START_LAB_MEGAPROJECT": {
+      const megaprojectInput = input as {
+        projectId?: unknown;
+        leadResearcherId?: unknown;
+        supportResearcherIds?: unknown;
+      };
+      return (
+        isLaboratoryMegaprojectId(megaprojectInput.projectId) &&
+        typeof megaprojectInput.leadResearcherId === "string" &&
+        Array.isArray(megaprojectInput.supportResearcherIds) &&
+        megaprojectInput.supportResearcherIds.every(
+          (id: unknown) => typeof id === "string",
+        )
+      );
+    }
+    case "CHOOSE_LAB_MEGAPROJECT":
+      return (
+        isLaboratoryMegaprojectId(input.projectId) &&
+        isLaboratoryMegaprojectChoiceId(input.choiceId)
+      );
+    case "PAUSE_LAB_MEGAPROJECT":
+      return isLaboratoryMegaprojectId(input.projectId);
     case "SET_EXPANSION_ACTIVE":
       return typeof input.active === "boolean";
     case "PLACE_MODULE":
@@ -7363,6 +7397,8 @@ function advanceLaboratory(
   const elapsedHours = (elapsedSeconds * SIMULATION_TIME_SCALE) / 3_600;
   let next = refreshLaboratoryAccess(state);
   const completedEvents: {
+    pipelineId: LaboratoryPipelineId;
+    runKey: string;
     kind: "success" | "failure";
     message: string;
   }[] = [];
@@ -7463,6 +7499,13 @@ function advanceLaboratory(
       },
     };
     completedEvents.push({
+      pipelineId: updated.id,
+      runKey: `${updated.id}:${
+        (next.laboratory.pipelines.find((item) => item.id === updated.id)
+          ?.completedRuns ?? 0) +
+        (next.laboratory.pipelines.find((item) => item.id === updated.id)
+          ?.failedRuns ?? 0)
+      }`,
       kind: outcome.completed ? "success" : "failure",
       message: `${updated.id} laboratory run ${outcome.completed ? "completed" : "failed"}. ${outcome.note}`,
     });
@@ -7520,6 +7563,15 @@ function advanceLaboratory(
       next = appendEvent(next, { kind: "warning", message });
     }
   }
+  for (const event of completedEvents) {
+    const progress = applyLaboratoryMegaprojectRunProgress(
+      next.laboratory,
+      event.pipelineId,
+      event.kind === "success",
+      event.runKey,
+    );
+    if (progress.changed) next = { ...next, laboratory: progress.laboratory };
+  }
   return completedEvents.reduce(
     (current, event) => appendEvent(current, event),
     next,
@@ -7544,7 +7596,10 @@ function applyLaboratoryCommand(
         | "QUEUE_LAB_RUN"
         | "FOUND_LAB"
         | "UPGRADE_LAB_INFRASTRUCTURE"
-        | "SET_LAB_INFRASTRUCTURE_MODE";
+        | "SET_LAB_INFRASTRUCTURE_MODE"
+        | "START_LAB_MEGAPROJECT"
+        | "CHOOSE_LAB_MEGAPROJECT"
+        | "PAUSE_LAB_MEGAPROJECT";
     }
   >,
 ): SimulationState {
@@ -7555,6 +7610,204 @@ function applyLaboratoryCommand(
       `Local Laboratory is locked. ${laboratoryEntryReadiness(state).reasons.join(" ")}`,
     );
   switch (command.type) {
+    case "PAUSE_LAB_MEGAPROJECT": {
+      const labWithMegaprojects = {
+        ...lab,
+        megaprojects: normalizeLaboratoryMegaprojectState(
+          lab.megaprojects,
+          lab,
+          state.tick,
+        ),
+      };
+      const paused = pauseLaboratoryMegaproject(
+        labWithMegaprojects,
+        command.projectId,
+      );
+      if (!paused)
+        return laboratoryWarning(
+          state,
+          "Megaproject pause rejected: only the active project can be paused.",
+        );
+      return appendEvent(
+        { ...state, laboratory: paused },
+        {
+          kind: "info",
+          message:
+            "Megaproject paused. Its stage progress and paid Lab work remain intact; choose another target or resume it later.",
+        },
+      );
+    }
+    case "START_LAB_MEGAPROJECT": {
+      const labWithMegaprojects = {
+        ...lab,
+        megaprojects: normalizeLaboratoryMegaprojectState(
+          lab.megaprojects,
+          lab,
+          state.tick,
+        ),
+      };
+      const readiness = laboratoryMegaprojectReadiness(
+        labWithMegaprojects,
+        command.projectId,
+        command.leadResearcherId,
+        command.supportResearcherIds,
+      );
+      if (!readiness.ready)
+        return laboratoryWarning(
+          state,
+          `Megaproject start rejected: ${readiness.reasons.join(" ")}`,
+        );
+      const started = startLaboratoryMegaproject(
+        labWithMegaprojects,
+        command.projectId,
+        command.leadResearcherId,
+        command.supportResearcherIds,
+        state.tick,
+      );
+      if (!started)
+        return laboratoryWarning(
+          state,
+          "Megaproject start rejected: the team or laboratory changed before the decision was committed.",
+        );
+      return appendEvent(
+        { ...state, laboratory: started.laboratory },
+        {
+          kind: "success",
+          message: `${findLaboratoryMegaproject(command.projectId)?.name ?? command.projectId} started with ${started.team.leadName} leading and ${started.team.supportNames.join(" + ")}. Team fit ${Math.round(started.team.score * 100)}%; coordination load ${Math.round(started.team.coordinationLoad * 100)}%.`,
+        },
+      );
+    }
+    case "CHOOSE_LAB_MEGAPROJECT": {
+      const labWithMegaprojects = {
+        ...lab,
+        megaprojects: normalizeLaboratoryMegaprojectState(
+          lab.megaprojects,
+          lab,
+          state.tick,
+        ),
+      };
+      const chosen = applyLaboratoryMegaprojectChoice(
+        labWithMegaprojects,
+        command.projectId,
+        command.choiceId,
+        state.tick,
+      );
+      if (!chosen)
+        return laboratoryWarning(
+          state,
+          "Megaproject choice rejected: finish the current stage and choose one visible option exactly once.",
+        );
+      const priorRecord = labWithMegaprojects.megaprojects?.records.find(
+        (record) => record.id === command.projectId,
+      );
+      const effect = chosen.effect;
+      const currentInfrastructure = laboratoryInfrastructureState(
+        chosen.laboratory,
+      );
+      const nextPowerTier = clamp(
+        currentInfrastructure.powerTier + (effect.powerTierDelta ?? 0),
+        0,
+        3,
+      );
+      let infrastructureInvestment = currentInfrastructure.totalInvestment;
+      for (
+        let tier = currentInfrastructure.powerTier;
+        tier < nextPowerTier;
+        tier += 1
+      ) {
+        infrastructureInvestment +=
+          laboratoryInfrastructureUpgradeCost(
+            {
+              infrastructure: {
+                ...currentInfrastructure,
+                powerTier: tier,
+              },
+            },
+            "power",
+          ) ?? 0;
+      }
+      const nextInfrastructure = {
+        ...currentInfrastructure,
+        mode: effect.infrastructureMode ?? currentInfrastructure.mode,
+        powerTier: nextPowerTier,
+        totalInvestment: round(infrastructureInvestment, 3),
+        lastActionTick:
+          effect.infrastructureMode || effect.powerTierDelta
+            ? state.tick
+            : currentInfrastructure.lastActionTick,
+      };
+      const currentReproducibility = chosen.laboratory.reproducibility;
+      const nextReproducibility = {
+        ...currentReproducibility,
+        documentedRuns: clamp(
+          currentReproducibility.documentedRuns + effect.documentedRunsDelta,
+          0,
+          1000,
+        ),
+        versionedConfigs:
+          effect.setVersionedConfigs ?? currentReproducibility.versionedConfigs,
+        lockedSeeds:
+          effect.setLockedSeeds ?? currentReproducibility.lockedSeeds,
+        independentEvaluation:
+          effect.setIndependentEvaluation ??
+          currentReproducibility.independentEvaluation,
+      };
+      const nextLab = {
+        ...chosen.laboratory,
+        infrastructure: nextInfrastructure,
+        reproducibility: {
+          ...nextReproducibility,
+          score: laboratoryReproducibilityScore({
+            ...chosen.laboratory,
+            reproducibility: nextReproducibility,
+          }),
+        },
+      };
+      const nextResearch = {
+        ...state.research,
+        institutionalKnowledge: round(
+          clamp(
+            state.research.institutionalKnowledge +
+              effect.institutionalKnowledgeDelta +
+              (chosen.final ? (priorRecord?.teamScore ?? 0) * 0.1 : 0),
+            0,
+            100,
+          ),
+          3,
+        ),
+        retainedKnowledge: round(
+          clamp(
+            state.research.retainedKnowledge + effect.retainedKnowledgeDelta,
+            0,
+            100,
+          ),
+          3,
+        ),
+        strategicOptionIds: state.research.strategicOptionIds.includes(
+          effect.strategicOptionId,
+        )
+          ? state.research.strategicOptionIds
+          : [...state.research.strategicOptionIds, effect.strategicOptionId],
+      };
+      return appendEvent(
+        {
+          ...state,
+          resources: {
+            ...state.resources,
+            reputation: round(
+              Math.max(0, state.resources.reputation + effect.reputationDelta),
+              3,
+            ),
+          },
+          research: nextResearch,
+          laboratory: nextLab,
+        },
+        {
+          kind: chosen.final ? "success" : "info",
+          message: `${chosen.message}${chosen.final ? " The reward is permanent for this run and cannot be claimed twice." : ""}`,
+        },
+      );
+    }
     case "SET_LAB_MACHINE_SPECIALIZATION": {
       const machine = lab.machines.find(
         (item) => item.id === command.machineId,
@@ -9771,6 +10024,9 @@ function applyValidCommand(
     case "FOUND_LAB":
     case "UPGRADE_LAB_INFRASTRUCTURE":
     case "SET_LAB_INFRASTRUCTURE_MODE":
+    case "START_LAB_MEGAPROJECT":
+    case "CHOOSE_LAB_MEGAPROJECT":
+    case "PAUSE_LAB_MEGAPROJECT":
       return applyLaboratoryCommand(state, command);
     case "SET_AUTO_JOBS": {
       const normalized = normalizeAutomationState(state);
@@ -12211,9 +12467,25 @@ export function restoreSimulationState(
         };
     const storedResearch = record.research;
     const storedHypeFear = record.hypeFear;
-    const storedLaboratory = normalizeLaboratoryMachineSpecializations(
+    const restoreTick =
+      typeof record.tick === "number" ? record.tick : Number.NaN;
+    const specializedLaboratory = normalizeLaboratoryMachineSpecializations(
       record.laboratory,
     );
+    const storedLaboratory =
+      typeof specializedLaboratory === "object" &&
+      specializedLaboratory !== null
+        ? {
+            ...(specializedLaboratory as Record<string, unknown>),
+            megaprojects: normalizeLaboratoryMegaprojectState(
+              (specializedLaboratory as Record<string, unknown>).megaprojects,
+              specializedLaboratory as {
+                collaboratorIds: readonly string[];
+              },
+              restoreTick,
+            ),
+          }
+        : specializedLaboratory;
     const storedLongProjects = record.longProjects;
     const storedOpportunities = record.opportunities;
     const storedRelationships = record.relationships;
@@ -12233,8 +12505,6 @@ export function restoreSimulationState(
               (storedCareer as Record<string, unknown>).specialization ?? null,
           }
         : storedCareer;
-    const restoreTick =
-      typeof record.tick === "number" ? record.tick : Number.NaN;
     const researchShapeValid = isResearchStateShapeValid(
       storedResearch,
       restoreTick,

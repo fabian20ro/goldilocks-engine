@@ -22,6 +22,7 @@ import {
   restoreSimulationStateWithReport,
   serializeSimulationState,
 } from "./engine";
+import { createInitialLaboratoryMegaprojectState } from "./labMegaprojects";
 import { SAVE_SUPPORT_POLICY_ID } from "./saveSupport";
 import type { SimulationState } from "./types";
 
@@ -112,7 +113,7 @@ function record(value: unknown): Record<string, unknown> {
 function expectedLegacyLaboratoryRoles(value: unknown): unknown {
   const laboratory = record(record(value).laboratory);
   if (!Array.isArray(laboratory.machines)) return laboratory;
-  return {
+  const expected: Record<string, unknown> = {
     ...laboratory,
     machines: laboratory.machines.map((machine) => {
       const current = record(machine);
@@ -121,6 +122,10 @@ function expectedLegacyLaboratoryRoles(value: unknown): unknown {
         : { ...current, specialization: "generalist" };
     }),
   };
+  if (!Object.prototype.hasOwnProperty.call(expected, "megaprojects")) {
+    expected.megaprojects = createInitialLaboratoryMegaprojectState();
+  }
+  return expected;
 }
 
 function unique<T>(values: readonly T[]): boolean {

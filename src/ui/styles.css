@@ -18780,6 +18780,442 @@ html[data-text-scale="large"] .laboratory-hub-inspector .text-action {
   color: var(--acid);
 }
 
+.laboratory-megaprojects {
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.laboratory-megaproject-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.laboratory-megaproject-tab,
+.laboratory-team-chip {
+  display: grid;
+  min-width: 0;
+  min-height: 44px;
+  place-content: center start;
+  gap: 0.12rem;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid #40536d;
+  background: #111d2d;
+  color: #c4ccd7;
+  text-align: left;
+  cursor: pointer;
+}
+
+.laboratory-megaproject-tab span,
+.laboratory-team-chip {
+  font-size: 0.62rem;
+}
+
+.laboratory-megaproject-tab.selected,
+.laboratory-team-chip.selected {
+  border-color: var(--acid);
+  background: #2a2630;
+  color: #f6d58b;
+  box-shadow: inset 2px 0 var(--acid);
+}
+
+.laboratory-megaproject-tab:disabled,
+.laboratory-team-chip:disabled {
+  cursor: not-allowed;
+  opacity: 0.56;
+}
+
+.laboratory-megaproject-card {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 0.65rem;
+  border: 1px solid #40536d;
+  background: #111d2d;
+}
+
+.laboratory-megaproject-card-heading {
+  display: flex;
+  min-width: 0;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.laboratory-megaproject-card h3 {
+  margin: 0.12rem 0 0;
+  color: #f0efe8;
+  font-size: 1rem;
+}
+
+.laboratory-megaproject-card progress {
+  width: 100%;
+  height: 0.38rem;
+  accent-color: var(--cyan);
+}
+
+.laboratory-megaproject-summary {
+  margin: 0;
+  color: #c4ccd7;
+  font-size: 0.68rem;
+  line-height: 1.35;
+}
+
+.laboratory-megaproject-stage,
+.laboratory-megaproject-team {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.45rem;
+  border-left: 2px solid #4c7284;
+  background: #142735;
+}
+
+.laboratory-megaproject-stage strong,
+.laboratory-megaproject-team strong {
+  color: #f6d58b;
+  font-size: 0.7rem;
+}
+
+.laboratory-megaproject-stage small,
+.laboratory-megaproject-requirements,
+.megaproject-fit {
+  color: #c4ccd7;
+  font-size: 0.62rem;
+  line-height: 1.35;
+}
+
+.megaproject-fit.is-blocked,
+.laboratory-megaproject-requirements {
+  color: #f0c77b;
+}
+
+.laboratory-megaproject-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.laboratory-megaproject-choices .text-action {
+  display: grid;
+  min-height: 44px;
+  gap: 0.15rem;
+  padding: 0.4rem;
+  border: 1px solid #4a607d;
+  background: #182436;
+  color: #8bc9d9;
+  text-align: left;
+}
+
+.laboratory-megaproject-choices .text-action span {
+  color: #c4ccd7;
+  font-size: 0.58rem;
+  line-height: 1.3;
+}
+
+.laboratory-team-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.laboratory-team-chip {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 0.4rem 0.5rem;
+  color: #c4ccd7;
+  font-size: 0.62rem;
+}
+
+.laboratory-megaproject-info {
+  border-top: 1px solid #334258;
+  color: #c4ccd7;
+}
+
+.laboratory-megaproject-info > summary {
+  min-height: 44px;
+  padding: 0.65rem 0.1rem;
+  color: var(--cyan);
+  cursor: pointer;
+}
+
+.laboratory-megaproject-info p {
+  margin: 0 0 0.35rem;
+  color: #c4ccd7;
+  font-size: 0.62rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 430px) {
+  .laboratory-megaproject-card {
+    padding: 0.5rem;
+  }
+
+  .laboratory-megaproject-summary {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .laboratory-megaproject-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+html[data-text-scale="large"] .laboratory-megaprojects {
+  gap: 3px;
+  padding: 4px;
+  overflow: hidden;
+}
+
+html[data-text-scale="large"] .laboratory-megaproject-tabs {
+  gap: 3px;
+}
+
+html[data-text-scale="large"] .laboratory-megaproject-tab,
+html[data-text-scale="large"] .laboratory-team-chip {
+  min-height: 44px;
+  padding: 3px;
+  overflow: hidden;
+  font-size: 9px;
+  line-height: 1.05;
+}
+
+html[data-text-scale="large"] .laboratory-megaproject-tab span {
+  font-size: 8px;
+}
+
+html[data-text-scale="large"] .laboratory-megaproject-card {
+  gap: 3px;
+  padding: 5px;
+}
+
+html[data-text-scale="large"] .laboratory-megaproject-card h3 {
+  font-size: 15px;
+  line-height: 1;
+}
+
+html[data-text-scale="large"] .laboratory-megaproject-summary,
+html[data-text-scale="large"] .laboratory-megaproject-stage small,
+html[data-text-scale="large"] .laboratory-megaproject-requirements,
+html[data-text-scale="large"] .megaproject-fit {
+  overflow: hidden;
+  font-size: 9px;
+  line-height: 1.1;
+}
+
+html[data-text-scale="large"] .laboratory-megaproject-stage,
+html[data-text-scale="large"] .laboratory-megaproject-team {
+  gap: 3px;
+  padding: 4px;
+}
+
+html[data-text-scale="large"] .laboratory-megaproject-choices {
+  gap: 3px;
+}
+
+html[data-text-scale="large"] .laboratory-megaproject-choices .text-action {
+  min-height: 44px;
+  padding: 3px;
+  overflow: hidden;
+  font-size: 9px;
+  line-height: 1.05;
+}
+
+html[data-text-scale="large"]
+  .laboratory-megaproject-choices
+  .text-action
+  span {
+  overflow: hidden;
+  font-size: 8px;
+  line-height: 1.05;
+}
+
+html[data-text-scale="large"] .laboratory-megaproject-info > summary {
+  min-height: 44px;
+  padding: 4px 2px;
+  font-size: 10px;
+}
+
+html[data-text-scale="large"] .laboratory-megaproject-info p {
+  font-size: 9px;
+  line-height: 1.1;
+}
+
+/* The Research Teams rail is a decision deck, not a document. Keep its
+ * complete first-stage loop inside the fixed portrait pager even when a test
+ * or browser applies a large root font without the app text-scale attribute. */
+@media (max-width: 430px) and (max-height: 48rem) {
+  .laboratory-megaprojects {
+    gap: 3px;
+    padding: 4px;
+    overflow: hidden;
+    font-size: 10px;
+  }
+
+  .laboratory-megaprojects > .section-heading {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    overflow: hidden;
+  }
+
+  .laboratory-megaprojects > .section-heading h2 {
+    margin: 1px 0 0;
+    font-size: 15px;
+    line-height: 1;
+  }
+
+  .laboratory-megaprojects > .section-heading .eyebrow,
+  .laboratory-megaprojects > .section-heading .choice-stat {
+    font-size: 8px;
+    line-height: 1;
+  }
+
+  .laboratory-megaproject-tabs {
+    gap: 3px;
+  }
+
+  .laboratory-megaproject-tab,
+  .laboratory-team-chip {
+    min-height: 44px;
+    max-height: 44px;
+    padding: 3px;
+    overflow: hidden;
+    font-size: 9px;
+    line-height: 1.05;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .laboratory-megaproject-tab span {
+    font-size: 8px;
+  }
+
+  .laboratory-megaproject-card {
+    gap: 3px;
+    min-height: 0;
+    max-height: 100%;
+    padding: 4px;
+    overflow: hidden;
+  }
+
+  .laboratory-megaproject-card-heading {
+    min-height: 40px;
+    max-height: 40px;
+    overflow: hidden;
+  }
+
+  .laboratory-megaproject-card-heading .eyebrow {
+    font-size: 8px;
+    line-height: 1;
+  }
+
+  .laboratory-megaproject-card h3 {
+    margin: 1px 0 0;
+    font-size: 15px;
+    line-height: 1;
+  }
+
+  .laboratory-megaproject-card progress {
+    height: 10px;
+  }
+
+  .laboratory-megaproject-summary,
+  .laboratory-megaproject-stage small,
+  .laboratory-megaproject-requirements,
+  .megaproject-fit {
+    overflow: hidden;
+    font-size: 9px;
+    line-height: 1.1;
+  }
+
+  .laboratory-megaproject-summary {
+    max-height: 20px;
+  }
+
+  .laboratory-megaproject-stage,
+  .laboratory-megaproject-team {
+    gap: 2px;
+    max-height: 96px;
+    padding: 3px;
+    overflow: hidden;
+  }
+
+  .laboratory-megaproject-stage strong,
+  .laboratory-megaproject-team strong,
+  .laboratory-megaproject-stage .eyebrow,
+  .laboratory-megaproject-team .eyebrow {
+    font-size: 9px;
+    line-height: 1.05;
+  }
+
+  .laboratory-team-picker {
+    gap: 2px;
+    max-height: 44px;
+    overflow: hidden;
+  }
+
+  .laboratory-megaprojects .primary-action {
+    min-height: 44px;
+    max-height: 44px;
+    padding: 3px;
+    overflow: hidden;
+    font-size: 10px;
+    line-height: 1.05;
+  }
+
+  .laboratory-megaproject-choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px;
+  }
+
+  .laboratory-megaproject-choices .text-action {
+    min-height: 44px;
+    max-height: 62px;
+    padding: 3px;
+    overflow: hidden;
+    font-size: 9px;
+    line-height: 1.05;
+  }
+
+  .laboratory-megaproject-choices .text-action span {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 8px;
+    line-height: 1.05;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .laboratory-megaproject-info {
+    max-height: 74px;
+    overflow: hidden;
+  }
+
+  .laboratory-megaproject-info > summary {
+    min-height: 44px;
+    max-height: 44px;
+    padding: 4px 2px;
+    font-size: 10px;
+    line-height: 1;
+  }
+
+  .laboratory-megaproject-info p {
+    display: -webkit-box;
+    overflow: hidden;
+    margin: 0;
+    max-height: 30px;
+    font-size: 9px;
+    line-height: 1.1;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+}
+
 @media (max-width: 600px) {
   .laboratory-card-grid,
   .laboratory-founding-actions {

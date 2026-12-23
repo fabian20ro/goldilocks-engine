@@ -21,8 +21,21 @@ import {
   laboratoryPipelineCapacity,
   laboratoryPipelineReadiness,
 } from "../simulation/laboratory";
+import {
+  LAB_MEGAPROJECTS,
+  createInitialLaboratoryMegaprojectState,
+  findLaboratoryMegaproject,
+  laboratoryMegaprojectProgress,
+  laboratoryMegaprojectReadiness,
+  laboratoryMegaprojectTeamFit,
+} from "../simulation/labMegaprojects";
 import { findResearcher } from "../simulation/researchCatalog";
-import type { SimulationCommand, SimulationState } from "../simulation/types";
+import type {
+  LaboratoryMegaprojectChoiceId,
+  LaboratoryMegaprojectId,
+  SimulationCommand,
+  SimulationState,
+} from "../simulation/types";
 import { DecisionSummary, LockedState, SurfacePager } from "./commandDeck";
 import { presentLaboratoryDecision } from "./editorial";
 import { useEffect, useMemo, useState } from "react";
@@ -818,6 +831,334 @@ function LaboratoryInfrastructurePanel({
   );
 }
 
+const megaprojectRewardLabel = (rewardId: string | null): string => {
+  switch (rewardId) {
+    case "atlas-open-protocol":
+      return "Open protocol · method + trust";
+    case "atlas-private-validation":
+      return "Private validation · replay memory";
+    case "grid-capacity-map":
+      return "Capacity map · power headroom";
+    case "grid-efficiency-map":
+      return "Efficiency map · retained knowledge";
+    case "foundation-open-standard":
+      return "Open standard · reputation";
+    case "foundation-local-charter":
+      return "Local charter · institutional memory";
+    default:
+      return "Reward pending";
+  }
+};
+
+function LaboratoryMegaprojectPanel({ state, command }: LaboratoryViewProps) {
+  const lab = state.laboratory;
+  const rail = lab.megaprojects ?? createInitialLaboratoryMegaprojectState();
+  const active = laboratoryMegaprojectProgress(lab).active;
+  const [selectedProjectId, setSelectedProjectId] =
+    useState<LaboratoryMegaprojectId>(
+      active?.id ??
+        rail.records.find((record) => record.status === "available")?.id ??
+        "evidence-atlas",
+    );
+  const [leadResearcherId, setLeadResearcherId] = useState("");
+  const [supportResearcherIds, setSupportResearcherIds] = useState<string[]>(
+    [],
+  );
+  const collaborators = useMemo(
+    () =>
+      lab.collaboratorIds.flatMap((id) => {
+        const researcher = findResearcher(id);
+        return researcher ? [researcher] : [];
+      }),
+    [lab.collaboratorIds],
+  );
+  const selectedProject =
+    findLaboratoryMegaproject(selectedProjectId) ?? LAB_MEGAPROJECTS[0]!;
+  const selectedRecord =
+    rail.records.find((record) => record.id === selectedProject.id) ??
+    rail.records[0]!;
+  const selectedStage = selectedRecord
+    ? (selectedProject.stages[selectedRecord.stageIndex] ?? null)
+    : null;
+  const teamFit = laboratoryMegaprojectTeamFit(
+    lab,
+    selectedProject.id,
+    leadResearcherId,
+    supportResearcherIds,
+  );
+  const readiness = laboratoryMegaprojectReadiness(
+    lab,
+    selectedProject.id,
+    leadResearcherId,
+    supportResearcherIds,
+  );
+  const progress = selectedRecord
+    ? Math.min(
+        1,
+        (selectedRecord.stageIndex +
+          (selectedStage
+            ? selectedRecord.stageProgress / selectedStage.targetRuns
+            : 0)) /
+          selectedProject.stages.length,
+      )
+    : 0;
+  const canEditTeam =
+    selectedRecord.status === "available" || selectedRecord.status === "paused";
+
+  useEffect(() => {
+    if (active?.id) setSelectedProjectId(active.id);
+  }, [active?.id]);
+
+  useEffect(() => {
+    if (!collaborators.some((researcher) => researcher.id === leadResearcherId))
+      setLeadResearcherId(collaborators[0]?.id ?? "");
+    setSupportResearcherIds((current) =>
+      current.filter(
+        (id) =>
+          id !== leadResearcherId &&
+          collaborators.some((item) => item.id === id),
+      ),
+    );
+  }, [collaborators, leadResearcherId]);
+
+  const selectLead = (id: string) => {
+    if (!canEditTeam) return;
+    setLeadResearcherId(id);
+    setSupportResearcherIds((current) =>
+      current.filter((supportId) => supportId !== id),
+    );
+  };
+  const toggleSupport = (id: string) => {
+    if (!canEditTeam || id === leadResearcherId) return;
+    setSupportResearcherIds((current) =>
+      current.includes(id)
+        ? current.filter((supportId) => supportId !== id)
+        : current.length < 2
+          ? [...current, id]
+          : current,
+    );
+  };
+
+  return (
+    <section
+      className="panel laboratory-megaprojects"
+      aria-labelledby="laboratory-megaproject-title"
+    >
+      <div className="section-heading">
+        <div>
+          <span className="eyebrow">Research Teams · long horizon</span>
+          <h2 id="laboratory-megaproject-title">Megaprojects</h2>
+        </div>
+        <span className="choice-stat">
+          {
+            rail.records.filter((record) => record.status === "completed")
+              .length
+          }
+          /{rail.records.length} complete
+        </span>
+      </div>
+      <div
+        className="laboratory-megaproject-tabs"
+        role="list"
+        aria-label="Megaprojects"
+      >
+        {LAB_MEGAPROJECTS.map((project) => {
+          const record = rail.records.find((item) => item.id === project.id);
+          const selected = project.id === selectedProject.id;
+          return (
+            <button
+              type="button"
+              key={project.id}
+              className={`laboratory-megaproject-tab ${selected ? "selected" : ""}`}
+              aria-pressed={selected}
+              onClick={() => setSelectedProjectId(project.id)}
+            >
+              <strong>{project.shortName}</strong>
+              <span>
+                {record?.status === "completed"
+                  ? "Complete"
+                  : record?.status === "choice"
+                    ? "Choose"
+                    : record?.status === "active"
+                      ? "Active"
+                      : record?.status === "paused"
+                        ? "Paused"
+                        : "Ready"}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <article
+        className="laboratory-megaproject-card"
+        aria-label={selectedProject.name}
+      >
+        <div className="laboratory-megaproject-card-heading">
+          <div>
+            <span className="eyebrow">{selectedProject.shortName}</span>
+            <h3>{selectedProject.name}</h3>
+          </div>
+          <span className="choice-stat">{Math.round(progress * 100)}%</span>
+        </div>
+        <progress
+          value={progress}
+          max={1}
+          aria-label={`${selectedProject.name} progress`}
+        />
+        <p className="laboratory-megaproject-summary">
+          {selectedProject.description}
+        </p>
+        <div className="laboratory-megaproject-stage" aria-live="polite">
+          {selectedRecord.status === "completed" ? (
+            <strong>{megaprojectRewardLabel(selectedRecord.rewardId)}</strong>
+          ) : selectedRecord.status === "choice" && selectedStage ? (
+            <>
+              <strong>{selectedStage.name} · choose one direction</strong>
+              <div className="laboratory-megaproject-choices">
+                {selectedStage.choices.map((option) => (
+                  <button
+                    type="button"
+                    className="text-action"
+                    key={option.id}
+                    onClick={() =>
+                      command({
+                        type: "CHOOSE_LAB_MEGAPROJECT",
+                        projectId: selectedProject.id,
+                        choiceId: option.id as LaboratoryMegaprojectChoiceId,
+                      })
+                    }
+                  >
+                    <strong>{option.label}</strong>
+                    <span>{option.description}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : selectedStage ? (
+            <>
+              <strong>
+                Next target · {selectedStage.name} · {selectedStage.pipelineId}{" "}
+                {selectedRecord.stageProgress}/{selectedStage.targetRuns}
+              </strong>
+              <small>
+                Queue a successful {selectedStage.pipelineId} run. A failed
+                trace is retained; it does not consume stage credit.
+              </small>
+            </>
+          ) : (
+            <strong>Select a team to start.</strong>
+          )}
+        </div>
+        {selectedRecord.status === "available" ||
+        selectedRecord.status === "paused" ? (
+          <>
+            <div
+              className="laboratory-megaproject-team"
+              aria-label="Choose project team"
+            >
+              <span className="eyebrow">Lead</span>
+              <div className="laboratory-team-picker">
+                {collaborators.map((researcher) => (
+                  <button
+                    type="button"
+                    className={`laboratory-team-chip ${leadResearcherId === researcher.id ? "selected" : ""}`}
+                    aria-pressed={leadResearcherId === researcher.id}
+                    disabled={!canEditTeam}
+                    key={`lead-${researcher.id}`}
+                    onClick={() => selectLead(researcher.id)}
+                  >
+                    {researcher.name}
+                  </button>
+                ))}
+              </div>
+              <span className="eyebrow">
+                Support · {supportResearcherIds.length}/
+                {selectedProject.minSupportResearchers}
+              </span>
+              <div className="laboratory-team-picker">
+                {collaborators.map((researcher) => (
+                  <button
+                    type="button"
+                    className={`laboratory-team-chip ${supportResearcherIds.includes(researcher.id) ? "selected" : ""}`}
+                    aria-pressed={supportResearcherIds.includes(researcher.id)}
+                    disabled={
+                      !canEditTeam || researcher.id === leadResearcherId
+                    }
+                    key={`support-${researcher.id}`}
+                    onClick={() => toggleSupport(researcher.id)}
+                  >
+                    {researcher.name}
+                  </button>
+                ))}
+              </div>
+              <small
+                className={
+                  teamFit.valid
+                    ? "megaproject-fit"
+                    : "megaproject-fit is-blocked"
+                }
+              >
+                {teamFit.valid
+                  ? `Team fit ${Math.round(teamFit.score * 100)}% · complementary skills`
+                  : (teamFit.reasons[0] ?? "Choose a complementary team.")}
+              </small>
+            </div>
+            <button
+              type="button"
+              className="primary-action"
+              disabled={!readiness.ready}
+              onClick={() =>
+                command({
+                  type: "START_LAB_MEGAPROJECT",
+                  projectId: selectedProject.id,
+                  leadResearcherId,
+                  supportResearcherIds,
+                })
+              }
+            >
+              {readiness.ready
+                ? selectedRecord.status === "paused"
+                  ? "Resume project"
+                  : "Start project"
+                : readiness.nextAction}
+            </button>
+          </>
+        ) : null}
+        {selectedRecord.status === "active" ||
+        selectedRecord.status === "choice" ? (
+          <button
+            type="button"
+            className="quiet-action"
+            onClick={() =>
+              command({
+                type: "PAUSE_LAB_MEGAPROJECT",
+                projectId: selectedProject.id,
+              })
+            }
+          >
+            Pause · switch project
+          </button>
+        ) : null}
+        {selectedRecord.status !== "completed" &&
+        selectedRecord.status !== "choice" &&
+        !readiness.ready ? (
+          <small className="laboratory-megaproject-requirements">
+            {readiness.reasons.slice(0, 3).join(" · ")}
+          </small>
+        ) : null}
+        <details className="laboratory-megaproject-info">
+          <summary>Info</summary>
+          <p>
+            Lead/support choices change team fit and the final reward.
+            Infrastructure, machine roles, and successful pipeline runs are real
+            requirements; no stage advances retroactively.
+          </p>
+        </details>
+      </article>
+    </section>
+  );
+}
+
 export function LaboratoryView({ state, command }: LaboratoryViewProps) {
   const lab = state.laboratory;
   const labInfrastructure = laboratoryInfrastructureMetrics(lab);
@@ -831,7 +1172,10 @@ export function LaboratoryView({ state, command }: LaboratoryViewProps) {
     );
 
   return (
-    <SurfacePager label="Laboratory" pageAriaLabels={{ 1: "Lab room" }}>
+    <SurfacePager
+      label="Laboratory"
+      pageAriaLabels={{ 1: "Lab room", 2: "Research teams" }}
+    >
       <section
         className="panel laboratory-hero"
         aria-labelledby="laboratory-title"
@@ -865,6 +1209,8 @@ export function LaboratoryView({ state, command }: LaboratoryViewProps) {
 
       {lab.unlocked ? (
         <>
+          <LaboratoryMegaprojectPanel state={state} command={command} />
+
           <section className="panel" aria-labelledby="laboratory-rail-title">
             <div className="section-heading">
               <div>
