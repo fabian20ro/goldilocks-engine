@@ -34,6 +34,114 @@ const hubStationPositions: Readonly<Record<string, string>> = {
   "enterprise-node": "hub-station-enterprise",
 };
 
+function LaboratoryHardware({
+  machineId,
+  owned,
+  running,
+}: {
+  machineId: string;
+  owned: boolean;
+  running: boolean;
+}) {
+  const tone = owned ? "#9ad4dd" : "#6e8594";
+  const accent = running ? "#e8a65a" : owned ? "#8bc9d9" : "#627589";
+  const shared = {
+    fill: owned ? "#1c3446" : "#172635",
+    stroke: tone,
+    strokeWidth: 1.4,
+    vectorEffect: "non-scaling-stroke" as const,
+  };
+  if (machineId === "parallel-rack")
+    return (
+      <svg viewBox="0 0 80 64" aria-hidden="true" focusable="false">
+        <rect x="22" y="7" width="36" height="50" rx="3" {...shared} />
+        {[16, 27, 38, 49].map((y) => (
+          <g key={y}>
+            <rect
+              x="27"
+              y={y}
+              width="26"
+              height="7"
+              rx="1"
+              fill={owned ? "#263f52" : "none"}
+              stroke={tone}
+              strokeWidth="1"
+            />
+            <circle cx="31" cy={y + 3.5} r="1.3" fill={accent} />
+            <path d={`M36 ${y + 3.5}h13`} stroke={accent} strokeWidth="1" />
+          </g>
+        ))}
+        <path d="M18 57h44" stroke={accent} strokeWidth="2" />
+      </svg>
+    );
+  if (machineId === "evidence-rig")
+    return (
+      <svg viewBox="0 0 80 64" aria-hidden="true" focusable="false">
+        <path d="M12 52h56l-4-7H16z" {...shared} />
+        <rect x="20" y="14" width="40" height="31" rx="3" {...shared} />
+        <circle
+          className={running ? "hub-fan-spin" : ""}
+          cx="40"
+          cy="29.5"
+          r="10"
+          fill="none"
+          stroke={accent}
+          strokeWidth="2"
+        />
+        <path
+          d="M40 20v19M30.5 29.5h19M33.3 22.8l13.4 13.4M46.7 22.8 33.3 36.2"
+          stroke={accent}
+          strokeWidth="1"
+        />
+        <circle cx="40" cy="29.5" r="2" fill={accent} />
+      </svg>
+    );
+  if (machineId === "archive-node")
+    return (
+      <svg viewBox="0 0 80 64" aria-hidden="true" focusable="false">
+        <path d="M15 52h50" stroke={accent} strokeWidth="2" />
+        {[12, 24, 36].map((y) => (
+          <g key={y}>
+            <rect x="21" y={y} width="38" height="9" rx="2" {...shared} />
+            <circle cx="27" cy={y + 4.5} r="1.5" fill={accent} />
+            <path d={`M32 ${y + 4.5}h20`} stroke={tone} strokeWidth="1" />
+          </g>
+        ))}
+      </svg>
+    );
+  if (machineId === "enterprise-node")
+    return (
+      <svg viewBox="0 0 80 64" aria-hidden="true" focusable="false">
+        <path d="M11 53h58l-8-7H19z" {...shared} />
+        <rect x="17" y="15" width="46" height="31" rx="5" {...shared} />
+        <path d="M25 25h30M25 31h20M25 37h26" stroke={accent} strokeWidth="2" />
+        <circle cx="56" cy="22" r="2" fill={accent} />
+      </svg>
+    );
+  return (
+    <svg viewBox="0 0 80 64" aria-hidden="true" focusable="false">
+      <path d="M10 52h60l-6-7H16z" {...shared} />
+      <rect x="18" y="14" width="44" height="31" rx="3" {...shared} />
+      <rect
+        x="23"
+        y="19"
+        width="34"
+        height="20"
+        rx="1"
+        fill={owned ? "#142a3b" : "none"}
+        stroke={accent}
+        strokeWidth="1.5"
+      />
+      <path
+        d="M27 34h25M30 30h5M39 30h5M48 30h4"
+        stroke={accent}
+        strokeWidth="1.5"
+      />
+      <path d="M28 52h24" stroke={accent} strokeWidth="2" />
+    </svg>
+  );
+}
+
 function LaboratoryHub({ state, command }: LaboratoryViewProps) {
   const lab = state.laboratory;
   const owned = useMemo(
@@ -61,7 +169,7 @@ function LaboratoryHub({ state, command }: LaboratoryViewProps) {
   const sceneArt = lab.unlocked ? workshopLaboratoryArt : workshopArt;
 
   return (
-    <section className="laboratory-hub" aria-labelledby="laboratory-hub-title">
+    <section className="laboratory-hub" aria-label="Lab room">
       <div className="laboratory-hub-scene">
         <img src={sceneArt} alt="" aria-hidden="true" />
         <div className="laboratory-hub-light" aria-hidden="true" />
@@ -70,11 +178,9 @@ function LaboratoryHub({ state, command }: LaboratoryViewProps) {
           <h2 id="laboratory-hub-title">
             {lab.unlocked ? "The lab is awake" : "The lab is waiting"}
           </h2>
-          <small>
-            {lab.unlocked
-              ? "Tap a station to inspect its work."
-              : "Unlock the room to place the first machine."}
-          </small>
+          {!lab.unlocked && (
+            <small>Unlock the room to place the first machine.</small>
+          )}
         </div>
         <div
           className="laboratory-hub-stations"
@@ -91,23 +197,20 @@ function LaboratoryHub({ state, command }: LaboratoryViewProps) {
               <button
                 type="button"
                 key={machine.id}
-                className={`laboratory-hub-station ${hubStationPositions[machine.id]} ${isOwned ? "is-owned" : "is-available"} ${isSelected ? "is-selected" : ""}`}
+                className={`laboratory-hub-station ${hubStationPositions[machine.id]} ${isOwned ? "is-owned" : "is-available"} ${isSelected ? "is-selected" : ""} ${pipeline?.activeRun ? "is-running" : ""}`}
                 aria-pressed={isSelected}
                 aria-label={`${machine.name}, ${isOwned ? (pipeline?.id ?? "idle") : "available"}`}
                 onClick={() => setSelectedMachineId(machine.id)}
               >
+                <LaboratoryHardware
+                  machineId={machine.id}
+                  owned={isOwned}
+                  running={Boolean(pipeline?.activeRun)}
+                />
                 <span
-                  className="laboratory-hub-station-glow"
+                  className="laboratory-hub-station-light"
                   aria-hidden="true"
                 />
-                <strong>{machine.name}</strong>
-                <small>
-                  {isOwned
-                    ? (pipeline?.id ?? "idle")
-                    : machine.projectRewardOnly
-                      ? "deal"
-                      : "available"}
-                </small>
               </button>
             );
           })}

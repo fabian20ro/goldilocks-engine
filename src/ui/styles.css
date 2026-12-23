@@ -17090,6 +17090,7 @@ html[data-text-scale="large"]
 }
 
 .laboratory-hub-inspector {
+  position: relative;
   display: grid;
   align-content: start;
   gap: 0.65rem;
@@ -17103,6 +17104,14 @@ html[data-text-scale="large"]
 .laboratory-hub-inspector h3,
 .laboratory-hub-inspector p {
   margin: 0;
+}
+
+.laboratory-hub-inspector > div:first-child {
+  padding-right: 3.25rem;
+}
+
+.laboratory-hub-inspector > div:first-child > .eyebrow {
+  display: none;
 }
 
 .laboratory-hub-inspector h3 {
@@ -17145,25 +17154,202 @@ html[data-text-scale="large"]
 }
 
 .laboratory-hub-note {
+  display: none;
   color: #8e9eae !important;
 }
 
 .laboratory-hub-info {
-  margin-top: auto;
-  border-top: 1px solid #334258;
-  padding-top: 0.55rem;
+  position: absolute;
+  z-index: 2;
+  top: 0.55rem;
+  right: 0.55rem;
+  margin: 0;
+  border: 0;
+  padding: 0;
 }
 
 .laboratory-hub-info summary {
+  display: grid;
+  min-width: 44px;
+  min-height: 44px;
+  place-items: center;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid #536a84;
+  border-radius: 0.4rem;
+  background: #162538e8;
   color: var(--acid);
   cursor: pointer;
   font-size: 0.68rem;
 }
 
 .laboratory-hub-info p {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  width: min(17rem, calc(100vw - 2rem));
+  margin: 0;
+  padding: 0.55rem;
+  border: 1px solid #536a84;
+  border-radius: 0.4rem;
+  background: #162538f5;
+  box-shadow: 0 0.6rem 1.4rem #0009;
   margin-top: 0.45rem;
   color: #aab9c5;
   font-size: 0.63rem;
+}
+
+/* The room hotspots are physical silhouettes, not labels pasted over the
+ * artwork. A fixed pixel footprint keeps hit targets stable when browser text
+ * zoom changes the surrounding copy. */
+.laboratory-hub-stations {
+  inset: 34% 4% 12%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  justify-items: center;
+  gap: 0.25rem;
+}
+
+.laboratory-hub-station {
+  position: relative;
+  display: grid;
+  width: 58px;
+  min-width: 58px;
+  height: 58px;
+  min-height: 58px;
+  padding: 0.12rem;
+  place-items: center;
+  border: 0;
+  border-radius: 0.55rem;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+.laboratory-hub-station:hover,
+.laboratory-hub-station:focus-visible,
+.laboratory-hub-station.is-selected {
+  background: rgba(15, 29, 43, 0.5);
+  transform: translateY(-0.15rem);
+}
+
+.laboratory-hub-station::after {
+  position: absolute;
+  inset: -0.15rem;
+  border: 2px solid transparent;
+  border-radius: 0.7rem;
+  content: "";
+  pointer-events: none;
+}
+
+.laboratory-hub-station.is-selected::after {
+  border-color: var(--focus);
+  box-shadow: 0 0 0.65rem rgba(246, 213, 139, 0.42);
+}
+
+.laboratory-hub-station > svg {
+  width: 56px;
+  height: 56px;
+  overflow: visible;
+  filter: drop-shadow(0 0.25rem 0.3rem rgba(0, 0, 0, 0.5));
+}
+
+.laboratory-hub-station.is-available > svg {
+  opacity: 0.48;
+  filter: grayscale(0.65) drop-shadow(0 0.25rem 0.3rem rgba(0, 0, 0, 0.5));
+}
+
+.laboratory-hub-station.is-owned > svg {
+  opacity: 1;
+}
+
+.laboratory-hub-station-light {
+  position: absolute;
+  top: 0.22rem;
+  right: 0.2rem;
+  width: 0.42rem;
+  height: 0.42rem;
+  border: 1px solid #d5e8e8;
+  border-radius: 50%;
+  background: #566a78;
+  box-shadow: none;
+}
+
+.laboratory-hub-station.is-owned .laboratory-hub-station-light {
+  background: var(--cyan);
+  box-shadow: 0 0 0.5rem rgba(139, 201, 217, 0.88);
+}
+
+.laboratory-hub-station.is-running .laboratory-hub-station-light {
+  background: var(--amber);
+  box-shadow: 0 0 0.6rem rgba(232, 166, 90, 0.95);
+}
+
+.laboratory-hub-station.is-running > svg {
+  animation: laboratory-hub-pulse 1.8s ease-in-out infinite;
+}
+
+.laboratory-hub-station.is-running .hub-fan-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: laboratory-hub-spin 2.4s linear infinite;
+}
+
+.hub-station-bench {
+  grid-column: 1;
+  grid-row: 2;
+  left: auto;
+  top: auto;
+}
+.hub-station-rack {
+  grid-column: 3;
+  grid-row: 1;
+  left: auto;
+  top: auto;
+}
+.hub-station-evidence {
+  grid-column: 3;
+  grid-row: 2;
+  right: auto;
+  top: auto;
+}
+.hub-station-archive {
+  grid-column: 1;
+  grid-row: 1;
+  left: auto;
+  bottom: auto;
+}
+.hub-station-enterprise {
+  grid-column: 2;
+  grid-row: 2;
+  right: auto;
+  bottom: auto;
+}
+
+@keyframes laboratory-hub-pulse {
+  0%,
+  100% {
+    filter: drop-shadow(0 0.25rem 0.3rem rgba(0, 0, 0, 0.5));
+  }
+  50% {
+    filter: drop-shadow(0 0 0.75rem rgba(232, 166, 90, 0.48));
+  }
+}
+
+@keyframes laboratory-hub-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .laboratory-hub-station,
+  .laboratory-hub-station.is-running > svg,
+  .laboratory-hub-station.is-running .hub-fan-spin {
+    animation: none;
+    transition: none;
+  }
 }
 
 .laboratory-hero {
@@ -17367,6 +17553,160 @@ html[data-text-scale="large"] .laboratory-hub-station small,
 html[data-text-scale="large"] .laboratory-hub-inspector p,
 html[data-text-scale="large"] .laboratory-hub-inspector small {
   font-size: 0.7rem;
+}
+
+/* Keep the illustrated station geometry independent of text zoom and the
+ * narrow-width legacy card rules above. */
+.laboratory-hub-station {
+  width: 58px;
+  min-width: 58px;
+  height: 58px;
+  min-height: 58px;
+  left: auto;
+  right: auto;
+  top: auto;
+  bottom: auto;
+}
+
+.laboratory-hub-station > svg {
+  width: 56px;
+  height: 56px;
+}
+
+html[data-text-scale="large"] .laboratory-hub-stations {
+  inset: 34% 4% 12%;
+}
+
+html[data-text-scale="large"] .laboratory-hub-station {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+}
+
+/* A short device must expose the inspector in the same viewport. Keep the
+ * room illustration readable while giving its action rail a fixed, compact
+ * footprint under browser text zoom. */
+html[data-text-scale="large"] .laboratory-hub-scene {
+  min-height: 180px;
+  height: 180px;
+}
+
+html[data-text-scale="large"] .laboratory-hub-title {
+  top: 5px;
+  left: 7px;
+  max-width: 65%;
+}
+
+html[data-text-scale="large"] .laboratory-hub-title h2 {
+  font-size: 15px;
+}
+
+html[data-text-scale="large"] .laboratory-hub-title small {
+  max-width: 150px;
+  font-size: 9px;
+  line-height: 1.2;
+}
+
+html[data-text-scale="large"] .laboratory-hub-status {
+  left: 7px;
+  bottom: 5px;
+  font-size: 9px;
+}
+
+html[data-text-scale="large"] .laboratory-hub-inspector {
+  gap: 5px;
+  padding: 6px;
+}
+
+html[data-text-scale="large"] .laboratory-hub-inspector h3 {
+  font-size: 15px;
+}
+
+html[data-text-scale="large"] .laboratory-hub-inspector p,
+html[data-text-scale="large"] .laboratory-hub-inspector small,
+html[data-text-scale="large"] .laboratory-hub-info p {
+  font-size: 9px;
+  line-height: 1.25;
+}
+
+html[data-text-scale="large"] .laboratory-hub-facts span {
+  padding: 2px 3px;
+  font-size: 8px;
+}
+
+html[data-text-scale="large"] .laboratory-hub-inspector .primary-action,
+html[data-text-scale="large"] .laboratory-hub-inspector .text-action {
+  min-height: 44px;
+  padding: 4px 6px;
+  font-size: 10px;
+}
+
+@media (max-height: 600px) and (max-width: 390px) {
+  html[data-text-scale="large"] .laboratory-hub {
+    gap: 4px;
+    padding: 4px;
+  }
+
+  html[data-text-scale="large"] .laboratory-hub-scene {
+    min-height: 108px;
+    height: 108px;
+  }
+
+  html[data-text-scale="large"] .laboratory-hub-stations {
+    inset: 32px 3px 4px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-rows: 1fr;
+    gap: 0;
+  }
+
+  html[data-text-scale="large"] .laboratory-hub-station {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  html[data-text-scale="large"] .laboratory-hub-station > svg {
+    width: 43px;
+    height: 43px;
+  }
+
+  html[data-text-scale="large"] .hub-station-bench,
+  html[data-text-scale="large"] .hub-station-rack,
+  html[data-text-scale="large"] .hub-station-evidence,
+  html[data-text-scale="large"] .hub-station-archive,
+  html[data-text-scale="large"] .hub-station-enterprise {
+    grid-column: auto;
+    grid-row: 1;
+  }
+
+  html[data-text-scale="large"] .laboratory-hub-inspector > div:first-child p,
+  html[data-text-scale="large"] .laboratory-hub-note {
+    display: none;
+  }
+
+  html[data-text-scale="large"] .laboratory-hub-title small {
+    display: none;
+  }
+
+  html[data-text-scale="large"] .laboratory-hub-info {
+    top: 4px;
+    right: 4px;
+  }
+}
+
+@media (min-width: 391px) and (max-width: 430px) {
+  html:not([data-text-scale="large"]) .laboratory-hub-scene {
+    min-height: 240px;
+  }
+}
+
+@media (min-height: 601px) and (max-width: 390px) {
+  html:not([data-text-scale="large"]) .laboratory-hub-scene {
+    min-height: 212px;
+    height: 212px;
+  }
 }
 
 .laboratory-toggle-list {

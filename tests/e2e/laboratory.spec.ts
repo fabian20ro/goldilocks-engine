@@ -85,15 +85,15 @@ test("Local Laboratory is reachable, persistent, and usable at portrait widths",
       .getByRole("tab", { name: `Laboratory section ${section}` })
       .click();
   };
-  await selectLabSection(3);
-  await expect(page.getByRole("heading", { name: "Machines" })).toBeVisible();
   await selectLabSection(4);
+  await expect(page.getByRole("heading", { name: "Machines" })).toBeVisible();
+  await selectLabSection(5);
   await expect(page.getByRole("heading", { name: "Pipelines" })).toBeVisible();
-  await selectLabSection(8);
+  await selectLabSection(9);
   await expect(
     page.getByRole("heading", { name: "Choose what the lab becomes" }),
   ).toBeVisible();
-  await selectLabSection(6);
+  await selectLabSection(7);
   await page
     .getByRole("button", { name: "Document the current method" })
     .click();
@@ -112,7 +112,7 @@ test("Local Laboratory is reachable, persistent, and usable at portrait widths",
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name: "Lab", exact: true })
     .click();
-  await page.getByRole("tab", { name: "Laboratory section 6" }).click();
+  await page.getByRole("tab", { name: "Laboratory section 7" }).click();
   await expect(page.getByText("1 documented", { exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "Laboratory section 1" }).click();
 

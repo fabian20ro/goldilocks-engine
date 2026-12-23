@@ -3107,3 +3107,35 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   and large-text journeys are covered by Round-197 Playwright screenshots. The
   rest of the Laboratory simulation and later expansion systems remain
   unchanged.
+
+## D-118 — Laboratory Hub uses illustrated physical station silhouettes
+
+- **Decision:** Replace text-over-wallpaper station labels with five original
+  inline SVG silhouettes representing the workstation CRT, server rack, GPU fan
+  rig, archive stack, and enterprise node. Owned hardware is full color,
+  unavailable hardware is a ghosted outline, and a selected station receives an
+  independent ring.
+- **Activity boundary:** Station lights and the fan animation derive from the
+  assigned pipeline's active run. Reduced motion removes animation while
+  retaining the state light. Collaborator indicators remain compact room cues.
+- **Density boundary:** Station hit targets use fixed pixel footprints and a
+  non-overlapping grid at 320px, 393px, and 200% text. A short 320px portrait
+  collapses the room to one hardware row and keeps the selected inspector
+  action above the fixed navigation rail.
+- **Scope boundary:** The visual layer remains presentation-only and calls the
+  existing machine acquire and pipeline assignment commands. No simulation,
+  accounting, offline, or later Laboratory Expansion rule changes.
+
+## D-119 — Laboratory Hub keeps Info and actions inside the fixed deck
+
+- **Decision:** The selected-equipment inspector keeps its Info disclosure as a
+  compact 44px top-right control. Its explanatory copy opens locally without
+  adding a flow block that can push the action below the fixed navigation rail.
+- **Density boundary:** Remove redundant active-room instruction, inspector
+  eyebrow, and station reminder copy. Use pixel-bounded scene heights at 320px
+  and 393px so the room, acquire/assign action, and Info control remain wholly
+  inside the clipping ancestor at normal and 200% text.
+- **Compatibility boundary:** The existing Laboratory page indices shift by one
+  for the inserted Lab room (Machines 4, Pipelines 5, Evidence 7, Scenario 9).
+  Only navigation-test selectors changed; simulation commands and state remain
+  untouched.

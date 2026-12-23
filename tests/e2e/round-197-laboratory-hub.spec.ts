@@ -25,7 +25,10 @@ function labState(unlocked: boolean): SimulationState {
         "limited-hardware": unlocked ? 0.4 : 0,
       },
       machines: unlocked
-        ? [{ id: "bench-node", acquiredAtTick: 10 }]
+        ? [
+            { id: "bench-node", acquiredAtTick: 10 },
+            { id: "evidence-rig", acquiredAtTick: 14 },
+          ]
         : initial.laboratory.machines,
       pipelines: unlocked
         ? [
@@ -35,7 +38,7 @@ function labState(unlocked: boolean): SimulationState {
               activeRun: {
                 startedAtTick: 15,
                 elapsedHours: 0.08,
-                expectedDurationHours: 0.28,
+                expectedDurationHours: 10,
                 committedCost: 0.18,
               },
             },
@@ -108,7 +111,17 @@ test("laboratory hub reflects locked and active equipment states", async ({
   await expect(
     page.getByRole("button", { name: /Bench Node, .*reproducibility/ }),
   ).toBeVisible();
-  await page.getByRole("button", { name: /Evidence Rig, .*available/ }).click();
+  await page.screenshot({
+    path: "output/playwright/round-197/lab-active-393.png",
+    animations: "disabled",
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(
+    page
+      .getByRole("button", { name: /Bench Node, .*reproducibility/ })
+      .locator("svg"),
+  ).toHaveCSS("animation-name", "none");
+  await page.getByRole("button", { name: /Evidence Rig, .*idle/ }).click();
   await expect(
     page.getByRole("heading", { name: "Evidence Rig" }),
   ).toBeVisible();
@@ -116,6 +129,43 @@ test("laboratory hub reflects locked and active equipment states", async ({
     path: "output/playwright/round-197/lab-selected-393.png",
     animations: "disabled",
   });
+  const assignment = page.getByRole("button", {
+    name: /Assign to Reproducibility Bench/,
+  });
+  await expect(assignment).toBeVisible();
+  const assignmentGeometry = await assignment.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    const nav = document
+      .querySelector<HTMLElement>(".bottom-nav")
+      ?.getBoundingClientRect();
+    return { bottom: box.bottom, navTop: nav?.top ?? innerHeight };
+  });
+  expect(assignmentGeometry.bottom).toBeLessThanOrEqual(
+    assignmentGeometry.navTop + 1,
+  );
+  const info = page.locator(".laboratory-hub-info summary");
+  await expect(info).toBeVisible();
+  const infoGeometry = await info.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    const nav = document
+      .querySelector<HTMLElement>(".bottom-nav")
+      ?.getBoundingClientRect();
+    return { bottom: box.bottom, navTop: nav?.top ?? innerHeight };
+  });
+  expect(infoGeometry.bottom).toBeLessThanOrEqual(infoGeometry.navTop + 1);
+  await page
+    .getByRole("button", { name: /Parallel Rack, .*available/ })
+    .click();
+  const action = page.getByRole("button", { name: /Acquire station/ }).first();
+  await expect(action).toBeVisible();
+  const geometry = await action.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    const nav = document
+      .querySelector<HTMLElement>(".bottom-nav")
+      ?.getBoundingClientRect();
+    return { bottom: box.bottom, navTop: nav?.top ?? innerHeight };
+  });
+  expect(geometry.bottom).toBeLessThanOrEqual(geometry.navTop + 1);
 });
 
 test("laboratory hub stays within portrait bounds and exposes direct assignment", async ({
@@ -126,7 +176,9 @@ test("laboratory hub stays within portrait bounds and exposes direct assignment"
   await expect(
     page.getByRole("heading", { name: "The lab is awake" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: /Evidence Rig, .*available/ }).click();
+  await page
+    .getByRole("button", { name: /Parallel Rack, .*available/ })
+    .click();
   await expect(
     page.getByRole("button", { name: /Acquire station/ }).first(),
   ).toBeVisible();
@@ -145,6 +197,37 @@ test("laboratory hub stays within portrait bounds and exposes direct assignment"
   expect(scaled.scrollWidth).toBeLessThanOrEqual(scaled.width + 1);
   await page.screenshot({
     path: "output/playwright/round-197/lab-active-320-large.png",
+    animations: "disabled",
+  });
+});
+
+test("laboratory inspector remains reachable above the nav on a short portrait", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 560 });
+  await seed(page, labState(true), "round-197-short");
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "32px";
+  });
+  await page
+    .getByRole("button", { name: /Parallel Rack, .*available/ })
+    .click();
+  const action = page.getByRole("button", { name: /Acquire station/ }).first();
+  await expect(action).toBeVisible();
+  const geometry = await action.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    const nav = document
+      .querySelector<HTMLElement>(".bottom-nav")
+      ?.getBoundingClientRect();
+    return {
+      bottom: box.bottom,
+      navTop: nav?.top ?? innerHeight,
+      viewport: innerHeight,
+    };
+  });
+  expect(geometry.bottom).toBeLessThanOrEqual(geometry.navTop + 1);
+  await page.screenshot({
+    path: "output/playwright/round-197/lab-short-320-large.png",
     animations: "disabled",
   });
 });
