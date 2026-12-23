@@ -14,6 +14,7 @@ import type {
   LaboratoryCultureId,
   LaboratoryFoundingDecision,
   LaboratoryMachineId,
+  LaboratoryMachineSpecialization,
   LaboratoryPipelineId,
   LaboratoryRunRecord,
   LaboratoryScenarioId,
@@ -30,6 +31,217 @@ export const MAX_LAB_PIPELINES = 3;
 export const MAX_PROJECT_LAB_PIPELINES = 4;
 export const MAX_LAB_WAITING_RUNS = 8;
 export const MAX_LAB_DOCUMENTED_RUNS = 1000;
+
+export const LAB_MACHINE_SPECIALIZATION_IDS: readonly LaboratoryMachineSpecialization[] =
+  ["generalist", "reproducibility", "research", "delivery", "continuity"];
+
+export interface LaboratoryMachineSpecializationSpec {
+  id: LaboratoryMachineSpecialization;
+  name: string;
+  shortName: string;
+  summary: string;
+  effect: string;
+  preferredPipeline: LaboratoryPipelineId | null;
+  durationMultiplier: number;
+  costMultiplier: number;
+  powerMultiplier: number;
+  thermalMultiplier: number;
+  reliabilityDelta: number;
+  reproducibilityDelta: number;
+}
+
+export const LAB_MACHINE_SPECIALIZATIONS: Readonly<
+  Record<LaboratoryMachineSpecialization, LaboratoryMachineSpecializationSpec>
+> = {
+  generalist: {
+    id: "generalist",
+    name: "Generalist",
+    shortName: "General",
+    summary: "Flexible capacity for any pipeline.",
+    effect: "Baseline duration, cost, heat, and reliability.",
+    preferredPipeline: null,
+    durationMultiplier: 1,
+    costMultiplier: 1,
+    powerMultiplier: 1,
+    thermalMultiplier: 1,
+    reliabilityDelta: 0,
+    reproducibilityDelta: 0,
+  },
+  reproducibility: {
+    id: "reproducibility",
+    name: "Reproducibility",
+    shortName: "Repeat",
+    summary: "Locks evidence work to repeatable runs.",
+    effect:
+      "Reproducibility takes 15% less time and gains +0.08 reliability, at +5% cost and heat.",
+    preferredPipeline: "reproducibility",
+    durationMultiplier: 0.85,
+    costMultiplier: 1.05,
+    powerMultiplier: 1.03,
+    thermalMultiplier: 1.05,
+    reliabilityDelta: 0.08,
+    reproducibilityDelta: 0.08,
+  },
+  research: {
+    id: "research",
+    name: "Research",
+    shortName: "Explore",
+    summary: "Makes hypothesis runs quicker while drawing more power.",
+    effect: "Research takes 18% less time, at +10% cost, power, and heat.",
+    preferredPipeline: "research",
+    durationMultiplier: 0.82,
+    costMultiplier: 1.1,
+    powerMultiplier: 1.1,
+    thermalMultiplier: 1.1,
+    reliabilityDelta: -0.02,
+    reproducibilityDelta: 0.02,
+  },
+  delivery: {
+    id: "delivery",
+    name: "Delivery",
+    shortName: "Serve",
+    summary: "Keeps useful service work moving quickly.",
+    effect:
+      "Delivery takes 20% less time, at +12% cost and heat, with -0.04 reliability.",
+    preferredPipeline: "delivery",
+    durationMultiplier: 0.8,
+    costMultiplier: 1.12,
+    powerMultiplier: 1.08,
+    thermalMultiplier: 1.12,
+    reliabilityDelta: -0.04,
+    reproducibilityDelta: 0,
+  },
+  continuity: {
+    id: "continuity",
+    name: "Continuity",
+    shortName: "Keep live",
+    summary: "Favors dependable always-on service.",
+    effect:
+      "Continuity costs 12% less and gains +0.06 reliability, at 8% more time.",
+    preferredPipeline: "continuity",
+    durationMultiplier: 1.08,
+    costMultiplier: 0.88,
+    powerMultiplier: 0.94,
+    thermalMultiplier: 0.92,
+    reliabilityDelta: 0.06,
+    reproducibilityDelta: 0,
+  },
+};
+
+export function isLaboratoryMachineSpecialization(
+  value: unknown,
+): value is LaboratoryMachineSpecialization {
+  return (
+    typeof value === "string" &&
+    (LAB_MACHINE_SPECIALIZATION_IDS as readonly string[]).includes(value)
+  );
+}
+
+export function laboratoryMachineSpecialization(machine: {
+  specialization?: LaboratoryMachineSpecialization;
+}): LaboratoryMachineSpecialization {
+  return isLaboratoryMachineSpecialization(machine.specialization)
+    ? machine.specialization
+    : "generalist";
+}
+
+export function laboratoryMachineSpecializationSpec(machine: {
+  specialization?: LaboratoryMachineSpecialization;
+}): LaboratoryMachineSpecializationSpec {
+  return LAB_MACHINE_SPECIALIZATIONS[laboratoryMachineSpecialization(machine)];
+}
+
+/** Adds the generalist default to schema-7 machine records from before specialization. */
+export function normalizeLaboratoryMachineSpecializations(
+  value: unknown,
+): unknown {
+  if (typeof value !== "object" || value === null) return value;
+  const record = value as Record<string, unknown>;
+  if (!Array.isArray(record.machines)) return value;
+  return {
+    ...record,
+    machines: record.machines.map((machine) => {
+      if (typeof machine !== "object" || machine === null) return machine;
+      const current = machine as Record<string, unknown>;
+      return {
+        ...current,
+        specialization: isLaboratoryMachineSpecialization(
+          current.specialization,
+        )
+          ? current.specialization
+          : "generalist",
+      };
+    }),
+  };
+}
+
+export function laboratoryPipelineSpecializationFactors(
+  laboratory: Pick<LaboratoryState, "machines" | "pipelines">,
+  pipelineId: LaboratoryPipelineId,
+  override?: {
+    machineId: LaboratoryMachineId;
+    specialization: LaboratoryMachineSpecialization;
+  },
+): {
+  durationMultiplier: number;
+  costMultiplier: number;
+  powerMultiplier: number;
+  thermalMultiplier: number;
+  reliabilityDelta: number;
+  reproducibilityDelta: number;
+} {
+  const pipeline = laboratory.pipelines.find((item) => item.id === pipelineId);
+  const assigned = (pipeline?.machineIds ?? [])
+    .map((id) => laboratory.machines.find((machine) => machine.id === id))
+    .filter((machine): machine is NonNullable<typeof machine> =>
+      Boolean(machine),
+    );
+  if (assigned.length === 0)
+    return {
+      durationMultiplier: 1,
+      costMultiplier: 1,
+      powerMultiplier: 1,
+      thermalMultiplier: 1,
+      reliabilityDelta: 0,
+      reproducibilityDelta: 0,
+    };
+  const specs = assigned.map((machine) =>
+    laboratoryMachineSpecializationSpec(
+      machine.id === override?.machineId
+        ? { specialization: override.specialization }
+        : machine,
+    ),
+  );
+  // A role is purpose-built, not a global speed button. A machine assigned to
+  // the wrong lane keeps its infrastructure load but contributes baseline run
+  // factors; the matching role gets its authored duration/cost/reliability
+  // tradeoff. Generalists always contribute the baseline.
+  const factors = specs.map((spec) =>
+    spec.preferredPipeline === null || spec.preferredPipeline === pipelineId
+      ? spec
+      : LAB_MACHINE_SPECIALIZATIONS.generalist,
+  );
+  return {
+    durationMultiplier:
+      factors.reduce((sum, spec) => sum + spec.durationMultiplier, 0) /
+      factors.length,
+    costMultiplier:
+      factors.reduce((sum, spec) => sum + spec.costMultiplier, 0) /
+      factors.length,
+    powerMultiplier:
+      factors.reduce((sum, spec) => sum + spec.powerMultiplier, 0) /
+      factors.length,
+    thermalMultiplier:
+      factors.reduce((sum, spec) => sum + spec.thermalMultiplier, 0) /
+      factors.length,
+    reliabilityDelta:
+      factors.reduce((sum, spec) => sum + spec.reliabilityDelta, 0) /
+      factors.length,
+    reproducibilityDelta:
+      factors.reduce((sum, spec) => sum + spec.reproducibilityDelta, 0) /
+      factors.length,
+  };
+}
 
 export const LAB_INFRASTRUCTURE_UPGRADE_COSTS: Readonly<
   Record<LaboratoryInfrastructureUpgrade, readonly number[]>
@@ -149,14 +361,30 @@ export function laboratoryInfrastructureMetrics(
   const activeCount = laboratory.pipelines.filter(
     (pipeline) => pipeline.activeRun,
   ).length;
-  const machinePower = machineSpecs.reduce(
-    (sum, machine) => sum + machine.electricityCost,
-    0,
-  );
-  const machineCompute = machineSpecs.reduce(
-    (sum, machine) => sum + machine.compute,
-    0,
-  );
+  const machinePower = machineSpecs.reduce((sum, machine) => {
+    const stateMachine = laboratory.machines.find(
+      (item) => item.id === machine.id,
+    );
+    return (
+      sum +
+      machine.electricityCost *
+        laboratoryMachineSpecializationSpec({
+          specialization: stateMachine?.specialization,
+        }).powerMultiplier
+    );
+  }, 0);
+  const machineCompute = machineSpecs.reduce((sum, machine) => {
+    const stateMachine = laboratory.machines.find(
+      (item) => item.id === machine.id,
+    );
+    return (
+      sum +
+      machine.compute *
+        laboratoryMachineSpecializationSpec({
+          specialization: stateMachine?.specialization,
+        }).thermalMultiplier
+    );
+  }, 0);
   const modeFactor = infrastructure.mode === "staggered" ? 0.8 : 1;
   const powerDemand = round(
     (machinePower * 0.55 + activeCount * 0.03) * modeFactor,
@@ -288,7 +516,9 @@ export function createInitialLaboratoryState(seed: number): LaboratoryState {
     scenarioId,
     scenarioUnlockIds: [],
     scenarioProgress: blankScenarioProgress(),
-    machines: [{ id: "bench-node", acquiredAtTick: 0 }],
+    machines: [
+      { id: "bench-node", acquiredAtTick: 0, specialization: "generalist" },
+    ],
     pipelines: [initialPipeline("reproducibility")],
     collaboratorIds: [],
     cultureId: null,
@@ -508,11 +738,19 @@ export function laboratoryRunOutcome(
   const averageReliability = pipeline?.machineIds.length
     ? machineReliability / pipeline.machineIds.length
     : 0;
+  const specialization = laboratoryPipelineSpecializationFactors(
+    state.laboratory,
+    pipelineId,
+  );
   const culture = findLaboratoryCulture(state.laboratory.cultureId ?? "");
   const threshold = clamp(
     averageReliability * 0.65 +
       state.laboratory.reproducibility.score * 0.3 +
-      (culture?.reproducibility ?? 0) * 0.2,
+      (culture?.reproducibility ?? 0) * 0.2 +
+      specialization.reliabilityDelta +
+      (pipelineId === "reproducibility"
+        ? specialization.reproducibilityDelta
+        : 0),
     0.2,
     0.96,
   );
@@ -527,7 +765,7 @@ export function laboratoryRunOutcome(
 }
 
 export function laboratoryRunDuration(
-  state: Pick<LaboratoryState, "pipelines" | "cultureId">,
+  state: Pick<LaboratoryState, "pipelines" | "cultureId" | "machines">,
   pipelineId: LaboratoryPipelineId,
 ): { hours: number; cost: number } {
   const pipeline = findLaboratoryPipeline(pipelineId);
@@ -538,6 +776,10 @@ export function laboratoryRunDuration(
     0,
   );
   const culture = findLaboratoryCulture(state.cultureId ?? "");
+  const specialization = laboratoryPipelineSpecializationFactors(
+    state,
+    pipelineId,
+  );
   return {
     hours: round(
       clamp(
@@ -545,15 +787,16 @@ export function laboratoryRunDuration(
           (culture?.collaboration ?? 0) * 0.03,
         0.08,
         1,
-      ),
+      ) * specialization.durationMultiplier,
       3,
     ),
     cost: round(
-      pipeline.baseCost +
+      (pipeline.baseCost +
         active.machineIds.reduce(
           (sum, id) => sum + (findLaboratoryMachine(id)?.electricityCost ?? 0),
           0,
-        ),
+        )) *
+        specialization.costMultiplier,
       3,
     ),
   };
@@ -606,6 +849,8 @@ export function isLaboratoryStateShapeValid(
       lab.machines.every(
         (machine) =>
           LAB_MACHINE_IDS.includes(machine.id) &&
+          (machine.specialization === undefined ||
+            isLaboratoryMachineSpecialization(machine.specialization)) &&
           Number.isSafeInteger(machine.acquiredAtTick) &&
           machine.acquiredAtTick >= 0 &&
           machine.acquiredAtTick <= simulationTick,
@@ -617,6 +862,7 @@ export function isLaboratoryStateShapeValid(
       lab.pipelines.length <= laboratoryPipelineCapacity(lab) &&
       lab.pipelines.every((pipeline) => {
         const active = pipeline.activeRun;
+        const reservations = pipeline.waitingRunReservations;
         return (
           LAB_PIPELINE_IDS.includes(pipeline.id) &&
           Array.isArray(pipeline.machineIds) &&
@@ -627,6 +873,39 @@ export function isLaboratoryStateShapeValid(
           Number.isSafeInteger(pipeline.waitingRuns) &&
           pipeline.waitingRuns >= 0 &&
           pipeline.waitingRuns <= MAX_LAB_WAITING_RUNS &&
+          (reservations === undefined ||
+            (Array.isArray(reservations) &&
+              reservations.length === pipeline.waitingRuns &&
+              reservations.every(
+                (reservation) =>
+                  reservation === null ||
+                  (typeof reservation === "object" &&
+                    reservation !== null &&
+                    Number.isFinite(reservation.expectedDurationHours) &&
+                    reservation.expectedDurationHours > 0 &&
+                    Number.isFinite(reservation.committedCost) &&
+                    reservation.committedCost >= 0 &&
+                    Array.isArray(reservation.machineSnapshots) &&
+                    reservation.machineSnapshots.length > 0 &&
+                    reservation.machineSnapshots.length <=
+                      pipeline.machineIds.length &&
+                    new Set(
+                      reservation.machineSnapshots.map(
+                        (snapshot: { id: LaboratoryMachineId }) => snapshot.id,
+                      ),
+                    ).size === reservation.machineSnapshots.length &&
+                    reservation.machineSnapshots.every(
+                      (snapshot: {
+                        id: LaboratoryMachineId;
+                        specialization?: unknown;
+                      }) =>
+                        LAB_MACHINE_IDS.includes(snapshot.id) &&
+                        (snapshot.specialization === undefined ||
+                          isLaboratoryMachineSpecialization(
+                            snapshot.specialization,
+                          )),
+                    )),
+              ))) &&
           Number.isSafeInteger(pipeline.completedRuns) &&
           pipeline.completedRuns >= 0 &&
           Number.isSafeInteger(pipeline.failedRuns) &&
@@ -646,7 +925,13 @@ export function isLaboratoryStateShapeValid(
               active.expectedDurationHours > 0 &&
               active.elapsedHours <= active.expectedDurationHours &&
               Number.isFinite(active.committedCost) &&
-              active.committedCost >= 0))
+              active.committedCost >= 0 &&
+              (active.outcome === undefined ||
+                (typeof active.outcome === "object" &&
+                  active.outcome !== null &&
+                  typeof active.outcome.completed === "boolean" &&
+                  typeof active.outcome.note === "string" &&
+                  active.outcome.note.length <= 400))))
         );
       }) &&
       new Set(pipelineIds).size === pipelineIds.length &&

@@ -68,6 +68,8 @@ import {
   laboratoryInfrastructureMetrics,
   laboratoryInfrastructureUpgradeCost,
   laboratoryInfrastructureModeLabel,
+  laboratoryMachineSpecialization,
+  normalizeLaboratoryMachineSpecializations,
   refreshLaboratoryScore,
   chooseLaboratoryEnding,
 } from "./laboratory";
@@ -586,6 +588,7 @@ export function isRuntimeSimulationCommand(command: unknown): boolean {
     response?: unknown;
     toolId?: unknown;
     machineId?: unknown;
+    specialization?: unknown;
     pipelineId?: unknown;
     field?: unknown;
     cultureId?: unknown;
@@ -760,6 +763,17 @@ export function isRuntimeSimulationCommand(command: unknown): boolean {
       return (
         typeof input.pipelineId === "string" &&
         typeof input.machineId === "string"
+      );
+    case "SET_LAB_MACHINE_SPECIALIZATION":
+      return (
+        typeof input.machineId === "string" &&
+        [
+          "generalist",
+          "reproducibility",
+          "research",
+          "delivery",
+          "continuity",
+        ].includes(input.specialization as string)
       );
     case "INVITE_LAB_COLLABORATOR":
       return typeof input.researcherId === "string";
@@ -7250,10 +7264,11 @@ function refreshLaboratoryAccess(state: SimulationState): SimulationState {
 }
 
 function startLaboratoryRun(
-  laboratory: SimulationState["laboratory"],
+  state: SimulationState,
   pipeline: SimulationState["laboratory"]["pipelines"][number],
   tick: number,
 ): SimulationState["laboratory"]["pipelines"][number] {
+  const laboratory = state.laboratory;
   if (
     pipeline.activeRun ||
     pipeline.waitingRuns <= 0 ||
@@ -7269,7 +7284,43 @@ function startLaboratoryRun(
     pipeline.machineIds.some((machineId) => occupiedMachineIds.has(machineId))
   )
     return pipeline;
-  const duration = laboratoryRunDuration(laboratory, pipeline.id);
+  const queuedReservation = pipeline.waitingRunReservations?.[0] ?? null;
+  const duration = queuedReservation
+    ? {
+        hours: queuedReservation.expectedDurationHours,
+        cost: queuedReservation.committedCost,
+      }
+    : laboratoryRunDuration(laboratory, pipeline.id);
+  const outcomeState = queuedReservation
+    ? {
+        ...state,
+        laboratory: {
+          ...state.laboratory,
+          machines: state.laboratory.machines.map((machine) => {
+            const snapshot = queuedReservation.machineSnapshots.find(
+              (item) => item.id === machine.id,
+            );
+            return snapshot
+              ? { ...machine, specialization: snapshot.specialization }
+              : machine;
+          }),
+          pipelines: state.laboratory.pipelines.map((item) =>
+            item.id === pipeline.id
+              ? {
+                  ...item,
+                  machineIds: queuedReservation.machineSnapshots.map(
+                    (snapshot) => snapshot.id,
+                  ),
+                }
+              : item,
+          ),
+        },
+      }
+    : state;
+  const outcome = laboratoryRunOutcome(outcomeState, pipeline.id, tick);
+  const remainingReservations = pipeline.waitingRunReservations
+    ? pipeline.waitingRunReservations.slice(1)
+    : undefined;
   const projectedLaboratory = {
     ...laboratory,
     pipelines: laboratory.pipelines.map((item) =>
@@ -7291,11 +7342,15 @@ function startLaboratoryRun(
   return {
     ...pipeline,
     waitingRuns: pipeline.waitingRuns - 1,
+    ...(remainingReservations
+      ? { waitingRunReservations: remainingReservations }
+      : {}),
     activeRun: {
       startedAtTick: tick,
       elapsedHours: 0,
       expectedDurationHours: duration.hours,
       committedCost: duration.cost,
+      outcome,
     },
   };
 }
@@ -7318,7 +7373,7 @@ function advanceLaboratory(
       (item) => item.id === pipelineId,
     );
     if (!pipeline) continue;
-    const updated = startLaboratoryRun(next.laboratory, pipeline, next.tick);
+    const updated = startLaboratoryRun(next, pipeline, next.tick);
     if (!updated.activeRun) {
       if (updated !== pipeline) {
         next = {
@@ -7365,11 +7420,9 @@ function advanceLaboratory(
       };
       continue;
     }
-    const outcome = laboratoryRunOutcome(
-      next,
-      updated.id,
-      active.startedAtTick,
-    );
+    const outcome =
+      active.outcome ??
+      laboratoryRunOutcome(next, updated.id, active.startedAtTick);
     const finishedAtTick = next.tick;
     const runRecord = {
       pipelineId: updated.id,
@@ -7417,11 +7470,7 @@ function advanceLaboratory(
       (item) => item.id === updated.id,
     );
     if (refreshed) {
-      const restarted = startLaboratoryRun(
-        next.laboratory,
-        refreshed,
-        next.tick,
-      );
+      const restarted = startLaboratoryRun(next, refreshed, next.tick);
       if (restarted !== refreshed) {
         next = {
           ...next,
@@ -7486,6 +7535,7 @@ function applyLaboratoryCommand(
         | "BUY_LAB_MACHINE"
         | "ADD_LAB_PIPELINE"
         | "ASSIGN_LAB_MACHINE"
+        | "SET_LAB_MACHINE_SPECIALIZATION"
         | "INVITE_LAB_COLLABORATOR"
         | "SET_LAB_REPRODUCIBILITY"
         | "DOCUMENT_LAB_RUN"
@@ -7505,6 +7555,48 @@ function applyLaboratoryCommand(
       `Local Laboratory is locked. ${laboratoryEntryReadiness(state).reasons.join(" ")}`,
     );
   switch (command.type) {
+    case "SET_LAB_MACHINE_SPECIALIZATION": {
+      const machine = lab.machines.find(
+        (item) => item.id === command.machineId,
+      );
+      if (!machine)
+        return laboratoryWarning(
+          state,
+          "Specialization rejected: acquire this machine first.",
+        );
+      const assigned = lab.pipelines.filter((pipeline) =>
+        pipeline.machineIds.includes(command.machineId),
+      );
+      if (
+        assigned.some(
+          (pipeline) => pipeline.activeRun !== null || pipeline.waitingRuns > 0,
+        )
+      )
+        return laboratoryWarning(
+          state,
+          "Specialization is locked while this machine has active or queued work. Finish the lane first; paid work keeps its profile.",
+        );
+      const current = laboratoryMachineSpecialization(machine);
+      if (current === command.specialization) return state;
+      return appendEvent(
+        {
+          ...state,
+          laboratory: {
+            ...lab,
+            machines: lab.machines.map((item) =>
+              item.id === machine.id
+                ? { ...item, specialization: command.specialization }
+                : item,
+            ),
+            pendingDecision: `${machine.id} is now specialized for ${command.specialization}. Review the next pipeline before queueing work.`,
+          },
+        },
+        {
+          kind: "info",
+          message: `${machine.id} specialization changed from ${current} to ${command.specialization}.`,
+        },
+      );
+    }
     case "SET_LAB_INFRASTRUCTURE_MODE": {
       const infrastructure = laboratoryInfrastructureState(lab);
       if (infrastructure.mode === command.mode) return state;
@@ -7606,7 +7698,11 @@ function applyLaboratoryCommand(
             ...lab,
             machines: [
               ...lab.machines,
-              { id: machine.id, acquiredAtTick: state.tick },
+              {
+                id: machine.id,
+                acquiredAtTick: state.tick,
+                specialization: "generalist",
+              },
             ],
             pendingDecision:
               "Assign the new machine to a second pipeline, then queue a bounded run.",
@@ -7700,6 +7796,11 @@ function applyLaboratoryCommand(
           "Machine assignment rejected: acquire the machine and pipeline first.",
         );
       if (pipeline.machineIds.includes(machine.id)) return state;
+      if (pipeline.activeRun !== null)
+        return laboratoryWarning(
+          state,
+          `${pipeline.id} is already running. Active work keeps its captured machine profile; assign the machine after it settles.`,
+        );
       const assignedPipeline = lab.pipelines.find(
         (item) =>
           item.id !== pipeline.id && item.machineIds.includes(machine.id),
@@ -7889,6 +7990,27 @@ function applyLaboratoryCommand(
         );
       const duration = laboratoryRunDuration(lab, pipeline.id);
       const cost = round(duration.cost * count, 3);
+      const priorReservations =
+        pipeline.waitingRunReservations ??
+        Array.from({ length: pipeline.waitingRuns }, () => null);
+      const reservations = [
+        ...priorReservations,
+        ...Array.from({ length: count }, () => ({
+          expectedDurationHours: duration.hours,
+          committedCost: duration.cost,
+          machineSnapshots: pipeline.machineIds.flatMap((machineId) => {
+            const machine = lab.machines.find((item) => item.id === machineId);
+            return machine
+              ? [
+                  {
+                    id: machine.id,
+                    specialization: laboratoryMachineSpecialization(machine),
+                  },
+                ]
+              : [];
+          }),
+        })),
+      ];
       const pipelineName =
         findLaboratoryPipeline(pipeline.id)?.name ?? pipeline.id;
       if (state.resources.money < cost)
@@ -7907,7 +8029,11 @@ function applyLaboratoryCommand(
             ...lab,
             pipelines: lab.pipelines.map((item) =>
               item.id === pipeline.id
-                ? { ...item, waitingRuns: item.waitingRuns + count }
+                ? {
+                    ...item,
+                    waitingRuns: item.waitingRuns + count,
+                    waitingRunReservations: reservations,
+                  }
                 : item,
             ),
             totalOperatingCost: round(lab.totalOperatingCost + cost, 3),
@@ -9635,6 +9761,7 @@ function applyValidCommand(
     case "BUY_LAB_MACHINE":
     case "ADD_LAB_PIPELINE":
     case "ASSIGN_LAB_MACHINE":
+    case "SET_LAB_MACHINE_SPECIALIZATION":
     case "INVITE_LAB_COLLABORATOR":
     case "SET_LAB_REPRODUCIBILITY":
     case "DOCUMENT_LAB_RUN":
@@ -12084,7 +12211,9 @@ export function restoreSimulationState(
         };
     const storedResearch = record.research;
     const storedHypeFear = record.hypeFear;
-    const storedLaboratory = record.laboratory;
+    const storedLaboratory = normalizeLaboratoryMachineSpecializations(
+      record.laboratory,
+    );
     const storedLongProjects = record.longProjects;
     const storedOpportunities = record.opportunities;
     const storedRelationships = record.relationships;

@@ -259,6 +259,13 @@ export type LaboratoryMachineId =
   | "archive-node"
   | "enterprise-node";
 
+export type LaboratoryMachineSpecialization =
+  | "generalist"
+  | "reproducibility"
+  | "research"
+  | "delivery"
+  | "continuity";
+
 export type LaboratoryPipelineId =
   | "reproducibility"
   | "research"
@@ -288,6 +295,8 @@ export type LaboratoryFoundingDecision =
 export interface LaboratoryMachineState {
   id: LaboratoryMachineId;
   acquiredAtTick: number;
+  /** Optional for schema-7 saves created before Machine Specialization. */
+  specialization?: LaboratoryMachineSpecialization;
 }
 
 export interface LaboratoryActiveRun {
@@ -295,12 +304,28 @@ export interface LaboratoryActiveRun {
   elapsedHours: number;
   expectedDurationHours: number;
   committedCost: number;
+  /** Captured at start so later assignment cannot rewrite this paid run. */
+  outcome?: {
+    completed: boolean;
+    note: string;
+  };
+}
+
+export interface LaboratoryQueuedRunReservation {
+  expectedDurationHours: number;
+  committedCost: number;
+  machineSnapshots: readonly {
+    id: LaboratoryMachineId;
+    specialization?: LaboratoryMachineSpecialization;
+  }[];
 }
 
 export interface LaboratoryPipelineState {
   id: LaboratoryPipelineId;
   machineIds: readonly LaboratoryMachineId[];
   waitingRuns: number;
+  /** One entry per waiting run; null preserves a legacy queue with no price snapshot. */
+  waitingRunReservations?: readonly (LaboratoryQueuedRunReservation | null)[];
   activeRun: LaboratoryActiveRun | null;
   completedRuns: number;
   failedRuns: number;
@@ -1460,6 +1485,11 @@ export type SimulationCommand =
       type: "ASSIGN_LAB_MACHINE";
       pipelineId: LaboratoryPipelineId;
       machineId: LaboratoryMachineId;
+    }
+  | {
+      type: "SET_LAB_MACHINE_SPECIALIZATION";
+      machineId: LaboratoryMachineId;
+      specialization: LaboratoryMachineSpecialization;
     }
   | { type: "INVITE_LAB_COLLABORATOR"; researcherId: string }
   | {

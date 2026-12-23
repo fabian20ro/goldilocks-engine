@@ -8,11 +8,16 @@ import {
   laboratoryScenarios,
 } from "../simulation/laboratoryCatalog";
 import {
+  LAB_MACHINE_SPECIALIZATION_IDS,
+  LAB_MACHINE_SPECIALIZATIONS,
   laboratoryInfrastructureMetrics,
   laboratoryInfrastructureCapacityPreview,
   laboratoryInfrastructureModeLabel,
   laboratoryInfrastructureState,
   laboratoryInfrastructureUpgradeCost,
+  laboratoryMachineSpecialization,
+  laboratoryMachineSpecializationSpec,
+  laboratoryPipelineSpecializationFactors,
   laboratoryPipelineCapacity,
   laboratoryPipelineReadiness,
 } from "../simulation/laboratory";
@@ -20,7 +25,7 @@ import { findResearcher } from "../simulation/researchCatalog";
 import type { SimulationCommand, SimulationState } from "../simulation/types";
 import { DecisionSummary, LockedState, SurfacePager } from "./commandDeck";
 import { presentLaboratoryDecision } from "./editorial";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import workshopLaboratoryArt from "../assets/workshop-stage-laboratory.webp?inline";
 import workshopArt from "../assets/night-workshop-anime.webp?inline";
 
@@ -31,6 +36,12 @@ interface LaboratoryViewProps {
 }
 
 const money = (amount: number) => `$${amount.toFixed(3)}`;
+
+const factorPercent = (value: number) => `${Math.round(value * 100)}%`;
+const signedPercentPoints = (value: number) => {
+  const points = Math.round(value * 100);
+  return `${points > 0 ? "+" : ""}${points}pp`;
+};
 
 const hubStationPositions: Readonly<Record<string, string>> = {
   "bench-node": "hub-station-bench",
@@ -218,6 +229,15 @@ function LaboratoryHub({
   const selected =
     findLaboratoryMachine(selectedMachineId) ?? laboratoryMachines[0]!;
   const selectedOwned = owned.has(selected.id);
+  const selectedMachineState = lab.machines.find(
+    (machine) => machine.id === selected.id,
+  );
+  const selectedSpecialization = laboratoryMachineSpecialization(
+    selectedMachineState ?? { specialization: "generalist" },
+  );
+  const [pendingSpecialization, setPendingSpecialization] = useState<
+    typeof selectedSpecialization | null
+  >(null);
   const infrastructure = laboratoryInfrastructureMetrics(lab);
   const selectedSpaceBlocked =
     !selectedOwned &&
@@ -228,6 +248,7 @@ function LaboratoryHub({
   );
   const free = lab.pipelines.filter(
     (pipeline) =>
+      pipeline.activeRun === null &&
       !pipeline.machineIds.includes(selected.id) &&
       !lab.pipelines.some(
         (other) =>
@@ -248,6 +269,36 @@ function LaboratoryHub({
         ),
       )
     : 0;
+  const selectedSpecializationLocked = assignedPipelines.some(
+    (pipeline) => pipeline.activeRun !== null || pipeline.waitingRuns > 0,
+  );
+  const selectedSpecializationLockMessage = assignedPipelines.some(
+    (pipeline) => pipeline.activeRun !== null,
+  )
+    ? "Finish active work to reconfigure"
+    : "Finish queued work to reconfigure";
+  useEffect(() => {
+    setPendingSpecialization(null);
+  }, [selected.id, selectedSpecialization, selectedSpecializationLocked]);
+  const specializationPipeline = assignedPipelines[0];
+  const currentSpecializationSpec = laboratoryMachineSpecializationSpec(
+    selectedMachineState ?? { specialization: "generalist" },
+  );
+  const proposedSpecialization =
+    pendingSpecialization ?? selectedSpecialization;
+  const proposedSpecializationSpec =
+    LAB_MACHINE_SPECIALIZATIONS[proposedSpecialization];
+  const currentSpecializationFactors = specializationPipeline
+    ? laboratoryPipelineSpecializationFactors(lab, specializationPipeline.id)
+    : currentSpecializationSpec;
+  const proposedSpecializationFactors = specializationPipeline
+    ? laboratoryPipelineSpecializationFactors(lab, specializationPipeline.id, {
+        machineId: selected.id,
+        specialization: proposedSpecialization,
+      })
+    : proposedSpecializationSpec;
+  const specializationChanged =
+    proposedSpecialization !== selectedSpecialization;
   const sceneArt = lab.unlocked ? workshopLaboratoryArt : workshopArt;
 
   return (
@@ -311,6 +362,18 @@ function LaboratoryHub({
                   running={Boolean(pipeline?.activeRun)}
                   progress={progress}
                 />
+                {isOwned ? (
+                  <span className="laboratory-hub-station-role">
+                    {
+                      LAB_MACHINE_SPECIALIZATIONS[
+                        laboratoryMachineSpecialization(
+                          lab.machines.find((item) => item.id === machine.id) ??
+                            {},
+                        )
+                      ].shortName
+                    }
+                  </span>
+                ) : null}
                 <span
                   className="laboratory-hub-station-light"
                   aria-hidden="true"
@@ -339,7 +402,7 @@ function LaboratoryHub({
         </div>
       </div>
       <aside
-        className="laboratory-hub-inspector"
+        className={`laboratory-hub-inspector ${specializationChanged ? "has-specialization-preview" : ""}`}
         aria-label="Selected equipment"
       >
         <div>
@@ -386,8 +449,125 @@ function LaboratoryHub({
                 </button>
               ))}
             </div>
+            <div
+              className="laboratory-specialization"
+              aria-label="Machine specialization"
+            >
+              <div className="laboratory-specialization-heading">
+                <strong>
+                  Role ·{" "}
+                  {LAB_MACHINE_SPECIALIZATIONS[selectedSpecialization].name}
+                </strong>
+                <small>
+                  {selectedSpecializationLocked
+                    ? selectedSpecializationLockMessage
+                    : "Idle · choose a role"}
+                </small>
+              </div>
+              <div className="laboratory-specialization-options">
+                {LAB_MACHINE_SPECIALIZATION_IDS.map((specialization) => {
+                  const spec = LAB_MACHINE_SPECIALIZATIONS[specialization];
+                  const active =
+                    (pendingSpecialization ?? selectedSpecialization) ===
+                    specialization;
+                  return (
+                    <button
+                      type="button"
+                      key={specialization}
+                      className={active ? "primary-action" : "quiet-action"}
+                      aria-pressed={active}
+                      aria-label={`${spec.name} role · ${spec.effect}`}
+                      disabled={selectedSpecializationLocked}
+                      onClick={() =>
+                        setPendingSpecialization(
+                          specialization === selectedSpecialization
+                            ? null
+                            : specialization,
+                        )
+                      }
+                    >
+                      {spec.shortName}
+                    </button>
+                  );
+                })}
+              </div>
+              {specializationChanged ? (
+                <div className="laboratory-specialization-preview">
+                  <small>
+                    Preview ·{" "}
+                    {
+                      LAB_MACHINE_SPECIALIZATIONS[selectedSpecialization]
+                        .shortName
+                    }{" "}
+                    → {proposedSpecializationSpec.shortName}
+                    {specializationPipeline
+                      ? ` · ${findLaboratoryPipeline(specializationPipeline.id)?.name ?? specializationPipeline.id}`
+                      : " · next run"}
+                  </small>
+                  <span>
+                    Duration{" "}
+                    {factorPercent(
+                      currentSpecializationFactors.durationMultiplier,
+                    )}{" "}
+                    →{" "}
+                    {factorPercent(
+                      proposedSpecializationFactors.durationMultiplier,
+                    )}{" "}
+                    · cost{" "}
+                    {factorPercent(currentSpecializationFactors.costMultiplier)}{" "}
+                    →{" "}
+                    {factorPercent(
+                      proposedSpecializationFactors.costMultiplier,
+                    )}{" "}
+                    · load{" "}
+                    {factorPercent(
+                      currentSpecializationFactors.powerMultiplier,
+                    )}{" "}
+                    →{" "}
+                    {factorPercent(
+                      proposedSpecializationFactors.powerMultiplier,
+                    )}{" "}
+                    /{" "}
+                    {factorPercent(
+                      currentSpecializationFactors.thermalMultiplier,
+                    )}{" "}
+                    →{" "}
+                    {factorPercent(
+                      proposedSpecializationFactors.thermalMultiplier,
+                    )}
+                  </span>
+                  <span>
+                    Reliability{" "}
+                    {signedPercentPoints(
+                      currentSpecializationFactors.reliabilityDelta,
+                    )}{" "}
+                    →{" "}
+                    {signedPercentPoints(
+                      proposedSpecializationFactors.reliabilityDelta,
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    className="primary-action laboratory-specialization-commit"
+                    disabled={selectedSpecializationLocked}
+                    onClick={() => {
+                      command({
+                        type: "SET_LAB_MACHINE_SPECIALIZATION",
+                        machineId: selected.id,
+                        specialization: proposedSpecialization,
+                      });
+                      setPendingSpecialization(null);
+                    }}
+                  >
+                    Apply {proposedSpecializationSpec.shortName}
+                  </button>
+                </div>
+              ) : null}
+            </div>
             <small className="laboratory-hub-note">
-              Tap another station to inspect it.
+              {selectedSpecializationLocked
+                ? "Role changes wait until this machine is idle."
+                : "Role changes apply before the next queued run."}
             </small>
           </>
         ) : (
@@ -432,6 +612,9 @@ function LaboratoryHub({
           <p>
             Stations show the lab as it is now. Buying a station changes the
             room immediately. Assignment stays explicit and never spends money.
+            Role preview percentages describe duration, not speed; cost, power,
+            and heat are separate load tradeoffs. Paid queued or active work
+            keeps its captured profile.
           </p>
         </details>
       </aside>
@@ -721,9 +904,10 @@ export function LaboratoryView({ state, command }: LaboratoryViewProps) {
             </div>
             <div className="laboratory-card-grid">
               {laboratoryMachines.map((machine) => {
-                const owned = lab.machines.some(
+                const ownedState = lab.machines.find(
                   (item) => item.id === machine.id,
                 );
+                const owned = Boolean(ownedState);
                 return (
                   <article
                     className={`laboratory-card ${owned ? "is-owned" : ""}`}
@@ -744,6 +928,16 @@ export function LaboratoryView({ state, command }: LaboratoryViewProps) {
                       {Math.round(machine.reliability * 100)}% · electricity{" "}
                       {machine.electricityCost.toFixed(3)}/h
                     </small>
+                    {ownedState ? (
+                      <small className="laboratory-machine-role">
+                        Role ·{" "}
+                        {
+                          LAB_MACHINE_SPECIALIZATIONS[
+                            laboratoryMachineSpecialization(ownedState)
+                          ].name
+                        }
+                      </small>
+                    ) : null}
                     {!owned &&
                     !machine.projectRewardOnly &&
                     labInfrastructure.spaceUsed + 1 >

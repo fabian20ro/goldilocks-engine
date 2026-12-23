@@ -3228,3 +3228,28 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   current→next capacity and exact cost in the compact Lab rail. Tier three is
   rendered as MAX with current capacity, and Info describes Balanced and
   Staggered behavior separately.
+
+## D-125 — Machine Specialization is reversible, purpose-bound, and reservation-safe
+
+- **Role boundary:** Every owned Laboratory machine has an explicit
+  `generalist`, `reproducibility`, `research`, `delivery`, or `continuity` role;
+  missing/invalid legacy values normalize to `generalist`. Role factors apply
+  to the preferred pipeline only, while power/thermal load remains visible for
+  every owned machine. Generalist is the neutral baseline.
+- **Commit boundary:** The Lab room inspector keeps the selected role visible,
+  offers a current→proposed preview, and requires an explicit Apply action.
+  Reconfiguration is reversible and free, but blocked while the machine has
+  active or queued work. Paid work is never repriced or silently invalidated.
+- **Reservation boundary:** Queued runs capture their duration/cost and the
+  machine-role snapshot used for their eventual outcome. Active runs capture
+  the same outcome at start. Later machine assignment or specialization cannot
+  rewrite a paid queue, an active duration, or an active result; legacy queues
+  without snapshots continue through the existing bounded fallback.
+- **Recovery boundary:** Infrastructure overload still retains queues and
+  active work; Staggered mode and paid headroom remain the recovery paths. The
+  specialization preview distinguishes duration from speed and separates cost,
+  power, heat, and reliability in the corner Info disclosure.
+- **Presentation boundary:** Specialization remains in the existing Lab room;
+  five 44px role controls fit one row at 320/393 portrait widths. Redundant
+  effect copy is kept in Info, with no new destination, scroll surface, emoji,
+  neon green, or purple styling.

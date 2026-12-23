@@ -22,6 +22,7 @@ import {
   restoreSimulationStateWithReport,
   serializeSimulationState,
 } from "./engine";
+import { normalizeLaboratoryMachineSpecializations } from "./laboratory";
 import { SAVE_SUPPORT_POLICY_ID } from "./saveSupport";
 import type { SimulationState } from "./types";
 
@@ -174,7 +175,9 @@ describe("D-047 sealed golden save fixture boundary", () => {
         );
         expect(first.state.research).toEqual(payload.research);
         expect(first.state.hypeFear).toEqual(payload.hypeFear);
-        expect(first.state.laboratory).toEqual(payload.laboratory);
+        expect(first.state.laboratory).toEqual(
+          normalizeLaboratoryMachineSpecializations(payload.laboratory),
+        );
       }
       expect(first.recovery.disposition).toBe(
         fixture.source.contentVersion === "local-lab-1" ? "none" : "migrated",

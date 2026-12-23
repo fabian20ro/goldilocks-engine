@@ -691,7 +691,11 @@ export function finishLongProject(
           ...next.laboratory,
           machines: [
             ...next.laboratory.machines,
-            { id: rewardId, acquiredAtTick: state.tick },
+            {
+              id: rewardId,
+              acquiredAtTick: state.tick,
+              specialization: "generalist",
+            },
           ],
         },
       };

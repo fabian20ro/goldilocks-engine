@@ -1,107 +1,118 @@
-# Candidate handoff — Round 203 Infrastructure Management follow-up
+# Candidate handoff — Round 204 Machine Specialization
 
-Implementation base: `320509725cef3b6492fcb665eedb52083172938f`. Development
+Implementation base: `5bf631fff1721433fe6e38d0bdc24b535c9b2c1b`. Development
 candidate only; candidate SHA is assigned at commit. Independent Verifier review
 and publication remain pending.
 
 ## Implemented behavior summary
 
-- Corrects Infrastructure Info semantics: Balanced load now describes full
-  parallel power/heat, while only Staggered load claims the 20% power/heat
-  reduction and one-lane quantum.
-- Shows every paid tier choice as a compact, truthful before→after capacity
-  preview with the exact next cost. Tier labels, previews, prices, MAX state,
-  and accessible button names remain readable at 320px large text and 393px.
-- Makes Laboratory starts deterministic and capacity-aware: each candidate
-  start is projected into the current Lab before it commits, and each pipeline
-  sees prior starts/completions in the same advance. Blocked queues and active
-  work remain intact; upgrades can unblock work without a deadlock.
-- Bounds repeated identical overload warnings and gives reason-specific actions:
-  power/cooling can recommend Staggered or paid headroom, while space only
-  recommends floor-space capacity.
+- Adds five bounded, reversible Lab machine roles: Generalist, Reproducibility,
+  Research, Delivery, and Continuity. Role factors affect preferred pipeline
+  duration/cost/reliability/reproducibility and always expose power/heat load.
+- Adds an explicit Lab-room role flow: selected role remains visible on the
+  station and Machines cards; a role choice first shows current→proposed
+  duration, cost, power, heat, and reliability; Apply commits it. Active or
+  queued work locks reconfiguration.
+- Captures paid queue duration/cost and machine-role snapshots. Active runs
+  capture their outcome at start. Later assignment or malformed/legacy role
+  data cannot reprice a paid queue or rewrite an active result.
+- Normalizes missing/forged legacy machine roles to Generalist without losing
+  the Lab, preserves the Enterprise Node reward as Generalist, and validates
+  specialization commands at the Worker boundary.
+- Keeps the role inspector inside the existing Lab room at 320/393 portrait
+  widths, including large text. Info explains that percentages describe
+  duration rather than a speed stat; redundant effect prose stays out of the
+  primary inspector.
 
 ## Plan requirements covered
 
-- Covers only Laboratory Expansion step 2: energy, cooling, physical space, and
-  capacity decisions for existing Lab machines and pipelines.
-- Preserves D-040 Lab paths, accounting, earned rewards, active runs, pause,
-  reload, offline, automation, Prestige, and ending behavior. No other
-  expansion step or primary navigation destination was added.
-- Keeps the current dark blue, amber, cyan, slate, and salmon warning palette;
-  no emoji, neon green/purple theme, or text-heavy primary surface was added.
+- Covers only the user-authorized Laboratory Expansion step 3: Machine
+  Specialization. No later expansion step, new primary destination, schema bump,
+  cloud/account feature, or publication was added.
+- Preserves D-040 Lab paths and D-122–D-124 infrastructure behavior, accounting,
+  reward node, active/queued runs, reload, offline, automation, Prestige, and
+  ending paths. Existing dark blue/amber/cyan/slate palette remains; no emoji,
+  neon green/purple theme, or vertical scroll surface was added.
 
 ## Verifier findings resolved
 
-- Parent-directed Round 203 repair: Balanced Info no longer makes the false
-  20%-reduction claim.
-- Parent-directed Round 203 repair: 320px large-text tier labels and prices no
-  longer clip, and each upgrade exposes an actual current→next capacity preview.
-- Parent-directed Round 203 repair: stale `activeCount` no longer permits
-  simultaneous starts past power/thermal capacity; ordered starts retain queues
-  and recover after explicit headroom is added.
-- Parent-directed Round 203 repair: identical overload warnings are deduplicated
-  and a space-only overload never recommends Staggered load.
+- No unresolved verifier finding IDs existed at the implementation base.
+- Parent-directed lifecycle requirement: assignment after a paid queue retains
+  its captured duration/cost and machine profile; active assignment is rejected
+  rather than mutating an active outcome.
+- Parent-directed overload/lifecycle requirement: queues and active work remain
+  retained under overload and existing Staggered/headroom recovery remains the
+  escape path.
 
 ## Setup, startup, and verification commands
 
 ```sh
 ./scripts/setup
 ./scripts/run
-npx vitest run --coverage=false \
-  src/simulation/laboratory.test.ts \
-  src/simulation/verifierRound202Infrastructure.test.ts
-E2E_PORT=5512 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
-  npm run test:e2e -- tests/e2e/round-201-infrastructure.spec.ts
-VERIFY_EVIDENCE_DIR=.cache/verification/round-203-final \
+npm run format:check
+npm run lint
+npm run typecheck
+npm run build
+npx vitest run --coverage=false src/simulation/laboratory.test.ts
+npm run test:e2e -- tests/e2e/round-204-machine-specialization.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-204-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
   ./scripts/verify --profile development
 ```
 
 `./scripts/setup` uses ignored repository-local npm/Playwright caches;
-`./scripts/run` uses deterministic loopback startup. Focused simulation checks
-passed 22/22. Focused Infrastructure Playwright checks passed 2/2 at 393px and
-320px with enlarged text. The single canonical development gate passed the
-verification catalog, setup, format, lint, typecheck, 129 unit files / 702
-tests, all balance lanes (including 20,001 upgrade seeds), build, production
-audit, 476 root browser tests, and 2 Pages-offline tests. Browser/server binding
-required scoped host permission; no application process remained afterward.
-Evidence is retained in `.cache/verification/round-203-final/`.
+`./scripts/run` uses deterministic loopback startup. The focused browser lane
+requires scoped host permission to bind loopback and cleans up its server.
 
 ## Important architectural decisions
 
-- `startLaboratoryRun` evaluates a projected copy of the Lab with the candidate
-  active lane before decrementing its queue. `advanceLaboratory` now applies
-  each pipeline mutation to `next` before evaluating the next pipeline, so
-  same-tick starts observe the real projected active count.
-- Overload copy is derived from the post-advance metrics and de-duplicated
-  against the latest warning event. Remedies are split by load type so the
-  free Staggered action is never presented as a space upgrade.
-- `laboratoryInfrastructureCapacityPreview` uses the same bounded tier formulas
-  as the metrics and upgrade costs. The UI therefore cannot advertise a
-  capacity that the simulation does not grant; tier three visibly reports MAX.
+- `LAB_MACHINE_SPECIALIZATIONS` is the single authored catalog. Pipeline factors
+  average all assigned machines; a purpose role contributes its authored factor
+  only to its preferred pipeline, while a mismatched purpose falls back to
+  Generalist run factors and retains its infrastructure load.
+- New queue entries store `expectedDurationHours`, `committedCost`, and machine
+  specialization snapshots. Start and completion use those snapshots, while
+  legacy queues without them use the existing bounded calculation.
+- `restoreSimulationState` normalizes missing/invalid optional role values
+  after validating the original save seal. `isLaboratoryStateShapeValid` accepts
+  old machine records and validates new reservation/outcome fields.
+- The existing Lab room inspector owns preview/commit presentation. Its five
+  44px role controls fit one row in portrait; Info retains the longer semantic
+  explanation.
 
 ## Known limitations and risks
 
-- Infrastructure demand is a deterministic planning model, not an electrical
-  simulation; it intentionally stays legible and bounded for the Lab endgame.
-- Staggered mode advances one active lane per quantum, so it trades throughput
-  for headroom rather than creating free capacity.
-- WebKit/native/performance/commercial lanes remain parked under D-044 because
-  this was the development profile. Independent Verifier review and publication
-  remain pending; this is not an acceptance verdict.
+- Role reconfiguration is intentionally unavailable while a machine has any
+  active or queued work; finish the lane before changing its profile.
+- Infrastructure remains the existing deterministic planning model; Staggered
+  and paid tier headroom are the available overload recovery paths.
+- Full-release M7B WebKit/native/performance/commercial lanes remain parked
+  under D-044. No hosted publication was performed; independent Verifier review
+  remains pending.
 
 ## Checks not run
 
-- The full-release M7B WebKit, native accessibility, mobile-performance, and
-  commercial lanes were not run; the development profile explicitly parks them
-  under D-044.
-- No hosted publication was performed by the Implementer.
+- The one canonical development gate was run once at
+  `.cache/verification/round-204-final`. It reached the unit lane and stopped
+  on four stale golden-fixture equality assertions because legacy Lab machines
+  now intentionally normalize to `specialization: "generalist"`.
+- Those assertions were repaired in `src/simulation/saveFixtures.test.ts` and
+  the full unit suite subsequently passed 130 files / 709 tests, with format,
+  lint, typecheck, build, focused Lab tests, and focused browser tests passing.
+  The canonical gate was not rerun in this role turn; the independent Verifier
+  should rerun it against the committed candidate.
+- No full-release M7B lanes or hosted publication were run.
 
 ## Final evidence
 
-- `npx vitest run --coverage=false src/simulation/laboratory.test.ts src/simulation/verifierRound202Infrastructure.test.ts` — 22 tests passed.
-- `E2E_PORT=5512 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-201-infrastructure.spec.ts` — 2 tests passed.
-- `VERIFY_EVIDENCE_DIR=.cache/verification/round-203-final ./scripts/verify --profile development` — passed all local development lanes; M7B commercial gate explicitly remained parked under D-044.
-- Screenshots inspected: `output/playwright/round-203/infrastructure-393.png` and `output/playwright/round-203/infrastructure-320-large.png`.
+- `npm run test` — 130 test files / 709 tests passed.
+- `npx vitest run --coverage=false src/simulation/laboratory.test.ts` — 23 tests passed.
+- `npm run test:e2e -- tests/e2e/round-204-machine-specialization.spec.ts` — 2 tests passed at 393px and 320px large text; screenshots inspected:
+  `output/playwright/round-204/specialization-393.png` and
+  `output/playwright/round-204/specialization-320-large.png`.
+- `npm run format:check`, `npm run lint`, `npm run typecheck`, and `npm run build` — passed.
+- Canonical evidence directory: `.cache/verification/round-204-final/`.
 - No publication is performed by the Implementer.
 
 Historical handoffs follow below.

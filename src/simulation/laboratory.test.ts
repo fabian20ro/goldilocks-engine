@@ -18,8 +18,11 @@ import {
   laboratoryInfrastructureMetrics,
   laboratoryInfrastructureUpgradeCost,
   laboratoryPipelineReadiness,
+  laboratoryPipelineSpecializationFactors,
+  laboratoryRunDuration,
+  normalizeLaboratoryMachineSpecializations,
 } from "./laboratory";
-import type { SimulationCommand } from "./types";
+import type { SimulationCommand, SimulationState } from "./types";
 
 function preparedRun(seed = 20260715) {
   let state = createLaboratoryBalanceState(seed);
@@ -59,6 +62,196 @@ function preparedRun(seed = 20260715) {
 }
 
 describe("Local Laboratory endgame", () => {
+  it("applies a reversible purpose role only after an explicit preview path", () => {
+    const state = createLaboratoryBalanceState(20260726);
+    const baseline = laboratoryRunDuration(state.laboratory, "reproducibility");
+    const specialized = applyCommand(state, {
+      type: "SET_LAB_MACHINE_SPECIALIZATION",
+      machineId: "bench-node",
+      specialization: "reproducibility",
+    });
+    expect(specialized.laboratory.machines[0]?.specialization).toBe(
+      "reproducibility",
+    );
+    const tuned = laboratoryRunDuration(
+      specialized.laboratory,
+      "reproducibility",
+    );
+    expect(tuned.hours).toBeLessThan(baseline.hours);
+    expect(tuned.cost).toBeGreaterThan(baseline.cost);
+    expect(
+      laboratoryPipelineSpecializationFactors(
+        specialized.laboratory,
+        "reproducibility",
+      ).reproducibilityDelta,
+    ).toBe(0.08);
+    expect(
+      laboratoryInfrastructureMetrics(specialized.laboratory).thermalLoad,
+    ).toBeGreaterThan(
+      laboratoryInfrastructureMetrics(state.laboratory).thermalLoad,
+    );
+    expect(specialized.ledger.at(-1)?.message).toContain(
+      "specialization changed",
+    );
+    const restored = restoreSimulationState(
+      JSON.parse(JSON.stringify(specialized)),
+    );
+    expect(restored.laboratory.machines[0]?.specialization).toBe(
+      "reproducibility",
+    );
+    expect(isStateValid(restored)).toBe(true);
+  });
+
+  it("normalizes missing and forged roles to a generalist without losing the lab", () => {
+    const state = createLaboratoryBalanceState(20260727);
+    const legacy = {
+      ...state,
+      laboratory: {
+        ...state.laboratory,
+        machines: state.laboratory.machines.map((machine) => ({
+          id: machine.id,
+          acquiredAtTick: machine.acquiredAtTick,
+        })),
+      },
+    } as unknown as SimulationState;
+    const restoredLegacy = restoreSimulationState(
+      JSON.parse(JSON.stringify(sealSimulationState(legacy))),
+    );
+    expect(restoredLegacy.laboratory.machines[0]?.specialization).toBe(
+      "generalist",
+    );
+
+    const forged = normalizeLaboratoryMachineSpecializations({
+      ...state.laboratory,
+      machines: [
+        { id: "bench-node", acquiredAtTick: 0, specialization: "forged" },
+      ],
+    }) as { machines: Array<{ specialization?: string }> };
+    expect(forged.machines[0]?.specialization).toBe("generalist");
+    expect(isStateValid(restoredLegacy)).toBe(true);
+  });
+
+  it("locks reconfiguration around queued and active work, then permits it after recovery", () => {
+    const queued = preparedRun(20260728);
+    const queuedRun = queued.laboratory.pipelines.find(
+      (pipeline) => pipeline.id === "research",
+    );
+    expect(queuedRun?.waitingRuns).toBeGreaterThan(0);
+    const rejectedQueued = applyCommand(queued, {
+      type: "SET_LAB_MACHINE_SPECIALIZATION",
+      machineId: "parallel-rack",
+      specialization: "research",
+    });
+    expect(
+      rejectedQueued.laboratory.machines.find(
+        (machine) => machine.id === "parallel-rack",
+      )?.specialization,
+    ).toBe("generalist");
+    expect(rejectedQueued.resources.money).toBe(queued.resources.money);
+    expect(rejectedQueued.laboratory.pipelines).toEqual(
+      queued.laboratory.pipelines,
+    );
+
+    const active = tick(queued, 1);
+    expect(
+      active.laboratory.pipelines.some((pipeline) => pipeline.activeRun),
+    ).toBe(true);
+    const rejectedActive = applyCommand(active, {
+      type: "SET_LAB_MACHINE_SPECIALIZATION",
+      machineId: "parallel-rack",
+      specialization: "research",
+    });
+    expect(rejectedActive.laboratory.pipelines).toEqual(
+      active.laboratory.pipelines,
+    );
+    const settled = tick(active, 60);
+    const reconfigured = applyCommand(settled, {
+      type: "SET_LAB_MACHINE_SPECIALIZATION",
+      machineId: "parallel-rack",
+      specialization: "research",
+    });
+    expect(
+      reconfigured.laboratory.machines.find(
+        (machine) => machine.id === "parallel-rack",
+      )?.specialization,
+    ).toBe("research");
+    expect(isStateValid(reconfigured)).toBe(true);
+  });
+
+  it("keeps paid queue pricing and active outcomes stable when idle machines are assigned later", () => {
+    let state = createLaboratoryBalanceState(20260729);
+    state = applyCommand(state, {
+      type: "BUY_LAB_MACHINE",
+      machineId: "parallel-rack",
+    });
+    state = applyCommand(state, {
+      type: "SET_LAB_MACHINE_SPECIALIZATION",
+      machineId: "parallel-rack",
+      specialization: "research",
+    });
+    const paidDuration = laboratoryRunDuration(
+      state.laboratory,
+      "reproducibility",
+    );
+    state = applyCommand(state, {
+      type: "QUEUE_LAB_RUN",
+      pipelineId: "reproducibility",
+    });
+    const paid = state.laboratory.pipelines.find(
+      (pipeline) => pipeline.id === "reproducibility",
+    );
+    expect(paid?.waitingRunReservations?.[0]).toEqual(
+      expect.objectContaining({
+        expectedDurationHours: paidDuration.hours,
+        committedCost: paidDuration.cost,
+      }),
+    );
+    const moneyAfterQueue = state.resources.money;
+    state = applyCommand(state, {
+      type: "ASSIGN_LAB_MACHINE",
+      pipelineId: "reproducibility",
+      machineId: "parallel-rack",
+    });
+    const assigned = state.laboratory.pipelines.find(
+      (pipeline) => pipeline.id === "reproducibility",
+    );
+    expect(state.resources.money).toBe(moneyAfterQueue);
+    expect(assigned?.waitingRunReservations?.[0]).toEqual(
+      expect.objectContaining({
+        expectedDurationHours: paidDuration.hours,
+        committedCost: paidDuration.cost,
+      }),
+    );
+    state = tick(state, 1);
+    const active = state.laboratory.pipelines.find(
+      (pipeline) => pipeline.id === "reproducibility",
+    )?.activeRun;
+    expect(active?.expectedDurationHours).toBe(paidDuration.hours);
+    expect(active?.committedCost).toBe(paidDuration.cost);
+    expect(active?.outcome).toBeDefined();
+
+    state = applyCommand(state, {
+      type: "UPGRADE_LAB_INFRASTRUCTURE",
+      upgrade: "space",
+    });
+    state = applyCommand(state, {
+      type: "BUY_LAB_MACHINE",
+      machineId: "evidence-rig",
+    });
+    const capturedOutcome = active?.outcome;
+    state = applyCommand(state, {
+      type: "ASSIGN_LAB_MACHINE",
+      pipelineId: "reproducibility",
+      machineId: "evidence-rig",
+    });
+    expect(state.ledger.at(-1)?.message).toContain("already running");
+    const settled = tick(state, 60);
+    expect(settled.laboratory.lastRun?.completed).toBe(
+      capturedOutcome?.completed,
+    );
+    expect(isStateValid(settled)).toBe(true);
+  });
+
   it("shows power, cooling, and space tradeoffs and upgrades them once", () => {
     let state = preparedRun(20260716);
     const moneyBefore = state.resources.money;
@@ -607,7 +800,7 @@ describe("Local Laboratory endgame", () => {
     expect(isStateValid(restored)).toBe(true);
     expect(restored.laboratory.unlocked).toBe(false);
     expect(restored.laboratory.machines).toEqual([
-      { id: "bench-node", acquiredAtTick: 0 },
+      { id: "bench-node", acquiredAtTick: 0, specialization: "generalist" },
     ]);
     expect(restored.research.recruitedResearcherIds).toEqual([]);
   });
