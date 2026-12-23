@@ -1676,6 +1676,18 @@
         ".agent/DECISIONS.md"
       ],
       "note": "A completed project with completedAtTick earlier than startedAtTick survives bounded sealed restore."
+    },
+    {
+      "id": "V-208-001",
+      "match": { "exact": ["V-208-001"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "src/simulation/verifierRound208ResearchTeams.test.ts",
+        ".agent/verification/round-208.md",
+        ".agent/DECISIONS.md"
+      ],
+      "note": "Megaproject restore accepts credited run keys whose sequence is absent from the corresponding real Laboratory pipeline counters, preserving ghost successful or failed progress."
     }
   ],
   "supersededProbes": [
