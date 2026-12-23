@@ -3173,3 +3173,28 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   and accessible name are all `Lab room`. Existing Lab tests select that exact
   accessible name, while generic section selectors remain for the other
   Laboratory pages. No duplicate or hidden substitute tab is introduced.
+
+## D-122 — Infrastructure management is a compact Lab-rail tradeoff
+
+- **Decision:** Add optional Lab infrastructure state for power, cooling, and
+  physical space. Machine electricity/compute and active lanes derive current
+  demand; bounded tier upgrades buy headroom with explicit escalating costs.
+  Existing Lab machines, pipelines, runs, accounting, automation, Prestige,
+  and ending paths remain authoritative.
+- **Recovery boundary:** A malformed optional infrastructure object is removed
+  locally during restore. Invalid tiers, cumulative investment, mode, or
+  `lastActionTick` never clamp into free capacity; legacy saves without the
+  field resolve to safe tier-zero metrics until the first valid action.
+- **Choice boundary:** Balanced mode preserves parallel progress. Staggered is
+  an actionable no-spend fallback: it reduces active power/heat demand by 20%
+  and advances one active lane per quantum. Overload blocks new starts and
+  records a warning; paid upgrades remain bounded at tier three.
+- **Reward boundary:** The Enterprise Node project reward may land on a full
+  rack and intentionally creates visible space debt; it is never discarded for
+  capacity. Normal purchases and pipeline additions require rack headroom and
+  explain the constraint in both the room inspector and legacy cards.
+- **Presentation boundary:** The infrastructure panel lives inside the
+  existing Lab rail pager, uses the current dark blue/amber/cyan/salmon visual
+  language, exposes metrics and before/after costs, keeps longer explanation
+  in Info, and fits 320/393px portraits at normal and enlarged text without a
+  new destination or vertical scroll surface.

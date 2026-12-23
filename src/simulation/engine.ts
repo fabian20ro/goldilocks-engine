@@ -64,6 +64,10 @@ import {
   laboratoryScenarioUnlocks,
   laboratoryPipelineReadiness,
   laboratoryPipelineCapacity,
+  laboratoryInfrastructureState,
+  laboratoryInfrastructureMetrics,
+  laboratoryInfrastructureUpgradeCost,
+  laboratoryInfrastructureModeLabel,
   refreshLaboratoryScore,
   chooseLaboratoryEnding,
 } from "./laboratory";
@@ -791,6 +795,14 @@ export function isRuntimeSimulationCommand(command: unknown): boolean {
         "open-research-collective",
         "larger-organization-collaboration",
       ].includes(input.decision as string);
+    case "UPGRADE_LAB_INFRASTRUCTURE":
+      return ["power", "cooling", "space"].includes(
+        (input as { upgrade?: unknown }).upgrade as string,
+      );
+    case "SET_LAB_INFRASTRUCTURE_MODE":
+      return ["balanced", "staggered"].includes(
+        (input as { mode?: unknown }).mode as string,
+      );
     case "SET_EXPANSION_ACTIVE":
       return typeof input.active === "boolean";
     case "PLACE_MODULE":
@@ -7257,6 +7269,7 @@ function startLaboratoryRun(
     pipeline.machineIds.some((machineId) => occupiedMachineIds.has(machineId))
   )
     return pipeline;
+  if (laboratoryInfrastructureMetrics(laboratory).overloaded) return pipeline;
   const duration = laboratoryRunDuration(laboratory, pipeline.id);
   return {
     ...pipeline,
@@ -7277,14 +7290,20 @@ function advanceLaboratory(
   if (!state.laboratory.unlocked || elapsedSeconds <= 0) return state;
   const elapsedHours = (elapsedSeconds * SIMULATION_TIME_SCALE) / 3_600;
   let next = refreshLaboratoryAccess(state);
+  const infrastructure = laboratoryInfrastructureMetrics(next.laboratory);
   const completedEvents: {
     kind: "success" | "failure";
     message: string;
   }[] = [];
+  let staggeredSlotUsed = false;
   const pipelines = next.laboratory.pipelines.map((pipeline) => {
     const updated = startLaboratoryRun(next.laboratory, pipeline, next.tick);
     if (!updated.activeRun) return updated;
     const active = updated.activeRun;
+    if (next.laboratory.infrastructure?.mode === "staggered") {
+      if (staggeredSlotUsed) return updated;
+      staggeredSlotUsed = true;
+    }
     const progress = active.elapsedHours + elapsedHours;
     if (progress < active.expectedDurationHours) {
       return {
@@ -7351,6 +7370,21 @@ function advanceLaboratory(
     ...next,
     laboratory: refreshLaboratoryScore({ ...next.laboratory, pipelines }),
   };
+  if (
+    infrastructure.overloaded &&
+    next.laboratory.pipelines.some((pipeline) => pipeline.waitingRuns > 0) &&
+    completedEvents.length === 0
+  ) {
+    const reasons = [
+      infrastructure.powerOverload ? "power" : "",
+      infrastructure.thermalOverload ? "cooling" : "",
+      infrastructure.spaceOverload ? "space" : "",
+    ].filter(Boolean);
+    next = appendEvent(next, {
+      kind: "warning",
+      message: `Laboratory capacity is overloaded on ${reasons.join(", ")}. Upgrade infrastructure or use staggered load before starting another run.`,
+    });
+  }
   return completedEvents.reduce(
     (current, event) => appendEvent(current, event),
     next,
@@ -7372,7 +7406,9 @@ function applyLaboratoryCommand(
         | "SET_LAB_CULTURE"
         | "SELECT_LAB_SCENARIO"
         | "QUEUE_LAB_RUN"
-        | "FOUND_LAB";
+        | "FOUND_LAB"
+        | "UPGRADE_LAB_INFRASTRUCTURE"
+        | "SET_LAB_INFRASTRUCTURE_MODE";
     }
   >,
 ): SimulationState {
@@ -7383,6 +7419,71 @@ function applyLaboratoryCommand(
       `Local Laboratory is locked. ${laboratoryEntryReadiness(state).reasons.join(" ")}`,
     );
   switch (command.type) {
+    case "SET_LAB_INFRASTRUCTURE_MODE": {
+      const infrastructure = laboratoryInfrastructureState(lab);
+      if (infrastructure.mode === command.mode) return state;
+      return appendEvent(
+        {
+          ...state,
+          laboratory: {
+            ...lab,
+            infrastructure: {
+              ...infrastructure,
+              mode: command.mode,
+              lastActionTick: state.tick,
+            },
+            pendingDecision:
+              command.mode === "staggered"
+                ? "Loads are staggered to protect cooling and power; parallel runs advance one at a time."
+                : "Balanced load is active; add cooling or power before filling every machine.",
+          },
+        },
+        {
+          kind: "info",
+          message: `Laboratory mode set to ${laboratoryInfrastructureModeLabel(command.mode)}.`,
+        },
+      );
+    }
+    case "UPGRADE_LAB_INFRASTRUCTURE": {
+      const infrastructure = laboratoryInfrastructureState(lab);
+      const cost = laboratoryInfrastructureUpgradeCost(lab, command.upgrade);
+      if (cost === null)
+        return laboratoryWarning(
+          state,
+          `${command.upgrade} infrastructure is already at its maximum tier.`,
+        );
+      if (state.resources.money < cost)
+        return laboratoryWarning(
+          state,
+          `${command.upgrade} infrastructure needs $${cost.toFixed(3)}; no cash was spent.`,
+        );
+      const nextInfrastructure = {
+        ...infrastructure,
+        [`${command.upgrade}Tier`]:
+          infrastructure[`${command.upgrade}Tier`] + 1,
+        totalInvestment: round(infrastructure.totalInvestment + cost, 3),
+        lastActionTick: state.tick,
+      } as typeof infrastructure;
+      return appendEvent(
+        {
+          ...state,
+          resources: {
+            ...state.resources,
+            money: round(state.resources.money - cost, 3),
+          },
+          laboratory: {
+            ...lab,
+            infrastructure: nextInfrastructure,
+            totalOperatingCost: round(lab.totalOperatingCost + cost, 3),
+            pendingDecision: `Infrastructure upgraded. Recheck ${command.upgrade} headroom before adding another machine or run.`,
+          },
+        },
+        {
+          kind: "success",
+          message: `Laboratory ${command.upgrade} capacity upgraded for $${cost.toFixed(3)}.`,
+        },
+      );
+    }
     case "BUY_LAB_MACHINE": {
       const machine = findLaboratoryMachine(command.machineId);
       if (!machine)
@@ -7401,6 +7502,12 @@ function applyLaboratoryCommand(
         return laboratoryWarning(
           state,
           `${machine.name} needs $${machine.purchaseCost.toFixed(3)}; no cash was spent.`,
+        );
+      const infrastructure = laboratoryInfrastructureMetrics(lab);
+      if (infrastructure.spaceUsed + 1 > infrastructure.spaceCapacity + 0.001)
+        return laboratoryWarning(
+          state,
+          `The lab has ${infrastructure.spaceCapacity.toFixed(1)} space and needs more before adding ${machine.name}.`,
         );
       return appendEvent(
         {
@@ -7447,6 +7554,12 @@ function applyLaboratoryCommand(
         return laboratoryWarning(
           state,
           `The local lab supports ${laboratoryPipelineCapacity(lab)} bounded pipelines in this release.`,
+        );
+      const infrastructure = laboratoryInfrastructureMetrics(lab);
+      if (infrastructure.spaceUsed + 0.5 > infrastructure.spaceCapacity + 0.001)
+        return laboratoryWarning(
+          state,
+          `The lab has ${infrastructure.spaceCapacity.toFixed(1)} space and needs an expansion before adding ${pipeline.name}.`,
         );
       const purchaseCost = round(pipeline.baseCost * 10, 3);
       if (state.resources.money < purchaseCost)
@@ -9443,6 +9556,8 @@ function applyValidCommand(
     case "SELECT_LAB_SCENARIO":
     case "QUEUE_LAB_RUN":
     case "FOUND_LAB":
+    case "UPGRADE_LAB_INFRASTRUCTURE":
+    case "SET_LAB_INFRASTRUCTURE_MODE":
       return applyLaboratoryCommand(state, command);
     case "SET_AUTO_JOBS": {
       const normalized = normalizeAutomationState(state);
@@ -11925,14 +12040,32 @@ export function restoreSimulationState(
       storedLaboratory,
       restoreTick,
     );
-    const laboratoryIsValid = laboratoryShapeValid;
-    const laboratory = laboratoryIsValid
+    const storedLaboratoryWithoutInfrastructure =
+      typeof storedLaboratory === "object" && storedLaboratory !== null
+        ? (() => {
+            const withoutInfrastructure = {
+              ...(storedLaboratory as Record<string, unknown>),
+            };
+            delete withoutInfrastructure.infrastructure;
+            return withoutInfrastructure;
+          })()
+        : undefined;
+    const laboratoryWithoutInfrastructureShapeValid =
+      isLaboratoryStateShapeValid(
+        storedLaboratoryWithoutInfrastructure,
+        restoreTick,
+      );
+    const laboratory = laboratoryShapeValid
       ? storedLaboratory
-      : createInitialLaboratoryState(
-          typeof record.seed === "number" && Number.isFinite(record.seed)
-            ? normalizeSeed(record.seed)
-            : fallback.seed,
-        );
+      : laboratoryWithoutInfrastructureShapeValid
+        ? storedLaboratoryWithoutInfrastructure
+        : createInitialLaboratoryState(
+            typeof record.seed === "number" && Number.isFinite(record.seed)
+              ? normalizeSeed(record.seed)
+              : fallback.seed,
+          );
+    const laboratoryInfrastructureWasRecovered =
+      !laboratoryShapeValid && laboratoryWithoutInfrastructureShapeValid;
     const longProjectsShapeValid = isLongProjectStateShapeValid(
       storedLongProjects,
       restoreTick,
@@ -12030,6 +12163,11 @@ export function restoreSimulationState(
       migration = withMigrationStep(
         migration,
         "content-hype-fear-to-local-lab",
+      );
+    if (laboratoryInfrastructureWasRecovered)
+      migration = withMigrationStep(
+        migration,
+        "schema-v7-laboratory-infrastructure-recovered",
       );
     if (storedLongProjects === undefined || !longProjectsShapeValid)
       migration = withMigrationStep(migration, "schema-v7-long-projects-added");

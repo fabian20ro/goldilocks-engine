@@ -324,6 +324,19 @@ export interface LaboratoryRunRecord {
   note: string;
 }
 
+export type LaboratoryInfrastructureMode = "balanced" | "staggered";
+
+export type LaboratoryInfrastructureUpgrade = "power" | "cooling" | "space";
+
+export interface LaboratoryInfrastructureState {
+  powerTier: number;
+  coolingTier: number;
+  spaceTier: number;
+  mode: LaboratoryInfrastructureMode;
+  totalInvestment: number;
+  lastActionTick: number | null;
+}
+
 export interface LaboratoryState {
   unlocked: boolean;
   unlockedAtTick: number | null;
@@ -341,6 +354,7 @@ export interface LaboratoryState {
   totalOperatingCost: number;
   /** D-040 starts at three pipelines; a completed Enterprise Deal can make a fourth purchasable. */
   pipelineCapacity?: 3 | 4;
+  infrastructure?: LaboratoryInfrastructureState;
 }
 
 export type ResearchPrerequisiteKind =
@@ -1458,6 +1472,14 @@ export type SimulationCommand =
   | { type: "SELECT_LAB_SCENARIO"; scenarioId: LaboratoryScenarioId }
   | { type: "QUEUE_LAB_RUN"; pipelineId: LaboratoryPipelineId; count?: number }
   | { type: "FOUND_LAB"; decision: LaboratoryFoundingDecision }
+  | {
+      type: "UPGRADE_LAB_INFRASTRUCTURE";
+      upgrade: LaboratoryInfrastructureUpgrade;
+    }
+  | {
+      type: "SET_LAB_INFRASTRUCTURE_MODE";
+      mode: LaboratoryInfrastructureMode;
+    }
   | {
       type: "SET_OFFLINE_POLICY";
       enabled: boolean;

@@ -4,6 +4,7 @@ import {
   isRuntimeSimulationCommand,
   isStateValid,
   restoreSimulationState,
+  sealSimulationState,
   tick,
 } from "./engine";
 import {
@@ -13,8 +14,11 @@ import {
 import { runEndingScenario } from "./evaluationBalance";
 import {
   laboratoryEntryReadiness,
+  laboratoryInfrastructureMetrics,
+  laboratoryInfrastructureUpgradeCost,
   laboratoryPipelineReadiness,
 } from "./laboratory";
+import type { SimulationCommand } from "./types";
 
 function preparedRun(seed = 20260715) {
   let state = createLaboratoryBalanceState(seed);
@@ -54,6 +58,206 @@ function preparedRun(seed = 20260715) {
 }
 
 describe("Local Laboratory endgame", () => {
+  it("shows power, cooling, and space tradeoffs and upgrades them once", () => {
+    let state = preparedRun(20260716);
+    const moneyBefore = state.resources.money;
+    const before = laboratoryInfrastructureMetrics(state.laboratory);
+    expect(before.spaceUsed).toBeGreaterThan(1);
+    expect(laboratoryInfrastructureUpgradeCost(state.laboratory, "space")).toBe(
+      7,
+    );
+    state = applyCommand(state, {
+      type: "UPGRADE_LAB_INFRASTRUCTURE",
+      upgrade: "space",
+    });
+    const after = laboratoryInfrastructureMetrics(state.laboratory);
+    expect(after.spaceCapacity).toBeGreaterThan(before.spaceCapacity);
+    expect(state.resources.money).toBeLessThan(moneyBefore);
+    expect(state.laboratory.infrastructure?.spaceTier).toBe(1);
+    expect(state.laboratory.infrastructure?.totalInvestment).toBe(7);
+  });
+
+  it("uses staggered load as a no-spend recovery when balanced capacity is tight", () => {
+    let state = preparedRun(20260717);
+    state = applyCommand(state, {
+      type: "QUEUE_LAB_RUN",
+      pipelineId: "reproducibility",
+    });
+    const moneyBefore = state.resources.money;
+    state = applyCommand(state, {
+      type: "SET_LAB_INFRASTRUCTURE_MODE",
+      mode: "staggered",
+    });
+    expect(state.resources.money).toBe(moneyBefore);
+    expect(state.laboratory.infrastructure?.mode).toBe("staggered");
+    const before = state.laboratory.pipelines.map(
+      (pipeline) => pipeline.activeRun,
+    );
+    state = tick(state, 30);
+    expect(
+      state.laboratory.pipelines.filter((pipeline) => pipeline.activeRun)
+        .length,
+    ).toBeGreaterThanOrEqual(before.filter(Boolean).length);
+  });
+
+  it("rejects machine and pipeline additions on a full rack without spending", () => {
+    const state = preparedRun(20260718);
+    const moneyBefore = state.resources.money;
+    const machineAttempt = applyCommand(state, {
+      type: "BUY_LAB_MACHINE",
+      machineId: "evidence-rig",
+    });
+    expect(machineAttempt.resources.money).toBe(moneyBefore);
+    expect(machineAttempt.laboratory.machines).toEqual(
+      state.laboratory.machines,
+    );
+    expect(machineAttempt.ledger.at(-1)?.message).toContain("space");
+    const pipelineAttempt = applyCommand(state, {
+      type: "ADD_LAB_PIPELINE",
+      pipelineId: "delivery",
+    });
+    expect(pipelineAttempt.resources.money).toBe(moneyBefore);
+    expect(pipelineAttempt.laboratory.pipelines).toEqual(
+      state.laboratory.pipelines,
+    );
+    expect(pipelineAttempt.ledger.at(-1)?.message).toContain("space");
+  });
+
+  it("rejects malformed commands and preserves exact infrastructure accounting through reload", () => {
+    const state = preparedRun(20260718);
+    const moneyBefore = state.resources.money;
+    const malformed = {
+      type: "UPGRADE_LAB_INFRASTRUCTURE",
+      upgrade: "forged-capacity",
+    } as unknown as SimulationCommand;
+    expect(isRuntimeSimulationCommand(malformed)).toBe(false);
+    const rejected = applyCommand(state, malformed);
+    expect(rejected).toBe(state);
+    expect(rejected.resources.money).toBe(moneyBefore);
+    expect(rejected.laboratory.infrastructure?.spaceTier).toBe(0);
+
+    const first = applyCommand(state, {
+      type: "UPGRADE_LAB_INFRASTRUCTURE",
+      upgrade: "space",
+    });
+    const second = applyCommand(first, {
+      type: "UPGRADE_LAB_INFRASTRUCTURE",
+      upgrade: "space",
+    });
+    expect(second.laboratory.infrastructure?.spaceTier).toBe(2);
+    expect(second.laboratory.infrastructure?.totalInvestment).toBe(21);
+    expect(second.resources.money).toBe(moneyBefore - 21);
+    const reloaded = restoreSimulationState(JSON.parse(JSON.stringify(second)));
+    expect(reloaded.laboratory.infrastructure).toEqual(
+      second.laboratory.infrastructure,
+    );
+    expect(isStateValid(reloaded)).toBe(true);
+  });
+
+  it("drops only malformed optional infrastructure and never grants its forged tiers", () => {
+    const state = preparedRun(20260719);
+    const legacyLaboratory = { ...state.laboratory };
+    delete legacyLaboratory.infrastructure;
+    const legacy = sealSimulationState({
+      ...state,
+      laboratory: legacyLaboratory,
+    });
+    const restoredLegacy = restoreSimulationState(
+      JSON.parse(JSON.stringify(legacy)),
+    );
+    expect(restoredLegacy.laboratory.infrastructure).toBeUndefined();
+    expect(
+      laboratoryInfrastructureMetrics(restoredLegacy.laboratory).spaceCapacity,
+    ).toBe(3);
+
+    const activeLegacy = tick(preparedRun(20260721), 1);
+    const activeLegacyLaboratory = { ...activeLegacy.laboratory };
+    delete activeLegacyLaboratory.infrastructure;
+    const activeRestored = restoreSimulationState(
+      JSON.parse(
+        JSON.stringify(
+          sealSimulationState({
+            ...activeLegacy,
+            laboratory: activeLegacyLaboratory,
+          }),
+        ),
+      ),
+    );
+    expect(activeRestored.laboratory.pipelines).toEqual(
+      activeLegacy.laboratory.pipelines,
+    );
+    expect(isStateValid(activeRestored)).toBe(true);
+
+    const forged = sealSimulationState({
+      ...state,
+      laboratory: {
+        ...state.laboratory,
+        infrastructure: {
+          ...state.laboratory.infrastructure!,
+          spaceTier: 3,
+          totalInvestment: 0,
+          lastActionTick: state.tick + 1,
+        },
+      },
+    });
+    const recovered = restoreSimulationState(
+      JSON.parse(JSON.stringify(forged)),
+    );
+    expect(recovered.laboratory.infrastructure).toBeUndefined();
+    expect(
+      laboratoryInfrastructureMetrics(recovered.laboratory).spaceCapacity,
+    ).toBe(3);
+  });
+
+  it("blocks a late full-rack run under power and cooling overload, then recovers without spend", () => {
+    let state = preparedRun(20260720);
+    state = applyCommand(state, {
+      type: "UPGRADE_LAB_INFRASTRUCTURE",
+      upgrade: "space",
+    });
+    state = applyCommand(state, {
+      type: "BUY_LAB_MACHINE",
+      machineId: "evidence-rig",
+    });
+    state = applyCommand(state, {
+      type: "UPGRADE_LAB_INFRASTRUCTURE",
+      upgrade: "space",
+    });
+    state = applyCommand(state, {
+      type: "BUY_LAB_MACHINE",
+      machineId: "archive-node",
+    });
+    state = applyCommand(state, {
+      type: "QUEUE_LAB_RUN",
+      pipelineId: "reproducibility",
+    });
+    state = tick(state, 1);
+    const overloaded = laboratoryInfrastructureMetrics(state.laboratory);
+    expect(overloaded.powerOverload).toBe(true);
+    expect(overloaded.thermalOverload).toBe(true);
+    expect(overloaded.spaceOverload).toBe(false);
+
+    state = applyCommand(state, {
+      type: "QUEUE_LAB_RUN",
+      pipelineId: "research",
+    });
+    const queued = state.laboratory.pipelines.find(
+      (pipeline) => pipeline.id === "research",
+    );
+    expect(queued?.waitingRuns).toBeGreaterThan(0);
+    state = tick(state, 1);
+    expect(state.ledger.at(-1)?.message).toContain(
+      "overloaded on power, cooling",
+    );
+    const moneyBeforeMode = state.resources.money;
+    state = applyCommand(state, {
+      type: "SET_LAB_INFRASTRUCTURE_MODE",
+      mode: "staggered",
+    });
+    const recovered = laboratoryInfrastructureMetrics(state.laboratory);
+    expect(recovered.overloaded).toBe(false);
+    expect(state.resources.money).toBe(moneyBeforeMode);
+  });
   it("supports a coherent multi-machine, parallel, reproducible route", () => {
     const state = runLaboratoryBalance(20260715);
     expect(isStateValid(state)).toBe(true);

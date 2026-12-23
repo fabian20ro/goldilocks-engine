@@ -1,45 +1,47 @@
-# Candidate handoff — Round 200 Laboratory Hub pager accessibility repair
+# Candidate handoff — Round 201 Infrastructure Management
 
-Implementation base: `e47e032978878245f99e773a6c632b69e6cb11b1`. Development
+Implementation base: `6df2fe60985436de80870fa9e0be140f30a5466e`. Development
 candidate only; candidate SHA is assigned at commit. Independent Verifier review
 and publication remain pending.
 
-## Current round summary
+## Implemented behavior summary
 
-- Adds an explicit `pageAriaLabels` opt-in to `SurfacePager`; Laboratory maps
-  only its inserted second page to `Lab room`. The visible label, title,
-  `data-surface-label`, and `aria-label` now agree without changing other
-  numbered surface tabs.
-- Updates all valid Lab hub selectors from the obsolete generic room name to
-  the exact `Lab room` accessible name, retaining the existing station, Info,
-  persistence, and geometry assertions.
-- Preserves the Round-199 physical room work: derived station progress, active
-  fan/light, truthful availability states, ghost contrast, compact assignment
-  controls, and short portrait containment.
+- Adds optional Lab infrastructure state for power, cooling, and physical space.
+  Demand derives from owned machine electricity/compute and active lanes; three
+  bounded upgrade tiers expose exact escalating spend and cumulative investment.
+- Balanced mode preserves parallel progress. Staggered is the no-spend fallback:
+  it reduces active power/heat demand by 20% and advances one active lane per
+  quantum. Overload is visible, blocks new starts, and records the concrete
+  power/cooling/space warning.
+- Normal machine/pipeline purchases now require rack headroom. The Lab room
+  inspector and legacy Machines/Pipelines cards both explain full-rack denial.
+  Enterprise Node remains a rare project reward even on a full rack; its space
+  debt is visible and recoverable through a paid space upgrade.
+- Malformed optional infrastructure is recovered locally. Invalid tiers,
+  investment totals, modes, or action ticks never clamp into free capacity;
+  legacy saves without the field retain active runs and resolve to safe tier zero.
+- Infrastructure is integrated into the existing Lab rail pager, Info holds
+  longer explanation, and normal/large portrait CSS keeps the rail inside the
+  fixed deck at 320px and 393px without a new destination or vertical scroll.
 
-## Current plan coverage
+## Plan requirements covered
 
-- Covers the first Laboratory Expansion step, a visual hub that makes durable
-  infrastructure and activity legible.
-- Preserves D-040 machine, pipeline, collaborator, accounting, persistence,
-  offline, and founding rules. No later Laboratory Expansion step was added.
-- Keeps the existing dark blue, amber, cyan, and slate visual language. No new
-  navigation destination, emoji control, neon green/purple theme, or required
-  scroll surface was introduced.
-- The room tab is explicitly named `Lab room`. At 320px with 200% text, the
-  stations use a non-overlapping one-row layout and the inspector action stays
-  above the fixed navigation rail on a short portrait. The hub and Info
-  disclosure remain inside the fixed deck at 320px/393px and 100%/200% text.
+- Covers only Laboratory Expansion step 2: energy, cooling, physical space, and
+  capacity decisions for existing Lab machines and pipelines.
+- Preserves D-040 Lab paths, accounting, earned rewards, active runs, pause,
+  reload, offline, automation, Prestige, and ending behavior. No other
+  expansion step or primary navigation destination was added.
+- Keeps the current dark blue, amber, cyan, slate, and salmon warning palette;
+  no emoji, neon green/purple theme, or text-heavy primary surface was added.
 
 ## Verifier findings resolved
 
-- V-199-001: `SurfacePager` now accepts the explicit per-page
-  `pageAriaLabels` opt-in; Laboratory supplies `Lab room` for the room tab, so
-  assistive technology no longer receives `Laboratory section 2`.
-- Existing Round-197/198 hub tests now select the exact `Lab room` accessible
-  name. Round-199 retains its four-surface naming assertions.
+- No unresolved verifier finding was assigned on the accepted Round-200 base.
+- Added stable regression evidence for malformed optional-field recovery, exact
+  cumulative costs, no-spend staggered recovery, overload blocking, full-rack
+  machine/pipeline denial, and the Enterprise Node full-rack reward boundary.
 
-## Current setup and focused evidence
+## Setup, startup, and verification commands
 
 ```sh
 ./scripts/setup
@@ -47,39 +49,69 @@ and publication remain pending.
 npm run format:check
 npm run lint
 npm run typecheck
-npx vitest run --coverage=false src/simulation/laboratory.test.ts
-E2E_PORT=5464 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
-  npm run test:e2e -- tests/e2e/laboratory.spec.ts \
-  tests/e2e/round-197-laboratory-hub.spec.ts \
-  tests/e2e/verifier-round-197-laboratory-hub.spec.ts \
-  tests/e2e/verifier-round-198-laboratory-hub.spec.ts \
-  tests/e2e/verifier-round-199-laboratory-hub.spec.ts \
-  tests/e2e/compact-surfaces.spec.ts
-E2E_PORT=5450 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
-  npm run test:e2e -- tests/e2e/compact-surfaces.spec.ts \
-  tests/e2e/round-123-surface-sweep.spec.ts \
-  tests/e2e/verifier-round-122-adversarial.spec.ts \
-  tests/e2e/verifier-round-123-independent.spec.ts \
-  tests/e2e/verifier-round-126-hit-testing.spec.ts \
-  tests/e2e/verifier-round-128-independent.spec.ts \
-  --grep='surface sweep 320px at 16px|fixed decks stay non-scrolling and actionable|independent fixed-deck boundary|visible command controls are hit-testable'
-VERIFY_EVIDENCE_DIR=.cache/verification/round-200-final \
+npx vitest run src/simulation/laboratory.test.ts src/simulation/longProjects.test.ts \
+  --pool=threads --coverage.enabled=false
+E2E_PORT=5512 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/round-201-infrastructure.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-201-final \
   npm_config_cache="$PWD/.cache/npm" \
-  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5465 \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5504 \
   ./scripts/verify --profile=development
 ```
 
-- Typecheck, lint, and formatting passed after the Round-200 repair.
-- The focused Laboratory + compact-surface run passed 23/23, including the
-  independent V-199-001 naming probe. Existing screenshots remain under
-  `output/playwright/round-199/`.
-- The canonical development profile is intentionally run once after this
-  handoff is prepared; its exact result is recorded below. M7B WebKit/native/
-  performance/commercial lanes remain parked under D-044.
+`./scripts/setup` uses ignored repository-local npm/Playwright caches;
+`./scripts/run` uses deterministic loopback startup. Focused unit coverage is
+22/22. Focused browser coverage is 2/2 at 393px and 320px with enlarged text;
+the normal and large-text screenshots were inspected at:
+`output/playwright/round-201/infrastructure-393.png` and
+`output/playwright/round-201/infrastructure-320-large.png`.
+
+The canonical development gate was started once with the exact command above.
+It passed catalog/setup/format/lint/typecheck, 127 unit files / 693 tests,
+numeric prototype, first-session balance (41 seeds, 0 failures), and upgrade
+balance (20,001 seeds, 0 failures), then was intentionally stopped with
+Ctrl-C / exit 130 while `balance:progression` was running, before build and
+browser/PWA checks. Evidence is retained in
+`.cache/verification/round-201-final/`; the gate is incomplete, not a release
+verdict. M7B WebKit/native/performance/commercial lanes remain parked under
+D-044.
+
+## Important architectural decisions
+
+- Infrastructure remains optional in `LaboratoryState` so old saves migrate
+  without rewriting the Lab. Strict shape validation requires tier values and
+  `totalInvestment` to equal the authored upgrade-cost sum; malformed optional
+  state is removed locally during restore.
+- `startLaboratoryRun` refuses new starts while any infrastructure constraint is
+  overloaded. Existing active work continues, while `advanceLaboratory` emits
+  an actionable warning and Staggered mode offers bounded recovery.
+- Space checks apply only to normal machine/pipeline purchases. The project
+  reward path intentionally bypasses the purchase gate, preserving earned
+  rewards and exposing the resulting rack debt.
+
+## Known limitations and risks
+
+- Infrastructure demand is a deterministic planning model, not an electrical
+  simulation; it intentionally stays legible and bounded for the Lab endgame.
+- Staggered mode advances one active lane per quantum, so it trades throughput
+  for headroom rather than creating free capacity.
+- Independent Verifier review and publication remain pending; this is not an
+  acceptance verdict.
+
+## Checks not run
+
+- The canonical `./scripts/verify --profile=development` did not complete:
+  `balance:progression` was still running when the command was interrupted
+  (exit 130), so later career/evaluation/research/hype-fear/laboratory balance,
+  build, production audit, root browser/PWA, and Pages lanes were not run.
+  Parent should decide whether to rerun the long canonical gate before
+  independent verification. No hosted publication was performed.
 
 ## Final evidence
 
-- `VERIFY_EVIDENCE_DIR=.cache/verification/round-200-final npm_config_cache="$PWD/.cache/npm" PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5465 ./scripts/verify --profile=development` — passed verification catalog, setup, format, lint, typecheck, 686 unit tests, all balance lanes, build, production audit, 472 root Chromium/PWA tests, and 2 Pages/offline tests. The development profile records the M7B commercial gate as parked/blocked under D-044.
+- Focused `npx vitest run src/simulation/laboratory.test.ts src/simulation/longProjects.test.ts --pool=threads --coverage.enabled=false` — passed 22/22.
+- Focused `npx tsc -b --pretty false`, Prettier check, and ESLint on all changed source/test files — passed after final UI edits.
+- `E2E_PORT=5512 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-201-infrastructure.spec.ts` — passed 2/2, including full-rack Lab room/legacy card messaging, readable upgrade prices, visible/openable Info, accounting copy without clipping, 44px touch targets, and normal/large portrait containment. Browser launch required scoped host permission; no application process remained.
 - No publication is performed by the Implementer.
 
 Historical handoffs follow below.

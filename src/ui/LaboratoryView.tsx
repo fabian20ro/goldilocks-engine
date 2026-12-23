@@ -8,6 +8,10 @@ import {
   laboratoryScenarios,
 } from "../simulation/laboratoryCatalog";
 import {
+  laboratoryInfrastructureMetrics,
+  laboratoryInfrastructureModeLabel,
+  laboratoryInfrastructureState,
+  laboratoryInfrastructureUpgradeCost,
   laboratoryPipelineCapacity,
   laboratoryPipelineReadiness,
 } from "../simulation/laboratory";
@@ -213,6 +217,11 @@ function LaboratoryHub({
   const selected =
     findLaboratoryMachine(selectedMachineId) ?? laboratoryMachines[0]!;
   const selectedOwned = owned.has(selected.id);
+  const infrastructure = laboratoryInfrastructureMetrics(lab);
+  const selectedSpaceBlocked =
+    !selectedOwned &&
+    !selected.projectRewardOnly &&
+    infrastructure.spaceUsed + 1 > infrastructure.spaceCapacity + 0.001;
   const assignedPipelines = lab.pipelines.filter((pipeline) =>
     pipeline.machineIds.includes(selected.id),
   );
@@ -340,7 +349,9 @@ function LaboratoryHub({
               ? selected.description
               : selected.projectRewardOnly
                 ? "Earn this station through the Enterprise Deal."
-                : `Acquire this station for ${money(selected.purchaseCost)}.`}
+                : selectedSpaceBlocked
+                  ? `Rack full: ${infrastructure.spaceUsed.toFixed(1)} / ${infrastructure.spaceCapacity.toFixed(1)} slots. Upgrade Floor space before acquiring it.`
+                  : `Acquire this station for ${money(selected.purchaseCost)}.`}
           </p>
         </div>
         <div className="laboratory-hub-facts">
@@ -385,6 +396,7 @@ function LaboratoryHub({
             disabled={
               !lab.unlocked ||
               selected.projectRewardOnly === true ||
+              selectedSpaceBlocked ||
               state.resources.money < selected.purchaseCost
             }
             onClick={() =>
@@ -393,7 +405,9 @@ function LaboratoryHub({
           >
             {selected.projectRewardOnly
               ? "Earn from Enterprise Deal"
-              : `Acquire station · ${money(selected.purchaseCost)}`}
+              : selectedSpaceBlocked
+                ? `Need floor space · ${infrastructure.spaceCapacity.toFixed(1)} slots`
+                : `Acquire station · ${money(selected.purchaseCost)}`}
           </button>
         )}
         {selectedActivity?.activeRun ? (
@@ -448,8 +462,147 @@ function Meter({
   );
 }
 
+function LaboratoryInfrastructurePanel({
+  state,
+  command,
+}: LaboratoryViewProps) {
+  const infrastructure = laboratoryInfrastructureState(state.laboratory);
+  const metrics = laboratoryInfrastructureMetrics(state.laboratory);
+  const upgradeLabels = {
+    power: "Power grid",
+    cooling: "Cooling loop",
+    space: "Floor space",
+  } as const;
+  const metric = (
+    label: string,
+    value: number,
+    capacity: number,
+    unit: string,
+  ) => (
+    <div
+      className={`lab-infrastructure-metric ${value > capacity ? "is-overloaded" : ""}`}
+    >
+      <div className="lab-infrastructure-metric-heading">
+        <strong>{label}</strong>
+        <span>
+          {value.toFixed(unit === "slots" ? 1 : 3)} /{" "}
+          {capacity.toFixed(unit === "slots" ? 1 : 3)} {unit}
+        </span>
+      </div>
+      <progress
+        max={Math.max(capacity, value, 0.001)}
+        value={value}
+        aria-label={`${label} load`}
+      />
+    </div>
+  );
+  return (
+    <section
+      className="lab-infrastructure"
+      aria-labelledby="lab-infrastructure-title"
+    >
+      <div className="section-heading compact">
+        <div>
+          <span className="eyebrow">Power · cooling · room</span>
+          <h3 id="lab-infrastructure-title">Infrastructure</h3>
+        </div>
+        <span
+          className={`choice-stat ${metrics.overloaded ? "is-warning" : ""}`}
+        >
+          {metrics.overloaded ? "OVERLOAD" : "STABLE"}
+        </span>
+      </div>
+      <div className="lab-infrastructure-metrics">
+        {metric("Power", metrics.powerDemand, metrics.powerCapacity, "kW")}
+        {metric(
+          "Cooling",
+          metrics.thermalLoad,
+          metrics.coolingCapacity,
+          "heat",
+        )}
+        {metric("Space", metrics.spaceUsed, metrics.spaceCapacity, "slots")}
+      </div>
+      <small className="lab-infrastructure-investment">
+        Infrastructure invested: {money(infrastructure.totalInvestment)}
+      </small>
+      <div
+        className="lab-infrastructure-actions"
+        role="group"
+        aria-label="Infrastructure load mode"
+      >
+        <button
+          type="button"
+          className={
+            infrastructure.mode === "balanced"
+              ? "primary-action"
+              : "quiet-action"
+          }
+          aria-pressed={infrastructure.mode === "balanced"}
+          onClick={() =>
+            command({ type: "SET_LAB_INFRASTRUCTURE_MODE", mode: "balanced" })
+          }
+        >
+          Balanced
+        </button>
+        <button
+          type="button"
+          className={
+            infrastructure.mode === "staggered"
+              ? "primary-action"
+              : "quiet-action"
+          }
+          aria-pressed={infrastructure.mode === "staggered"}
+          onClick={() =>
+            command({ type: "SET_LAB_INFRASTRUCTURE_MODE", mode: "staggered" })
+          }
+        >
+          Staggered · no spend
+        </button>
+      </div>
+      <div className="lab-infrastructure-upgrades">
+        {(Object.keys(upgradeLabels) as Array<keyof typeof upgradeLabels>).map(
+          (upgrade) => {
+            const cost = laboratoryInfrastructureUpgradeCost(
+              state.laboratory,
+              upgrade,
+            );
+            const tier = infrastructure[`${upgrade}Tier`];
+            return (
+              <button
+                type="button"
+                className="text-action lab-infrastructure-upgrade"
+                key={upgrade}
+                disabled={cost === null || state.resources.money < (cost ?? 0)}
+                onClick={() =>
+                  command({ type: "UPGRADE_LAB_INFRASTRUCTURE", upgrade })
+                }
+              >
+                <span>
+                  {upgradeLabels[upgrade]} · T{tier}
+                </span>
+                <small>
+                  {cost === null ? "MAX" : `Upgrade · $${cost.toFixed(2)}`}
+                </small>
+              </button>
+            );
+          },
+        )}
+      </div>
+      <details className="lab-infrastructure-info">
+        <summary>Info</summary>
+        <p>
+          {laboratoryInfrastructureModeLabel(infrastructure.mode)} lowers power
+          and heat by 20% while advancing one active lane at a time. Capacity
+          upgrades cost money and remain visible before purchase.
+        </p>
+      </details>
+    </section>
+  );
+}
+
 export function LaboratoryView({ state, command }: LaboratoryViewProps) {
   const lab = state.laboratory;
+  const labInfrastructure = laboratoryInfrastructureMetrics(lab);
   const readiness = laboratoryPipelineReadiness(lab);
   const activeScenario = findLaboratoryScenario(lab.scenarioId);
   const recruited = state.research.recruitedResearcherIds
@@ -523,11 +676,10 @@ export function LaboratoryView({ state, command }: LaboratoryViewProps) {
               />
             </div>
             <p className="laboratory-accounting">
-              Lab reserve committed:{" "}
-              <strong>{money(lab.totalOperatingCost)}</strong> · liquid cash:{" "}
-              <strong>{money(state.resources.money)}</strong>. Purchases and
-              queued runs deduct exactly once before work starts.
+              Reserve: <strong>{money(lab.totalOperatingCost)}</strong> · cash:{" "}
+              <strong>{money(state.resources.money)}</strong> · charges once.
             </p>
+            <LaboratoryInfrastructurePanel state={state} command={command} />
           </section>
 
           <section className="panel" aria-labelledby="laboratory-machine-title">
@@ -565,12 +717,26 @@ export function LaboratoryView({ state, command }: LaboratoryViewProps) {
                       {Math.round(machine.reliability * 100)}% · electricity{" "}
                       {machine.electricityCost.toFixed(3)}/h
                     </small>
+                    {!owned &&
+                    !machine.projectRewardOnly &&
+                    labInfrastructure.spaceUsed + 1 >
+                      labInfrastructure.spaceCapacity + 0.001 ? (
+                      <small className="laboratory-capacity-reason">
+                        Rack full: upgrade Floor space ({" "}
+                        {labInfrastructure.spaceUsed.toFixed(1)} /{" "}
+                        {labInfrastructure.spaceCapacity.toFixed(1)} slots).
+                      </small>
+                    ) : null}
                     <button
                       type="button"
                       className={owned ? "quiet-action" : "primary-action"}
                       disabled={
                         owned ||
                         machine.projectRewardOnly === true ||
+                        (!owned &&
+                          !machine.projectRewardOnly &&
+                          labInfrastructure.spaceUsed + 1 >
+                            labInfrastructure.spaceCapacity + 0.001) ||
                         state.resources.money < machine.purchaseCost
                       }
                       onClick={() =>
@@ -584,7 +750,10 @@ export function LaboratoryView({ state, command }: LaboratoryViewProps) {
                         ? "In inventory"
                         : machine.projectRewardOnly
                           ? "Earn from Enterprise Deal"
-                          : `Acquire ${machine.name} · ${money(machine.purchaseCost)}`}
+                          : labInfrastructure.spaceUsed + 1 >
+                              labInfrastructure.spaceCapacity + 0.001
+                            ? `Need floor space · ${labInfrastructure.spaceCapacity.toFixed(1)} slots`
+                            : `Acquire ${machine.name} · ${money(machine.purchaseCost)}`}
                     </button>
                   </article>
                 );
@@ -711,11 +880,21 @@ export function LaboratoryView({ state, command }: LaboratoryViewProps) {
                     <span className="eyebrow">Next route</span>
                     <h3>{spec.name}</h3>
                     <p>{spec.description}</p>
+                    {labInfrastructure.spaceUsed + 0.5 >
+                    labInfrastructure.spaceCapacity + 0.001 ? (
+                      <small className="laboratory-capacity-reason">
+                        Rack full: upgrade Floor space ({" "}
+                        {labInfrastructure.spaceUsed.toFixed(1)} /{" "}
+                        {labInfrastructure.spaceCapacity.toFixed(1)} slots).
+                      </small>
+                    ) : null}
                     <button
                       type="button"
                       className="text-action"
                       disabled={
                         state.resources.money < spec.baseCost * 10 ||
+                        labInfrastructure.spaceUsed + 0.5 >
+                          labInfrastructure.spaceCapacity + 0.001 ||
                         lab.pipelines.length >=
                           laboratoryPipelineCapacity(lab) ||
                         (spec.id === "continuity" &&
@@ -729,7 +908,10 @@ export function LaboratoryView({ state, command }: LaboratoryViewProps) {
                         })
                       }
                     >
-                      Add pipeline · {money(spec.baseCost * 10)}
+                      {labInfrastructure.spaceUsed + 0.5 >
+                      labInfrastructure.spaceCapacity + 0.001
+                        ? `Need floor space · ${labInfrastructure.spaceCapacity.toFixed(1)} slots`
+                        : `Add pipeline · ${money(spec.baseCost * 10)}`}
                     </button>
                   </article>
                 ))}

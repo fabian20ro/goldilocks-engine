@@ -15988,8 +15988,9 @@ html[data-text-scale="large"]
   html[data-text-scale="large"] .laboratory-content .laboratory-accounting {
     display: -webkit-box;
     overflow: hidden;
-    max-height: 30px;
+    max-height: 36px;
     margin: 3px 0;
+    padding: 4px 6px;
     font-size: 11px;
     line-height: 1.05;
     -webkit-box-orient: vertical;
@@ -17520,6 +17521,10 @@ html[data-text-scale="large"]
   overflow-wrap: anywhere;
 }
 
+.laboratory-capacity-reason {
+  color: #f0bf6a !important;
+}
+
 .laboratory-card-actions {
   display: grid;
   gap: 0.35rem;
@@ -17529,6 +17534,489 @@ html[data-text-scale="large"]
 .laboratory-card > button,
 .laboratory-founding-actions button {
   min-height: 2.75rem;
+}
+
+.lab-infrastructure {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 0.7rem;
+  padding: 0.65rem;
+  position: relative;
+  border: 1px solid #3a5265;
+  border-radius: 0.55rem;
+  background: linear-gradient(135deg, #102333, #101a2a);
+}
+
+.lab-infrastructure .section-heading {
+  margin: 0;
+  padding-right: 3.5rem;
+}
+
+.lab-infrastructure .choice-stat.is-warning {
+  color: #f0bf6a;
+  border-color: #9c6238;
+}
+
+.lab-infrastructure-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.lab-infrastructure-metric {
+  min-width: 0;
+  padding: 0.45rem;
+  border: 1px solid var(--line);
+  background: #0c1724;
+}
+
+.lab-infrastructure-metric.is-overloaded {
+  border-color: #a35b4c;
+  background: #291a1c;
+}
+
+.lab-infrastructure-metric-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.3rem;
+  color: var(--acid);
+  font-size: 0.6rem;
+}
+
+.lab-infrastructure-metric-heading span {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.lab-infrastructure-metric progress {
+  width: 100%;
+  height: 0.55rem;
+  accent-color: var(--cyan);
+}
+
+.lab-infrastructure-metric.is-overloaded progress {
+  accent-color: #e28d67;
+}
+
+.lab-infrastructure-investment {
+  color: var(--muted);
+  font-size: 0.6rem;
+}
+
+.lab-infrastructure-actions,
+.lab-infrastructure-upgrades {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.lab-infrastructure-upgrades {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.lab-infrastructure-actions button,
+.lab-infrastructure-upgrade {
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.5rem;
+}
+
+.lab-infrastructure-upgrade {
+  display: grid;
+  gap: 0.15rem;
+  text-align: left;
+}
+
+.lab-infrastructure-upgrade small {
+  color: var(--muted);
+  font-size: 0.58rem;
+}
+
+.lab-infrastructure-info {
+  position: absolute;
+  z-index: 3;
+  top: 0.25rem;
+  right: 0.25rem;
+  width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--line-bright);
+  border-radius: 0.35rem;
+  background: #182436;
+  color: var(--muted);
+  font-size: 0.64rem;
+}
+
+.lab-infrastructure-info > summary {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  place-items: center;
+  padding: 0.2rem;
+  color: var(--acid);
+  cursor: pointer;
+  font-size: 0.6rem;
+  line-height: 1;
+}
+
+.lab-infrastructure-info[open] {
+  width: calc(100% - 0.5rem);
+  padding: 0.25rem;
+  background: #111f31;
+}
+
+.lab-infrastructure-info[open] > summary {
+  margin-left: auto;
+}
+
+.lab-infrastructure-info p {
+  margin: 0.35rem 0 0;
+  line-height: 1.4;
+}
+
+@media (max-width: 560px) {
+  .lab-infrastructure-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .lab-infrastructure-upgrades {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Browser text enlargement keeps the infrastructure choice visible inside
+ * the same fixed Lab rail as the existing meters.  Use CSS pixels here so a
+ * larger root font does not turn a compact decision surface into a scroll
+ * trap; the Info disclosure remains the place for the longer explanation. */
+html[data-text-scale="large"] .laboratory-content .lab-infrastructure {
+  gap: 2px;
+  margin-top: 4px;
+  padding: 4px;
+  max-height: 190px;
+  overflow: hidden;
+}
+
+html[data-text-scale="large"]
+  .laboratory-content
+  .lab-infrastructure
+  .section-heading {
+  height: 26px;
+  min-height: 26px;
+  max-height: 26px;
+  padding: 1px 2px;
+}
+
+html[data-text-scale="large"]
+  .laboratory-content
+  .lab-infrastructure
+  .section-heading
+  .eyebrow,
+html[data-text-scale="large"]
+  .laboratory-content
+  .lab-infrastructure
+  .choice-stat {
+  font-size: 9px;
+  line-height: 1;
+}
+
+html[data-text-scale="large"]
+  .laboratory-content
+  .lab-infrastructure
+  .section-heading
+  h3 {
+  font-size: 16px;
+  line-height: 1;
+}
+
+html[data-text-scale="large"] .laboratory-content .lab-infrastructure-metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  height: 44px;
+  max-height: 44px;
+}
+
+html[data-text-scale="large"] .laboratory-content .lab-infrastructure-metric {
+  height: 44px;
+  max-height: 44px;
+  padding: 3px;
+  overflow: hidden;
+}
+
+html[data-text-scale="large"]
+  .laboratory-content
+  .lab-infrastructure-metric-heading {
+  display: block;
+  overflow: hidden;
+  font-size: 10px;
+  line-height: 1.05;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-text-scale="large"]
+  .laboratory-content
+  .lab-infrastructure-metric-heading
+  span {
+  display: block;
+  overflow: hidden;
+  font-size: 8px;
+  line-height: 1.05;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-text-scale="large"]
+  .laboratory-content
+  .lab-infrastructure-metric
+  progress {
+  height: 5px;
+}
+
+html[data-text-scale="large"] .laboratory-content .lab-infrastructure-actions,
+html[data-text-scale="large"] .laboratory-content .lab-infrastructure-upgrades {
+  gap: 3px;
+}
+
+html[data-text-scale="large"]
+  .laboratory-content
+  .lab-infrastructure-actions
+  button,
+html[data-text-scale="large"] .laboratory-content .lab-infrastructure-upgrade {
+  min-height: 44px;
+  max-height: 44px;
+  padding: 3px;
+  overflow: hidden;
+  font-size: 10px;
+  line-height: 1;
+}
+
+html[data-text-scale="large"] .laboratory-content .lab-infrastructure-upgrades {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+html[data-text-scale="large"]
+  .laboratory-content
+  .lab-infrastructure-upgrade
+  span,
+html[data-text-scale="large"]
+  .laboratory-content
+  .lab-infrastructure-upgrade
+  small {
+  overflow: visible;
+  font-size: 9px;
+  line-height: 1;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+html[data-text-scale="large"]
+  .laboratory-content
+  .lab-infrastructure-upgrade
+  small {
+  font-size: 8px;
+}
+
+html[data-text-scale="large"] .laboratory-content .lab-infrastructure-info {
+  font-size: 9px;
+  line-height: 1;
+}
+
+html[data-text-scale="large"]
+  .laboratory-content
+  .lab-infrastructure-investment {
+  font-size: 9px;
+  line-height: 1;
+}
+
+/* The normal-scale Lab rail uses the same fixed portrait budget as the other
+ * command decks. Keep all three infrastructure choices on one row so the
+ * player can compare them without a vertical page scroll at 320/393px. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  html:not([data-text-scale="large"]) .laboratory-content > .surface-pager {
+    height: calc(100dvh - 11.5rem);
+    max-height: calc(100dvh - 11.5rem);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  html:not([data-text-scale="large"])
+    .laboratory-content
+    > .surface-pager
+    > .surface-pager-page {
+    height: auto;
+    max-height: none;
+    min-height: 0;
+  }
+
+  html:not([data-text-scale="large"])
+    .laboratory-content
+    .surface-pager-page
+    > .panel:has(.lab-infrastructure) {
+    display: grid;
+    grid-template-rows: 44px 70px 28px minmax(0, 1fr);
+    gap: 4px;
+    height: 100%;
+    max-height: 100%;
+    margin: 0;
+    overflow: hidden;
+    padding: 6px;
+  }
+
+  html:not([data-text-scale="large"])
+    .laboratory-content
+    .surface-pager-page
+    > .panel:has(.lab-infrastructure)
+    > .section-heading {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    overflow: hidden;
+  }
+
+  html:not([data-text-scale="large"])
+    .laboratory-content
+    .surface-pager-page
+    > .panel:has(.lab-infrastructure)
+    .laboratory-meter-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    height: 70px;
+    max-height: 70px;
+    gap: 3px;
+  }
+
+  html:not([data-text-scale="large"])
+    .laboratory-content
+    .surface-pager-page
+    > .panel:has(.lab-infrastructure)
+    .laboratory-meter {
+    height: 70px;
+    max-height: 70px;
+    overflow: hidden;
+    padding: 4px;
+  }
+
+  html:not([data-text-scale="large"])
+    .laboratory-content
+    .surface-pager-page
+    > .panel:has(.lab-infrastructure)
+    .laboratory-accounting {
+    display: -webkit-box;
+    overflow: hidden;
+    max-height: 28px;
+    margin: 0;
+    font-size: 0.58rem;
+    line-height: 1.15;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  html:not([data-text-scale="large"])
+    .laboratory-content
+    .surface-pager-page
+    > .panel:has(.lab-infrastructure)
+    .lab-infrastructure {
+    min-height: 0;
+    max-height: 100%;
+    margin: 0;
+    padding: 0.45rem;
+    overflow: hidden;
+  }
+
+  html:not([data-text-scale="large"])
+    .laboratory-content
+    .surface-pager-page
+    > .panel:has(.lab-infrastructure)
+    .lab-infrastructure
+    .section-heading {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    padding: 3px 3.5rem 3px 3px;
+    overflow: hidden;
+  }
+
+  html:not([data-text-scale="large"])
+    .laboratory-content
+    .surface-pager-page
+    > .panel:has(.lab-infrastructure)
+    .lab-infrastructure-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.25rem;
+  }
+
+  html:not([data-text-scale="large"])
+    .laboratory-content
+    .surface-pager-page
+    > .panel:has(.lab-infrastructure)
+    .lab-infrastructure-metric {
+    overflow: hidden;
+    padding: 0.3rem;
+  }
+
+  html:not([data-text-scale="large"])
+    .laboratory-content
+    .surface-pager-page
+    > .panel:has(.lab-infrastructure)
+    .lab-infrastructure-metric-heading {
+    display: block;
+    overflow: hidden;
+    font-size: 0.52rem;
+    line-height: 1.1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html:not([data-text-scale="large"])
+    .laboratory-content
+    .surface-pager-page
+    > .panel:has(.lab-infrastructure)
+    .lab-infrastructure-metric-heading
+    span {
+    display: block;
+    overflow: hidden;
+    font-size: 0.46rem;
+    line-height: 1.1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html:not([data-text-scale="large"])
+    .laboratory-content
+    .surface-pager-page
+    > .panel:has(.lab-infrastructure)
+    .lab-infrastructure-upgrades {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  html:not([data-text-scale="large"])
+    .laboratory-content
+    .surface-pager-page
+    > .panel:has(.lab-infrastructure)
+    .lab-infrastructure-actions
+    button,
+  html:not([data-text-scale="large"])
+    .laboratory-content
+    .surface-pager-page
+    > .panel:has(.lab-infrastructure)
+    .lab-infrastructure-upgrade {
+    min-height: 44px;
+    max-height: 44px;
+    padding: 0.25rem;
+    font-size: 0.56rem;
+    line-height: 1.05;
+  }
+
+  html:not([data-text-scale="large"])
+    .laboratory-content
+    .surface-pager-page
+    > .panel:has(.lab-infrastructure)
+    .lab-infrastructure-upgrade
+    small {
+    overflow: visible;
+    font-size: 0.46rem;
+    text-overflow: clip;
+    white-space: nowrap;
+  }
 }
 
 @media (max-width: 700px) {

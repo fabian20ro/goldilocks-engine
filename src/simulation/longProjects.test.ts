@@ -11,6 +11,7 @@ import {
   createInitialRelationshipState,
 } from "./relationships";
 import { isLongProjectStateShapeValid } from "./longProjects";
+import { laboratoryInfrastructureMetrics } from "./laboratory";
 
 function establishedState() {
   let relationships = createInitialRelationshipState();
@@ -215,30 +216,59 @@ describe("long-term Career projects", () => {
     });
     project = scheduleAndRun(project, "maintenance", 1);
     project = scheduleAndRun(project, "product", 2);
-    project = applyCommand(project, {
-      type: "FINISH_LONG_PROJECT",
-      projectId: "enterprise-deal",
-    });
-    expect(project.laboratory.pipelineCapacity).toBe(4);
 
+    // Infrastructure is a real late-game constraint: fill the rack before
+    // claiming the rare Enterprise Node reward, then make the reward's
+    // over-capacity consequence explicit and recover with a paid expansion.
+    for (const upgrade of ["space", "space"] as const)
+      project = applyCommand(project, {
+        type: "UPGRADE_LAB_INFRASTRUCTURE",
+        upgrade,
+      });
     for (const machineId of [
       "parallel-rack",
       "evidence-rig",
       "archive-node",
     ] as const)
       project = applyCommand(project, { type: "BUY_LAB_MACHINE", machineId });
-    for (const pipelineId of ["research", "delivery", "continuity"] as const)
+    for (const pipelineId of ["research", "delivery"] as const)
       project = applyCommand(project, { type: "ADD_LAB_PIPELINE", pipelineId });
     for (const [pipelineId, machineId] of [
       ["research", "parallel-rack"],
       ["delivery", "evidence-rig"],
-      ["continuity", "archive-node"],
     ] as const)
       project = applyCommand(project, {
         type: "ASSIGN_LAB_MACHINE",
         pipelineId,
         machineId,
       });
+    project = applyCommand(project, {
+      type: "FINISH_LONG_PROJECT",
+      projectId: "enterprise-deal",
+    });
+    expect(project.laboratory.pipelineCapacity).toBe(4);
+    expect(
+      project.laboratory.machines.some(
+        (machine) => machine.id === "enterprise-node",
+      ),
+    ).toBe(false);
+    expect(
+      laboratoryInfrastructureMetrics(project.laboratory).spaceOverload,
+    ).toBe(false);
+
+    project = applyCommand(project, {
+      type: "UPGRADE_LAB_INFRASTRUCTURE",
+      upgrade: "space",
+    });
+    project = applyCommand(project, {
+      type: "ADD_LAB_PIPELINE",
+      pipelineId: "continuity",
+    });
+    project = applyCommand(project, {
+      type: "ASSIGN_LAB_MACHINE",
+      pipelineId: "continuity",
+      machineId: "archive-node",
+    });
     for (const pipelineId of [
       "reproducibility",
       "research",
@@ -253,6 +283,83 @@ describe("long-term Career projects", () => {
       (pipeline) => pipeline.activeRun !== null || pipeline.waitingRuns > 0,
     );
     expect(concurrent).toHaveLength(4);
+    expect(isStateValid(project)).toBe(true);
+  });
+
+  it("awards the rare Enterprise Node on a full rack, then exposes the space debt", () => {
+    let relationships = createInitialRelationshipState();
+    for (const [opportunityId, choiceId] of [
+      ["urgent-client", "primary"],
+      ["client-contract", "primary"],
+      ["client-retainer", "primary"],
+    ] as const)
+      relationships = applyRelationshipChoice(
+        relationships,
+        opportunityId,
+        choiceId,
+        0,
+      );
+    const base = establishedState();
+    const state = applyCommand(
+      sealSimulationState({
+        ...base,
+        relationships,
+        resources: { ...base.resources, money: 100 },
+        laboratory: {
+          ...base.laboratory,
+          unlocked: true,
+          unlockedAtTick: 0,
+          scenarioUnlockIds: [base.laboratory.scenarioId],
+          scenarioProgress: {
+            ...base.laboratory.scenarioProgress,
+            [base.laboratory.scenarioId]: 1,
+          },
+        },
+      }),
+      { type: "CAPTURE_BASELINE", label: "enterprise-node" },
+    );
+    let project = applyCommand(state, {
+      type: "START_LONG_PROJECT",
+      projectId: "enterprise-deal",
+    });
+    project = scheduleAndRun(project, "freelance", 2);
+    project = applyCommand(project, {
+      type: "CHOOSE_LONG_PROJECT",
+      projectId: "enterprise-deal",
+      choiceId: "alternative",
+    });
+    project = scheduleAndRun(project, "maintenance", 1);
+    project = scheduleAndRun(project, "product", 2);
+    for (const upgrade of ["space", "space"] as const)
+      project = applyCommand(project, {
+        type: "UPGRADE_LAB_INFRASTRUCTURE",
+        upgrade,
+      });
+    for (const machineId of [
+      "parallel-rack",
+      "evidence-rig",
+      "archive-node",
+    ] as const)
+      project = applyCommand(project, { type: "BUY_LAB_MACHINE", machineId });
+    for (const pipelineId of ["research", "delivery"] as const)
+      project = applyCommand(project, { type: "ADD_LAB_PIPELINE", pipelineId });
+    expect(
+      laboratoryInfrastructureMetrics(project.laboratory).spaceOverload,
+    ).toBe(false);
+
+    project = applyCommand(project, {
+      type: "FINISH_LONG_PROJECT",
+      projectId: "enterprise-deal",
+    });
+    expect(project.laboratory.pipelineCapacity).toBe(3);
+    expect(
+      project.laboratory.machines.some(
+        (machine) => machine.id === "enterprise-node",
+      ),
+    ).toBe(true);
+    expect(
+      laboratoryInfrastructureMetrics(project.laboratory).spaceOverload,
+    ).toBe(true);
     expect(isStateValid(project)).toBe(true);
   });
 

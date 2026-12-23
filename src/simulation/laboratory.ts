@@ -21,12 +21,189 @@ import type {
   ResearchState,
   RunEndingId,
   SimulationState,
+  LaboratoryInfrastructureMode,
+  LaboratoryInfrastructureState,
+  LaboratoryInfrastructureUpgrade,
 } from "./types";
 
 export const MAX_LAB_PIPELINES = 3;
 export const MAX_PROJECT_LAB_PIPELINES = 4;
 export const MAX_LAB_WAITING_RUNS = 8;
 export const MAX_LAB_DOCUMENTED_RUNS = 1000;
+
+export const LAB_INFRASTRUCTURE_UPGRADE_COSTS: Readonly<
+  Record<LaboratoryInfrastructureUpgrade, readonly number[]>
+> = {
+  power: [6, 12, 22],
+  cooling: [5, 10, 18],
+  space: [7, 14, 24],
+};
+
+export const LAB_INFRASTRUCTURE_MAX_TIER = 3;
+
+export interface LaboratoryInfrastructureMetrics {
+  powerDemand: number;
+  powerCapacity: number;
+  thermalLoad: number;
+  coolingCapacity: number;
+  spaceUsed: number;
+  spaceCapacity: number;
+  powerOverload: boolean;
+  thermalOverload: boolean;
+  spaceOverload: boolean;
+  overloaded: boolean;
+  health: number;
+}
+
+export function createInitialLaboratoryInfrastructure(): LaboratoryInfrastructureState {
+  return {
+    powerTier: 0,
+    coolingTier: 0,
+    spaceTier: 0,
+    mode: "balanced",
+    totalInvestment: 0,
+    lastActionTick: null,
+  };
+}
+
+function laboratoryInfrastructureInvestment(
+  infrastructure: Pick<
+    LaboratoryInfrastructureState,
+    "powerTier" | "coolingTier" | "spaceTier"
+  >,
+): number {
+  return round(
+    (LAB_INFRASTRUCTURE_UPGRADE_COSTS.power
+      .slice(0, infrastructure.powerTier)
+      .reduce((sum, cost) => sum + cost, 0) ?? 0) +
+      (LAB_INFRASTRUCTURE_UPGRADE_COSTS.cooling
+        .slice(0, infrastructure.coolingTier)
+        .reduce((sum, cost) => sum + cost, 0) ?? 0) +
+      (LAB_INFRASTRUCTURE_UPGRADE_COSTS.space
+        .slice(0, infrastructure.spaceTier)
+        .reduce((sum, cost) => sum + cost, 0) ?? 0),
+    3,
+  );
+}
+
+export function isLaboratoryInfrastructureStateShapeValid(
+  value: unknown,
+  simulationTick = Number.MAX_SAFE_INTEGER,
+): value is LaboratoryInfrastructureState {
+  if (typeof value !== "object" || value === null) return false;
+  const infrastructure = value as LaboratoryInfrastructureState;
+  return (
+    Number.isSafeInteger(infrastructure.powerTier) &&
+    infrastructure.powerTier >= 0 &&
+    infrastructure.powerTier <= LAB_INFRASTRUCTURE_MAX_TIER &&
+    Number.isSafeInteger(infrastructure.coolingTier) &&
+    infrastructure.coolingTier >= 0 &&
+    infrastructure.coolingTier <= LAB_INFRASTRUCTURE_MAX_TIER &&
+    Number.isSafeInteger(infrastructure.spaceTier) &&
+    infrastructure.spaceTier >= 0 &&
+    infrastructure.spaceTier <= LAB_INFRASTRUCTURE_MAX_TIER &&
+    (infrastructure.mode === "balanced" ||
+      infrastructure.mode === "staggered") &&
+    Number.isFinite(infrastructure.totalInvestment) &&
+    infrastructure.totalInvestment >= 0 &&
+    infrastructure.totalInvestment <=
+      laboratoryInfrastructureInvestment(infrastructure) &&
+    Math.abs(
+      infrastructure.totalInvestment -
+        laboratoryInfrastructureInvestment(infrastructure),
+    ) < 0.0001 &&
+    (infrastructure.lastActionTick === null ||
+      (Number.isSafeInteger(infrastructure.lastActionTick) &&
+        infrastructure.lastActionTick >= 0 &&
+        infrastructure.lastActionTick <= simulationTick))
+  );
+}
+
+export function laboratoryInfrastructureState(
+  state: Pick<LaboratoryState, "infrastructure">,
+): LaboratoryInfrastructureState {
+  const raw = state.infrastructure;
+  if (!isLaboratoryInfrastructureStateShapeValid(raw))
+    return createInitialLaboratoryInfrastructure();
+  return { ...raw };
+}
+
+export function laboratoryInfrastructureMetrics(
+  laboratory: Pick<
+    LaboratoryState,
+    "machines" | "pipelines" | "infrastructure"
+  >,
+): LaboratoryInfrastructureMetrics {
+  const infrastructure = laboratoryInfrastructureState(laboratory);
+  const machineSpecs = laboratory.machines
+    .map((machine) => findLaboratoryMachine(machine.id))
+    .filter((machine): machine is NonNullable<typeof machine> =>
+      Boolean(machine),
+    );
+  const activeCount = laboratory.pipelines.filter(
+    (pipeline) => pipeline.activeRun,
+  ).length;
+  const machinePower = machineSpecs.reduce(
+    (sum, machine) => sum + machine.electricityCost,
+    0,
+  );
+  const machineCompute = machineSpecs.reduce(
+    (sum, machine) => sum + machine.compute,
+    0,
+  );
+  const modeFactor = infrastructure.mode === "staggered" ? 0.8 : 1;
+  const powerDemand = round(
+    (machinePower * 0.55 + activeCount * 0.03) * modeFactor,
+    3,
+  );
+  const thermalLoad = round(
+    (machineCompute * 0.3 + activeCount * 0.22) * modeFactor,
+    3,
+  );
+  const spaceUsed = round(
+    laboratory.machines.length + laboratory.pipelines.length * 0.5,
+    2,
+  );
+  const powerCapacity = round(0.14 + infrastructure.powerTier * 0.08, 3);
+  const coolingCapacity = round(1.7 + infrastructure.coolingTier * 0.58, 2);
+  const spaceCapacity = round(3 + infrastructure.spaceTier * 1.5, 2);
+  const powerOverload = powerDemand > powerCapacity + 0.0001;
+  const thermalOverload = thermalLoad > coolingCapacity + 0.0001;
+  const spaceOverload = spaceUsed > spaceCapacity + 0.001;
+  const overloadCount = [powerOverload, thermalOverload, spaceOverload].filter(
+    Boolean,
+  ).length;
+  return {
+    powerDemand,
+    powerCapacity,
+    thermalLoad,
+    coolingCapacity,
+    spaceUsed,
+    spaceCapacity,
+    powerOverload,
+    thermalOverload,
+    spaceOverload,
+    overloaded: overloadCount > 0,
+    health: round(Math.max(0, 1 - overloadCount * 0.25), 3),
+  };
+}
+
+export function laboratoryInfrastructureUpgradeCost(
+  state: Pick<LaboratoryState, "infrastructure">,
+  upgrade: LaboratoryInfrastructureUpgrade,
+): number | null {
+  const infrastructure = laboratoryInfrastructureState(state);
+  const tier = infrastructure[`${upgrade}Tier`];
+  return tier >= LAB_INFRASTRUCTURE_MAX_TIER
+    ? null
+    : (LAB_INFRASTRUCTURE_UPGRADE_COSTS[upgrade][tier] ?? null);
+}
+
+export function laboratoryInfrastructureModeLabel(
+  mode: LaboratoryInfrastructureMode,
+): string {
+  return mode === "staggered" ? "Staggered load" : "Balanced load";
+}
 
 const round = (value: number, digits = 3): number =>
   Number(value.toFixed(digits));
@@ -97,6 +274,7 @@ export function createInitialLaboratoryState(seed: number): LaboratoryState {
     lastRun: null,
     totalOperatingCost: 0,
     pipelineCapacity: MAX_LAB_PIPELINES,
+    infrastructure: createInitialLaboratoryInfrastructure(),
   };
 }
 
@@ -357,6 +535,13 @@ export function isLaboratoryStateShapeValid(
   if (typeof value !== "object" || value === null) return false;
   const lab = value as LaboratoryState;
   try {
+    const rawInfrastructure = lab.infrastructure;
+    const infrastructureValid =
+      rawInfrastructure === undefined ||
+      isLaboratoryInfrastructureStateShapeValid(
+        rawInfrastructure,
+        simulationTick,
+      );
     const machineIds = lab.machines.map((machine) => machine.id);
     const pipelineIds = lab.pipelines.map((pipeline) => pipeline.id);
     const collaboratorIds = lab.collaboratorIds;
@@ -483,7 +668,8 @@ export function isLaboratoryStateShapeValid(
       lab.totalOperatingCost >= 0 &&
       (lab.pipelineCapacity === undefined ||
         lab.pipelineCapacity === MAX_LAB_PIPELINES ||
-        lab.pipelineCapacity === MAX_PROJECT_LAB_PIPELINES)
+        lab.pipelineCapacity === MAX_PROJECT_LAB_PIPELINES) &&
+      infrastructureValid
     );
   } catch {
     return false;
