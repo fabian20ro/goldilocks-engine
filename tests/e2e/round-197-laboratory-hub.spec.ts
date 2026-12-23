@@ -105,7 +105,7 @@ async function seed(page: Page, state: SimulationState, marker: string) {
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name: "Lab", exact: true })
     .click();
-  await page.getByRole("tab", { name: "Laboratory section 2" }).click();
+  await page.getByRole("tab", { name: "Lab room" }).click();
 }
 
 test.beforeAll(async () => {

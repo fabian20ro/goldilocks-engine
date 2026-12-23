@@ -460,7 +460,7 @@ export function LaboratoryView({ state, command }: LaboratoryViewProps) {
     );
 
   return (
-    <SurfacePager label="Laboratory">
+    <SurfacePager label="Laboratory" pageAriaLabels={{ 1: "Lab room" }}>
       <section
         className="panel laboratory-hero"
         aria-labelledby="laboratory-title"

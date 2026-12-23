@@ -81,9 +81,9 @@ test("Local Laboratory is reachable, persistent, and usable at portrait widths",
     page.getByRole("heading", { name: "Local Laboratory" }),
   ).toBeVisible();
   const selectLabSection = async (section: number) => {
-    await page
-      .getByRole("tab", { name: `Laboratory section ${section}` })
-      .click();
+    const accessibleName =
+      section === 2 ? "Lab room" : `Laboratory section ${section}`;
+    await page.getByRole("tab", { name: accessibleName }).click();
   };
   await selectLabSection(4);
   await expect(page.getByRole("heading", { name: "Machines" })).toBeVisible();

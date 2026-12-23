@@ -3162,3 +3162,14 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   controls. A short large-text portrait hides redundant title/progress copy;
   the physical station progress and Info/action controls remain inside the
   fixed clipped deck above navigation.
+
+## D-121 — Lab room uses an explicit pager accessibility override
+
+- **Navigation boundary:** `SurfacePager` keeps its generic numbered tab names
+  by default and accepts an opt-in per-page `pageAriaLabels` map for physical
+  page names that must be announced verbatim. Laboratory opts only its inserted
+  room page into `Lab room`; other destinations retain their existing naming.
+- **Compatibility boundary:** The Lab room's visible label, title, data marker,
+  and accessible name are all `Lab room`. Existing Lab tests select that exact
+  accessible name, while generic section selectors remain for the other
+  Laboratory pages. No duplicate or hidden substitute tab is introduced.

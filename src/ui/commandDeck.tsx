@@ -83,11 +83,13 @@ export function DetailsSurface({
 export function SurfacePager({
   label,
   initialPage = 0,
+  pageAriaLabels,
   headerAction,
   children,
 }: {
   label: string;
   initialPage?: number;
+  pageAriaLabels?: Partial<Record<number, string>>;
   headerAction?: ReactNode;
   children: ReactNode;
 }) {
@@ -115,6 +117,8 @@ export function SurfacePager({
       >
         {pages.map((page, index) => {
           const pageLabel = getSurfacePageLabel(page, index, label);
+          const pageAriaLabel =
+            pageAriaLabels?.[index]?.trim() || `${label} section ${index + 1}`;
           const pageDescriptionId = `${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-page-description-${index}`;
           return (
             <button
@@ -122,7 +126,7 @@ export function SurfacePager({
               type="button"
               role="tab"
               aria-selected={boundedPage === index}
-              aria-label={`${label} section ${index + 1}`}
+              aria-label={pageAriaLabel}
               aria-describedby={pageDescriptionId}
               title={pageLabel}
               data-surface-label={pageLabel}

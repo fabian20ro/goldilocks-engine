@@ -73,7 +73,7 @@ async function openHub(page: Page) {
     .getByRole("navigation", { name: "Primary" })
     .getByRole("button", { name: "Lab", exact: true })
     .click();
-  await page.getByRole("tab", { name: "Laboratory section 2" }).click();
+  await page.getByRole("tab", { name: "Lab room" }).click();
   await expect(
     page.getByRole("heading", { name: "The lab is awake" }),
   ).toBeVisible();

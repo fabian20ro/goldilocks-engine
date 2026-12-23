@@ -1,24 +1,21 @@
-# Candidate handoff — Round 199 Laboratory Hub state and label polish
+# Candidate handoff — Round 200 Laboratory Hub pager accessibility repair
 
-Implementation base: `4d71ca61a11b3956b36e1903f8fcc9720bcfe1c0`. Development
+Implementation base: `e47e032978878245f99e773a6c632b69e6cb11b1`. Development
 candidate only; candidate SHA is assigned at commit. Independent Verifier review
 and publication remain pending.
 
 ## Current round summary
 
-- Explicitly labels the SurfacePager child `Lab room`, fixing the generic
-  `Laboratory section 2` tab while preserving the existing room component.
-- Adds actual derived progress to every physical station silhouette. The active
-  Evidence Rig has a visible percentage, lit fan, and running fan path; reduced
-  motion still shows state without animation.
-- Distinguishes locked, reward-locked, available, and Enterprise Deal-gated
-  hardware in accessible station names. Ghosted equipment has stronger slate
-  contrast without changing ownership or purchase rules.
-- Keeps two or more free pipeline assignment buttons compact and above the
-  fixed navigation rail. Short 320px/200% views remove redundant title and
-  inspector progress copy while retaining physical progress and reachable Info.
-- Captures locked, active, selected, short-large, portrait-large, and multiple-
-  free states in `output/playwright/round-199/`.
+- Adds an explicit `pageAriaLabels` opt-in to `SurfacePager`; Laboratory maps
+  only its inserted second page to `Lab room`. The visible label, title,
+  `data-surface-label`, and `aria-label` now agree without changing other
+  numbered surface tabs.
+- Updates all valid Lab hub selectors from the obsolete generic room name to
+  the exact `Lab room` accessible name, retaining the existing station, Info,
+  persistence, and geometry assertions.
+- Preserves the Round-199 physical room work: derived station progress, active
+  fan/light, truthful availability states, ghost contrast, compact assignment
+  controls, and short portrait containment.
 
 ## Current plan coverage
 
@@ -36,12 +33,11 @@ and publication remain pending.
 
 ## Verifier findings resolved
 
-- V-198-001: passed `label="Lab room"` through the Laboratory view so the
-  surface pager receives the explicit page label instead of generating
-  `Laboratory section 2`.
-- Round-199 follow-up: active station progress/fan state, ghost contrast,
-  truthful availability labels, multiple-free assignment geometry, and short
-  portrait title containment are covered by the focused Lab probes.
+- V-199-001: `SurfacePager` now accepts the explicit per-page
+  `pageAriaLabels` opt-in; Laboratory supplies `Lab room` for the room tab, so
+  assistive technology no longer receives `Laboratory section 2`.
+- Existing Round-197/198 hub tests now select the exact `Lab room` accessible
+  name. Round-199 retains its four-surface naming assertions.
 
 ## Current setup and focused evidence
 
@@ -52,9 +48,13 @@ npm run format:check
 npm run lint
 npm run typecheck
 npx vitest run --coverage=false src/simulation/laboratory.test.ts
-E2E_PORT=5451 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
-  npm run test:e2e -- tests/e2e/verifier-round-198-laboratory-hub.spec.ts \
-  tests/e2e/round-197-laboratory-hub.spec.ts
+E2E_PORT=5464 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/laboratory.spec.ts \
+  tests/e2e/round-197-laboratory-hub.spec.ts \
+  tests/e2e/verifier-round-197-laboratory-hub.spec.ts \
+  tests/e2e/verifier-round-198-laboratory-hub.spec.ts \
+  tests/e2e/verifier-round-199-laboratory-hub.spec.ts \
+  tests/e2e/compact-surfaces.spec.ts
 E2E_PORT=5450 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
   npm run test:e2e -- tests/e2e/compact-surfaces.spec.ts \
   tests/e2e/round-123-surface-sweep.spec.ts \
@@ -63,24 +63,23 @@ E2E_PORT=5450 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
   tests/e2e/verifier-round-126-hit-testing.spec.ts \
   tests/e2e/verifier-round-128-independent.spec.ts \
   --grep='surface sweep 320px at 16px|fixed decks stay non-scrolling and actionable|independent fixed-deck boundary|visible command controls are hit-testable'
-VERIFY_EVIDENCE_DIR=.cache/verification/round-199-final \
+VERIFY_EVIDENCE_DIR=.cache/verification/round-200-final \
   npm_config_cache="$PWD/.cache/npm" \
-  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5457 \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5465 \
   ./scripts/verify --profile=development
 ```
 
-- Typecheck, lint, and formatting passed after the Round-199 repair.
-- The targeted Lab/verifier run passed 7/7. The mapped compact-surface,
-  Laboratory, archived surface, hit-testing, and independent Lab probes also
-  passed; Playwright `.last-run.json` reports `passed` with no failed tests.
-  Screenshots are under `output/playwright/round-199/`.
+- Typecheck, lint, and formatting passed after the Round-200 repair.
+- The focused Laboratory + compact-surface run passed 23/23, including the
+  independent V-199-001 naming probe. Existing screenshots remain under
+  `output/playwright/round-199/`.
 - The canonical development profile is intentionally run once after this
   handoff is prepared; its exact result is recorded below. M7B WebKit/native/
   performance/commercial lanes remain parked under D-044.
 
 ## Final evidence
 
-- `VERIFY_EVIDENCE_DIR=.cache/verification/round-199-final npm_config_cache="$PWD/.cache/npm" PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5457 ./scripts/verify --profile=development` — passed verification catalog, setup, format, lint, typecheck, 686 unit tests, all balance lanes, build, production audit, 471 root Chromium/PWA tests, and 2 Pages/offline tests. The development profile records the M7B commercial gate as parked/blocked under D-044.
+- `VERIFY_EVIDENCE_DIR=.cache/verification/round-200-final npm_config_cache="$PWD/.cache/npm" PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5465 ./scripts/verify --profile=development` — passed verification catalog, setup, format, lint, typecheck, 686 unit tests, all balance lanes, build, production audit, 472 root Chromium/PWA tests, and 2 Pages/offline tests. The development profile records the M7B commercial gate as parked/blocked under D-044.
 - No publication is performed by the Implementer.
 
 Historical handoffs follow below.
