@@ -1509,6 +1509,17 @@
         ".agent/verification/round-197.md"
       ],
       "note": "At 320px with enlarged text, all five Laboratory Visual Hub station hit targets overlap, making direct station inspection ambiguous despite no document overflow."
+    },
+    {
+      "id": "V-198-001",
+      "match": { "exact": ["V-198-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-198-laboratory-hub.spec.ts",
+        ".agent/verification/round-198.md"
+      ],
+      "note": "The inserted Laboratory room uses the generic 'Laboratory section 2' tab label instead of its meaningful Lab room label, causing the existing all-destinations density/label gate to fail."
     }
   ],
   "supersededProbes": [
