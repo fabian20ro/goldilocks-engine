@@ -22,6 +22,7 @@ import workshopArt from "../assets/night-workshop-anime.webp?inline";
 interface LaboratoryViewProps {
   state: SimulationState;
   command: (command: SimulationCommand) => unknown;
+  label?: string;
 }
 
 const money = (amount: number) => `$${amount.toFixed(3)}`;
@@ -38,15 +39,22 @@ function LaboratoryHardware({
   machineId,
   owned,
   running,
+  progress,
 }: {
   machineId: string;
   owned: boolean;
   running: boolean;
+  progress: number;
 }) {
-  const tone = owned ? "#9ad4dd" : "#6e8594";
-  const accent = running ? "#e8a65a" : owned ? "#8bc9d9" : "#627589";
+  const tone = owned ? "#9ad4dd" : "#a2bac5";
+  const accent = running ? "#e8a65a" : owned ? "#8bc9d9" : "#91aebc";
+  const progressWidth = Math.round(progress * 25 * 10) / 10;
+  const progressRackWidth = Math.round(progress * 44 * 10) / 10;
+  const progressArchiveWidth = Math.round(progress * 32 * 10) / 10;
+  const progressEnterpriseWidth = Math.round(progress * 30 * 10) / 10;
+  const fanCircumference = 2 * Math.PI * 10;
   const shared = {
-    fill: owned ? "#1c3446" : "#172635",
+    fill: owned ? "#1c3446" : "#223847",
     stroke: tone,
     strokeWidth: 1.4,
     vectorEffect: "non-scaling-stroke" as const,
@@ -71,7 +79,15 @@ function LaboratoryHardware({
             <path d={`M36 ${y + 3.5}h13`} stroke={accent} strokeWidth="1" />
           </g>
         ))}
-        <path d="M18 57h44" stroke={accent} strokeWidth="2" />
+        <rect x="18" y="55" width="44" height="2" rx="1" fill="#172936" />
+        <rect
+          x="18"
+          y="55"
+          width={progressRackWidth}
+          height="2"
+          rx="1"
+          fill={accent}
+        />
       </svg>
     );
   if (machineId === "evidence-rig")
@@ -85,10 +101,22 @@ function LaboratoryHardware({
           cy="29.5"
           r="10"
           fill="none"
-          stroke={accent}
+          stroke={running ? "#536d78" : accent}
           strokeWidth="2"
         />
+        <circle
+          className="hub-progress-arc"
+          cx="40"
+          cy="29.5"
+          r="10"
+          fill="none"
+          stroke={accent}
+          strokeWidth="2.5"
+          strokeDasharray={`${fanCircumference * progress} ${fanCircumference}`}
+          transform="rotate(-90 40 29.5)"
+        />
         <path
+          className={running ? "hub-fan-spin" : ""}
           d="M40 20v19M30.5 29.5h19M33.3 22.8l13.4 13.4M46.7 22.8 33.3 36.2"
           stroke={accent}
           strokeWidth="1"
@@ -107,6 +135,15 @@ function LaboratoryHardware({
             <path d={`M32 ${y + 4.5}h20`} stroke={tone} strokeWidth="1" />
           </g>
         ))}
+        <rect x="24" y="49" width="32" height="2" rx="1" fill="#172936" />
+        <rect
+          x="24"
+          y="49"
+          width={progressEnterpriseWidth}
+          height="2"
+          rx="1"
+          fill={accent}
+        />
       </svg>
     );
   if (machineId === "enterprise-node")
@@ -115,6 +152,15 @@ function LaboratoryHardware({
         <path d="M11 53h58l-8-7H19z" {...shared} />
         <rect x="17" y="15" width="46" height="31" rx="5" {...shared} />
         <path d="M25 25h30M25 31h20M25 37h26" stroke={accent} strokeWidth="2" />
+        <rect x="25" y="41" width="30" height="2" rx="1" fill="#172936" />
+        <rect
+          x="25"
+          y="41"
+          width={progressArchiveWidth}
+          height="2"
+          rx="1"
+          fill={accent}
+        />
         <circle cx="56" cy="22" r="2" fill={accent} />
       </svg>
     );
@@ -132,6 +178,15 @@ function LaboratoryHardware({
         stroke={accent}
         strokeWidth="1.5"
       />
+      <rect x="27" y="36" width="25" height="2.5" rx="1" fill="#172936" />
+      <rect
+        x="27"
+        y="36"
+        width={progressWidth}
+        height="2.5"
+        rx="1"
+        fill={accent}
+      />
       <path
         d="M27 34h25M30 30h5M39 30h5M48 30h4"
         stroke={accent}
@@ -142,7 +197,11 @@ function LaboratoryHardware({
   );
 }
 
-function LaboratoryHub({ state, command }: LaboratoryViewProps) {
+function LaboratoryHub({
+  state,
+  command,
+  label = "Lab room",
+}: LaboratoryViewProps) {
   const lab = state.laboratory;
   const owned = useMemo(
     () => new Set(lab.machines.map((machine) => machine.id)),
@@ -166,10 +225,23 @@ function LaboratoryHub({ state, command }: LaboratoryViewProps) {
       ),
   );
   const activity = assignedPipelines.find((pipeline) => pipeline.activeRun);
+  const selectedActivity = assignedPipelines.find(
+    (pipeline) => pipeline.activeRun,
+  );
+  const selectedProgress = selectedActivity?.activeRun
+    ? Math.min(
+        1,
+        Math.max(
+          0,
+          selectedActivity.activeRun.elapsedHours /
+            selectedActivity.activeRun.expectedDurationHours,
+        ),
+      )
+    : 0;
   const sceneArt = lab.unlocked ? workshopLaboratoryArt : workshopArt;
 
   return (
-    <section className="laboratory-hub" aria-label="Lab room">
+    <section className="laboratory-hub" aria-label={label}>
       <div className="laboratory-hub-scene">
         <img src={sceneArt} alt="" aria-hidden="true" />
         <div className="laboratory-hub-light" aria-hidden="true" />
@@ -192,6 +264,27 @@ function LaboratoryHub({ state, command }: LaboratoryViewProps) {
             const pipeline = lab.pipelines.find((item) =>
               item.machineIds.includes(machine.id),
             );
+            const progress = pipeline?.activeRun
+              ? Math.min(
+                  1,
+                  Math.max(
+                    0,
+                    pipeline.activeRun.elapsedHours /
+                      pipeline.activeRun.expectedDurationHours,
+                  ),
+                )
+              : 0;
+            const stateLabel = !lab.unlocked
+              ? machine.projectRewardOnly
+                ? "reward locked"
+                : "locked"
+              : isOwned
+                ? pipeline?.activeRun
+                  ? `${pipeline.id} ${Math.round(progress * 100)}%`
+                  : (pipeline?.id ?? "idle")
+                : machine.projectRewardOnly
+                  ? "available after Enterprise Deal · reward locked"
+                  : "available";
             const isSelected = selected.id === machine.id;
             return (
               <button
@@ -199,13 +292,14 @@ function LaboratoryHub({ state, command }: LaboratoryViewProps) {
                 key={machine.id}
                 className={`laboratory-hub-station ${hubStationPositions[machine.id]} ${isOwned ? "is-owned" : "is-available"} ${isSelected ? "is-selected" : ""} ${pipeline?.activeRun ? "is-running" : ""}`}
                 aria-pressed={isSelected}
-                aria-label={`${machine.name}, ${isOwned ? (pipeline?.id ?? "idle") : "available"}`}
+                aria-label={`${machine.name}, ${stateLabel}`}
                 onClick={() => setSelectedMachineId(machine.id)}
               >
                 <LaboratoryHardware
                   machineId={machine.id}
                   owned={isOwned}
                   running={Boolean(pipeline?.activeRun)}
+                  progress={progress}
                 />
                 <span
                   className="laboratory-hub-station-light"
@@ -302,6 +396,22 @@ function LaboratoryHub({ state, command }: LaboratoryViewProps) {
               : `Acquire station · ${money(selected.purchaseCost)}`}
           </button>
         )}
+        {selectedActivity?.activeRun ? (
+          <div className="laboratory-hub-progress">
+            <div className="laboratory-hub-progress-label">
+              <span>
+                {findLaboratoryPipeline(selectedActivity.id)?.name ??
+                  selectedActivity.id}
+              </span>
+              <strong>{Math.round(selectedProgress * 100)}%</strong>
+            </div>
+            <progress
+              max={1}
+              value={selectedProgress}
+              aria-label={`${findLaboratoryPipeline(selectedActivity.id)?.name ?? selectedActivity.id} progress`}
+            />
+          </div>
+        ) : null}
         <details className="laboratory-hub-info">
           <summary>Info</summary>
           <p>
@@ -380,7 +490,7 @@ export function LaboratoryView({ state, command }: LaboratoryViewProps) {
         <DecisionSummary decision={presentLaboratoryDecision(state)} />
       </section>
 
-      <LaboratoryHub state={state} command={command} />
+      <LaboratoryHub state={state} command={command} label="Lab room" />
 
       {lab.unlocked ? (
         <>

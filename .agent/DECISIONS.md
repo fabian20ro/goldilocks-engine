@@ -3139,3 +3139,26 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   for the inserted Lab room (Machines 4, Pipelines 5, Evidence 7, Scenario 9).
   Only navigation-test selectors changed; simulation commands and state remain
   untouched.
+
+## D-120 — Laboratory Hub exposes truthful live state in the room
+
+- **Navigation boundary:** Pass the explicit `Lab room` label through the
+  Laboratory view component so the surface pager and the visible room share
+  the same accessible name. No generic section number is allowed to leak into
+  the navigation tab.
+- **State boundary:** Station progress is presentation-only and derives from
+  each assigned pipeline's bounded `elapsedHours / expectedDurationHours`.
+  Active station silhouettes show a proportional progress mark; the Evidence
+  Rig also lights and spins its fan while active, with reduced motion retaining
+  the light/state but removing animation. No Worker or simulation timing rule
+  changes.
+- **Availability boundary:** Locked-room hardware is labelled `locked` or
+  `reward locked`. Unowned hardware in an unlocked room is labelled `available`,
+  while the Enterprise Node says it is available after the Enterprise Deal and
+  remains reward-locked. These labels describe the existing acquire/reward
+  guards and never imply an automatic purchase.
+- **Density boundary:** Ghosted hardware uses brighter slate contrast, and
+  multiple free pipelines wrap into compact side-by-side 44px assignment
+  controls. A short large-text portrait hides redundant title/progress copy;
+  the physical station progress and Info/action controls remain inside the
+  fixed clipped deck above navigation.

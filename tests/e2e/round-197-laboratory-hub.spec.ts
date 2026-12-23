@@ -9,7 +9,11 @@ import { dismissQuickStart } from "./helpers";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 
-function labState(unlocked: boolean): SimulationState {
+function labState(
+  unlocked: boolean,
+  fanActive = false,
+  multipleFreePipelines = false,
+): SimulationState {
   const initial = createInitialState(197_001 + (unlocked ? 1 : 0));
   return {
     ...initial,
@@ -44,13 +48,33 @@ function labState(unlocked: boolean): SimulationState {
             },
             {
               id: "research",
-              machineIds: [],
+              machineIds: fanActive ? ["evidence-rig"] : [],
               waitingRuns: 0,
-              activeRun: null,
+              activeRun: fanActive
+                ? {
+                    startedAtTick: 16,
+                    elapsedHours: 0.12,
+                    expectedDurationHours: 0.34,
+                    committedCost: 0.22,
+                  }
+                : null,
               completedRuns: 0,
               failedRuns: 0,
               lastRunTick: null,
             },
+            ...(multipleFreePipelines
+              ? [
+                  {
+                    id: "delivery" as const,
+                    machineIds: [],
+                    waitingRuns: 0,
+                    activeRun: null,
+                    completedRuns: 0,
+                    failedRuns: 0,
+                    lastRunTick: null,
+                  },
+                ]
+              : []),
           ]
         : initial.laboratory.pipelines,
       collaboratorIds: [],
@@ -85,64 +109,67 @@ async function seed(page: Page, state: SimulationState, marker: string) {
 }
 
 test.beforeAll(async () => {
-  await mkdir("output/playwright/round-197", { recursive: true });
+  await mkdir("output/playwright/round-199", { recursive: true });
 });
 
 test("laboratory hub reflects locked and active equipment states", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 393, height: 742 });
-  await seed(page, labState(false), "round-197-locked");
+  await seed(page, labState(false), "round-199-locked");
   await expect(
     page.getByRole("heading", { name: "The lab is waiting" }),
   ).toBeVisible();
   await expect(
     page.getByRole("group", { name: "Laboratory equipment" }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Parallel Rack, locked/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Enterprise Node, reward locked/ }),
+  ).toBeVisible();
   await page.screenshot({
-    path: "output/playwright/round-197/lab-locked-393.png",
+    path: "output/playwright/round-199/lab-locked-393.png",
     animations: "disabled",
   });
 
-  await seed(page, labState(true), "round-197-active");
+  await seed(page, labState(true, true), "round-199-active");
   await expect(
     page.getByRole("heading", { name: "The lab is awake" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: /Bench Node, .*reproducibility/ }),
+    page.getByRole("button", { name: /Bench Node, reproducibility \d+%/ }),
   ).toBeVisible();
+  const activeEvidence = page.getByRole("button", {
+    name: /Evidence Rig, research \d+%/,
+  });
+  await expect(activeEvidence).toBeVisible();
+  await expect(activeEvidence).toHaveClass(/is-running/);
   await page.screenshot({
-    path: "output/playwright/round-197/lab-active-393.png",
+    path: "output/playwright/round-199/lab-active-393.png",
     animations: "disabled",
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(
     page
-      .getByRole("button", { name: /Bench Node, .*reproducibility/ })
+      .getByRole("button", { name: /Bench Node, reproducibility \d+%/ })
       .locator("svg"),
   ).toHaveCSS("animation-name", "none");
-  await page.getByRole("button", { name: /Evidence Rig, .*idle/ }).click();
+  await activeEvidence.click();
   await expect(
     page.getByRole("heading", { name: "Evidence Rig" }),
   ).toBeVisible();
+  const progressValue = await page
+    .getByRole("progressbar", { name: "Research Pipeline progress" })
+    .evaluate((node) => (node as HTMLProgressElement).value);
+  expect(progressValue).toBeGreaterThan(0);
+  expect(progressValue).toBeLessThan(1);
+  await expect(page.locator(".hub-fan-spin")).toHaveCount(2);
   await page.screenshot({
-    path: "output/playwright/round-197/lab-selected-393.png",
+    path: "output/playwright/round-199/lab-selected-393.png",
     animations: "disabled",
   });
-  const assignment = page.getByRole("button", {
-    name: /Assign to Reproducibility Bench/,
-  });
-  await expect(assignment).toBeVisible();
-  const assignmentGeometry = await assignment.evaluate((node) => {
-    const box = node.getBoundingClientRect();
-    const nav = document
-      .querySelector<HTMLElement>(".bottom-nav")
-      ?.getBoundingClientRect();
-    return { bottom: box.bottom, navTop: nav?.top ?? innerHeight };
-  });
-  expect(assignmentGeometry.bottom).toBeLessThanOrEqual(
-    assignmentGeometry.navTop + 1,
-  );
   const info = page.locator(".laboratory-hub-info summary");
   await expect(info).toBeVisible();
   const infoGeometry = await info.evaluate((node) => {
@@ -172,7 +199,7 @@ test("laboratory hub stays within portrait bounds and exposes direct assignment"
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 693 });
-  await seed(page, labState(true), "round-197-320");
+  await seed(page, labState(true), "round-199-320");
   await expect(
     page.getByRole("heading", { name: "The lab is awake" }),
   ).toBeVisible();
@@ -196,7 +223,7 @@ test("laboratory hub stays within portrait bounds and exposes direct assignment"
   }));
   expect(scaled.scrollWidth).toBeLessThanOrEqual(scaled.width + 1);
   await page.screenshot({
-    path: "output/playwright/round-197/lab-active-320-large.png",
+    path: "output/playwright/round-199/lab-active-320-large.png",
     animations: "disabled",
   });
 });
@@ -205,7 +232,7 @@ test("laboratory inspector remains reachable above the nav on a short portrait",
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 560 });
-  await seed(page, labState(true), "round-197-short");
+  await seed(page, labState(true), "round-199-short");
   await page.evaluate(() => {
     document.documentElement.style.fontSize = "32px";
   });
@@ -227,7 +254,30 @@ test("laboratory inspector remains reachable above the nav on a short portrait",
   });
   expect(geometry.bottom).toBeLessThanOrEqual(geometry.navTop + 1);
   await page.screenshot({
-    path: "output/playwright/round-197/lab-short-320-large.png",
+    path: "output/playwright/round-199/lab-short-320-large.png",
+    animations: "disabled",
+  });
+});
+
+test("multiple free pipelines keep assignment controls in the inspector", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 393, height: 742 });
+  await seed(page, labState(true, false, true), "round-199-multiple-free");
+  await page.getByRole("button", { name: /Evidence Rig, idle/ }).click();
+  const assignments = page.getByRole("button", { name: /Assign to/ });
+  await expect(assignments).toHaveCount(2);
+  const navTop = await page
+    .locator(".bottom-nav")
+    .evaluate((node) => node.getBoundingClientRect().top);
+  for (let index = 0; index < 2; index += 1) {
+    const bottom = await assignments
+      .nth(index)
+      .evaluate((node) => node.getBoundingClientRect().bottom);
+    expect(bottom).toBeLessThanOrEqual(navTop + 1);
+  }
+  await page.screenshot({
+    path: "output/playwright/round-199/lab-multiple-free-393.png",
     animations: "disabled",
   });
 });
