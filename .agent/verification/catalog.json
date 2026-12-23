@@ -1553,6 +1553,42 @@
         ".agent/verification/round-201.md"
       ],
       "note": "Existing Laboratory Visual Hub acquisition journeys fail because the new full-rack guard removes the explicit Acquire action from a fixture that already uses all 3.0 space slots."
+    },
+    {
+      "id": "V-204-001",
+      "match": { "exact": ["V-204-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-204-machine-specialization.spec.ts",
+        "tests/e2e/round-205-machine-specialization.spec.ts",
+        ".agent/verification/round-204.md"
+      ],
+      "note": "Machine Specialization role controls escaped the fixed Lab deck at 320px; Round 205 compacts the inspector with fixed-pixel role controls and verifies all portrait text scales."
+    },
+    {
+      "id": "V-204-002",
+      "match": { "exact": ["V-204-002"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-204-machine-specialization.spec.ts",
+        "tests/e2e/round-205-machine-specialization.spec.ts",
+        ".agent/verification/round-204.md"
+      ],
+      "note": "The proposed-role Apply action fell below navigation; the compact two-column preview keeps real current→proposed metrics and a 44px Apply action in the deck."
+    },
+    {
+      "id": "V-204-003",
+      "match": { "exact": ["V-204-003"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/round-201-infrastructure.spec.ts",
+        "tests/e2e/round-205-machine-specialization.spec.ts",
+        ".agent/verification/round-204.md"
+      ],
+      "note": "The narrow Lab CSS hid every inspector description, including full-rack recovery; description classes now hide owned-machine prose only while preserving visible capacity guidance."
     }
   ],
   "supersededProbes": [

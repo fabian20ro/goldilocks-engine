@@ -3253,3 +3253,20 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   five 44px role controls fit one row at 320/393 portrait widths. Redundant
   effect copy is kept in Info, with no new destination, scroll surface, emoji,
   neon green, or purple styling.
+
+## D-126 — Machine Specialization deck repair preserves visible recovery copy
+
+- **Containment boundary:** The Lab inspector uses fixed-pixel spacing and
+  typography for specialization controls under enlarged text. The proposed
+  preview keeps current→proposed metrics in a compact two-column block with a
+  44px Apply action; role labels do not split words.
+- **Description boundary:** Narrow layouts may hide owned-machine prose to
+  preserve the action rail, but never hide unowned capacity/recovery guidance.
+  Full-rack selection keeps the visible `Rack full: current / capacity slots`
+  explanation beside the disabled floor-space action.
+- **Evidence boundary:** Round-205 browser fixtures cover idle, assignment,
+  proposed-before-Apply, queued lock, active lock, full-rack recovery, normal
+  and enlarged portrait text, screenshots, no horizontal shift, no overlap,
+  and hit-testable 44px controls. Legacy fixture expectations independently
+  add only the absent Generalist role default and do not call production
+  normalization.

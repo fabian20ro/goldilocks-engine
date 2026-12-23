@@ -22,7 +22,6 @@ import {
   restoreSimulationStateWithReport,
   serializeSimulationState,
 } from "./engine";
-import { normalizeLaboratoryMachineSpecializations } from "./laboratory";
 import { SAVE_SUPPORT_POLICY_ID } from "./saveSupport";
 import type { SimulationState } from "./types";
 
@@ -104,6 +103,26 @@ function record(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
+/**
+ * Golden expectation for schema-7 fixtures created before role persistence.
+ * Keep this intentionally narrower than restore normalization: only a missing
+ * machine role receives the historical Generalist default; present values are
+ * retained verbatim so this test cannot mirror the production sanitizer.
+ */
+function expectedLegacyLaboratoryRoles(value: unknown): unknown {
+  const laboratory = record(record(value).laboratory);
+  if (!Array.isArray(laboratory.machines)) return laboratory;
+  return {
+    ...laboratory,
+    machines: laboratory.machines.map((machine) => {
+      const current = record(machine);
+      return Object.prototype.hasOwnProperty.call(current, "specialization")
+        ? current
+        : { ...current, specialization: "generalist" };
+    }),
+  };
+}
+
 function unique<T>(values: readonly T[]): boolean {
   return new Set(values).size === values.length;
 }
@@ -176,7 +195,7 @@ describe("D-047 sealed golden save fixture boundary", () => {
         expect(first.state.research).toEqual(payload.research);
         expect(first.state.hypeFear).toEqual(payload.hypeFear);
         expect(first.state.laboratory).toEqual(
-          normalizeLaboratoryMachineSpecializations(payload.laboratory),
+          expectedLegacyLaboratoryRoles(fixture.payload),
         );
       }
       expect(first.recovery.disposition).toBe(

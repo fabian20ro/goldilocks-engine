@@ -299,6 +299,8 @@ function LaboratoryHub({
     : proposedSpecializationSpec;
   const specializationChanged =
     proposedSpecialization !== selectedSpecialization;
+  const hasAssignmentActions =
+    selectedOwned && assignedPipelines.length === 0 && free.length > 0;
   const sceneArt = lab.unlocked ? workshopLaboratoryArt : workshopArt;
 
   return (
@@ -402,13 +404,19 @@ function LaboratoryHub({
         </div>
       </div>
       <aside
-        className={`laboratory-hub-inspector ${specializationChanged ? "has-specialization-preview" : ""}`}
+        className={`laboratory-hub-inspector ${specializationChanged ? "has-specialization-preview" : ""} ${hasAssignmentActions ? "has-assignment-actions" : ""}`}
         aria-label="Selected equipment"
       >
         <div>
           <span className="eyebrow">Station inspector</span>
           <h3>{selected.name}</h3>
-          <p>
+          <p
+            className={
+              selectedOwned
+                ? "laboratory-hub-machine-description"
+                : "laboratory-hub-capacity-description"
+            }
+          >
             {selectedOwned
               ? selected.description
               : selected.projectRewardOnly

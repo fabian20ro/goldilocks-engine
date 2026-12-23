@@ -1,3 +1,116 @@
+# Candidate handoff — Round 205 Machine Specialization repair
+
+Implementation base: `9e6ffcf00dfed27083c470be5a0658e81bb76a7b`. Development
+candidate only; candidate SHA is assigned at commit. Independent Verifier review
+and publication remain pending.
+
+## Implemented behavior summary
+
+- Repairs the Machine Specialization Lab deck at 320/393px normal and enlarged
+  text: role controls remain 44px, labels stay on one line, and the proposed
+  current→proposed preview plus Apply action stays inside the fixed deck.
+- Keeps assignment-mode actions and role controls contained together by hiding
+  only redundant owned-machine facts at narrow widths.
+- Restores visible full-rack recovery guidance for unowned stations while
+  retaining the disabled `Need floor space` action.
+- Adds a dedicated Round-205 screenshot/mode matrix for idle, assignment,
+  proposed-before-Apply, queued lock, active lock, and full-rack recovery.
+- Makes the legacy save-fixture expected value independent: only an absent
+  machine role receives the expected Generalist default; present values are
+  retained without calling production normalization.
+- Registers V-204-001/002/003 in the verification catalog so the immutable
+  Round-204 report remains machine-checkable.
+
+## Plan requirements covered
+
+- Resolves V-204-001: all five role controls stay above navigation at 320/393
+  normal and large text.
+- Resolves V-204-002: proposed-role metrics and a visible, hit-testable Apply
+  action remain inside the existing Lab room deck.
+- Resolves V-204-003: full-rack capacity explanation remains visible in the
+  room inspector.
+- Preserves D-122–D-125, fixed bottom-tab routing, no vertical scroll surface,
+  no new destination, and the existing dark blue/amber/cyan/slate palette.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+node scripts/validate-verification-catalog.mjs
+npm run format:check
+npm run lint
+npm run typecheck
+npm run build
+npx vitest run --coverage=false src/simulation/saveFixtures.test.ts
+E2E_PORT=5472 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/round-205-machine-specialization.spec.ts
+E2E_PORT=5473 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- \
+  tests/e2e/laboratory.spec.ts \
+  tests/e2e/round-197-laboratory-hub.spec.ts \
+  tests/e2e/verifier-round-197-laboratory-hub.spec.ts \
+  tests/e2e/verifier-round-198-laboratory-hub.spec.ts \
+  tests/e2e/verifier-round-199-laboratory-hub.spec.ts \
+  tests/e2e/verifier-round-200-laboratory-hub.spec.ts \
+  tests/e2e/round-201-infrastructure.spec.ts \
+  tests/e2e/verifier-round-204-machine-specialization.spec.ts \
+  tests/e2e/round-204-machine-specialization.spec.ts \
+  tests/e2e/round-205-machine-specialization.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-205-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  ./scripts/verify --profile development
+```
+
+`./scripts/setup` uses ignored repository-local npm/Playwright caches;
+`./scripts/run` and Playwright use deterministic loopback startup. Browser lanes
+require scoped host permission to bind loopback and clean up their server.
+
+## Important architectural decisions
+
+- Specialization presentation now uses fixed pixels only where the compact
+  portrait deck needs invariance under the 200% root text-scale override;
+  semantic role effects and the paid-run reservation model are unchanged.
+- Owned-machine descriptive prose may be compacted, but unowned acquisition
+  and full-rack recovery copy has a distinct class and remains visible.
+- The save fixture assertion has a local legacy-default helper instead of
+  importing `normalizeLaboratoryMachineSpecializations` for its expected value.
+
+## Known limitations and risks
+
+- Full-release M7B WebKit/native/performance/commercial lanes remain parked
+  under D-044. No hosted publication is performed by the Implementer.
+- The canonical development result is recorded below after the single allowed
+  gate; no second canonical run is permitted in this role turn.
+
+## Checks not run
+
+- Full release and hosted publication are not run; they remain outside this
+  repair candidate.
+
+## Final evidence
+
+- `node scripts/validate-verification-catalog.mjs` — passed; 204 reports / 206
+  findings / 14 active requirements.
+- Focused Lab unit lane (`saveFixtures`, `laboratory`, verifier rounds 201–204)
+  — 6 files / 71 tests passed; the save-fixture file alone passed 35 tests.
+- Focused Lab browser lane (existing Lab coverage plus Round 204/205) — 27
+  tests passed, including 320/393 normal/large text and all six Round-205
+  mode/screenshot states.
+- Round-205 mode/screenshot lane — 4 tests passed; screenshots under
+  `output/playwright/round-205/`, including `preview-before-apply-393.png` and
+  `active-320-large.png`.
+- Independent Round-204 fixed-deck matrix — 6 tests passed.
+- Existing Infrastructure regression — 2 tests passed.
+- `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run build` —
+  passed.
+- Canonical development gate in
+  `.cache/verification/round-205-final/` — passed: catalog, setup, format,
+  lint, typecheck, 713 unit tests, all balance lanes, build, production audit,
+  488 root browser tests, and 2 Pages/offline tests. The M7B commercial gate is
+  explicitly blocked by the development profile under D-044.
+
 # Candidate handoff — Round 204 Machine Specialization
 
 Implementation base: `5bf631fff1721433fe6e38d0bdc24b535c9b2c1b`. Development
