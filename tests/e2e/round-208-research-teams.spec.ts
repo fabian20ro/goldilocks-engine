@@ -120,6 +120,21 @@ function projectState(
   }
 
   const credit = (pipelineId: "reproducibility" | "research", key: string) => {
+    state = {
+      ...state,
+      laboratory: {
+        ...state.laboratory,
+        pipelines: state.laboratory.pipelines.map((pipeline) =>
+          pipeline.id === pipelineId
+            ? {
+                ...pipeline,
+                completedRuns: pipeline.completedRuns + 1,
+                lastRunTick: state.tick,
+              }
+            : pipeline,
+        ),
+      },
+    };
     const progress = applyLaboratoryMegaprojectRunProgress(
       state.laboratory,
       pipelineId,
@@ -186,6 +201,7 @@ test("blocked prerequisites expose the next actionable blocker", async ({
   const panel = await openTeams(page, "blocked");
   await panel.getByRole("button", { name: /Grid/ }).click();
   await expect(panel.getByText("Next blocker")).toBeVisible();
+  await expect(panel.getByText("Next blocker")).toHaveCount(1);
   await expect(panel.getByText(/Add the Research Pipeline/)).toBeVisible();
   await expect(
     panel.getByRole("button", { name: "Cannot start" }),
@@ -241,8 +257,12 @@ test("Info copy stays readable and outside clipping ancestors", async ({
   await info.click();
   const copy = panel.locator(".laboratory-megaproject-info p");
   await expect(copy).toBeVisible();
+  await expect(copy).toContainText(
+    "failed traces stay visible. Choices are one-shot.",
+  );
   const geometry = await copy.evaluate((element) => {
     const rect = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
     const clippedBy: string[] = [];
     let ancestor = element.parentElement;
     while (ancestor && ancestor !== document.body) {
@@ -265,9 +285,16 @@ test("Info copy stays readable and outside clipping ancestors", async ({
       }
       ancestor = ancestor.parentElement;
     }
-    return { height: rect.height, clippedBy };
+    return {
+      display: style.display,
+      lineClamp: style.webkitLineClamp,
+      height: rect.height,
+      clippedBy,
+    };
   });
   expect(geometry.height).toBeGreaterThan(0);
+  expect(geometry.display).toBe("block");
+  expect(geometry.lineClamp).not.toBe("3");
   expect(geometry.clippedBy).toEqual([]);
   await page.screenshot({
     path: "output/playwright/round-208/research-teams-info-393.png",

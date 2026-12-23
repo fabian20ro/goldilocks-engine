@@ -98,6 +98,21 @@ function projectState(mode: "team" | "active" | "choice"): SimulationState {
     supportResearcherIds: ["eli-sato"],
   });
   if (mode === "choice") {
+    state = {
+      ...state,
+      laboratory: {
+        ...state.laboratory,
+        pipelines: state.laboratory.pipelines.map((pipeline) =>
+          pipeline.id === "reproducibility"
+            ? {
+                ...pipeline,
+                completedRuns: pipeline.completedRuns + 1,
+                lastRunTick: state.tick,
+              }
+            : pipeline,
+        ),
+      },
+    };
     const progress = applyLaboratoryMegaprojectRunProgress(
       state.laboratory,
       "reproducibility",

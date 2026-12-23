@@ -95,8 +95,44 @@ function creditRun(
   runKey: string,
   completed = true,
 ): SimulationState {
+  const activeRecord = state.laboratory.megaprojects?.records.find(
+    (record) => record.id === state.laboratory.megaprojects?.activeProjectId,
+  );
+  const activeProject = activeRecord
+    ? findLaboratoryMegaproject(activeRecord.id)
+    : undefined;
+  const parsedSequence = Number(runKey.split(":").at(-1));
+  const pipeline = state.laboratory.pipelines.find(
+    (item) => item.id === pipelineId,
+  );
+  const duplicate = activeRecord?.creditedRunKeys.includes(runKey) ?? false;
+  const matchingStage =
+    activeRecord?.status === "active" &&
+    activeProject?.stages[activeRecord.stageIndex]?.pipelineId === pipelineId;
+  const existingPipelineRuns = pipeline
+    ? pipeline.completedRuns + pipeline.failedRuns
+    : Number.NaN;
+  const laboratory =
+    pipeline && matchingStage && !duplicate
+      ? {
+          ...state.laboratory,
+          pipelines: state.laboratory.pipelines.map((item) =>
+            item.id === pipelineId
+              ? {
+                  ...item,
+                  completedRuns: item.completedRuns + (completed ? 1 : 0),
+                  failedRuns: item.failedRuns + (completed ? 0 : 1),
+                  lastRunTick: state.tick,
+                }
+              : item,
+          ),
+        }
+      : state.laboratory;
+  expect(
+    !matchingStage || duplicate || parsedSequence === existingPipelineRuns + 1,
+  ).toBe(true);
   const result = applyLaboratoryMegaprojectRunProgress(
-    state.laboratory,
+    laboratory,
     pipelineId,
     completed,
     runKey,
@@ -268,12 +304,12 @@ describe("Laboratory Research Teams and Megaprojects", () => {
     );
     expect(failed.laboratory.megaprojects?.records[0]?.failedRuns).toBe(1);
     expect(failed.laboratory.megaprojects?.records[0]?.stageProgress).toBe(0);
-    const success = creditRun(started, "reproducibility", "reproducibility:2");
+    const success = creditRun(started, "reproducibility", "reproducibility:1");
     expect(success.laboratory.megaprojects?.records[0]?.status).toBe("choice");
     const duplicate = creditRun(
       success,
       "reproducibility",
-      "reproducibility:2",
+      "reproducibility:1",
     );
     expect(duplicate.laboratory.megaprojects?.records[0]?.stageProgress).toBe(
       1,
@@ -292,8 +328,11 @@ describe("Laboratory Research Teams and Megaprojects", () => {
       "research",
       "reproducibility",
     ] as const;
+    const sequenceByPipeline = new Map<LaboratoryPipelineId, number>();
     for (const [index, stagePipeline] of stagePipelines.entries()) {
-      state = creditRun(state, stagePipeline, `${stagePipeline}:${index + 1}`);
+      const sequence = (sequenceByPipeline.get(stagePipeline) ?? 0) + 1;
+      sequenceByPipeline.set(stagePipeline, sequence);
+      state = creditRun(state, stagePipeline, `${stagePipeline}:${sequence}`);
       const record = state.laboratory.megaprojects?.records.find(
         (item) => item.id === "evidence-atlas",
       );
@@ -586,16 +625,12 @@ describe("Laboratory Research Teams and Megaprojects", () => {
 
     let rollover = started;
     for (let sequence = 1; sequence <= 33; sequence += 1) {
-      const progress = applyLaboratoryMegaprojectRunProgress(
-        rollover.laboratory,
+      rollover = creditRun(
+        rollover,
         "reproducibility",
-        false,
         `reproducibility:${sequence}`,
+        false,
       );
-      rollover = sealSimulationState({
-        ...rollover,
-        laboratory: progress.laboratory,
-      });
     }
     const restoredRollover = restoreSimulationState(
       JSON.parse(JSON.stringify(rollover)),
@@ -610,6 +645,115 @@ describe("Laboratory Research Teams and Megaprojects", () => {
     expect(restoredAtlas?.failedRuns).toBe(33);
     expect(restoredAtlas?.creditedRunKeys).toHaveLength(32);
     expect(restoredAtlas?.creditedRunKeys[0]).toBe("reproducibility:2");
+  });
+
+  it("reconciles real pipeline totals across projects and outcome kinds", () => {
+    const started = applyCommand(establishedMegaprojectState(206_010), {
+      type: "START_LAB_MEGAPROJECT",
+      projectId: "evidence-atlas",
+      leadResearcherId: "mira-voss",
+      supportResearcherIds: ["eli-sato"],
+    });
+    const rail = started.laboratory.megaprojects!;
+    const atlasTeam = laboratoryMegaprojectTeamFit(
+      started.laboratory,
+      "evidence-atlas",
+      "mira-voss",
+      ["eli-sato"],
+    );
+    const gridTeam = laboratoryMegaprojectTeamFit(
+      started.laboratory,
+      "adaptive-grid",
+      "mira-voss",
+      ["noor-adebayo"],
+    );
+    const duplicate = sealSimulationState({
+      ...started,
+      laboratory: {
+        ...started.laboratory,
+        pipelines: started.laboratory.pipelines.map((pipeline) =>
+          pipeline.id === "reproducibility"
+            ? {
+                ...pipeline,
+                completedRuns: 2,
+                lastRunTick: 0,
+              }
+            : pipeline,
+        ),
+        megaprojects: {
+          ...rail,
+          activeProjectId: null,
+          records: rail.records.map((record) =>
+            record.id === "evidence-atlas"
+              ? {
+                  ...record,
+                  status: "paused" as const,
+                  stageProgress: 1,
+                  successfulRuns: 1,
+                  creditedRunKeys: ["reproducibility:1"],
+                  teamScore: atlasTeam.score,
+                }
+              : record.id === "adaptive-grid"
+                ? {
+                    ...record,
+                    status: "paused" as const,
+                    leadResearcherId: "mira-voss",
+                    supportResearcherIds: ["noor-adebayo"],
+                    startedAtTick: 0,
+                    stageProgress: 1,
+                    successfulRuns: 1,
+                    creditedRunKeys: ["reproducibility:1"],
+                    teamScore: gridTeam.score,
+                  }
+                : record,
+          ),
+        },
+      },
+    });
+    const duplicateRestored = restoreSimulationState(
+      JSON.parse(JSON.stringify(duplicate)),
+    );
+    expect(duplicateRestored.laboratory.megaprojects?.activeProjectId).toBe(
+      null,
+    );
+    expect(
+      duplicateRestored.laboratory.megaprojects?.records.every(
+        (record) => record.status === "available",
+      ),
+    ).toBe(true);
+
+    const wrongOutcome = sealSimulationState({
+      ...started,
+      laboratory: {
+        ...started.laboratory,
+        pipelines: started.laboratory.pipelines.map((pipeline) =>
+          pipeline.id === "reproducibility"
+            ? { ...pipeline, failedRuns: 1, lastRunTick: 0 }
+            : pipeline,
+        ),
+        megaprojects: {
+          ...rail,
+          records: rail.records.map((record) =>
+            record.id === "evidence-atlas"
+              ? {
+                  ...record,
+                  status: "choice" as const,
+                  stageProgress: 1,
+                  successfulRuns: 1,
+                  creditedRunKeys: ["reproducibility:1"],
+                  teamScore: atlasTeam.score,
+                }
+              : record,
+          ),
+        },
+      },
+    });
+    const wrongOutcomeRestored = restoreSimulationState(
+      JSON.parse(JSON.stringify(wrongOutcome)),
+    );
+    expect(wrongOutcomeRestored.laboratory.megaprojects?.activeProjectId).toBe(
+      null,
+    );
   });
 
   it("resumes a paused post-choice stage with its persisted team", () => {

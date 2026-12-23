@@ -3337,3 +3337,19 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   of a generic team label. Active/choice/completed states keep team fit,
   counters, next target, and final reward visible. Info copy may overlay the
   deck but must remain outside clipping ancestors at portrait sizes.
+
+## D-130 — Research Teams provenance reconciles with the real Lab ledger
+
+- **Accounting boundary:** A retained `pipeline:sequence` key must be within
+  that real pipeline's `completedRuns + failedRuns`, and every referenced lane
+  must have a coherent non-null `lastRunTick`. Keys remain unique across the
+  entire megaproject rail, not only within one record; aggregate successful and
+  failed megaproject counters cannot exceed the Lab's corresponding pipeline
+  totals. A mismatch resets only the optional rail during restore.
+- **Runtime boundary:** The engine credits only a key whose lane and sequence
+  match the just-settled real pipeline counter. Direct fixtures must advance
+  the pipeline counters before invoking the progress seam; the production
+  queue/tick path already does so.
+- **Presentation boundary:** Info is fully readable, unclamped, and padded in
+  portrait layouts. The team row uses a neutral role-selection hint when the
+  same reason is already shown in the single `Next blocker` row.

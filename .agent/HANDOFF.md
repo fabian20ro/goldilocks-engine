@@ -1,3 +1,105 @@
+# Candidate handoff — Round 209 Research Teams real pipeline provenance
+
+Implementation base: `084a76536f2d755e70d361209e2042eebdd21666`. Development
+candidate only; candidate SHA is assigned at commit. Independent Verifier review
+and publication remain pending.
+
+## Implemented behavior summary
+
+- Reconciles every retained megaproject run key with the real Laboratory
+  pipeline ledger: lane existence, sequence bound, non-null `lastRunTick`, and
+  start-tick ordering. Credits at runtime only the just-settled lane/sequence
+  whose pipeline counters already advanced.
+- Adds aggregate provenance guards across the whole megaproject rail: no key
+  can appear in two projects, successful/failed counters cannot exceed the
+  corresponding real Lab totals, and valid last-32 rollover/resume remains
+  accepted. Malformed ghost success, ghost failure, duplicate cross-project,
+  and outcome-mismatch records reset only the optional rail on restore.
+- Updates focused fixtures to advance real pipeline counters before direct
+  progress calls, preserving genuine queue/tick tests and valid pause/resume.
+- Removes Info line clamping and portrait clipping, adds bottom padding, and
+  avoids repeating the same team reason in both the fit row and single Next
+  blocker row.
+
+## Plan requirements covered
+
+- Resolves V-208-001 / D-127 / D-129 real pipeline accounting while preserving
+  D-127/D-128 team fit, stage replay, reward, timestamps, failure traces,
+  choices, and rollover boundaries.
+- Preserves D-109 and existing Research, Career, endings, offline, Prestige,
+  schema-7 recovery, Lab paid queues, and route contracts.
+- Retains the compact Info-first Lab deck at 320/393 and enlarged text with no
+  gameplay scroller, no duplicate blocker prompt, and no new primary route.
+
+## Verifier findings resolved
+
+- **V-208-001:** forged valid-shaped keys such as `reproducibility:99` now fail
+  against actual pipeline totals; duplicate keys across projects and aggregate
+  success/failure mismatches also fail closed.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+node scripts/validate-verification-catalog.mjs
+npx prettier --check .agent/DECISIONS.md src/simulation/labMegaprojects.ts src/simulation/engine.ts src/ui/LaboratoryView.tsx src/ui/styles.css src/simulation/labMegaprojects.test.ts tests/e2e/round-206-research-teams.spec.ts tests/e2e/round-207-research-teams.spec.ts tests/e2e/round-208-research-teams.spec.ts
+npx eslint src/simulation/labMegaprojects.ts src/simulation/engine.ts src/ui/LaboratoryView.tsx src/simulation/labMegaprojects.test.ts tests/e2e/round-206-research-teams.spec.ts tests/e2e/round-207-research-teams.spec.ts tests/e2e/round-208-research-teams.spec.ts --max-warnings 0
+npm run typecheck -- --pretty false
+npx vitest run --coverage=false src/simulation/verifierRound206ResearchTeams.test.ts src/simulation/verifierRound207ResearchTeams.test.ts src/simulation/verifierRound208ResearchTeams.test.ts src/simulation/labMegaprojects.test.ts src/simulation/laboratory.test.ts src/simulation/saveFixtures.test.ts src/simulation/longProjects.test.ts
+E2E_PORT=5489 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-208-research-teams.spec.ts tests/e2e/round-206-research-teams.spec.ts tests/e2e/round-207-research-teams.spec.ts --config=playwright.config.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-209-final npm_config_cache="$PWD/.cache/npm" PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright ./scripts/verify --profile=development
+```
+
+`./scripts/setup` uses ignored repository-local npm/Playwright caches;
+`./scripts/run` and Playwright use deterministic loopback startup. Browser
+lanes require scoped host permission to bind loopback and clean up their
+server. Canonical root browser ran 499 tests and Pages offline ran 2 tests.
+
+## Important architectural decisions
+
+- Pipeline totals are aggregate evidence, so validation requires each retained
+  sequence to be within the real lane total and globally unique, then caps
+  aggregate megaproject success/failure claims by real completed/failed totals.
+  It does not invent per-sequence outcome history absent from the Laboratory
+  schema.
+- `applyLaboratoryMegaprojectRunProgress` is now a strict boundary: the key
+  lane and sequence must equal the already-updated pipeline counter. The
+  production queue/tick path updates counters before invoking it; direct tests
+  model that same ordering.
+- Info remains an overlay, but portrait rules explicitly reset prior
+  `-webkit-line-clamp`/box display and add enough padding for the complete copy.
+  Team fit uses a neutral selection hint when the actionable reason is already
+  shown in `Next blocker`.
+
+## Known limitations and risks
+
+- Pipeline counters do not retain per-sequence outcome history; aggregate
+  success/failure caps are the strongest provenance available without a schema
+  change, and no schema change is in scope.
+- Full-release M7B WebKit/native/performance/commercial lanes remain parked
+  under D-044. No hosted publication is performed by the Implementer.
+- Vite retains its existing large-chunk advisory during build/browser startup.
+
+## Checks not run
+
+- Full-release verification and hosted publication were not run; they remain
+  outside this development candidate. The development canonical gate completed
+  all applicable local lanes; M7B is explicitly recorded as parked under D-044.
+
+## Final evidence
+
+- `node scripts/validate-verification-catalog.mjs` — passed: 208 immutable
+  reports / 213 findings / 14 active requirements.
+- Focused semantic/lifecycle lane — 7 files / 87 tests passed.
+- Full unit suite — 136 files / 739 tests passed.
+- Round-206/207/208 browser lane — 10 tests passed; Info screenshot is fully
+  readable with no clamp/ancestor clipping and the blocker appears once.
+- Canonical development gate (single allowed attempt) — passed catalog, setup,
+  format, lint, typecheck, unit (136 files / 739 tests), balance, build,
+  production audit, root browser/PWA (499 tests), and Pages offline (2 tests).
+  M7B commercial gate remains explicitly blocked/parked by D-044.
+
 # Candidate handoff — Round 208 Research Teams provenance and blockers
 
 Implementation base: `01d5bbd676092b62c1452d4fecae78d4d49746d7`. Development

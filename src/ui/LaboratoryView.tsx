@@ -977,7 +977,7 @@ function LaboratoryMegaprojectPanel({
           <summary aria-label="Megaproject info">Info</summary>
           <p>
             {selectedProject.description} Fit + Lab capacity gate the start.
-            Successful runs advance; failed traces stay. Choices are one-shot.
+            Runs advance; failed traces stay visible. Choices are one-shot.
           </p>
         </details>
       </div>
@@ -1143,7 +1143,9 @@ function LaboratoryMegaprojectPanel({
                 <span>
                   {teamFit.valid
                     ? "Complementary skills selected"
-                    : (teamFit.reasons[0] ?? "Choose a complementary team.")}
+                    : readiness.ready
+                      ? (teamFit.reasons[0] ?? "Choose a complementary team.")
+                      : "Select complementary roles."}
                 </span>
               </div>
               {!readiness.ready ? (

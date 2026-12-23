@@ -401,6 +401,13 @@ interface LaboratoryMegaprojectRunKey {
   sequence: number;
 }
 
+interface LaboratoryMegaprojectPipelineAccounting {
+  completedRuns: number;
+  failedRuns: number;
+  totalRuns: number;
+  lastRunTick: number | null;
+}
+
 interface LaboratoryMegaprojectHistoryCursor {
   stageIndex: number;
   stageProgress: number;
@@ -420,6 +427,63 @@ function parseLaboratoryMegaprojectRunKey(
   if (!project.stages.some((stage) => stage.pipelineId === pipelineId))
     return null;
   return { pipelineId, sequence };
+}
+
+function parseLaboratoryMegaprojectRunKeys(
+  project: LaboratoryMegaprojectSpec,
+  record: LaboratoryMegaprojectRecord,
+): LaboratoryMegaprojectRunKey[] | null {
+  const parsedKeys: LaboratoryMegaprojectRunKey[] = [];
+  const lastSequenceByLane = new Map<LaboratoryPipelineId, number>();
+  for (const key of record.creditedRunKeys) {
+    const parsed = parseLaboratoryMegaprojectRunKey(key, project);
+    if (!parsed) return null;
+    const previous = lastSequenceByLane.get(parsed.pipelineId);
+    if (previous !== undefined && parsed.sequence <= previous) return null;
+    lastSequenceByLane.set(parsed.pipelineId, parsed.sequence);
+    parsedKeys.push(parsed);
+  }
+  return parsedKeys;
+}
+
+function laboratoryMegaprojectPipelineAccounting(
+  laboratory: LaboratoryMegaprojectValidationContext,
+  simulationTick: number,
+): Map<LaboratoryPipelineId, LaboratoryMegaprojectPipelineAccounting> | null {
+  const accounting = new Map<
+    LaboratoryPipelineId,
+    LaboratoryMegaprojectPipelineAccounting
+  >();
+  for (const pipeline of laboratory.pipelines) {
+    if (typeof pipeline !== "object" || pipeline === null) return null;
+    const raw = pipeline as unknown as Record<string, unknown>;
+    const id = raw.id;
+    const completedRuns = raw.completedRuns;
+    const failedRuns = raw.failedRuns;
+    const lastRunTick = raw.lastRunTick;
+    const totalRuns =
+      typeof completedRuns === "number" && typeof failedRuns === "number"
+        ? completedRuns + failedRuns
+        : Number.NaN;
+    if (
+      typeof id !== "string" ||
+      !Number.isSafeInteger(completedRuns) ||
+      (completedRuns as number) < 0 ||
+      !Number.isSafeInteger(failedRuns) ||
+      (failedRuns as number) < 0 ||
+      !Number.isSafeInteger(totalRuns) ||
+      (lastRunTick !== null && !finiteSafeTick(lastRunTick, simulationTick)) ||
+      accounting.has(id as LaboratoryPipelineId)
+    )
+      return null;
+    accounting.set(id as LaboratoryPipelineId, {
+      completedRuns: completedRuns as number,
+      failedRuns: failedRuns as number,
+      totalRuns,
+      lastRunTick: lastRunTick as number | null,
+    });
+  }
+  return accounting;
 }
 
 function normalizeMegaprojectHistoryCursor(
@@ -453,21 +517,12 @@ function megaprojectSuccessfulRunBudget(
 function megaprojectRunHistoryIsCoherent(
   project: LaboratoryMegaprojectSpec,
   record: LaboratoryMegaprojectRecord,
+  parsedKeys = parseLaboratoryMegaprojectRunKeys(project, record),
 ): boolean {
   const totalRuns = record.successfulRuns + record.failedRuns;
   if (!Number.isSafeInteger(totalRuns) || totalRuns < 0) return false;
   if (record.creditedRunKeys.length !== Math.min(totalRuns, 32)) return false;
-
-  const parsedKeys: LaboratoryMegaprojectRunKey[] = [];
-  const lastSequenceByLane = new Map<LaboratoryPipelineId, number>();
-  for (const key of record.creditedRunKeys) {
-    const parsed = parseLaboratoryMegaprojectRunKey(key, project);
-    if (!parsed) return false;
-    const previous = lastSequenceByLane.get(parsed.pipelineId);
-    if (previous !== undefined && parsed.sequence <= previous) return false;
-    lastSequenceByLane.set(parsed.pipelineId, parsed.sequence);
-    parsedKeys.push(parsed);
-  }
+  if (!parsedKeys) return false;
 
   const omittedRuns = totalRuns - parsedKeys.length;
   const targetStageIndex = record.stageIndex;
@@ -587,8 +642,22 @@ export function isLaboratoryMegaprojectStateShapeValid(
     );
     if (!last || last.status !== "completed") return false;
   }
+  const pipelineAccounting = laboratoryMegaprojectPipelineAccounting(
+    laboratory,
+    simulationTick,
+  );
+  if (!pipelineAccounting) return false;
+  const globallyCreditedRunKeys = new Set<string>();
+  let aggregateSuccessfulRuns = 0;
+  let aggregateFailedRuns = 0;
+  let actualCompletedRuns = 0;
+  let actualFailedRuns = 0;
+  for (const pipeline of pipelineAccounting.values()) {
+    actualCompletedRuns += pipeline.completedRuns;
+    actualFailedRuns += pipeline.failedRuns;
+  }
   const collaboratorSet = new Set(laboratory.collaboratorIds);
-  return rail.records.every((record) => {
+  const recordsValid = rail.records.every((record) => {
     if (typeof record !== "object" || record === null) return false;
     if (!isLaboratoryMegaprojectId(record.id)) return false;
     const project = findLaboratoryMegaproject(record.id);
@@ -714,13 +783,33 @@ export function isLaboratoryMegaprojectStateShapeValid(
       if (!team.valid || record.teamScore !== team.score) return false;
     }
 
+    const parsedRunKeys = parseLaboratoryMegaprojectRunKeys(project, record);
+    if (!parsedRunKeys) return false;
+    for (const [index, parsed] of parsedRunKeys.entries()) {
+      const pipeline = pipelineAccounting.get(parsed.pipelineId);
+      const rawKey = record.creditedRunKeys[index];
+      if (
+        !pipeline ||
+        parsed.sequence > pipeline.totalRuns ||
+        pipeline.totalRuns === 0 ||
+        pipeline.lastRunTick === null ||
+        (record.startedAtTick !== null &&
+          pipeline.lastRunTick < record.startedAtTick) ||
+        typeof rawKey !== "string" ||
+        globallyCreditedRunKeys.has(rawKey)
+      )
+        return false;
+      globallyCreditedRunKeys.add(rawKey);
+    }
+    aggregateSuccessfulRuns += record.successfulRuns;
+    aggregateFailedRuns += record.failedRuns;
     const expectedSuccessfulRuns = megaprojectSuccessfulRunBudget(
       project,
       record,
     );
     return (
       record.successfulRuns === expectedSuccessfulRuns &&
-      megaprojectRunHistoryIsCoherent(project, record) &&
+      megaprojectRunHistoryIsCoherent(project, record, parsedRunKeys) &&
       (record.status !== "completed" ||
         project.stages
           .at(-1)
@@ -728,6 +817,11 @@ export function isLaboratoryMegaprojectStateShapeValid(
           ?.rewardId === record.rewardId)
     );
   });
+  return (
+    recordsValid &&
+    aggregateSuccessfulRuns <= actualCompletedRuns &&
+    aggregateFailedRuns <= actualFailedRuns
+  );
 }
 
 /** Optional-rail recovery: malformed megaproject data cannot invalidate the Lab. */
@@ -1078,6 +1172,29 @@ export function applyLaboratoryMegaprojectRunProgress(
     record.status !== "active" ||
     !stage ||
     stage.pipelineId !== pipelineId
+  )
+    return {
+      laboratory,
+      changed: false,
+      stageCompleted: false,
+      projectCompleted: false,
+      message: null,
+    };
+  const parsedRunKey = parseLaboratoryMegaprojectRunKey(runKey, project);
+  const pipeline = laboratory.pipelines.find((item) => item.id === pipelineId);
+  const pipelineTotalRuns = pipeline
+    ? pipeline.completedRuns + pipeline.failedRuns
+    : Number.NaN;
+  if (
+    !parsedRunKey ||
+    parsedRunKey.pipelineId !== pipelineId ||
+    !pipeline ||
+    !Number.isSafeInteger(pipelineTotalRuns) ||
+    parsedRunKey.sequence !== pipelineTotalRuns ||
+    pipelineTotalRuns === 0 ||
+    pipeline.lastRunTick === null ||
+    (record.startedAtTick !== null &&
+      pipeline.lastRunTick < record.startedAtTick)
   )
     return {
       laboratory,

@@ -19052,7 +19052,7 @@ html[data-text-scale="large"] .laboratory-megaproject-info p {
   .laboratory-megaprojects {
     gap: 3px;
     padding: 4px;
-    overflow: hidden;
+    overflow: visible;
     font-size: 10px;
   }
 
@@ -25718,13 +25718,16 @@ html[data-text-scale="large"]
   }
 
   .laboratory-megaproject-info p {
+    display: block;
     top: 48px;
     width: 272px;
     max-height: none;
     overflow: visible;
-    padding: 5px;
+    padding: 6px 6px 8px;
     font-size: 9px;
-    line-height: 1.1;
+    line-height: 1.15;
+    -webkit-box-orient: initial;
+    -webkit-line-clamp: unset;
   }
 
   .laboratory-megaproject-tabs {
