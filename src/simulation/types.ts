@@ -330,6 +330,8 @@ export interface LaboratoryPipelineState {
   completedRuns: number;
   failedRuns: number;
   lastRunTick: number | null;
+  /** Optional schema-7 settlement evidence; one typed outcome per real run. */
+  settledRuns?: readonly LaboratoryPipelineSettlement[];
 }
 
 export interface LaboratoryReproducibilityState {
@@ -347,6 +349,14 @@ export interface LaboratoryRunRecord {
   finishedAtTick: number;
   reproducibilityScore: number;
   note: string;
+}
+
+/** Durable per-lane provenance for a settled Lab run. */
+export interface LaboratoryPipelineSettlement {
+  sequence: number;
+  completed: boolean;
+  startedAtTick: number;
+  finishedAtTick: number;
 }
 
 export type LaboratoryInfrastructureMode = "balanced" | "staggered";

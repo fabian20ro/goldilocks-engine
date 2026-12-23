@@ -3353,3 +3353,21 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
 - **Presentation boundary:** Info is fully readable, unclamped, and padded in
   portrait layouts. The team row uses a neutral role-selection hint when the
   same reason is already shown in the single `Next blocker` row.
+
+## D-131 — Research Teams retains typed per-settlement outcome evidence
+
+- **Accounting boundary:** Each real Laboratory pipeline settlement appends a
+  typed `sequence`, `completed`, `startedAtTick`, and `finishedAtTick` record.
+  Megaproject credit must resolve its `pipeline:sequence` key to that exact
+  record; aggregate counters alone cannot attribute a success to a failed run.
+- **Ordering boundary:** Settlement history is strictly ordered per lane and
+  reconciles its latest sequence and `lastRunTick` with the pipeline ledger.
+  Cross-lane sequence numbers remain independent, while mixed success/failure
+  outcomes on one lane stay individually replayable. Legacy Lab counters may
+  retain an evidenced suffix; a megaproject key without matching typed
+  evidence resets only the optional rail.
+- **Recovery boundary:** Restore rejects contradictory outcome history,
+  `lastRunTick` mismatches, out-of-order/duplicate settlement evidence, and
+  credited outcomes that cannot replay the stage history. Existing D-109
+  local-consistency semantics remain: coherent fully rewritten local fields
+  are outside the threat model, but arbitrary partial rewrites fail closed.

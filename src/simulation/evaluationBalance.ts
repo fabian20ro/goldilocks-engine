@@ -171,6 +171,9 @@ function runLaboratoryEnding(
           ...pipeline,
           completedRuns: 0,
           failedRuns: 2,
+          // This balance fixture rewrites the counters intentionally; do not
+          // leave a stale typed settlement suffix beside the synthetic path.
+          settledRuns: undefined,
         })),
       },
     });

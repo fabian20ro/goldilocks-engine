@@ -130,6 +130,15 @@ function projectState(
                 ...pipeline,
                 completedRuns: pipeline.completedRuns + 1,
                 lastRunTick: state.tick,
+                settledRuns: [
+                  ...(pipeline.settledRuns ?? []),
+                  {
+                    sequence: pipeline.completedRuns + pipeline.failedRuns + 1,
+                    completed: true,
+                    startedAtTick: state.tick,
+                    finishedAtTick: state.tick,
+                  },
+                ],
               }
             : pipeline,
         ),

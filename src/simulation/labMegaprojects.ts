@@ -10,6 +10,7 @@ import type {
   LaboratoryMegaprojectState,
   LaboratoryMegaprojectStatus,
   LaboratoryPipelineId,
+  LaboratoryPipelineSettlement,
   LaboratoryState,
   LaboratoryMachineSpecialization,
 } from "./types";
@@ -401,11 +402,17 @@ interface LaboratoryMegaprojectRunKey {
   sequence: number;
 }
 
+interface LaboratoryMegaprojectCreditedRun extends LaboratoryMegaprojectRunKey {
+  completed: boolean;
+  finishedAtTick: number;
+}
+
 interface LaboratoryMegaprojectPipelineAccounting {
   completedRuns: number;
   failedRuns: number;
   totalRuns: number;
   lastRunTick: number | null;
+  settledRuns?: readonly LaboratoryPipelineSettlement[];
 }
 
 interface LaboratoryMegaprojectHistoryCursor {
@@ -446,6 +453,78 @@ function parseLaboratoryMegaprojectRunKeys(
   return parsedKeys;
 }
 
+function parseLaboratoryMegaprojectSettledRuns(
+  value: unknown,
+  completedRuns: number,
+  failedRuns: number,
+  lastRunTick: number | null,
+  simulationTick: number,
+): readonly LaboratoryPipelineSettlement[] | undefined | null {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.length > 65_536) return null;
+  const totalRuns = completedRuns + failedRuns;
+  if (!Number.isSafeInteger(totalRuns)) return null;
+  if (value.length === 0)
+    return totalRuns === 0 && lastRunTick === null ? [] : null;
+
+  const parsed: LaboratoryPipelineSettlement[] = [];
+  let completed = 0;
+  let failed = 0;
+  let previousSequence = 0;
+  let previousFinishedAtTick = -1;
+  for (const [index, rawSettlement] of value.entries()) {
+    if (typeof rawSettlement !== "object" || rawSettlement === null)
+      return null;
+    const settlement = rawSettlement as Record<string, unknown>;
+    const sequence = settlement.sequence;
+    const outcome = settlement.completed;
+    const startedAtTick = settlement.startedAtTick;
+    const finishedAtTick = settlement.finishedAtTick;
+    if (
+      typeof sequence !== "number" ||
+      !Number.isSafeInteger(sequence) ||
+      sequence < 1 ||
+      (index > 0 && sequence !== previousSequence + 1) ||
+      typeof outcome !== "boolean" ||
+      typeof startedAtTick !== "number" ||
+      !Number.isSafeInteger(startedAtTick) ||
+      typeof finishedAtTick !== "number" ||
+      !Number.isSafeInteger(finishedAtTick) ||
+      startedAtTick < 0 ||
+      finishedAtTick < startedAtTick ||
+      !finiteSafeTick(finishedAtTick, simulationTick) ||
+      finishedAtTick < previousFinishedAtTick
+    )
+      return null;
+    previousSequence = sequence;
+    previousFinishedAtTick = finishedAtTick;
+    if (outcome) completed += 1;
+    else failed += 1;
+    parsed.push({
+      sequence,
+      completed: outcome,
+      startedAtTick,
+      finishedAtTick,
+    });
+  }
+  const last = parsed.at(-1);
+  if (
+    !last ||
+    last.sequence !== totalRuns ||
+    lastRunTick !== last.finishedAtTick ||
+    completed > completedRuns ||
+    failed > failedRuns
+  )
+    return null;
+  if (
+    parsed[0]?.sequence === 1 &&
+    parsed.length === totalRuns &&
+    (completed !== completedRuns || failed !== failedRuns)
+  )
+    return null;
+  return parsed;
+}
+
 function laboratoryMegaprojectPipelineAccounting(
   laboratory: LaboratoryMegaprojectValidationContext,
   simulationTick: number,
@@ -461,6 +540,7 @@ function laboratoryMegaprojectPipelineAccounting(
     const completedRuns = raw.completedRuns;
     const failedRuns = raw.failedRuns;
     const lastRunTick = raw.lastRunTick;
+    const settledRuns = raw.settledRuns;
     const totalRuns =
       typeof completedRuns === "number" && typeof failedRuns === "number"
         ? completedRuns + failedRuns
@@ -476,11 +556,22 @@ function laboratoryMegaprojectPipelineAccounting(
       accounting.has(id as LaboratoryPipelineId)
     )
       return null;
+    const parsedSettledRuns = parseLaboratoryMegaprojectSettledRuns(
+      settledRuns,
+      completedRuns as number,
+      failedRuns as number,
+      lastRunTick as number | null,
+      simulationTick,
+    );
+    if (parsedSettledRuns === null) return null;
     accounting.set(id as LaboratoryPipelineId, {
       completedRuns: completedRuns as number,
       failedRuns: failedRuns as number,
       totalRuns,
       lastRunTick: lastRunTick as number | null,
+      ...(parsedSettledRuns === undefined
+        ? {}
+        : { settledRuns: parsedSettledRuns }),
     });
   }
   return accounting;
@@ -517,14 +608,14 @@ function megaprojectSuccessfulRunBudget(
 function megaprojectRunHistoryIsCoherent(
   project: LaboratoryMegaprojectSpec,
   record: LaboratoryMegaprojectRecord,
-  parsedKeys = parseLaboratoryMegaprojectRunKeys(project, record),
+  creditedRuns: readonly LaboratoryMegaprojectCreditedRun[],
 ): boolean {
   const totalRuns = record.successfulRuns + record.failedRuns;
   if (!Number.isSafeInteger(totalRuns) || totalRuns < 0) return false;
   if (record.creditedRunKeys.length !== Math.min(totalRuns, 32)) return false;
-  if (!parsedKeys) return false;
+  if (creditedRuns.length !== record.creditedRunKeys.length) return false;
 
-  const omittedRuns = totalRuns - parsedKeys.length;
+  const omittedRuns = totalRuns - creditedRuns.length;
   const targetStageIndex = record.stageIndex;
   const starts: LaboratoryMegaprojectHistoryCursor[] = [];
   if (omittedRuns === 0) {
@@ -554,7 +645,7 @@ function megaprojectRunHistoryIsCoherent(
   if (starts.length === 0) return false;
 
   let cursors = starts;
-  for (const key of parsedKeys) {
+  for (const creditedRun of creditedRuns) {
     const next = new Map<string, LaboratoryMegaprojectHistoryCursor>();
     for (const rawCursor of cursors) {
       const cursor = normalizeMegaprojectHistoryCursor(
@@ -563,26 +654,28 @@ function megaprojectRunHistoryIsCoherent(
         rawCursor,
       );
       const stage = project.stages[cursor.stageIndex];
-      if (!stage || stage.pipelineId !== key.pipelineId) continue;
+      if (!stage || stage.pipelineId !== creditedRun.pipelineId) continue;
 
-      next.set(
-        `${cursor.stageIndex}:${cursor.stageProgress}:${cursor.successes}`,
-        cursor,
-      );
-
-      const normalizedSuccess = normalizeMegaprojectHistoryCursor(
-        project,
-        targetStageIndex,
-        {
-          stageIndex: cursor.stageIndex,
-          stageProgress: cursor.stageProgress + 1,
-          successes: cursor.successes + 1,
-        },
-      );
-      next.set(
-        `${normalizedSuccess.stageIndex}:${normalizedSuccess.stageProgress}:${normalizedSuccess.successes}`,
-        normalizedSuccess,
-      );
+      if (creditedRun.completed) {
+        const normalizedSuccess = normalizeMegaprojectHistoryCursor(
+          project,
+          targetStageIndex,
+          {
+            stageIndex: cursor.stageIndex,
+            stageProgress: cursor.stageProgress + 1,
+            successes: cursor.successes + 1,
+          },
+        );
+        next.set(
+          `${normalizedSuccess.stageIndex}:${normalizedSuccess.stageProgress}:${normalizedSuccess.successes}`,
+          normalizedSuccess,
+        );
+      } else {
+        next.set(
+          `${cursor.stageIndex}:${cursor.stageProgress}:${cursor.successes}`,
+          cursor,
+        );
+      }
     }
     cursors = [...next.values()];
     if (cursors.length === 0) return false;
@@ -785,9 +878,13 @@ export function isLaboratoryMegaprojectStateShapeValid(
 
     const parsedRunKeys = parseLaboratoryMegaprojectRunKeys(project, record);
     if (!parsedRunKeys) return false;
+    const creditedRuns: LaboratoryMegaprojectCreditedRun[] = [];
     for (const [index, parsed] of parsedRunKeys.entries()) {
       const pipeline = pipelineAccounting.get(parsed.pipelineId);
       const rawKey = record.creditedRunKeys[index];
+      const settlement = pipeline?.settledRuns?.find(
+        (item) => item.sequence === parsed.sequence,
+      );
       if (
         !pipeline ||
         parsed.sequence > pipeline.totalRuns ||
@@ -795,12 +892,30 @@ export function isLaboratoryMegaprojectStateShapeValid(
         pipeline.lastRunTick === null ||
         (record.startedAtTick !== null &&
           pipeline.lastRunTick < record.startedAtTick) ||
+        !settlement ||
+        settlement.sequence !== parsed.sequence ||
+        settlement.finishedAtTick < (record.startedAtTick ?? 0) ||
         typeof rawKey !== "string" ||
         globallyCreditedRunKeys.has(rawKey)
       )
         return false;
       globallyCreditedRunKeys.add(rawKey);
+      creditedRuns.push({
+        pipelineId: parsed.pipelineId,
+        sequence: parsed.sequence,
+        completed: settlement.completed,
+        finishedAtTick: settlement.finishedAtTick,
+      });
     }
+    const knownSuccessfulRuns = creditedRuns.filter(
+      (run) => run.completed,
+    ).length;
+    const knownFailedRuns = creditedRuns.length - knownSuccessfulRuns;
+    if (
+      knownSuccessfulRuns > record.successfulRuns ||
+      knownFailedRuns > record.failedRuns
+    )
+      return false;
     aggregateSuccessfulRuns += record.successfulRuns;
     aggregateFailedRuns += record.failedRuns;
     const expectedSuccessfulRuns = megaprojectSuccessfulRunBudget(
@@ -809,7 +924,7 @@ export function isLaboratoryMegaprojectStateShapeValid(
     );
     return (
       record.successfulRuns === expectedSuccessfulRuns &&
-      megaprojectRunHistoryIsCoherent(project, record, parsedRunKeys) &&
+      megaprojectRunHistoryIsCoherent(project, record, creditedRuns) &&
       (record.status !== "completed" ||
         project.stages
           .at(-1)
@@ -1185,6 +1300,12 @@ export function applyLaboratoryMegaprojectRunProgress(
   const pipelineTotalRuns = pipeline
     ? pipeline.completedRuns + pipeline.failedRuns
     : Number.NaN;
+  const settlement = pipeline?.settledRuns?.find(
+    (item) => item.sequence === parsedRunKey?.sequence,
+  );
+  const duplicateAcrossRail = rail.records.some(
+    (item) => item.id !== record.id && item.creditedRunKeys.includes(runKey),
+  );
   if (
     !parsedRunKey ||
     parsedRunKey.pipelineId !== pipelineId ||
@@ -1193,8 +1314,13 @@ export function applyLaboratoryMegaprojectRunProgress(
     parsedRunKey.sequence !== pipelineTotalRuns ||
     pipelineTotalRuns === 0 ||
     pipeline.lastRunTick === null ||
+    !settlement ||
+    settlement.completed !== completed ||
+    settlement.finishedAtTick !== pipeline.lastRunTick ||
     (record.startedAtTick !== null &&
-      pipeline.lastRunTick < record.startedAtTick)
+      (pipeline.lastRunTick < record.startedAtTick ||
+        settlement.finishedAtTick < record.startedAtTick)) ||
+    duplicateAcrossRail
   )
     return {
       laboratory,

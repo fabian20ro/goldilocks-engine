@@ -20,6 +20,7 @@ import type {
   LaboratoryMachineId,
   LaboratoryMachineSpecialization,
   LaboratoryPipelineId,
+  LaboratoryPipelineSettlement,
   LaboratoryRunRecord,
   LaboratoryScenarioId,
   LaboratoryState,
@@ -35,6 +36,74 @@ export const MAX_LAB_PIPELINES = 3;
 export const MAX_PROJECT_LAB_PIPELINES = 4;
 export const MAX_LAB_WAITING_RUNS = 8;
 export const MAX_LAB_DOCUMENTED_RUNS = 1000;
+const MAX_LAB_SETTLED_RUNS = 65_536;
+
+function laboratoryPipelineSettlementsAreValid(
+  pipeline: {
+    completedRuns: number;
+    failedRuns: number;
+    lastRunTick: number | null;
+    settledRuns?: readonly LaboratoryPipelineSettlement[];
+  },
+  simulationTick: number,
+): boolean {
+  const history = pipeline.settledRuns;
+  if (history === undefined) return true;
+  if (!Array.isArray(history) || history.length > MAX_LAB_SETTLED_RUNS)
+    return false;
+
+  const totalRuns = pipeline.completedRuns + pipeline.failedRuns;
+  if (!Number.isSafeInteger(totalRuns)) return false;
+  if (history.length === 0)
+    return totalRuns === 0 && pipeline.lastRunTick === null;
+
+  let completedRuns = 0;
+  let failedRuns = 0;
+  let previousSequence = 0;
+  let previousFinishedAtTick = -1;
+  for (const [index, settlement] of history.entries()) {
+    if (
+      typeof settlement !== "object" ||
+      settlement === null ||
+      !Number.isSafeInteger(settlement.sequence) ||
+      settlement.sequence < 1 ||
+      (index > 0 && settlement.sequence !== previousSequence + 1) ||
+      typeof settlement.completed !== "boolean" ||
+      !Number.isSafeInteger(settlement.startedAtTick) ||
+      !Number.isSafeInteger(settlement.finishedAtTick) ||
+      settlement.startedAtTick < 0 ||
+      settlement.finishedAtTick < settlement.startedAtTick ||
+      settlement.finishedAtTick > simulationTick ||
+      settlement.finishedAtTick < previousFinishedAtTick
+    )
+      return false;
+    previousSequence = settlement.sequence;
+    previousFinishedAtTick = settlement.finishedAtTick;
+    if (settlement.completed) completedRuns += 1;
+    else failedRuns += 1;
+  }
+
+  const last = history.at(-1);
+  if (
+    !last ||
+    last.sequence !== totalRuns ||
+    pipeline.lastRunTick !== last.finishedAtTick ||
+    completedRuns > pipeline.completedRuns ||
+    failedRuns > pipeline.failedRuns
+  )
+    return false;
+
+  // A complete history must reconcile exactly; a suffix is allowed for legacy
+  // Lab counters that predate typed settlement evidence.
+  if (
+    history[0]?.sequence === 1 &&
+    history.length === totalRuns &&
+    (completedRuns !== pipeline.completedRuns ||
+      failedRuns !== pipeline.failedRuns)
+  )
+    return false;
+  return true;
+}
 
 export const LAB_MACHINE_SPECIALIZATION_IDS: readonly LaboratoryMachineSpecialization[] =
   ["generalist", "reproducibility", "research", "delivery", "continuity"];
@@ -927,6 +996,7 @@ export function isLaboratoryStateShapeValid(
             (Number.isSafeInteger(pipeline.lastRunTick) &&
               pipeline.lastRunTick >= 0 &&
               pipeline.lastRunTick <= simulationTick)) &&
+          laboratoryPipelineSettlementsAreValid(pipeline, simulationTick) &&
           (active === null ||
             (Number.isSafeInteger(active.startedAtTick) &&
               active.startedAtTick >= 0 &&

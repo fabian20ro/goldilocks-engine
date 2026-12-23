@@ -123,6 +123,15 @@ function creditRun(
                   completedRuns: item.completedRuns + (completed ? 1 : 0),
                   failedRuns: item.failedRuns + (completed ? 0 : 1),
                   lastRunTick: state.tick,
+                  settledRuns: [
+                    ...(item.settledRuns ?? []),
+                    {
+                      sequence: existingPipelineRuns + 1,
+                      completed,
+                      startedAtTick: state.tick,
+                      finishedAtTick: state.tick,
+                    },
+                  ],
                 }
               : item,
           ),
@@ -677,6 +686,20 @@ describe("Laboratory Research Teams and Megaprojects", () => {
                 ...pipeline,
                 completedRuns: 2,
                 lastRunTick: 0,
+                settledRuns: [
+                  {
+                    sequence: 1,
+                    completed: true,
+                    startedAtTick: 0,
+                    finishedAtTick: 0,
+                  },
+                  {
+                    sequence: 2,
+                    completed: true,
+                    startedAtTick: 0,
+                    finishedAtTick: 0,
+                  },
+                ],
               }
             : pipeline,
         ),
@@ -728,7 +751,19 @@ describe("Laboratory Research Teams and Megaprojects", () => {
         ...started.laboratory,
         pipelines: started.laboratory.pipelines.map((pipeline) =>
           pipeline.id === "reproducibility"
-            ? { ...pipeline, failedRuns: 1, lastRunTick: 0 }
+            ? {
+                ...pipeline,
+                failedRuns: 1,
+                lastRunTick: 0,
+                settledRuns: [
+                  {
+                    sequence: 1,
+                    completed: false,
+                    startedAtTick: 0,
+                    finishedAtTick: 0,
+                  },
+                ],
+              }
             : pipeline,
         ),
         megaprojects: {
@@ -754,6 +789,102 @@ describe("Laboratory Research Teams and Megaprojects", () => {
     expect(wrongOutcomeRestored.laboratory.megaprojects?.activeProjectId).toBe(
       null,
     );
+  });
+
+  it("replays typed outcomes per lane and rejects contradictory settlement evidence", () => {
+    let state = applyCommand(establishedMegaprojectState(206_011), {
+      type: "START_LAB_MEGAPROJECT",
+      projectId: "evidence-atlas",
+      leadResearcherId: "mira-voss",
+      supportResearcherIds: ["eli-sato"],
+    });
+    state = creditRun(state, "reproducibility", "reproducibility:1", true);
+    state = applyCommand(state, {
+      type: "CHOOSE_LAB_MEGAPROJECT",
+      projectId: "evidence-atlas",
+      choiceId: "atlas-small-slice",
+    });
+    state = creditRun(state, "research", "research:1", false);
+    state = creditRun(state, "research", "research:2", true);
+    state = applyCommand(state, {
+      type: "CHOOSE_LAB_MEGAPROJECT",
+      projectId: "evidence-atlas",
+      choiceId: "atlas-lock-seed",
+    });
+    state = creditRun(state, "reproducibility", "reproducibility:2", false);
+    state = creditRun(state, "reproducibility", "reproducibility:3", true);
+
+    const restored = restoreSimulationState(
+      JSON.parse(JSON.stringify(state)),
+      state.seed,
+    );
+    const restoredAtlas = restored.laboratory.megaprojects?.records[0];
+    expect(restored.laboratory.megaprojects?.activeProjectId).toBe(
+      "evidence-atlas",
+    );
+    expect(restoredAtlas?.successfulRuns).toBe(3);
+    expect(restoredAtlas?.failedRuns).toBe(2);
+    expect(
+      restored.laboratory.pipelines.find(
+        (pipeline) => pipeline.id === "research",
+      )?.settledRuns,
+    ).toEqual([
+      {
+        sequence: 1,
+        completed: false,
+        startedAtTick: 0,
+        finishedAtTick: 0,
+      },
+      {
+        sequence: 2,
+        completed: true,
+        startedAtTick: 0,
+        finishedAtTick: 0,
+      },
+    ]);
+
+    const contradictoryOutcome = sealSimulationState({
+      ...state,
+      laboratory: {
+        ...state.laboratory,
+        pipelines: state.laboratory.pipelines.map((pipeline) =>
+          pipeline.id === "research"
+            ? {
+                ...pipeline,
+                settledRuns: pipeline.settledRuns?.map((settlement) =>
+                  settlement.sequence === 1
+                    ? { ...settlement, completed: true }
+                    : settlement,
+                ),
+              }
+            : pipeline,
+        ),
+      },
+    });
+    const contradictoryRestored = restoreSimulationState(
+      JSON.parse(JSON.stringify(contradictoryOutcome)),
+      state.seed,
+    );
+    expect(contradictoryRestored.laboratory.megaprojects?.activeProjectId).toBe(
+      null,
+    );
+
+    const contradictoryLastRun = sealSimulationState({
+      ...state,
+      laboratory: {
+        ...state.laboratory,
+        pipelines: state.laboratory.pipelines.map((pipeline) =>
+          pipeline.id === "research"
+            ? { ...pipeline, lastRunTick: 1 }
+            : pipeline,
+        ),
+      },
+    });
+    const lastRunRestored = restoreSimulationState(
+      JSON.parse(JSON.stringify(contradictoryLastRun)),
+      state.seed,
+    );
+    expect(lastRunRestored.laboratory.megaprojects?.activeProjectId).toBeNull();
   });
 
   it("resumes a paused post-choice stage with its persisted team", () => {

@@ -139,6 +139,7 @@ import {
   type OfflineAutomationReport,
   type AutoUpgradesStopReason,
   type LaboratoryPipelineId,
+  type LaboratoryPipelineSettlement,
   type LaboratoryState,
   type AudienceId,
   type FearResponseId,
@@ -7469,6 +7470,13 @@ function advanceLaboratory(
       reproducibilityScore: next.laboratory.reproducibility.score,
       note: outcome.note,
     };
+    const settledSequence = updated.completedRuns + updated.failedRuns + 1;
+    const settlement: LaboratoryPipelineSettlement = {
+      sequence: settledSequence,
+      completed: outcome.completed,
+      startedAtTick: active.startedAtTick,
+      finishedAtTick,
+    };
     const scenarioProgress = {
       ...next.laboratory.scenarioProgress,
       [next.laboratory.scenarioId]: round(
@@ -7494,6 +7502,7 @@ function advanceLaboratory(
                 completedRuns: item.completedRuns + (outcome.completed ? 1 : 0),
                 failedRuns: item.failedRuns + (outcome.completed ? 0 : 1),
                 lastRunTick: finishedAtTick,
+                settledRuns: [...(item.settledRuns ?? []), settlement],
               }
             : item,
         ),
@@ -7501,12 +7510,7 @@ function advanceLaboratory(
     };
     completedEvents.push({
       pipelineId: updated.id,
-      runKey: `${updated.id}:${
-        (next.laboratory.pipelines.find((item) => item.id === updated.id)
-          ?.completedRuns ?? 0) +
-        (next.laboratory.pipelines.find((item) => item.id === updated.id)
-          ?.failedRuns ?? 0)
-      }`,
+      runKey: `${updated.id}:${settledSequence}`,
       kind: outcome.completed ? "success" : "failure",
       message: `${updated.id} laboratory run ${outcome.completed ? "completed" : "failed"}. ${outcome.note}`,
     });

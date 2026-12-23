@@ -1,3 +1,108 @@
+# Candidate handoff — Round 210 Research Teams typed outcome provenance
+
+Implementation base: `1b3384a00237cd891145e8993dc2cd8bca49c3f9`. Development
+candidate only; candidate SHA is assigned at commit. Independent Verifier review
+and publication remain pending.
+
+## Implemented behavior summary
+
+- Adds durable typed settlement evidence to each real Lab pipeline: sequence,
+  outcome, start tick, and finish tick. Engine settlement records append before
+  megaproject progress is applied.
+- Megaproject restore and runtime credit now correlate every retained key with
+  the matching lane, sequence, typed success/failure outcome, and ordering;
+  mixed outcomes on one lane and independent cross-lane offsets replay
+  deterministically.
+- Rejects contradictory settlement history, stale `lastRunTick`, malformed or
+  duplicated lane history, cross-project duplicate keys, and stage histories
+  that claim success for failed runs. Valid last-32 megaproject rollover and
+  legacy Lab counter suffixes remain supported; missing evidence resets only
+  the optional rail.
+- Extends focused simulation coverage for real queue/tick settlement,
+  mixed success/failure, cross-lane offsets, rollover, duplicate keys, outcome
+  mismatch, and last-run contradictions. Existing portrait browser regressions
+  remain green.
+
+## Plan requirements covered
+
+- Resolves V-209-001 under D-127/D-129/D-130 and adds D-131 typed outcome
+  provenance while preserving D-109 local-consistency semantics.
+- Preserves Research, Career, endings, offline, Prestige, schema-7 recovery,
+  Lab paid queues, Research Teams choices/rewards, and the compact portrait UI.
+
+## Verifier findings resolved
+
+- **V-209-001:** successful megaproject credit can no longer consume a failed
+  pipeline sequence merely because an unrelated lane has a completed run.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+node scripts/validate-verification-catalog.mjs
+npx prettier --check .agent/DECISIONS.md .agent/HANDOFF.md src/simulation/types.ts src/simulation/laboratory.ts src/simulation/labMegaprojects.ts src/simulation/engine.ts src/simulation/evaluationBalance.ts src/simulation/labMegaprojects.test.ts tests/e2e/round-207-research-teams.spec.ts tests/e2e/round-208-research-teams.spec.ts
+npx eslint src/simulation/types.ts src/simulation/laboratory.ts src/simulation/labMegaprojects.ts src/simulation/labMegaprojects.test.ts src/simulation/engine.ts src/simulation/evaluationBalance.ts tests/e2e/round-207-research-teams.spec.ts tests/e2e/round-208-research-teams.spec.ts --max-warnings 0
+npm run typecheck -- --pretty false
+npx vitest run --coverage=false src/simulation/verifierRound206ResearchTeams.test.ts src/simulation/verifierRound207ResearchTeams.test.ts src/simulation/verifierRound208ResearchTeams.test.ts src/simulation/verifierRound209ResearchTeams.test.ts src/simulation/labMegaprojects.test.ts src/simulation/laboratory.test.ts
+E2E_PORT=5493 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-206-research-teams.spec.ts tests/e2e/round-207-research-teams.spec.ts tests/e2e/round-208-research-teams.spec.ts --config=playwright.config.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-210-final npm_config_cache="$PWD/.cache/npm" PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright ./scripts/verify --profile=development
+```
+
+`./scripts/setup` uses ignored repository-local npm/Playwright caches;
+`./scripts/run` and Playwright use deterministic loopback startup. Browser
+lanes require scoped host permission to bind loopback and clean up their
+server.
+
+## Important architectural decisions
+
+- `LaboratoryPipelineSettlement` is optional schema-7 evidence for backwards
+  compatibility. New queue/tick settlements append a strict per-lane sequence;
+  megaproject records may only reference matching retained evidence.
+- Full typed history is retained so completed megaprojects remain replayable
+  after lane rollover or unrelated Lab work. Legacy counters without typed
+  history remain valid only when no megaproject key claims that evidence.
+- Stage replay consumes the recorded outcome instead of branching success or
+  failure nondeterministically. Runtime duplicate checks cover the whole
+  optional rail, while restore keeps D-109's bounded optional-rail recovery.
+
+## Known limitations and risks
+
+- Full-release M7B WebKit/native/performance/commercial lanes remain parked
+  under D-044. No hosted publication is performed by the Implementer.
+- Vite retains its existing large-chunk advisory during build/browser startup.
+
+## Checks not run
+
+- Full-release verification and hosted publication remain outside this
+  development candidate.
+- The single canonical development gate was run once after all executable
+  changes. It stopped at root-browser-pwa after 468 passed, with seven
+  unrelated browser failures and 24 later tests not run; no second canonical
+  run was started. Evidence: `.cache/verification/round-210-final/`.
+
+## Focused evidence before canonical gate
+
+- Typecheck passed.
+- Focused simulation matrix: 6 files / 48 tests passed.
+- Round-206/207/208 browser lane: 10 tests passed.
+- Focused ESLint passed; changed-source Prettier was applied.
+
+## Final evidence
+
+- Canonical catalog, setup, format, lint, typecheck, unit (137 files / 741
+  tests), balance, build, and production-audit lanes passed.
+- Canonical root browser/PWA lane reached 468 passed and stopped on seven
+  unrelated existing browser failures (Laboratory bootstrap, PWA update,
+  personal-goal timing, relationship timing, expansion fixture, Auto Routing
+  waiting timing, and Round-205 specialization geometry); 24 tests were not
+  run after the stop.
+- Focused rerun of those seven cases: five passed; the two persistent
+  unrelated cases are `verifier-round-178-auto-routing.spec.ts` (waiting task
+  expected 1, observed 0) and `verifier-round-205-machine-specialization.spec.ts`
+  (Apply bottom 655.75px, nav top 622px). Neither touched file is changed by
+  Round 210. No unrelated production/UI fix was made.
+
 # Candidate handoff — Round 209 Research Teams real pipeline provenance
 
 Implementation base: `084a76536f2d755e70d361209e2042eebdd21666`. Development
