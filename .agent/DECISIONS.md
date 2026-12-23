@@ -3319,3 +3319,21 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   two choice actions. Long explanation lives in the corner Info disclosure;
   all visible actions and Info hit areas are at least 44px and ancestor-clipping
   checks cover 320px large text plus 393px team/active/choice screenshots.
+
+## D-129 — Megaproject provenance replays stage history and keeps blockers visible
+
+- **Accounting boundary:** Each credited run key is a `pipeline:sequence` key
+  for one of the selected project's stage lanes. Keys are unique, strictly
+  ordered per lane, and replayable against the recorded stage order. Successful
+  counters equal completed stage targets plus current progress; total counters
+  match the retained key window, including the bounded last-32 rollover.
+- **Lifecycle boundary:** Non-available records retain a valid complementary
+  persisted team and exact fit score. Start ticks and completion ticks are
+  bounded by the current simulation tick and completion cannot precede start.
+  A completed reward must be the reward attached to its selected final-stage
+  choice; `lastProjectId` only names a completed record.
+- **Presentation boundary:** An unavailable start exposes the first actionable
+  prerequisite (including missing pipelines) in a visible blocker row instead
+  of a generic team label. Active/choice/completed states keep team fit,
+  counters, next target, and final reward visible. Info copy may overlay the
+  deck but must remain outside clipping ancestors at portrait sizes.

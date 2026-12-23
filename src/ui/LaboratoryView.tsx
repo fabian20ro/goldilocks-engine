@@ -914,6 +914,22 @@ function LaboratoryMegaprojectPanel({
   }, [active?.id]);
 
   useEffect(() => {
+    if (selectedRecord.status === "paused") {
+      setLeadResearcherId(selectedRecord.leadResearcherId ?? "");
+      setSupportResearcherIds([...selectedRecord.supportResearcherIds]);
+    } else if (selectedRecord.status === "available") {
+      setLeadResearcherId(collaborators[0]?.id ?? "");
+      setSupportResearcherIds([]);
+    }
+  }, [
+    collaborators,
+    selectedProjectId,
+    selectedRecord.leadResearcherId,
+    selectedRecord.status,
+    selectedRecord.supportResearcherIds,
+  ]);
+
+  useEffect(() => {
     if (!collaborators.some((researcher) => researcher.id === leadResearcherId))
       setLeadResearcherId(collaborators[0]?.id ?? "");
     setSupportResearcherIds((current) =>
@@ -960,9 +976,8 @@ function LaboratoryMegaprojectPanel({
         <details className="laboratory-megaproject-info">
           <summary aria-label="Megaproject info">Info</summary>
           <p>
-            {selectedProject.description} Lead/support fit, existing Lab
-            capacity, and successful runs shape each phase. Choices are
-            one-shot; failed traces stay visible without advancing the phase.
+            {selectedProject.description} Fit + Lab capacity gate the start.
+            Successful runs advance; failed traces stay. Choices are one-shot.
           </p>
         </details>
       </div>
@@ -1039,7 +1054,7 @@ function LaboratoryMegaprojectPanel({
         <div className="laboratory-megaproject-state" aria-live="polite">
           <span className="eyebrow">
             {selectedRecord.status === "completed"
-              ? "Reward retained"
+              ? "Final reward"
               : selectedRecord.status === "choice"
                 ? "Decision point"
                 : selectedRecord.status === "active"
@@ -1054,6 +1069,21 @@ function LaboratoryMegaprojectPanel({
               : (selectedStage?.name ?? "Select a team to start")}
           </strong>
         </div>
+        {selectedRecord.status !== "available" &&
+        selectedRecord.status !== "paused" ? (
+          <div
+            className="megaproject-run-summary"
+            aria-label="Project run summary"
+          >
+            <strong>
+              Team fit {Math.round(selectedRecord.teamScore * 100)}%
+            </strong>
+            <span>
+              {selectedRecord.successfulRuns} passed ·{" "}
+              {selectedRecord.failedRuns} failed
+            </span>
+          </div>
+        ) : null}
         {selectedRecord.status === "available" ||
         selectedRecord.status === "paused" ? (
           <>
@@ -1116,6 +1146,12 @@ function LaboratoryMegaprojectPanel({
                     : (teamFit.reasons[0] ?? "Choose a complementary team.")}
                 </span>
               </div>
+              {!readiness.ready ? (
+                <div className="megaproject-blocker" role="status">
+                  <span className="eyebrow">Next blocker</span>
+                  <strong>{readiness.nextAction}</strong>
+                </div>
+              ) : null}
             </div>
             <button
               type="button"
@@ -1135,8 +1171,8 @@ function LaboratoryMegaprojectPanel({
                   ? "Resume project"
                   : "Start project"
                 : selectedRecord.status === "paused"
-                  ? "Choose team to resume"
-                  : "Choose team"}
+                  ? "Cannot resume"
+                  : "Cannot start"}
             </button>
           </>
         ) : null}

@@ -25375,7 +25375,7 @@ html[data-text-scale="large"]
   display: grid;
   gap: 0.45rem;
   min-width: 0;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .laboratory-megaproject-heading {
@@ -25396,7 +25396,7 @@ html[data-text-scale="large"]
   position: absolute;
   top: 0;
   right: 0;
-  z-index: 4;
+  z-index: 30;
   width: 3.2rem;
   border: 0;
 }
@@ -25417,11 +25417,11 @@ html[data-text-scale="large"]
   position: absolute;
   top: 48px;
   right: 0;
-  z-index: 20;
+  z-index: 40;
   width: min(17rem, calc(100vw - 2rem));
-  max-height: 7rem;
+  max-height: none;
   margin: 0;
-  overflow: hidden;
+  overflow: visible;
   padding: 0.5rem;
   border: 1px solid #4a607d;
   background: #111d2d;
@@ -25521,6 +25521,8 @@ html[data-text-scale="large"]
   display: grid;
   gap: 0.35rem;
   min-width: 0;
+  max-height: none;
+  overflow: visible;
   padding: 0.35rem;
   border-left: 2px solid #4c7284;
   background: #142735;
@@ -25580,6 +25582,49 @@ html[data-text-scale="large"]
 
 .megaproject-fit.is-blocked {
   color: #f0c77b;
+}
+
+.megaproject-run-summary {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0.45rem;
+  border-left: 2px solid #4c7284;
+  background: #142735;
+  color: #c4ccd7;
+  font-size: 0.6rem;
+  line-height: 1.1;
+}
+
+.megaproject-run-summary strong {
+  flex: 0 0 auto;
+  color: #f6d58b;
+}
+
+.megaproject-run-summary span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.megaproject-blocker {
+  display: grid;
+  min-width: 0;
+  gap: 0.15rem;
+  padding: 0.3rem 0.4rem;
+  border-left: 2px solid #d48767;
+  background: #2a2527;
+  color: #f0c77b;
+}
+
+.megaproject-blocker strong {
+  overflow: hidden;
+  font-size: 0.62rem;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .laboratory-megaprojects .megaproject-start,
@@ -25675,7 +25720,8 @@ html[data-text-scale="large"]
   .laboratory-megaproject-info p {
     top: 48px;
     width: 272px;
-    max-height: 64px;
+    max-height: none;
+    overflow: visible;
     padding: 5px;
     font-size: 9px;
     line-height: 1.1;
@@ -25760,6 +25806,23 @@ html[data-text-scale="large"]
   .laboratory-megaproject-target small {
     font-size: 8px;
     line-height: 1.05;
+  }
+
+  .megaproject-run-summary {
+    gap: 3px;
+    padding: 4px;
+    font-size: 8px;
+  }
+
+  .megaproject-blocker {
+    gap: 2px;
+    padding: 3px;
+  }
+
+  .megaproject-blocker strong {
+    font-size: 8px;
+    line-height: 1.05;
+    white-space: normal;
   }
 
   .laboratory-megaprojects .megaproject-start,

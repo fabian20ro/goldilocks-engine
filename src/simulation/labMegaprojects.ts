@@ -391,19 +391,180 @@ function allChoiceIds(project: LaboratoryMegaprojectSpec): Set<string> {
   );
 }
 
+type LaboratoryMegaprojectValidationContext = Pick<
+  LaboratoryState,
+  "collaboratorIds" | "pipelines"
+>;
+
+interface LaboratoryMegaprojectRunKey {
+  pipelineId: LaboratoryPipelineId;
+  sequence: number;
+}
+
+interface LaboratoryMegaprojectHistoryCursor {
+  stageIndex: number;
+  stageProgress: number;
+  successes: number;
+}
+
+function parseLaboratoryMegaprojectRunKey(
+  key: unknown,
+  project: LaboratoryMegaprojectSpec,
+): LaboratoryMegaprojectRunKey | null {
+  if (typeof key !== "string") return null;
+  const match = /^([a-z][a-z0-9-]*):([1-9][0-9]*)$/.exec(key);
+  if (!match) return null;
+  const sequence = Number(match[2]);
+  if (!Number.isSafeInteger(sequence)) return null;
+  const pipelineId = match[1] as LaboratoryPipelineId;
+  if (!project.stages.some((stage) => stage.pipelineId === pipelineId))
+    return null;
+  return { pipelineId, sequence };
+}
+
+function normalizeMegaprojectHistoryCursor(
+  project: LaboratoryMegaprojectSpec,
+  targetStageIndex: number,
+  cursor: LaboratoryMegaprojectHistoryCursor,
+): LaboratoryMegaprojectHistoryCursor {
+  let next = cursor;
+  while (
+    next.stageIndex < targetStageIndex &&
+    next.stageIndex < project.stages.length &&
+    next.stageProgress >= project.stages[next.stageIndex]!.targetRuns
+  ) {
+    next = { ...next, stageIndex: next.stageIndex + 1, stageProgress: 0 };
+  }
+  return next;
+}
+
+function megaprojectSuccessfulRunBudget(
+  project: LaboratoryMegaprojectSpec,
+  record: LaboratoryMegaprojectRecord,
+): number {
+  const completedStageRuns = project.stages
+    .slice(0, record.stageIndex)
+    .reduce((sum, stage) => sum + stage.targetRuns, 0);
+  return record.status === "completed"
+    ? completedStageRuns
+    : completedStageRuns + record.stageProgress;
+}
+
+function megaprojectRunHistoryIsCoherent(
+  project: LaboratoryMegaprojectSpec,
+  record: LaboratoryMegaprojectRecord,
+): boolean {
+  const totalRuns = record.successfulRuns + record.failedRuns;
+  if (!Number.isSafeInteger(totalRuns) || totalRuns < 0) return false;
+  if (record.creditedRunKeys.length !== Math.min(totalRuns, 32)) return false;
+
+  const parsedKeys: LaboratoryMegaprojectRunKey[] = [];
+  const lastSequenceByLane = new Map<LaboratoryPipelineId, number>();
+  for (const key of record.creditedRunKeys) {
+    const parsed = parseLaboratoryMegaprojectRunKey(key, project);
+    if (!parsed) return false;
+    const previous = lastSequenceByLane.get(parsed.pipelineId);
+    if (previous !== undefined && parsed.sequence <= previous) return false;
+    lastSequenceByLane.set(parsed.pipelineId, parsed.sequence);
+    parsedKeys.push(parsed);
+  }
+
+  const omittedRuns = totalRuns - parsedKeys.length;
+  const targetStageIndex = record.stageIndex;
+  const starts: LaboratoryMegaprojectHistoryCursor[] = [];
+  if (omittedRuns === 0) {
+    starts.push({ stageIndex: 0, stageProgress: 0, successes: 0 });
+  } else {
+    for (let stageIndex = 0; stageIndex <= targetStageIndex; stageIndex += 1) {
+      const stage = project.stages[stageIndex];
+      const maxProgress =
+        stageIndex === targetStageIndex && stageIndex < project.stages.length
+          ? (stage?.targetRuns ?? 0)
+          : Math.max(0, (stage?.targetRuns ?? 1) - 1);
+      for (
+        let stageProgress = 0;
+        stageProgress <= maxProgress;
+        stageProgress += 1
+      ) {
+        const successes =
+          project.stages
+            .slice(0, stageIndex)
+            .reduce((sum, item) => sum + item.targetRuns, 0) + stageProgress;
+        if (successes <= record.successfulRuns && successes <= omittedRuns) {
+          starts.push({ stageIndex, stageProgress, successes });
+        }
+      }
+    }
+  }
+  if (starts.length === 0) return false;
+
+  let cursors = starts;
+  for (const key of parsedKeys) {
+    const next = new Map<string, LaboratoryMegaprojectHistoryCursor>();
+    for (const rawCursor of cursors) {
+      const cursor = normalizeMegaprojectHistoryCursor(
+        project,
+        targetStageIndex,
+        rawCursor,
+      );
+      const stage = project.stages[cursor.stageIndex];
+      if (!stage || stage.pipelineId !== key.pipelineId) continue;
+
+      next.set(
+        `${cursor.stageIndex}:${cursor.stageProgress}:${cursor.successes}`,
+        cursor,
+      );
+
+      const normalizedSuccess = normalizeMegaprojectHistoryCursor(
+        project,
+        targetStageIndex,
+        {
+          stageIndex: cursor.stageIndex,
+          stageProgress: cursor.stageProgress + 1,
+          successes: cursor.successes + 1,
+        },
+      );
+      next.set(
+        `${normalizedSuccess.stageIndex}:${normalizedSuccess.stageProgress}:${normalizedSuccess.successes}`,
+        normalizedSuccess,
+      );
+    }
+    cursors = [...next.values()];
+    if (cursors.length === 0) return false;
+  }
+
+  return cursors.some((rawCursor) => {
+    const cursor = normalizeMegaprojectHistoryCursor(
+      project,
+      targetStageIndex,
+      rawCursor,
+    );
+    return (
+      cursor.stageIndex === record.stageIndex &&
+      cursor.stageProgress === record.stageProgress &&
+      cursor.successes === record.successfulRuns
+    );
+  });
+}
+
 export function isLaboratoryMegaprojectStateShapeValid(
   value: unknown,
-  laboratory: Pick<LaboratoryState, "collaboratorIds">,
+  laboratory: LaboratoryMegaprojectValidationContext,
   simulationTick = Number.MAX_SAFE_INTEGER,
 ): value is LaboratoryMegaprojectState {
   if (typeof value !== "object" || value === null) return false;
-  if (!Array.isArray(laboratory.collaboratorIds)) return false;
+  if (
+    !Array.isArray(laboratory.collaboratorIds) ||
+    !Array.isArray(laboratory.pipelines)
+  )
+    return false;
   const rail = value as LaboratoryMegaprojectState;
   if (
     !Array.isArray(rail.records) ||
     rail.records.length !== PROJECT_IDS.length ||
     new Set(rail.records.map((record) => record?.id)).size !==
-      rail.records.length
+      rail.records.length ||
+    !rail.records.every((record, index) => record?.id === PROJECT_IDS[index])
   )
     return false;
   const activeStatuses = rail.records.filter(
@@ -420,6 +581,12 @@ export function isLaboratoryMegaprojectStateShapeValid(
       !isLaboratoryMegaprojectId(rail.lastProjectId))
   )
     return false;
+  if (rail.lastProjectId !== null) {
+    const last = rail.records.find(
+      (record) => record.id === rail.lastProjectId,
+    );
+    if (!last || last.status !== "completed") return false;
+  }
   const collaboratorSet = new Set(laboratory.collaboratorIds);
   return rail.records.every((record) => {
     if (typeof record !== "object" || record === null) return false;
@@ -482,10 +649,14 @@ export function isLaboratoryMegaprojectStateShapeValid(
       record.successfulRuns < 0 ||
       !Number.isSafeInteger(record.failedRuns) ||
       record.failedRuns < 0 ||
+      !Number.isSafeInteger(record.successfulRuns + record.failedRuns) ||
       (record.startedAtTick !== null &&
         !finiteSafeTick(record.startedAtTick, simulationTick)) ||
       (record.completedAtTick !== null &&
         !finiteSafeTick(record.completedAtTick, simulationTick)) ||
+      (record.startedAtTick !== null &&
+        record.completedAtTick !== null &&
+        record.completedAtTick < record.startedAtTick) ||
       (record.status === "available" &&
         (record.leadResearcherId !== null ||
           record.supportResearcherIds.length > 0 ||
@@ -506,9 +677,10 @@ export function isLaboratoryMegaprojectStateShapeValid(
           record.stageIndex >= project.stages.length ||
           record.rewardId !== null ||
           record.completedAtTick !== null)) ||
+      (record.status !== "completed" && record.completedAtTick !== null) ||
       (record.status === "choice" &&
         (record.stageIndex >= project.stages.length ||
-          record.stageProgress <
+          record.stageProgress !==
             (project.stages[record.stageIndex]?.targetRuns ?? 0))) ||
       (record.status === "active" &&
         record.stageProgress >=
@@ -522,22 +694,48 @@ export function isLaboratoryMegaprojectStateShapeValid(
       (record.status === "completed" &&
         (record.stageIndex !== project.stages.length ||
           record.rewardId === null ||
-          record.completedAtTick === null)) ||
+          record.completedAtTick === null ||
+          record.stageProgress !== 0)) ||
       (record.rewardId !== null &&
         !project.stages.some((stage) =>
           stage.choices.some((item) => item.rewardId === record.rewardId),
         ))
     )
       return false;
-    return true;
+
+    if (record.status !== "available") {
+      if (record.leadResearcherId === null) return false;
+      const team = laboratoryMegaprojectTeamFit(
+        laboratory,
+        project.id,
+        record.leadResearcherId,
+        record.supportResearcherIds,
+      );
+      if (!team.valid || record.teamScore !== team.score) return false;
+    }
+
+    const expectedSuccessfulRuns = megaprojectSuccessfulRunBudget(
+      project,
+      record,
+    );
+    return (
+      record.successfulRuns === expectedSuccessfulRuns &&
+      megaprojectRunHistoryIsCoherent(project, record) &&
+      (record.status !== "completed" ||
+        project.stages
+          .at(-1)
+          ?.choices.find((item) => item.id === record.choiceIds.at(-1))
+          ?.rewardId === record.rewardId)
+    );
   });
 }
 
 /** Optional-rail recovery: malformed megaproject data cannot invalidate the Lab. */
 export function normalizeLaboratoryMegaprojectState(
   value: unknown,
-  laboratory: Pick<LaboratoryState, "collaboratorIds"> = {
+  laboratory: LaboratoryMegaprojectValidationContext = {
     collaboratorIds: [],
+    pipelines: [],
   },
   simulationTick = Number.MAX_SAFE_INTEGER,
 ): LaboratoryMegaprojectState {

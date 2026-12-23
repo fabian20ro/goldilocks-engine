@@ -102,7 +102,7 @@ function projectState(mode: "team" | "active" | "choice"): SimulationState {
       state.laboratory,
       "reproducibility",
       true,
-      "round-207-choice-run",
+      "reproducibility:1",
     );
     state = sealSimulationState({ ...state, laboratory: progress.laboratory });
   }
@@ -270,9 +270,7 @@ test("320px enlarged text retains team labels, Info, and unclipped controls", as
   ).toBeVisible();
   const info = panel.locator(".laboratory-megaproject-info > summary");
   await info.click();
-  await expect(
-    panel.getByText(/Lead\/support fit, existing Lab capacity/),
-  ).toBeVisible();
+  await expect(panel.getByText(/Fit \+ Lab capacity gate/)).toBeVisible();
   const infoCopy = panel.locator(".laboratory-megaproject-info p");
   const infoGeometry = await infoCopy.evaluate((element) => {
     const rect = element.getBoundingClientRect();

@@ -17,6 +17,7 @@ import {
 import type {
   LaboratoryMachineId,
   LaboratoryMegaprojectChoiceId,
+  LaboratoryMegaprojectRecord,
   LaboratoryPipelineId,
   SimulationState,
 } from "./types";
@@ -431,6 +432,11 @@ describe("Laboratory Research Teams and Megaprojects", () => {
     const restored = restoreSimulationState(
       JSON.parse(JSON.stringify(sealSimulationState(state))),
     );
+    expect(
+      restored.laboratory.megaprojects?.records.every(
+        (record) => record.status === "completed",
+      ),
+    ).toBe(true);
     const documentedRuns = restored.laboratory.reproducibility.documentedRuns;
     const replay = applyCommand(restored, {
       type: "CHOOSE_LAB_MEGAPROJECT",
@@ -527,6 +533,112 @@ describe("Laboratory Research Teams and Megaprojects", () => {
     const advanced = tick(started, 60);
     expect(advanced.laboratory.megaprojects?.records[0]?.successfulRuns).toBe(
       1,
+    );
+  });
+
+  it("fails closed on lane/order/duplicate keys while retaining a valid rollover window", () => {
+    const started = applyCommand(establishedMegaprojectState(206_008), {
+      type: "START_LAB_MEGAPROJECT",
+      projectId: "evidence-atlas",
+      leadResearcherId: "mira-voss",
+      supportResearcherIds: ["eli-sato"],
+    });
+    const rail = started.laboratory.megaprojects!;
+    const restoreRail = (recordPatch: Partial<LaboratoryMegaprojectRecord>) =>
+      restoreSimulationState(
+        JSON.parse(
+          JSON.stringify(
+            sealSimulationState({
+              ...started,
+              laboratory: {
+                ...started.laboratory,
+                megaprojects: {
+                  ...rail,
+                  records: rail.records.map((record) =>
+                    record.id === "evidence-atlas"
+                      ? { ...record, ...recordPatch }
+                      : record,
+                  ),
+                },
+              },
+            }),
+          ),
+        ),
+      );
+
+    for (const recordPatch of [
+      {
+        failedRuns: 1,
+        creditedRunKeys: ["research:1"],
+      },
+      {
+        failedRuns: 1,
+        creditedRunKeys: ["reproducibility:2", "reproducibility:1"],
+      },
+      {
+        failedRuns: 1,
+        creditedRunKeys: ["reproducibility:1", "reproducibility:1"],
+      },
+    ]) {
+      const restored = restoreRail(recordPatch);
+      expect(restored.laboratory.megaprojects?.activeProjectId).toBeNull();
+    }
+
+    let rollover = started;
+    for (let sequence = 1; sequence <= 33; sequence += 1) {
+      const progress = applyLaboratoryMegaprojectRunProgress(
+        rollover.laboratory,
+        "reproducibility",
+        false,
+        `reproducibility:${sequence}`,
+      );
+      rollover = sealSimulationState({
+        ...rollover,
+        laboratory: progress.laboratory,
+      });
+    }
+    const restoredRollover = restoreSimulationState(
+      JSON.parse(JSON.stringify(rollover)),
+    );
+    const restoredAtlas =
+      restoredRollover.laboratory.megaprojects?.records.find(
+        (record) => record.id === "evidence-atlas",
+      );
+    expect(restoredRollover.laboratory.megaprojects?.activeProjectId).toBe(
+      "evidence-atlas",
+    );
+    expect(restoredAtlas?.failedRuns).toBe(33);
+    expect(restoredAtlas?.creditedRunKeys).toHaveLength(32);
+    expect(restoredAtlas?.creditedRunKeys[0]).toBe("reproducibility:2");
+  });
+
+  it("resumes a paused post-choice stage with its persisted team", () => {
+    let state = applyCommand(establishedMegaprojectState(206_009), {
+      type: "START_LAB_MEGAPROJECT",
+      projectId: "evidence-atlas",
+      leadResearcherId: "mira-voss",
+      supportResearcherIds: ["eli-sato"],
+    });
+    state = creditRun(state, "reproducibility", "reproducibility:1");
+    state = applyCommand(state, {
+      type: "CHOOSE_LAB_MEGAPROJECT",
+      projectId: "evidence-atlas",
+      choiceId: "atlas-small-slice",
+    });
+    state = applyCommand(state, {
+      type: "PAUSE_LAB_MEGAPROJECT",
+      projectId: "evidence-atlas",
+    });
+    expect(state.laboratory.megaprojects?.records[0]?.status).toBe("paused");
+    state = applyCommand(state, {
+      type: "START_LAB_MEGAPROJECT",
+      projectId: "evidence-atlas",
+      leadResearcherId: "mira-voss",
+      supportResearcherIds: ["eli-sato"],
+    });
+    expect(state.laboratory.megaprojects?.records[0]?.status).toBe("active");
+    expect(state.laboratory.megaprojects?.activeProjectId).toBe(
+      "evidence-atlas",
     );
   });
 });

@@ -1,3 +1,116 @@
+# Candidate handoff — Round 208 Research Teams provenance and blockers
+
+Implementation base: `01d5bbd676092b62c1452d4fecae78d4d49746d7`. Development
+candidate only; candidate SHA is assigned at commit. Independent Verifier review
+and publication remain pending.
+
+## Implemented behavior summary
+
+- Hardens the optional Research Teams rail with fail-closed provenance replay:
+  run keys must use an authored stage pipeline lane, remain unique and ordered
+  per lane, replay the recorded stage history, and retain a bounded last-32
+  window without ghost counter credit.
+- Enforces the complete cross-field lifecycle: successful counters match stage
+  targets plus current progress, failures remain non-crediting, choice history
+  is stage-ordered, fit/team/timestamps are coherent through current-tick
+  restore, completion reward matches the selected final choice, and
+  `lastProjectId` names only a completed record.
+- Keeps the actual engine queue/tick loop playable after pause and resume by
+  restoring the persisted lead/support team. Adds player-visible fit/counters,
+  final reward, and the first actionable prerequisite when a project cannot
+  start; replaces generic disabled team copy with `Cannot start`/`Cannot
+resume` and keeps Info readable outside clipping ancestors.
+- Adds Round-208 browser coverage for missing-pipeline blockers,
+  choice–pause–resume, completed reward persistence/navigation, Info geometry,
+  portrait 393px, and retained Round-206/207 regression updates.
+
+## Plan requirements covered
+
+- Resolves D-129 provenance, lifecycle, reward, rollover, and visible-blocker
+  boundaries while preserving D-127/D-128, queue/tick, paid Lab work,
+  offline, Prestige, schema-7 recovery, and D-109 boundaries.
+- Retains genuine end-to-end progression and differentiated choices for all
+  three authored projects, complementary lead/support fit tradeoffs, malformed
+  restore recovery, inaccessible configurations, duplicate/repeat protection,
+  early active-run credit, same-tick duplicate starts, and reversible project
+  switching.
+- Keeps the compact dark Lab deck: no primary-nav expansion, no gameplay
+  scroll surface, minimal visible copy with corner Info, no emoji/neon
+  green/purple styling, and portrait/large-text controls readable and
+  hit-testable.
+
+## Verifier findings resolved
+
+- **V-207-001:** active ghost counters without persisted credited keys now fail
+  restore validation; valid counters must replay from retained provenance.
+- **V-207-002:** completed rewards now equal the reward attached to the
+  selected final-stage choice; earlier-stage or mismatched rewards reset the
+  optional rail.
+- **V-207-003:** start/completion ticks are safe, current-tick bounded, and
+  completion cannot precede start; non-completed records cannot retain a
+  completion tick.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+node scripts/validate-verification-catalog.mjs
+npx prettier --check .agent/DECISIONS.md src/simulation/labMegaprojects.ts src/simulation/engine.ts src/ui/LaboratoryView.tsx src/ui/styles.css src/simulation/labMegaprojects.test.ts tests/e2e/round-206-research-teams.spec.ts tests/e2e/round-207-research-teams.spec.ts tests/e2e/round-208-research-teams.spec.ts
+npx eslint src/simulation/labMegaprojects.ts src/simulation/engine.ts src/ui/LaboratoryView.tsx src/simulation/labMegaprojects.test.ts tests/e2e/round-206-research-teams.spec.ts tests/e2e/round-207-research-teams.spec.ts tests/e2e/round-208-research-teams.spec.ts --max-warnings 0
+npm run typecheck -- --pretty false
+npx vitest run --coverage=false src/simulation/verifierRound206ResearchTeams.test.ts src/simulation/verifierRound207ResearchTeams.test.ts src/simulation/labMegaprojects.test.ts src/simulation/laboratory.test.ts src/simulation/saveFixtures.test.ts src/simulation/longProjects.test.ts
+E2E_PORT=4189 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/laboratory.spec.ts tests/e2e/round-201-infrastructure.spec.ts tests/e2e/round-206-research-teams.spec.ts tests/e2e/round-207-research-teams.spec.ts tests/e2e/round-208-research-teams.spec.ts --config=playwright.config.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-208-final npm_config_cache="$PWD/.cache/npm" PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright ./scripts/verify --profile=development
+```
+
+`./scripts/setup` uses ignored repository-local npm/Playwright caches;
+`./scripts/run` and Playwright use deterministic loopback startup. Browser
+lanes require scoped host permission to bind loopback and clean up their
+server. The canonical gate's retained root lane ran 499 tests and its Pages
+offline lane ran 2 tests.
+
+## Important architectural decisions
+
+- `isLaboratoryMegaprojectStateShapeValid` remains the single cross-field
+  validator. It validates replayable stage history against authored project
+  lanes and resets only malformed optional megaproject data during restore.
+- The retained run-key window is intentionally bounded to 32 entries. Omitted
+  historical runs are accepted only when the visible suffix can still replay
+  to the persisted stage/counter state; duplicate, wrong-lane, out-of-order,
+  and impossible-success history fails closed.
+- UI readiness uses existing Lab pipeline/infrastructure state. The blocker row
+  exposes the first actionable prerequisite instead of inventing a new route
+  or silently mutating the Lab; selection sync resumes the persisted team.
+
+## Known limitations and risks
+
+- Projects intentionally require an already configured Lab; no project silently
+  buys machines, pipelines, infrastructure, or queue capacity.
+- Full-release M7B WebKit/native/performance/commercial lanes remain parked
+  under D-044. No hosted publication is performed by the Implementer.
+- Vite retains its existing large-chunk advisory during build/browser startup.
+
+## Checks not run
+
+- Full-release verification and hosted publication were not run; they remain
+  outside this development candidate. The development canonical gate completed
+  all applicable local lanes; M7B is explicitly recorded as parked under D-044.
+
+## Final evidence
+
+- `npm run typecheck -- --pretty false` — passed.
+- Focused semantic/lifecycle lane — 6 files / 83 tests passed.
+- Retained Lab + Round-206/207/208 browser lane — 13 tests passed; Round-208
+  screenshots are under `output/playwright/round-208/` and were inspected.
+- `node scripts/validate-verification-catalog.mjs` — passed: 207 immutable
+  reports / 212 findings / 14 active requirements.
+- Canonical development gate (single allowed attempt) — passed all local lanes:
+  catalog, setup, format, lint, typecheck, unit (135 files / 735 tests),
+  balance, build, production audit, root browser/PWA (499 tests), and Pages
+  offline (2 tests). M7B commercial gate remains explicitly blocked/parked by
+  D-044.
+
 # Candidate handoff — Round 207 Research Teams repair
 
 Implementation base: `9c4a9c0a3f64598e1aa27274317bc7de6ae42aa2`. Development

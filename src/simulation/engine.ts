@@ -139,6 +139,7 @@ import {
   type OfflineAutomationReport,
   type AutoUpgradesStopReason,
   type LaboratoryPipelineId,
+  type LaboratoryState,
   type AudienceId,
   type FearResponseId,
   type HypeFearState,
@@ -12481,6 +12482,7 @@ export function restoreSimulationState(
               (specializedLaboratory as Record<string, unknown>).megaprojects,
               specializedLaboratory as {
                 collaboratorIds: readonly string[];
+                pipelines: LaboratoryState["pipelines"];
               },
               restoreTick,
             ),

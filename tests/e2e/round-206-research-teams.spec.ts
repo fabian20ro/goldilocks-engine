@@ -165,9 +165,7 @@ test("large text keeps the team rail compact and the Info disclosure reachable",
   ).toBeVisible();
   const info = panel.locator(".laboratory-megaproject-info > summary");
   await info.click();
-  await expect(
-    panel.getByText(/Lead\/support fit, existing Lab capacity/),
-  ).toBeVisible();
+  await expect(panel.getByText(/Fit \+ Lab capacity gate/)).toBeVisible();
   const infoBox = await info.evaluate((element) => {
     const box = element.getBoundingClientRect();
     return { width: box.width, height: box.height, right: box.right };
