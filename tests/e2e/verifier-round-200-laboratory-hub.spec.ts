@@ -10,6 +10,14 @@ const SAVE_KEY = "goldilocks-simulation-save-v4";
 
 function unlockedRoomState(): SimulationState {
   const initial = createInitialState(200_001);
+  // The explicit acquisition assertion needs a funded, expanded rack. The
+  // no-space path remains a separate full-rack Infrastructure fixture.
+  const purchaseInfrastructure = {
+    ...initial.laboratory.infrastructure!,
+    spaceTier: 1,
+    totalInvestment: 7,
+    lastActionTick: 20,
+  };
   return {
     ...initial,
     tick: 20,
@@ -45,8 +53,9 @@ function unlockedRoomState(): SimulationState {
         },
       ],
       collaboratorIds: [],
+      infrastructure: purchaseInfrastructure,
     },
-    resources: { ...initial.resources, money: 20 },
+    resources: { ...initial.resources, money: 50 },
   };
 }
 
@@ -151,7 +160,7 @@ test("selecting a station does not spend until the explicit acquire action", asy
     };
     return state.resources?.money;
   }, SAVE_KEY);
-  expect(before).toBe(20);
+  expect(before).toBe(50);
   await page.getByRole("button", { name: /Acquire station/ }).click();
   await expect(page.getByText(/Owned|ONLINE|OFFLINE/).first()).toBeVisible();
 });

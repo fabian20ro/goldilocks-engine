@@ -17832,6 +17832,26 @@ html[data-text-scale="large"]
  * command decks. Keep all three infrastructure choices on one row so the
  * player can compare them without a vertical page scroll at 320/393px. */
 @media (max-width: 31rem) and (max-height: 48rem) {
+  /* The locked hero has no secondary controls, so give its pager the same
+   * measured deck budget as the other fixed destinations. The generic pager
+   * reserve leaves 37px below the viewport once the Lab editorial summary is
+   * mounted. */
+  .laboratory-content > .surface-pager:has(.laboratory-hero) {
+    height: calc(100dvh - 13.85rem);
+    max-height: calc(100dvh - 13.85rem);
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .laboratory-content
+    > .surface-pager:has(.laboratory-hero)
+    > .surface-pager-page {
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
   html:not([data-text-scale="large"]) .laboratory-content > .surface-pager {
     height: calc(100dvh - 11.5rem);
     max-height: calc(100dvh - 11.5rem);
@@ -18016,6 +18036,185 @@ html[data-text-scale="large"]
     font-size: 0.46rem;
     text-overflow: clip;
     white-space: nowrap;
+  }
+}
+
+/* Final Infrastructure portrait containment. At enlarged text the previous
+ * 26px heading left the 44px Info disclosure floating over the Space meter;
+ * reserve a real header row and keep all three metric labels in one compact,
+ * non-scrolling row. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  html:not([data-text-scale="large"])
+    .laboratory-content
+    > .surface-pager:has(.laboratory-hero) {
+    height: calc(100dvh - 13.85rem);
+    max-height: calc(100dvh - 13.85rem);
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  html:not([data-text-scale="large"])
+    .laboratory-content
+    > .surface-pager:has(.laboratory-hub) {
+    height: calc(100dvh - 13.85rem);
+    max-height: calc(100dvh - 13.85rem);
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  html:not([data-text-scale="large"])
+    .laboratory-content
+    > .surface-pager:has(.laboratory-hero)
+    > .surface-pager-page {
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"] .laboratory-content .lab-infrastructure {
+    max-height: 214px;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .laboratory-content
+    .lab-infrastructure
+    .section-heading {
+    height: 48px;
+    min-height: 48px;
+    max-height: 48px;
+    padding: 4px 50px 4px 4px;
+  }
+
+  html[data-text-scale="large"]
+    .laboratory-content
+    .lab-infrastructure-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    height: 52px;
+    max-height: 52px;
+    gap: 3px;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"] .laboratory-content .lab-infrastructure-metric {
+    height: 52px;
+    max-height: 52px;
+    padding: 4px;
+  }
+
+  html[data-text-scale="large"]
+    .laboratory-content
+    .lab-infrastructure-metric-heading {
+    display: block;
+    overflow: hidden;
+    font-size: 9px;
+    line-height: 1.05;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html[data-text-scale="large"]
+    .laboratory-content
+    .lab-infrastructure-metric-heading
+    span {
+    display: block;
+    overflow: hidden;
+    font-size: 8px;
+    line-height: 1.05;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html[data-text-scale="large"]
+    .laboratory-content
+    .lab-infrastructure-actions
+    button,
+  html[data-text-scale="large"]
+    .laboratory-content
+    .lab-infrastructure-upgrade {
+    min-height: 44px;
+    max-height: 44px;
+    padding: 4px;
+    font-size: 10px;
+    line-height: 1.05;
+  }
+
+  html[data-text-scale="large"]
+    .laboratory-content
+    .lab-infrastructure-upgrade
+    span {
+    overflow: visible;
+    font-size: 10px;
+    line-height: 1.05;
+    text-overflow: clip;
+    white-space: nowrap;
+  }
+
+  html[data-text-scale="large"]
+    .laboratory-content
+    .lab-infrastructure-upgrade
+    small {
+    overflow: visible;
+    font-size: 9px;
+    line-height: 1.05;
+    text-overflow: clip;
+    white-space: nowrap;
+  }
+
+  html[data-text-scale="large"] .laboratory-content .laboratory-meter-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    height: 70px;
+    max-height: 70px;
+    gap: 3px;
+    overflow: hidden;
+    padding: 3px;
+    touch-action: auto;
+  }
+
+  html[data-text-scale="large"] .laboratory-content .laboratory-meter {
+    width: auto;
+    height: 64px;
+    max-height: 64px;
+    min-width: 0;
+    padding: 4px;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"] .laboratory-content .laboratory-meter-label {
+    display: block;
+    overflow: hidden;
+    font-size: 9px;
+    line-height: 1.05;
+    white-space: normal;
+  }
+
+  html[data-text-scale="large"]
+    .laboratory-content
+    .laboratory-meter-label
+    strong {
+    display: block;
+    overflow-wrap: anywhere;
+    font-size: 9px;
+    line-height: 1;
+    white-space: normal;
+  }
+
+  html[data-text-scale="large"]
+    .laboratory-content
+    .laboratory-meter-label
+    span {
+    display: block;
+    overflow: hidden;
+    font-size: 8px;
+    line-height: 1.05;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html[data-text-scale="large"] .laboratory-content .laboratory-meter progress {
+    height: 5px;
   }
 }
 

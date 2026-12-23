@@ -10,6 +10,15 @@ const SAVE_KEY = "goldilocks-simulation-save-v4";
 
 function activeLabState(): SimulationState {
   const initial = createInitialState(198_901);
+  // This fixture exercises the purchase action. Start with explicit funds and
+  // one purchased floor-space tier; the hard full-rack denial is covered by
+  // the dedicated Infrastructure fixture.
+  const purchaseInfrastructure = {
+    ...initial.laboratory.infrastructure!,
+    spaceTier: 1,
+    totalInvestment: 7,
+    lastActionTick: 20,
+  };
   return {
     ...initial,
     tick: 20,
@@ -45,8 +54,9 @@ function activeLabState(): SimulationState {
         },
       ],
       collaboratorIds: [],
+      infrastructure: purchaseInfrastructure,
     },
-    resources: { ...initial.resources, money: 20 },
+    resources: { ...initial.resources, money: 50 },
   };
 }
 

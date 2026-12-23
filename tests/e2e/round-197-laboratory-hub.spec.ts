@@ -15,6 +15,16 @@ function labState(
   multipleFreePipelines = false,
 ): SimulationState {
   const initial = createInitialState(197_001 + (unlocked ? 1 : 0));
+  // The purchase journeys intentionally start funded and expanded. The hard
+  // 3.0/3.0 denial remains covered by the dedicated Infrastructure fixture.
+  const purchaseInfrastructure = unlocked
+    ? {
+        ...initial.laboratory.infrastructure!,
+        spaceTier: 1,
+        totalInvestment: 7,
+        lastActionTick: 20,
+      }
+    : initial.laboratory.infrastructure;
   return {
     ...initial,
     tick: unlocked ? 20 : initial.tick,
@@ -78,8 +88,9 @@ function labState(
           ]
         : initial.laboratory.pipelines,
       collaboratorIds: [],
+      infrastructure: purchaseInfrastructure,
     },
-    resources: { ...initial.resources, money: 20 },
+    resources: { ...initial.resources, money: unlocked ? 50 : 20 },
   };
 }
 

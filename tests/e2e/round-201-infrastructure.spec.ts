@@ -169,6 +169,17 @@ test("infrastructure remains compact with enlarged text", async ({ page }) => {
   const panel = page.getByRole("region", { name: "Infrastructure" });
   await expect(panel).toBeVisible();
   await expect(panel.getByText("Info", { exact: true })).toBeVisible();
+  const upperStats = page.locator(".laboratory-meter-grid");
+  const upperStatsGeometry = await upperStats.evaluate((node) => ({
+    clientWidth: node.clientWidth,
+    scrollWidth: node.scrollWidth,
+    clientHeight: node.clientHeight,
+  }));
+  expect(upperStatsGeometry.scrollWidth).toBeLessThanOrEqual(
+    upperStatsGeometry.clientWidth,
+  );
+  expect(upperStatsGeometry.clientHeight).toBeLessThanOrEqual(70);
+  await expect(page.getByText("Collaborator continuity")).toBeVisible();
   const accounting = page.locator(".laboratory-accounting");
   await expect(accounting).toContainText("charges once.");
   const accountingGeometry = await accounting.evaluate((node) => ({

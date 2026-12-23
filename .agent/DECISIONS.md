@@ -3198,3 +3198,18 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   language, exposes metrics and before/after costs, keeps longer explanation
   in Info, and fits 320/393px portraits at normal and enlarged text without a
   new destination or vertical scroll surface.
+
+## D-123 — Infrastructure repair keeps the Lab deck measured and fixtures truthful
+
+- **Containment boundary:** The locked hero and physical Lab room each receive
+  a measured portrait pager budget. The room page no longer inherits the
+  generic 37px reserve that enlarged the app-scroll-region; no new vertical
+  scroll surface or destination was added.
+- **Readability boundary:** Large-text infrastructure keeps a reserved 48px
+  heading row for Info, three fixed metric columns, wrapped Collaborator
+  continuity, and legible 44px mode/upgrade controls. Prices and upgrade labels
+  remain visible in the existing Lab panel.
+- **Fixture boundary:** Acquisition journeys explicitly seed $50 and a tier-1
+  floor-space investment ($7 cumulative), preserving their original purchase
+  assertions. The default 3.0/3.0 full-rack state remains separate evidence for
+  machine and pipeline denial, including the rare project reward path.

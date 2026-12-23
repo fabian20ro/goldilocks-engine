@@ -1,4 +1,126 @@
-# Candidate handoff — Round 201 Infrastructure Management
+# Candidate handoff — Round 202 Lab infrastructure repair
+
+Implementation base: `e404d71a67ca4a4b073d7ceaa11f1969ef18272b`. Development
+candidate only; candidate SHA is assigned at commit. Independent Verifier review
+and publication remain pending.
+
+## Implemented behavior summary
+
+- Repairs the Lab room pager budget at 320px/393px: the physical room no longer
+  inherits the generic 37px portrait reserve, so page 2 remains inside the
+  fixed app deck without vertical scrolling.
+- Keeps the large-text Infrastructure rail contained: a reserved Info heading
+  row, three readable upper metrics, legible Balanced/Staggered choices, and
+  visible Power grid/Cooling loop/Floor space prices remain in the existing
+  panel with 44px controls.
+- Updates acquisition journeys to use an explicit funded/Tier-1 floor-space
+  fixture ($50 cash, $7 cumulative investment). The hard 3.0/3.0 denial remains
+  covered separately by the default full-rack Infrastructure fixture.
+
+## Plan requirements covered
+
+- Covers only Laboratory Expansion step 2: energy, cooling, physical space, and
+  capacity decisions for existing Lab machines and pipelines.
+- Preserves D-040 Lab paths, accounting, earned rewards, active runs, pause,
+  reload, offline, automation, Prestige, and ending behavior. No other
+  expansion step or primary navigation destination was added.
+- Keeps the current dark blue, amber, cyan, slate, and salmon warning palette;
+  no emoji, neon green/purple theme, or text-heavy primary surface was added.
+
+## Verifier findings resolved
+
+- `V-201-001`: removed the Lab room's 37px `app-scroll-region` overflow at
+  portrait widths via a measured room pager budget; compact/surface sweeps now
+  report zero region overflow at 320/393 and 16/32px checks.
+- `V-201-002`: purchase fixtures now explicitly fund acquisition and add floor
+  capacity. Original Acquire station assertions remain active; full-rack
+  machine/pipeline denial and rare full-rack reward coverage remain separate.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run format:check -- --ignore-unknown
+npm run lint -- --no-warn-ignored
+npm run typecheck
+npx vitest run --coverage=false \
+  src/simulation/verifierRound201Infrastructure.test.ts \
+  src/simulation/laboratory.test.ts src/simulation/longProjects.test.ts
+E2E_PORT=5554 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/round-123-surface-sweep.spec.ts \
+  tests/e2e/verifier-round-122-adversarial.spec.ts \
+  tests/e2e/verifier-round-128-independent.spec.ts \
+  tests/e2e/verifier-round-198-laboratory-hub.spec.ts \
+  tests/e2e/verifier-round-200-laboratory-hub.spec.ts \
+  tests/e2e/round-197-laboratory-hub.spec.ts \
+  tests/e2e/round-201-infrastructure.spec.ts \
+  tests/e2e/compact-surfaces.spec.ts
+E2E_PORT=5555 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/verifier-round-200-laboratory-hub.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-202-final \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright E2E_PORT=5543 \
+  ./scripts/verify --profile=development
+```
+
+`./scripts/setup` uses ignored repository-local npm/Playwright caches;
+`./scripts/run` uses deterministic loopback startup. Focused simulation checks
+passed 25/25. The focused browser batch passed 45/46 after the room CSS repair;
+its only miss was the stale `$20` fixture expectation. After that expectation
+was corrected, the Round-200 acquisition file passed 2/2. Browser launch
+required scoped host permission; no application process remained running.
+
+The single canonical development gate was run once at the command above before
+the final room-selector/fixture repair. It passed catalog/setup/format/lint/
+typecheck, 128 unit files / 696 tests, all balance lanes, build, and production
+audit. Its root-browser-PWA lane reached 468 passed and stopped on 8 failures:
+the now-repaired Lab room 37px budget and the stale $20 purchase fixtures.
+Evidence is retained in `.cache/verification/round-202-final/`; this canonical
+result is stale relative to the final narrow repair, so the independent
+Verifier should rerun the full gate. M7B WebKit/native/performance/commercial
+lanes remain parked under D-044.
+
+## Important architectural decisions
+
+- The room fix is presentation-only: `:has(.laboratory-hub)` receives the same
+  measured portrait pager budget as the Lab hero, while Infrastructure's
+  existing optional state, commands, accounting, and reward rules remain the
+  source of truth.
+- Acquisition tests deliberately seed valid Tier-1 infrastructure and exact
+  cumulative investment. Full-rack behavior stays in the default tier-zero
+  fixture, preventing test setup from weakening hard capacity enforcement.
+- No production simulation or persistence schema changed in this repair.
+
+## Known limitations and risks
+
+- Infrastructure demand is a deterministic planning model, not an electrical
+  simulation; it intentionally stays legible and bounded for the Lab endgame.
+- Staggered mode advances one active lane per quantum, so it trades throughput
+  for headroom rather than creating free capacity.
+- The post-repair full canonical gate and independent Verifier review remain
+  pending; this handoff is not an acceptance verdict. No hosted publication was
+  performed.
+
+## Checks not run
+
+- A second `./scripts/verify --profile=development` was not run after the final
+  narrow CSS/fixture repair because the single canonical gate for this role turn
+  had already been consumed. The stale canonical delta is explicitly recorded
+  above for the independent Verifier.
+- WebKit/native/performance/commercial lanes remain parked under D-044.
+
+## Final evidence
+
+- `npx vitest run --coverage=false src/simulation/verifierRound201Infrastructure.test.ts src/simulation/laboratory.test.ts src/simulation/longProjects.test.ts` — 25 tests passed.
+- `npm run format:check -- --ignore-unknown`, `npm run lint -- --no-warn-ignored`, and `npm run typecheck` — passed before the final documentation-only handoff update; Prettier also reported all changed executable files unchanged after the repair.
+- Focused Lab/compact Playwright batch — all fixed-deck, acquisition, infrastructure, and compact-surface checks passed after the repair; corrected Round-200 acquisition rerun passed 2/2.
+- Screenshots inspected: `output/playwright/round-201/infrastructure-393.png` and `output/playwright/round-201/infrastructure-320-large.png`.
+- No publication is performed by the Implementer.
+
+Historical handoffs follow below.
+
+## Historical handoff — Round 201 Infrastructure Management
 
 Implementation base: `6df2fe60985436de80870fa9e0be140f30a5466e`. Development
 candidate only; candidate SHA is assigned at commit. Independent Verifier review
@@ -113,8 +235,6 @@ D-044.
 - Focused `npx tsc -b --pretty false`, Prettier check, and ESLint on all changed source/test files — passed after final UI edits.
 - `E2E_PORT=5512 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-201-infrastructure.spec.ts` — passed 2/2, including full-rack Lab room/legacy card messaging, readable upgrade prices, visible/openable Info, accounting copy without clipping, 44px touch targets, and normal/large portrait containment. Browser launch required scoped host permission; no application process remained.
 - No publication is performed by the Implementer.
-
-Historical handoffs follow below.
 
 ## Implemented behavior summary
 
