@@ -493,7 +493,11 @@ export function isLaboratoryMegaprojectStateShapeValid(
           record.stageIndex !== 0 ||
           record.startedAtTick !== null ||
           record.completedAtTick !== null ||
-          record.rewardId !== null)) ||
+          record.rewardId !== null ||
+          record.creditedRunKeys.length > 0 ||
+          record.successfulRuns !== 0 ||
+          record.failedRuns !== 0 ||
+          record.teamScore !== 0)) ||
       ((record.status === "active" || record.status === "choice") &&
         (record.leadResearcherId === null || record.startedAtTick === null)) ||
       (record.status === "paused" &&
@@ -509,6 +513,12 @@ export function isLaboratoryMegaprojectStateShapeValid(
       (record.status === "active" &&
         record.stageProgress >=
           (project.stages[record.stageIndex]?.targetRuns ?? 0)) ||
+      (record.status !== "completed" && record.rewardId !== null) ||
+      ((record.status === "active" ||
+        record.status === "choice" ||
+        record.status === "paused" ||
+        record.status === "completed") &&
+        record.startedAtTick === null) ||
       (record.status === "completed" &&
         (record.stageIndex !== project.stages.length ||
           record.rewardId === null ||

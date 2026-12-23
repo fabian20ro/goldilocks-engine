@@ -3302,3 +3302,20 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   and real queue/tick plus sealed restore lifecycle. The candidate must add
   focused simulation tests and pinned portrait Playwright evidence; no
   acceptance or publication claim is made by this decision.
+
+## D-128 — Research Teams repair keeps restore fail-closed and routes stable
+
+- **Recovery boundary:** An `available` megaproject must have only its initial
+  zeroed accounting; an unfinished project cannot carry a final reward; every
+  started/paused/completed record needs a bounded start tick. Any violation
+  invalidates only the optional megaproject rail during restore, preserving the
+  surrounding Laboratory state and paid queues.
+- **Navigation boundary:** Research Teams remains the last Lab SurfacePager
+  page, with an explicit visible/accessibility label. Existing Machines,
+  Pipelines, Infrastructure, and founding fallback labels retain their prior
+  indices and remain independently reachable.
+- **Presentation boundary:** The Research Teams page is a compact decision
+  deck: phase progress, project tabs, lead/support rows, fit, next target, or
+  two choice actions. Long explanation lives in the corner Info disclosure;
+  all visible actions and Info hit areas are at least 44px and ancestor-clipping
+  checks cover 320px large text plus 393px team/active/choice screenshots.

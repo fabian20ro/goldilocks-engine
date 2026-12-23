@@ -850,7 +850,11 @@ const megaprojectRewardLabel = (rewardId: string | null): string => {
   }
 };
 
-function LaboratoryMegaprojectPanel({ state, command }: LaboratoryViewProps) {
+function LaboratoryMegaprojectPanel({
+  state,
+  command,
+  label = "Research teams",
+}: LaboratoryViewProps & { label?: string }) {
   const lab = state.laboratory;
   const rail = lab.megaprojects ?? createInitialLaboratoryMegaprojectState();
   const active = laboratoryMegaprojectProgress(lab).active;
@@ -940,13 +944,10 @@ function LaboratoryMegaprojectPanel({ state, command }: LaboratoryViewProps) {
   };
 
   return (
-    <section
-      className="panel laboratory-megaprojects"
-      aria-labelledby="laboratory-megaproject-title"
-    >
-      <div className="section-heading">
+    <section className="panel laboratory-megaprojects" aria-label={label}>
+      <div className="laboratory-megaproject-heading">
         <div>
-          <span className="eyebrow">Research Teams · long horizon</span>
+          <span className="eyebrow">Research Teams</span>
           <h2 id="laboratory-megaproject-title">Megaprojects</h2>
         </div>
         <span className="choice-stat">
@@ -956,6 +957,14 @@ function LaboratoryMegaprojectPanel({ state, command }: LaboratoryViewProps) {
           }
           /{rail.records.length} complete
         </span>
+        <details className="laboratory-megaproject-info">
+          <summary aria-label="Megaproject info">Info</summary>
+          <p>
+            {selectedProject.description} Lead/support fit, existing Lab
+            capacity, and successful runs shape each phase. Choices are
+            one-shot; failed traces stay visible without advancing the phase.
+          </p>
+        </details>
       </div>
       <div
         className="laboratory-megaproject-tabs"
@@ -989,65 +998,61 @@ function LaboratoryMegaprojectPanel({ state, command }: LaboratoryViewProps) {
           );
         })}
       </div>
+      <div
+        className="laboratory-megaproject-progress"
+        aria-label={`${selectedProject.name} progress`}
+      >
+        <div className="laboratory-megaproject-progress-heading">
+          <strong>{selectedProject.name}</strong>
+          <span>
+            Phase{" "}
+            {Math.min(
+              selectedRecord.stageIndex + 1,
+              selectedProject.stages.length,
+            )}
+            /{selectedProject.stages.length} · {Math.round(progress * 100)}%
+          </span>
+        </div>
+        <progress value={progress} max={1} />
+        <div className="laboratory-megaproject-phases" aria-hidden="true">
+          {selectedProject.stages.map((stage, index) => (
+            <span
+              className={
+                index < selectedRecord.stageIndex
+                  ? "complete"
+                  : index === selectedRecord.stageIndex &&
+                      selectedRecord.status !== "completed"
+                    ? "current"
+                    : ""
+              }
+              key={stage.id}
+            >
+              {stage.name}
+            </span>
+          ))}
+        </div>
+      </div>
       <article
         className="laboratory-megaproject-card"
         aria-label={selectedProject.name}
       >
-        <div className="laboratory-megaproject-card-heading">
-          <div>
-            <span className="eyebrow">{selectedProject.shortName}</span>
-            <h3>{selectedProject.name}</h3>
-          </div>
-          <span className="choice-stat">{Math.round(progress * 100)}%</span>
-        </div>
-        <progress
-          value={progress}
-          max={1}
-          aria-label={`${selectedProject.name} progress`}
-        />
-        <p className="laboratory-megaproject-summary">
-          {selectedProject.description}
-        </p>
-        <div className="laboratory-megaproject-stage" aria-live="polite">
-          {selectedRecord.status === "completed" ? (
-            <strong>{megaprojectRewardLabel(selectedRecord.rewardId)}</strong>
-          ) : selectedRecord.status === "choice" && selectedStage ? (
-            <>
-              <strong>{selectedStage.name} · choose one direction</strong>
-              <div className="laboratory-megaproject-choices">
-                {selectedStage.choices.map((option) => (
-                  <button
-                    type="button"
-                    className="text-action"
-                    key={option.id}
-                    onClick={() =>
-                      command({
-                        type: "CHOOSE_LAB_MEGAPROJECT",
-                        projectId: selectedProject.id,
-                        choiceId: option.id as LaboratoryMegaprojectChoiceId,
-                      })
-                    }
-                  >
-                    <strong>{option.label}</strong>
-                    <span>{option.description}</span>
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : selectedStage ? (
-            <>
-              <strong>
-                Next target · {selectedStage.name} · {selectedStage.pipelineId}{" "}
-                {selectedRecord.stageProgress}/{selectedStage.targetRuns}
-              </strong>
-              <small>
-                Queue a successful {selectedStage.pipelineId} run. A failed
-                trace is retained; it does not consume stage credit.
-              </small>
-            </>
-          ) : (
-            <strong>Select a team to start.</strong>
-          )}
+        <div className="laboratory-megaproject-state" aria-live="polite">
+          <span className="eyebrow">
+            {selectedRecord.status === "completed"
+              ? "Reward retained"
+              : selectedRecord.status === "choice"
+                ? "Decision point"
+                : selectedRecord.status === "active"
+                  ? "Active phase"
+                  : selectedRecord.status === "paused"
+                    ? "Paused"
+                    : "Team selection"}
+          </span>
+          <strong>
+            {selectedRecord.status === "completed"
+              ? megaprojectRewardLabel(selectedRecord.rewardId)
+              : (selectedStage?.name ?? "Select a team to start")}
+          </strong>
         </div>
         {selectedRecord.status === "available" ||
         selectedRecord.status === "paused" ? (
@@ -1056,56 +1061,65 @@ function LaboratoryMegaprojectPanel({ state, command }: LaboratoryViewProps) {
               className="laboratory-megaproject-team"
               aria-label="Choose project team"
             >
-              <span className="eyebrow">Lead</span>
-              <div className="laboratory-team-picker">
-                {collaborators.map((researcher) => (
-                  <button
-                    type="button"
-                    className={`laboratory-team-chip ${leadResearcherId === researcher.id ? "selected" : ""}`}
-                    aria-pressed={leadResearcherId === researcher.id}
-                    disabled={!canEditTeam}
-                    key={`lead-${researcher.id}`}
-                    onClick={() => selectLead(researcher.id)}
-                  >
-                    {researcher.name}
-                  </button>
-                ))}
+              <div className="laboratory-megaproject-role-row">
+                <span className="eyebrow">Lead</span>
+                <div className="laboratory-team-picker">
+                  {collaborators.map((researcher) => (
+                    <button
+                      type="button"
+                      className={`laboratory-team-chip ${leadResearcherId === researcher.id ? "selected" : ""}`}
+                      aria-pressed={leadResearcherId === researcher.id}
+                      disabled={!canEditTeam}
+                      key={`lead-${researcher.id}`}
+                      onClick={() => selectLead(researcher.id)}
+                    >
+                      {researcher.name}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <span className="eyebrow">
-                Support · {supportResearcherIds.length}/
-                {selectedProject.minSupportResearchers}
-              </span>
-              <div className="laboratory-team-picker">
-                {collaborators.map((researcher) => (
-                  <button
-                    type="button"
-                    className={`laboratory-team-chip ${supportResearcherIds.includes(researcher.id) ? "selected" : ""}`}
-                    aria-pressed={supportResearcherIds.includes(researcher.id)}
-                    disabled={
-                      !canEditTeam || researcher.id === leadResearcherId
-                    }
-                    key={`support-${researcher.id}`}
-                    onClick={() => toggleSupport(researcher.id)}
-                  >
-                    {researcher.name}
-                  </button>
-                ))}
+              <div className="laboratory-megaproject-role-row">
+                <span className="eyebrow">
+                  Support · {supportResearcherIds.length}/
+                  {selectedProject.minSupportResearchers}
+                </span>
+                <div className="laboratory-team-picker">
+                  {collaborators.map((researcher) => (
+                    <button
+                      type="button"
+                      className={`laboratory-team-chip ${supportResearcherIds.includes(researcher.id) ? "selected" : ""}`}
+                      aria-pressed={supportResearcherIds.includes(
+                        researcher.id,
+                      )}
+                      disabled={
+                        !canEditTeam || researcher.id === leadResearcherId
+                      }
+                      key={`support-${researcher.id}`}
+                      onClick={() => toggleSupport(researcher.id)}
+                    >
+                      {researcher.name}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <small
-                className={
-                  teamFit.valid
-                    ? "megaproject-fit"
-                    : "megaproject-fit is-blocked"
-                }
+              <div
+                className={`megaproject-fit ${teamFit.valid ? "" : "is-blocked"}`}
               >
-                {teamFit.valid
-                  ? `Team fit ${Math.round(teamFit.score * 100)}% · complementary skills`
-                  : (teamFit.reasons[0] ?? "Choose a complementary team.")}
-              </small>
+                <strong>
+                  {teamFit.valid
+                    ? `Team fit ${Math.round(teamFit.score * 100)}%`
+                    : "Team not ready"}
+                </strong>
+                <span>
+                  {teamFit.valid
+                    ? "Complementary skills selected"
+                    : (teamFit.reasons[0] ?? "Choose a complementary team.")}
+                </span>
+              </div>
             </div>
             <button
               type="button"
-              className="primary-action"
+              className="primary-action megaproject-start"
               disabled={!readiness.ready}
               onClick={() =>
                 command({
@@ -1120,15 +1134,56 @@ function LaboratoryMegaprojectPanel({ state, command }: LaboratoryViewProps) {
                 ? selectedRecord.status === "paused"
                   ? "Resume project"
                   : "Start project"
-                : readiness.nextAction}
+                : selectedRecord.status === "paused"
+                  ? "Choose team to resume"
+                  : "Choose team"}
             </button>
           </>
+        ) : null}
+        {selectedRecord.status === "active" && selectedStage ? (
+          <div className="laboratory-megaproject-target">
+            <span className="eyebrow">Next target</span>
+            <strong>
+              {selectedStage.name} · {selectedStage.pipelineId} ·{" "}
+              {selectedRecord.stageProgress}/{selectedStage.targetRuns}
+            </strong>
+            <small>
+              Queue a successful run; failed traces do not advance this phase.
+            </small>
+          </div>
+        ) : null}
+        {selectedRecord.status === "choice" && selectedStage ? (
+          <div
+            className="laboratory-megaproject-choice"
+            aria-label="Choose project direction"
+          >
+            <span className="eyebrow">Choose one direction</span>
+            <div className="laboratory-megaproject-choices">
+              {selectedStage.choices.map((option) => (
+                <button
+                  type="button"
+                  className="text-action"
+                  key={option.id}
+                  onClick={() =>
+                    command({
+                      type: "CHOOSE_LAB_MEGAPROJECT",
+                      projectId: selectedProject.id,
+                      choiceId: option.id as LaboratoryMegaprojectChoiceId,
+                    })
+                  }
+                >
+                  <strong>{option.label}</strong>
+                  <span>{option.description}</span>
+                </button>
+              ))}
+            </div>
+          </div>
         ) : null}
         {selectedRecord.status === "active" ||
         selectedRecord.status === "choice" ? (
           <button
             type="button"
-            className="quiet-action"
+            className="quiet-action megaproject-pause"
             onClick={() =>
               command({
                 type: "PAUSE_LAB_MEGAPROJECT",
@@ -1136,24 +1191,9 @@ function LaboratoryMegaprojectPanel({ state, command }: LaboratoryViewProps) {
               })
             }
           >
-            Pause · switch project
+            Pause project
           </button>
         ) : null}
-        {selectedRecord.status !== "completed" &&
-        selectedRecord.status !== "choice" &&
-        !readiness.ready ? (
-          <small className="laboratory-megaproject-requirements">
-            {readiness.reasons.slice(0, 3).join(" · ")}
-          </small>
-        ) : null}
-        <details className="laboratory-megaproject-info">
-          <summary>Info</summary>
-          <p>
-            Lead/support choices change team fit and the final reward.
-            Infrastructure, machine roles, and successful pipeline runs are real
-            requirements; no stage advances retroactively.
-          </p>
-        </details>
       </article>
     </section>
   );
@@ -1174,7 +1214,7 @@ export function LaboratoryView({ state, command }: LaboratoryViewProps) {
   return (
     <SurfacePager
       label="Laboratory"
-      pageAriaLabels={{ 1: "Lab room", 2: "Research teams" }}
+      pageAriaLabels={{ 1: "Lab room", 9: "Research teams" }}
     >
       <section
         className="panel laboratory-hero"
@@ -1209,8 +1249,6 @@ export function LaboratoryView({ state, command }: LaboratoryViewProps) {
 
       {lab.unlocked ? (
         <>
-          <LaboratoryMegaprojectPanel state={state} command={command} />
-
           <section className="panel" aria-labelledby="laboratory-rail-title">
             <div className="section-heading">
               <div>
@@ -1747,6 +1785,12 @@ export function LaboratoryView({ state, command }: LaboratoryViewProps) {
               ))}
             </div>
           </section>
+
+          <LaboratoryMegaprojectPanel
+            state={state}
+            command={command}
+            label="Research teams"
+          />
         </>
       ) : null}
     </SurfacePager>

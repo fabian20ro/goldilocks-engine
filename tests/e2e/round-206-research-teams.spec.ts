@@ -126,7 +126,9 @@ test("research teams expose long-horizon targets and complementary lead/support 
   await pickers.nth(1).getByRole("button", { name: "Eli Sato" }).click();
   await expect(panel.getByText(/Team fit/)).toBeVisible();
   await panel.getByRole("button", { name: "Start project" }).click();
-  await expect(panel.getByText(/Next target · Anchor the claim/)).toBeVisible();
+  await expect(
+    panel.getByText(/Anchor the claim · reproducibility/),
+  ).toBeVisible();
 
   const geometry = await panel.evaluate((element) => ({
     scrollWidth: document.documentElement.scrollWidth,
@@ -164,7 +166,7 @@ test("large text keeps the team rail compact and the Info disclosure reachable",
   const info = panel.locator(".laboratory-megaproject-info > summary");
   await info.click();
   await expect(
-    panel.getByText(/Lead\/support choices change team fit/),
+    panel.getByText(/Lead\/support fit, existing Lab capacity/),
   ).toBeVisible();
   const infoBox = await info.evaluate((element) => {
     const box = element.getBoundingClientRect();

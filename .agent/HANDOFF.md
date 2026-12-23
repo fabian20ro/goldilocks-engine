@@ -1,3 +1,116 @@
+# Candidate handoff — Round 207 Research Teams repair
+
+Implementation base: `9c4a9c0a3f64598e1aa27274317bc7de6ae42aa2`. Development
+candidate only; candidate SHA is assigned at commit. Independent Verifier review
+and publication remain pending.
+
+## Implemented behavior summary
+
+- Repairs optional megaproject restore invariants: available records cannot
+  retain ghost accounting, unfinished records cannot retain final rewards, and
+  every started/paused/completed record has a bounded start tick. Invalid data
+  still resets only the optional megaproject rail.
+- Keeps Research Teams at the end of the Lab SurfacePager with an explicit
+  visible/accessibility label, preserving prior Machines, Pipelines,
+  Infrastructure, and founding route indices.
+- Refactors the Research Teams UI into a compact deck: project tabs, phase
+  progress, readable Lead/Support collaborator rows, fit state, next target,
+  choice actions, and a corner Info disclosure. Removes repeated prose and
+  keeps Pause/Start/choice/Info hit areas at least 44px.
+- Adds portrait evidence at 393px team/active/choice states and 320px large
+  text, including ancestor-clipping checks for controls and the expanded Info
+  copy. Existing Round-206 expectations now follow the compact labels.
+
+## Plan requirements covered
+
+- Resolves D-127 lifecycle/accounting recovery without weakening the existing
+  queue/tick, choice, reward, offline, Prestige, or schema-7 boundaries.
+- Resolves the Round-206 verifier findings V-206-001, V-206-002, and V-206-003.
+- Preserves genuine engine-command progression for all three authored projects,
+  fit tradeoffs, inaccessible prerequisites, malformed restore/reward replay,
+  early active-run credit, same-tick duplicate starts, and reversible project
+  switching through the retained focused simulation suite.
+- Covers D-128: fail-closed optional-rail restore, stable Lab route labels, and
+  compact Info-first portrait presentation without a gameplay scroll surface.
+
+## Verifier findings resolved
+
+- **V-206-001:** semantically inconsistent available records now fail shape
+  validation and restore to a clean available board.
+- **V-206-002:** active/choice/paused unfinished records with a final reward
+  now fail shape validation and restore without the reward.
+- **V-206-003:** Research Teams moved to the final Lab page and receives an
+  explicit label; retained Lab/infrastructure route tests pass unchanged.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+node scripts/validate-verification-catalog.mjs
+npx prettier --check src/simulation/labMegaprojects.ts src/ui/LaboratoryView.tsx src/ui/styles.css tests/e2e/round-206-research-teams.spec.ts tests/e2e/round-207-research-teams.spec.ts
+npx eslint src/simulation/labMegaprojects.ts src/ui/LaboratoryView.tsx tests/e2e/round-206-research-teams.spec.ts tests/e2e/round-207-research-teams.spec.ts --max-warnings 0
+npm run typecheck -- --pretty false
+npx vitest run --coverage=false src/simulation/verifierRound206ResearchTeams.test.ts src/simulation/labMegaprojects.test.ts src/simulation/laboratory.test.ts src/simulation/saveFixtures.test.ts
+E2E_PORT=4181 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-207-research-teams.spec.ts --config=playwright.config.ts
+E2E_PORT=4179 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/laboratory.spec.ts tests/e2e/round-201-infrastructure.spec.ts tests/e2e/round-206-research-teams.spec.ts tests/e2e/round-207-research-teams.spec.ts --config=playwright.config.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-207-final npm_config_cache="$PWD/.cache/npm" PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright ./scripts/verify --profile=development
+```
+
+`./scripts/setup` uses ignored repository-local npm/Playwright caches;
+`./scripts/run` and Playwright use deterministic loopback startup. Browser
+lanes require scoped host permission to bind loopback and clean up their
+server.
+
+## Important architectural decisions
+
+- `isLaboratoryMegaprojectStateShapeValid` remains the single cross-field
+  validator for the optional rail. It rejects impossible accounting/reward
+  combinations rather than repairing individual fields into an ambiguous run.
+- The panel receives a `label` prop so SurfacePager can derive the same
+  Research teams visible label from the component element; `pageAriaLabels`
+  remains an explicit accessibility override.
+- The final CSS block is scoped to the Research Teams deck and overrides the
+  prior narrow Info max-height only when the Info disclosure is open-capable at
+  320px large text. No other Lab surface or simulation timing rule changes.
+
+## Known limitations and risks
+
+- Projects intentionally require an already configured Lab; no project silently
+  buys machines, pipelines, infrastructure, or queue capacity.
+- Full-release M7B WebKit/native/performance/commercial lanes remain parked
+  under D-044. No hosted publication is performed by the Implementer.
+- Vite retains its existing large-chunk advisory during browser startup.
+
+## Checks not run
+
+- Full-release verification and hosted publication are not run; they remain
+  outside this development candidate. The canonical development result is
+  recorded below after the single allowed gate. The gate stopped at its first
+  catalog lane because the immutable Round-206 findings had no catalog rows;
+  the catalog was repaired afterward and its focused validator passed. The
+  remaining canonical lanes were not looped in this role turn.
+
+## Final evidence
+
+- `npm run typecheck -- --pretty false` — passed.
+- Focused semantic/lifecycle lane — 4 files / 72 tests passed, including all
+  three engine-command project completions, fit/inaccessible prerequisites,
+  malformed restore/reward replay, early active-run credit, repeat-start and
+  reversible-switch checks.
+- Existing Lab plus Round-206/Round-207 browser regression lane — 9 tests
+  passed at 393px and 320px large text; screenshots under
+  `output/playwright/round-207/` inspected.
+- Round-207 screenshot lane — 4 tests passed; team-selection, active-target,
+  choice, and 320px large Info screenshots are present under
+  `output/playwright/round-207/`.
+- `node scripts/validate-verification-catalog.mjs` after catalog repair —
+  passed: 206 immutable reports / 209 findings / 14 active requirements.
+- Canonical development gate (single allowed attempt) — stopped at
+  `verification-catalog` because V-206-001/002/003 from the immutable Round-206
+  report had no catalog status. The three active catalog rows were then added;
+  the independent Verifier must rerun the full gate against this candidate.
+
 # Candidate handoff — Round 206 Research Teams & Megaprojects
 
 Implementation base: `01869d589e71f0135da2d69588da023f2ef004b6`. Development
