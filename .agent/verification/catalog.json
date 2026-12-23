@@ -1640,6 +1640,42 @@
         ".agent/DECISIONS.md"
       ],
       "note": "Round-207 candidate keeps Research Teams as the last explicitly labeled Lab page and preserves prior route labels; independent browser verification remains required."
+    },
+    {
+      "id": "V-207-001",
+      "match": { "exact": ["V-207-001"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "src/simulation/verifierRound207ResearchTeams.test.ts",
+        ".agent/verification/round-207.md",
+        ".agent/DECISIONS.md"
+      ],
+      "note": "An active megaproject with successful/failed counters but no persisted run-key provenance survives sealed restore instead of resetting the optional rail."
+    },
+    {
+      "id": "V-207-002",
+      "match": { "exact": ["V-207-002"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "src/simulation/verifierRound207ResearchTeams.test.ts",
+        ".agent/verification/round-207.md",
+        ".agent/DECISIONS.md"
+      ],
+      "note": "A completed project reward is validated against any project choice rather than the selected final-stage choice, so a forged reward survives restore."
+    },
+    {
+      "id": "V-207-003",
+      "match": { "exact": ["V-207-003"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "src/simulation/verifierRound207ResearchTeams.test.ts",
+        ".agent/verification/round-207.md",
+        ".agent/DECISIONS.md"
+      ],
+      "note": "A completed project with completedAtTick earlier than startedAtTick survives bounded sealed restore."
     }
   ],
   "supersededProbes": [
