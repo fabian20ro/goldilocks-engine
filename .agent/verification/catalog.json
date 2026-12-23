@@ -1531,6 +1531,28 @@
         ".agent/verification/round-199.md"
       ],
       "note": "The Lab room's visible title and data label are corrected, but its tab aria-label still announces the generic Laboratory section number to assistive technology."
+    },
+    {
+      "id": "V-201-001",
+      "match": { "exact": ["V-201-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/compact-surfaces.spec.ts",
+        ".agent/verification/round-201.md"
+      ],
+      "note": "The Infrastructure Management candidate introduces 37 pixels of vertical overflow on the locked Laboratory page at both 320px and 393px, breaking the fixed command-deck contract."
+    },
+    {
+      "id": "V-201-002",
+      "match": { "exact": ["V-201-002"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/round-197-laboratory-hub.spec.ts",
+        ".agent/verification/round-201.md"
+      ],
+      "note": "Existing Laboratory Visual Hub acquisition journeys fail because the new full-rack guard removes the explicit Acquire action from a fixture that already uses all 3.0 space slots."
     }
   ],
   "supersededProbes": [
