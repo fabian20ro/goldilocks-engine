@@ -1688,6 +1688,18 @@
         ".agent/DECISIONS.md"
       ],
       "note": "Megaproject restore accepts credited run keys whose sequence is absent from the corresponding real Laboratory pipeline counters, preserving ghost successful or failed progress."
+    },
+    {
+      "id": "V-209-001",
+      "match": { "exact": ["V-209-001"] },
+      "status": "active",
+      "requirementId": "M7D-SAVE-002",
+      "regressionEvidence": [
+        "src/simulation/verifierRound209ResearchTeams.test.ts",
+        ".agent/verification/round-209.md",
+        ".agent/DECISIONS.md"
+      ],
+      "note": "Megaproject restore accepts successful credit for a run key whose referenced pipeline sequence is backed by a failed pipeline run, because the validator applies aggregate outcome bounds across unrelated pipelines."
     }
   ],
   "supersededProbes": [
