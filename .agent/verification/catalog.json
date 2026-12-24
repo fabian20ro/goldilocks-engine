@@ -1815,7 +1815,8 @@
     {
       "id": "V-217-001",
       "match": { "exact": ["V-217-001"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-219.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "src/ui/App.tsx",
@@ -1825,12 +1826,13 @@
         "tests/e2e/verifier-round-126-hit-testing.spec.ts",
         ".agent/DECISIONS.md"
       ],
-      "note": "The new PipelineFlow is inserted into the fixed Build panel without preserving its compact height budget. At 320px and 393px, existing module controls end below the fixed navigation in normal and large-text retained probes."
+      "note": "Resolved in Round 219. The flow is inline in the dispatch strip and the complete fixed Build deck remains within the navigation boundary across portrait, large-text, reload, and desktop probes."
     },
     {
       "id": "V-217-002",
       "match": { "exact": ["V-217-002"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-219.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "src/ui/App.tsx",
@@ -1840,12 +1842,13 @@
         "tests/e2e/round-123-surface-sweep.spec.ts",
         ".agent/DECISIONS.md"
       ],
-      "note": "The new upgrade impact rows use fixed rem-based minimum columns and expand the Upgrades cards beyond the fixed deck at 320px/393px. Before/after values and purchase/details controls are clipped in retained normal and large-text probes."
+      "note": "Resolved in Round 219. Compact before/after impact and the full Compare disclosure keep purchase, details, and placement actions visible at supported portrait widths and text scale."
     },
     {
       "id": "V-218-001",
       "match": { "exact": ["V-218-001"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-219.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "src/ui/styles.css",
@@ -1855,12 +1858,13 @@
         ".agent/verification/round-218.md",
         ".agent/DECISIONS.md"
       ],
-      "note": "Round 218's compact impact rules make the visible More signals disclosure 28px high at Upgrades 393px normal and 200% text, violating the 44px target contract."
+      "note": "Resolved in Round 219. The compact impact surface uses one 44px Compare disclosure and keeps the full signal breakdown reachable in place."
     },
     {
       "id": "V-218-002",
       "match": { "exact": ["V-218-002"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-219.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "src/ui/App.tsx",
@@ -1872,7 +1876,7 @@
         ".agent/verification/round-218.md",
         ".agent/DECISIONS.md"
       ],
-      "note": "The animated flow still breaks the fixed Build deck in retained desktop, large-text, reduced-motion, reload, and stage-expansion states. Controls are clipped under navigation or the region reports vertical overflow."
+      "note": "Resolved in Round 219. The flow no longer adds a section to Build, and the retained desktop, large-text, reduced-motion, reload, and stage-expansion probes pass without clipped controls or vertical overflow."
     }
   ],
   "supersededProbes": [
