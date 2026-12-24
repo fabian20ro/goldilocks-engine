@@ -146,8 +146,7 @@ test.describe("round 217 independent pipeline probes", () => {
     await page.reload();
     expect(
       await page.evaluate(
-        (key) => document.documentElement.scrollWidth - window.innerWidth,
-        SAVE_KEY,
+        () => document.documentElement.scrollWidth - window.innerWidth,
       ),
     ).toBeLessThanOrEqual(1);
     expect(
