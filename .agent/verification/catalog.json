@@ -1811,6 +1811,36 @@
         ".agent/DECISIONS.md"
       ],
       "note": "The new NEXT discovery summary is rendered underneath the durable recovery notice. At both 320px and 393px recovery probes report the visible NEXT/Earn control as covered by the notice, violating the non-modal recovery reachability boundary."
+    },
+    {
+      "id": "V-217-001",
+      "match": { "exact": ["V-217-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/App.tsx",
+        "src/ui/styles.css",
+        "tests/e2e/compact-surfaces.spec.ts",
+        "tests/e2e/round-123-surface-sweep.spec.ts",
+        "tests/e2e/verifier-round-126-hit-testing.spec.ts",
+        ".agent/DECISIONS.md"
+      ],
+      "note": "The new PipelineFlow is inserted into the fixed Build panel without preserving its compact height budget. At 320px and 393px, existing module controls end below the fixed navigation in normal and large-text retained probes."
+    },
+    {
+      "id": "V-217-002",
+      "match": { "exact": ["V-217-002"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/App.tsx",
+        "src/ui/styles.css",
+        "tests/e2e/verifier-round-217-adversarial.spec.ts",
+        "tests/e2e/verifier-round-126-hit-testing.spec.ts",
+        "tests/e2e/round-123-surface-sweep.spec.ts",
+        ".agent/DECISIONS.md"
+      ],
+      "note": "The new upgrade impact rows use fixed rem-based minimum columns and expand the Upgrades cards beyond the fixed deck at 320px/393px. Before/after values and purchase/details controls are clipped in retained normal and large-text probes."
     }
   ],
   "supersededProbes": [
