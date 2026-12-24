@@ -1881,7 +1881,8 @@
     {
       "id": "V-220-001",
       "match": { "exact": ["V-220-001"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-221.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "src/ui/styles.css",
@@ -1891,9 +1892,11 @@
         "tests/e2e/verifier-round-136-independent.spec.ts",
         "tests/e2e/verifier-round-137-adversarial.spec.ts",
         "tests/e2e/verifier-round-220-adversarial.spec.ts",
-        ".agent/verification/round-220.md"
+        "tests/e2e/verifier-round-221-adversarial.spec.ts",
+        ".agent/verification/round-220.md",
+        ".agent/verification/round-221.md"
       ],
-      "note": "The reward-card large-text override sets the fixed app header to overflow: visible. At 200% text the resource strip then intercepts the Simulation disclosure at 320px and 393px, and retained fixed-deck probes report five pixels of horizontal overflow."
+      "note": "Resolved in Round 221. The global large-text header remains bounded, while only the non-interactive settlement toast uses a fixed local presentation below it. Independent 320/393px text-scale probes and the complete development browser lane retain global disclosure hit-testing and no document overflow."
     }
   ],
   "supersededProbes": [
