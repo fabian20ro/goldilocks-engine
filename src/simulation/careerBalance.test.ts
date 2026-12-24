@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { validateCareerEconomy } from "./careerBalance";
 
 describe("Bedroom Developer balance sweep", () => {
-  it("keeps all three funding routes viable without a wait-only or dominant route", () => {
-    for (let seed = -50; seed <= 50; seed += 1) {
+  it.each(Array.from({ length: 101 }, (_, index) => index - 50))(
+    "keeps all three funding routes viable for seed %i",
+    (seed) => {
       const result = validateCareerEconomy(seed);
       expect(result.valid).toBe(true);
       expect(result.noWaitOnlyExploit).toBe(true);
@@ -15,6 +16,6 @@ describe("Bedroom Developer balance sweep", () => {
         expect(route.honestCosts).toBe(true);
         expect(route.savings).toBeGreaterThanOrEqual(24);
       }
-    }
-  });
+    },
+  );
 });

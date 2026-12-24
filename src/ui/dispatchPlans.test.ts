@@ -81,11 +81,9 @@ describe("player-directed dispatch plans", () => {
     expect(isStateValid(settled)).toBe(true);
   });
 
-  // Coverage instrumentation can exceed Vitest's default 5s on CI. Keep the
-  // complete seven-seed computational sweep and give only this test more time.
-  it("lifecycle: repeats the UI selector across rounds and beats the static comparator", () => {
-    const seeds = [1, 7, 41, 20_260_716, -17, -10_000, 10_000];
-    for (const seed of seeds) {
+  it.each([1, 7, 41, 20_260_716, -17, -10_000, 10_000])(
+    "lifecycle: repeats the UI selector across rounds for seed %i and beats the static comparator",
+    (seed) => {
       const dynamic = measureDynamicDispatchRounds(seed);
       const staticComparison = validateDispatchPlanEconomy(seed);
 
@@ -106,6 +104,6 @@ describe("player-directed dispatch plans", () => {
       expect(dynamic.simulatedHours).toBeLessThan(
         staticComparison.repeat.simulatedHours,
       );
-    }
-  }, 20_000);
+    },
+  );
 });

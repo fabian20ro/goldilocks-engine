@@ -88,26 +88,25 @@ describe("verifier round 031: evaluation evidence boundaries", () => {
     expect(isStateValid(restored)).toBe(true);
   });
 
-  // Keep the complete 17-seed × 120-step corpus: hosted coverage workers can
-  // exceed Vitest's default five-second budget without changing its result.
-  it("keeps mixed evaluation, failure, replay, and timing commands deterministic", () => {
-    const commands: readonly SimulationCommand[] = [
-      { type: "RUN_PUBLIC_EVALUATION" },
-      { type: "RUN_PRIVATE_EVALUATION" },
-      { type: "SET_QUANTIZATION", profile: "q4" },
-      { type: "SET_QUANTIZATION", profile: "q8" },
-      { type: "SET_EVENING_ALLOCATION", route: "freelance", hours: 4 },
-      { type: "SET_EVENING_ALLOCATION", route: "competition", hours: 4 },
-      { type: "SET_EVENING_ALLOCATION", route: "product", hours: 4 },
-      { type: "SET_EVENING_ALLOCATION", route: "maintenance", hours: 4 },
-      { type: "RUN_EVENING" },
-      { type: "SUBMIT_COMPETITION" },
-      { type: "RELEASE_PRODUCT" },
-      { type: "CONCLUDE_INDEPENDENT_RUN" },
-      { type: "RESET", seed: 31_033 },
-    ];
+  it.each(Array.from({ length: 17 }, (_, index) => index + 1))(
+    "keeps mixed evaluation, failure, replay, and timing commands deterministic for seed %i",
+    (seed) => {
+      const commands: readonly SimulationCommand[] = [
+        { type: "RUN_PUBLIC_EVALUATION" },
+        { type: "RUN_PRIVATE_EVALUATION" },
+        { type: "SET_QUANTIZATION", profile: "q4" },
+        { type: "SET_QUANTIZATION", profile: "q8" },
+        { type: "SET_EVENING_ALLOCATION", route: "freelance", hours: 4 },
+        { type: "SET_EVENING_ALLOCATION", route: "competition", hours: 4 },
+        { type: "SET_EVENING_ALLOCATION", route: "product", hours: 4 },
+        { type: "SET_EVENING_ALLOCATION", route: "maintenance", hours: 4 },
+        { type: "RUN_EVENING" },
+        { type: "SUBMIT_COMPETITION" },
+        { type: "RELEASE_PRODUCT" },
+        { type: "CONCLUDE_INDEPENDENT_RUN" },
+        { type: "RESET", seed: 31_033 },
+      ];
 
-    for (let seed = 1; seed <= 17; seed += 1) {
       const play = () => {
         let state = createInitialState(seed);
         for (let step = 0; step < 120; step += 1) {
@@ -122,8 +121,8 @@ describe("verifier round 031: evaluation evidence boundaries", () => {
       };
 
       expect(play()).toEqual(play());
-    }
-  }, 20_000);
+    },
+  );
 
   it("freezes an ending within a Worker batch until an explicit reset", () => {
     const switches: SimulationCommand[] = Array.from(

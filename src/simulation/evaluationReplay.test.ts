@@ -423,18 +423,17 @@ describe("D-011 evaluation, failure, and replay", () => {
     );
   });
 
-  // Coverage instrumentation can exceed Vitest's default 5s on CI. This
-  // scoped budget preserves the complete deterministic 121-seed gate.
-  it("passes the declared 121-seed balance sweep: endings reachable, avoidable, and non-dominant", () => {
-    for (let seed = 1; seed <= 121; seed += 1) {
+  it.each(Array.from({ length: 121 }, (_, index) => index + 1))(
+    "passes the declared balance sweep for seed %i: endings reachable, avoidable, and non-dominant",
+    (seed) => {
       const result = validateEvaluationReplay(seed);
       expect(result.allEndingsReachable).toBe(true);
       expect(result.noEndingUnavoidable).toBe(true);
       expect(result.noUniversallyDominantRoute).toBe(true);
       expect(result.materiallyDifferentResponses).toBe(true);
       expect(result.valid).toBe(true);
-    }
-  }, 20_000);
+    },
+  );
 });
 
 describe("evaluation/replay runtime boundary properties", () => {

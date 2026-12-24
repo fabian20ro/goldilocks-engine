@@ -226,7 +226,11 @@ test("choice, pause, and resume remain playable from the player UI", async ({
   const panel = await openTeams(page, "choice");
   await expect(panel.getByText("Team fit 100%")).toBeVisible();
   await panel.getByRole("button", { name: "Keep a small slice" }).click();
-  await expect(panel.getByText("Map the unknowns")).toBeVisible();
+  await expect(
+    panel
+      .getByLabel("Evidence Atlas progress")
+      .getByText("Map the unknowns", { exact: true }),
+  ).toBeVisible();
   await panel.getByRole("button", { name: "Pause project" }).click();
   await expect(
     panel.getByRole("button", { name: "Resume project" }),

@@ -1,3 +1,100 @@
+# Candidate handoff — Round 212 Canonical seed isolation and Research Teams selector
+
+Implementation base: `a1dab429e6beafec3d9d7878a51250f663b26996`. Development
+candidate only; candidate SHA is assigned at commit. Independent Verifier review
+and publication remain pending.
+
+## Implemented behavior summary
+
+- Splits independent balance/property seed sweeps into parameterized Vitest
+  cases: Career seeds `-50..50`, Evaluation seeds `1..121`, Round-031 seeds
+  `1..17`, and the seven dispatch-plan seeds. Every seed keeps its full
+  assertion set; no timeout is increased and no check is skipped.
+- Makes the Research Teams choice assertion target the accessible `Evidence
+Atlas progress` element exactly, removing the reproducible three-match
+  locator ambiguity.
+- Adds the missing active catalog route for immutable finding `V-211-001`, so
+  the verification catalog validates every archived finding before the
+  canonical lanes start.
+- No production gameplay, simulation, persistence, or timeout-budget changes.
+
+## Plan requirements covered
+
+- Canonical development verification remains complete and fail-fast while
+  independent deterministic cases no longer aggregate into one contention-
+  sensitive test timeout.
+- Research Teams portrait regression retains exact accessible targeting and
+  the existing compact Lab interaction contract.
+
+## Verifier findings resolved
+
+- **V-211-001:** The career `-50..50` sweep and other demonstrated independent
+  seed corpora now run as separate parameterized cases, protecting every seed
+  and assertion under the existing default test budget. The missing catalog
+  status for the immutable finding is also restored.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+node scripts/validate-verification-catalog.mjs
+npx prettier --check .agent/HANDOFF.md .agent/verification/catalog.json src/simulation/careerBalance.test.ts src/simulation/evaluationReplay.test.ts src/simulation/verifierRound031.test.ts src/ui/dispatchPlans.test.ts tests/e2e/round-208-research-teams.spec.ts
+npx eslint src/simulation/careerBalance.test.ts src/simulation/evaluationReplay.test.ts src/simulation/verifierRound031.test.ts src/ui/dispatchPlans.test.ts tests/e2e/round-208-research-teams.spec.ts --max-warnings 0
+npm run typecheck
+npx vitest run --coverage=false src/simulation/careerBalance.test.ts src/simulation/evaluationReplay.test.ts src/simulation/verifierRound031.test.ts src/ui/dispatchPlans.test.ts
+npm run test:canonical-unit
+E2E_PORT=5533 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-208-research-teams.spec.ts --config=playwright.config.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-212-final npm_config_cache="$PWD/.cache/npm" PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright E2E_PORT=5534 ./scripts/verify --profile=development
+```
+
+Focused evidence from this turn:
+
+- Four focused simulation files: 266 tests passed without coverage.
+- Serialized coverage lane: 138 files, 989 tests passed; coverage thresholds
+  passed.
+- Research Teams browser lane: 4/4 pinned Chromium tests passed at 393px,
+  including blocker, choice/pause/resume, completion, Info, and exact target
+  selection.
+- Canonical development run: catalog, setup, format, lint, typecheck, unit
+  (138 files/989 tests), all balance lanes including 20,001 upgrade seeds,
+  build, and production audit passed. Root browser reached 496 passed before
+  stopping on three retained failures in `verifier-round-115`,
+  `verifier-round-144-adversarial`, and
+  `verifier-round-205-machine-specialization`; Pages/offline did not run.
+- Independent rerun of those retained files: Round 115 2/2 passed and Round
+  144 2/2 passed, isolating them as aggregate-host timing failures. Round 205
+  still fails deterministically at 320px enlarged text (`Apply` bottom
+  655.75px versus navigation top 622px); no production layout change is in
+  scope for this tooling repair.
+- Catalog validation, targeted formatting/lint, and `git diff --check` passed.
+
+## Important architectural decisions
+
+- `it.each` is used only for independent deterministic cases. Assertions and
+  seed ranges remain complete; no broad aggregate assertion or early exit was
+  introduced.
+- The E2E fix uses the existing accessible progress label and exact text; no
+  production selector or visual markup was added.
+- `V-211-001` remains an active catalog entry until the independent Verifier
+  records its resolution; the immutable Round-211 report is untouched.
+
+## Known limitations and risks
+
+- The canonical development gate reaches the root browser lane but remains
+  blocked by the retained Round-205 320px geometry failure; Pages/offline did
+  not run after that stop. The Round-115 and Round-144 failures reproduced only
+  under the aggregate run and passed independently.
+- Full-release M7B WebKit/native/performance/commercial lanes remain parked
+  under D-044.
+
+## Checks not run
+
+- Pages/offline in the canonical development profile, because root-browser-pwa
+  stopped at the retained Round-205 geometry failure.
+- Full-release verification and hosted publication remain outside this
+  development candidate.
+
 # Candidate handoff — Round 211 Serialized canonical unit lane
 
 Implementation base: `0ea718e24a02279ba915191dd2587eea82ac053a`. Development
