@@ -178,4 +178,48 @@ test.describe("progressive disclosure and visual progression", () => {
       ),
     ).toBe(true);
   });
+
+  test("late laboratory milestone adds a distinct physical room layer", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 393, height: 742 });
+    const initial = createEstablishedScenarioState(214_102);
+    const state = {
+      ...initial,
+      hardwareId: "used-gpu",
+      ownedHardwareIds: [...initial.ownedHardwareIds, "used-gpu"],
+      laboratory: {
+        ...initial.laboratory,
+        unlocked: true,
+        unlockedAtTick: initial.tick,
+        scenarioId: "limited-hardware",
+        scenarioUnlockIds: ["limited-hardware"],
+        scenarioProgress: {
+          ...initial.laboratory.scenarioProgress,
+          "limited-hardware": 1,
+        },
+      },
+    };
+    await page.addInitScript(
+      ({ key, serialized }) => {
+        localStorage.setItem("goldilocks-quick-start-dismissed-v1", "true");
+        localStorage.setItem(key, serialized);
+      },
+      { key: SAVE_KEY, serialized: JSON.stringify(sealSaveRecord(state)) },
+    );
+    await page.goto("/");
+    await expect(page.getByTestId("workstation-hero")).toHaveAttribute(
+      "data-workshop-stage",
+      "laboratory",
+    );
+    await expect(page.locator(".workstation-stage .rig-layer-lab")).toHaveCSS(
+      "display",
+      "block",
+    );
+    await page.screenshot({
+      path: "output/playwright/round-214/progression-late-lab-393.png",
+      animations: "disabled",
+      fullPage: true,
+    });
+  });
 });

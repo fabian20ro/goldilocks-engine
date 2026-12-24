@@ -64,13 +64,16 @@ describe("ResearchView", () => {
     render(<ResearchView state={createInitialState(19)} command={command} />);
     expect(screen.getByText("Research is not recognized yet.")).toBeVisible();
     selectResearchSection(2);
-    expect(screen.getByLabelText("Research goal")).toBeDisabled();
+    expect(screen.queryByLabelText("Research goal")).not.toBeInTheDocument();
     selectResearchSection(3);
     expect(
-      screen.getByRole("button", {
+      screen.getByText("Questions unlock after First Recognition."),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", {
         name: "Inspect evidence for Context Reconstruction",
       }),
-    ).toBeDisabled();
+    ).not.toBeInTheDocument();
   });
 
   it("lifecycle: renders active progress, retained knowledge, and useful outcome evidence", () => {

@@ -24,6 +24,7 @@ import {
   SurfacePager,
 } from "./commandDeck";
 import { presentResearchDecision } from "./editorial";
+import { ProgressionDiscoveryMap } from "./progressionDiscoveryMap";
 
 interface ResearchViewProps {
   state: SimulationState;
@@ -255,6 +256,9 @@ export function ResearchView({ state, command }: ResearchViewProps) {
         .replaceAll("successful jobs", "jobs")
         .replaceAll("reputation", "rep"),
     )
+    .concat(
+      `${Math.min(1, state.career.competition.submissions)}/1 Cup · ${state.career.product.released ? "product released" : "no product"}`,
+    )
     .join(" · ");
   const decision = recognized
     ? presentResearchDecision(state)
@@ -263,7 +267,8 @@ export function ResearchView({ state, command }: ResearchViewProps) {
         currentState: "Not recognized · the first question is hidden.",
         consequence:
           "One settled delivery reveals the first evidence question.",
-        costOrRisk: "Gate: 1 delivery or 0.15 reputation.",
+        costOrRisk:
+          "Gate: delivery, reputation, Cup submission, or product release.",
         nextAction: "Queue one starter delivery, then return.",
       };
   const visibleProjects = researchProjects.filter((project) =>
@@ -278,20 +283,24 @@ export function ResearchView({ state, command }: ResearchViewProps) {
     <SurfacePager
       label="Research"
       headerAction={
-        <ItemDetailsDisclosure
-          summary="Open Breakthroughs"
-          title="Breakthroughs"
-          open={breakthroughsOpen}
-          onOpen={() => setBreakthroughsOpen(true)}
-          onClose={() => setBreakthroughsOpen(false)}
-        >
-          <BreakthroughsPanel state={state} command={command} />
-        </ItemDetailsDisclosure>
+        <>
+          <ProgressionDiscoveryMap state={state} global />
+          <ItemDetailsDisclosure
+            summary="Open Breakthroughs"
+            title="Breakthroughs"
+            open={breakthroughsOpen}
+            onOpen={() => setBreakthroughsOpen(true)}
+            onClose={() => setBreakthroughsOpen(false)}
+          >
+            <BreakthroughsPanel state={state} command={command} />
+          </ItemDetailsDisclosure>
+        </>
       }
     >
       <section
         className={`panel research-hero ${recognized ? "" : "research-hero-locked"}`}
         aria-labelledby="research-title"
+        data-testid="destination-research"
         data-progressive-state={recognized ? "open" : "locked"}
       >
         <span className="eyebrow">Milestone 4 · evidence before certainty</span>
@@ -299,13 +308,13 @@ export function ResearchView({ state, command }: ResearchViewProps) {
         <p>
           {recognized
             ? "The frontier is partly hidden. Inspect evidence, assemble people with complementary strengths, and spend one bounded experiment at a time. A failure can still improve the next decision."
-            : "One accepted delivery opens the first evidence question. Keep the starter route visible; no research command is available yet."}
+            : "Evidence opens after delivery, reputation, a Cup submission, or a product release. Keep the starter route visible; no research command is available yet."}
         </p>
         {!recognized ? (
           <div className="research-locked" role="status">
             <LockedState
               title="Research is not recognized yet."
-              requirement="1 delivery or 0.15 rep."
+              requirement="1 delivery, 0.15 rep, Cup submission, or product release"
               progress={compactRecognitionProgress}
               nextAction="Queue one starter delivery, then return."
             />
@@ -328,41 +337,44 @@ export function ResearchView({ state, command }: ResearchViewProps) {
             {state.research.goal ? "PENDING DECISION" : "REQUIRED"}
           </span>
         </div>
-        <form className="research-goal-form" onSubmit={submitGoal}>
-          <label htmlFor="research-goal">
-            What should this team learn next?
-          </label>
-          <textarea
-            id="research-goal"
-            aria-label="Research goal"
-            value={goalDraft}
-            maxLength={120}
-            minLength={8}
-            onChange={(event) => setGoalDraft(event.target.value)}
-            placeholder="e.g. Find the smallest evidence that makes delivery safer"
-            disabled={!recognized}
-          />
-          <div className="research-goal-actions">
-            <small>
-              {goalDraft.length}/120 · preserved locally with the simulation
-            </small>
-            <button
-              type="submit"
-              className="primary-action"
-              disabled={!recognized || goalDraft.trim().length < 8}
-            >
-              Save research goal
-            </button>
-          </div>
-        </form>
-        {!recognized ? (
+        {recognized ? (
+          <>
+            <form className="research-goal-form" onSubmit={submitGoal}>
+              <label htmlFor="research-goal">
+                What should this team learn next?
+              </label>
+              <textarea
+                id="research-goal"
+                aria-label="Research goal"
+                value={goalDraft}
+                maxLength={120}
+                minLength={8}
+                onChange={(event) => setGoalDraft(event.target.value)}
+                placeholder="e.g. Find the smallest evidence that makes delivery safer"
+              />
+              <div className="research-goal-actions">
+                <small>
+                  {goalDraft.length}/120 · preserved locally with the simulation
+                </small>
+                <button
+                  type="submit"
+                  className="primary-action"
+                  disabled={goalDraft.trim().length < 8}
+                >
+                  Save research goal
+                </button>
+              </div>
+            </form>
+            <p className="pending-decision">
+              <strong>Pending decision:</strong>{" "}
+              {state.research.pendingDecision}
+            </p>
+          </>
+        ) : (
           <p className="progression-lock-cue">
-            Recognition opens this goal, the frontier, and the team together.
+            Goal, frontier, and team reveal together at First Recognition.
           </p>
-        ) : null}
-        <p className="pending-decision">
-          <strong>Pending decision:</strong> {state.research.pendingDecision}
-        </p>
+        )}
       </section>
 
       {state.research.activeProject ? (
@@ -405,14 +417,6 @@ export function ResearchView({ state, command }: ResearchViewProps) {
               ).requirements.join(" · ")}
               nextAction="Finish one visible starter route, then return to inspect the first question."
             />
-            <button
-              type="button"
-              className="text-action"
-              disabled
-              aria-label="Inspect evidence for Context Reconstruction"
-            >
-              Inspect evidence for Context Reconstruction
-            </button>
           </div>
         ) : (
           <div className="research-project-list">

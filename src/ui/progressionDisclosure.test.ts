@@ -153,4 +153,128 @@ describe("progression disclosure", () => {
     expect(map.next).toBeNull();
     expect(map.current.id).toBe("prestige");
   });
+
+  it("keeps the last unfinished milestone actionable instead of reporting ONLINE", () => {
+    const initial = createInitialState(214_006);
+    const state = {
+      ...initial,
+      firstSession: { ...initial.firstSession, step: "complete" as const },
+      jobs: { ...initial.jobs, completed: 12, paused: true },
+      resources: { ...initial.resources, money: 100, reputation: 1 },
+      ownedModuleIds: [...initial.ownedModuleIds, "precision-cleaner"],
+      slots: initial.slots.map((slot) =>
+        slot.slotId === "prepare"
+          ? { ...slot, moduleId: "precision-cleaner" }
+          : slot,
+      ),
+      ownedExpansionIds: ["workstation-expansion-i"],
+      activeExpansionId: "workstation-expansion-i",
+      career: {
+        ...initial.career,
+        exitAchieved: true,
+        evaluation: {
+          ...initial.career.evaluation,
+          coverage: 0.72,
+          privateAssessment: "credible" as const,
+        },
+      },
+      research: {
+        ...initial.research,
+        frontier: {
+          ...initial.research.frontier,
+          completedProjectIds: ["context-reconstruction"],
+        },
+      },
+      hypeFear: {
+        ...initial.hypeFear,
+        unlocked: true,
+        lastResponse: {
+          narrativeId: "narrative-0",
+          response: "go-quiet" as const,
+          resolvedAtTick: 10,
+          expectationDebtAfter: 0,
+          stakeholderNote: "Recorded.",
+        },
+      },
+      laboratory: { ...initial.laboratory, unlocked: true, unlockedAtTick: 10 },
+      autoJobs: {
+        ...initial.autoJobs,
+        ...createInitialAutoJobsState(),
+        unlocked: true,
+        manualCompleted: 12,
+        unlockEarnedAtManualCompleted: 3,
+      },
+      autoUpgrades: {
+        ...initial.autoUpgrades,
+        ...createInitialAutoUpgradesState(),
+        unlocked: true,
+        manualCompleted: 12,
+        unlockEarnedAtManualCompleted: 6,
+      },
+      meta: {
+        ...initial.meta,
+        prestige: {
+          count: 42,
+          earnedLessonIds: [],
+          activeLessonId: null,
+        },
+      },
+    };
+    const map = selectProgressionDisclosure(state);
+
+    expect(map.current.id).toBe("prestige");
+    expect(map.next?.id).toBe("prestige");
+    expect(map.next?.status).toBe("current");
+    expect(map.next?.progressLabel).toContain("1/4 lessons");
+  });
+
+  it("names the remaining automation rail and counts lessons, not restarts", () => {
+    const initial = createInitialState(214_007);
+    const automationState = {
+      ...initial,
+      jobs: { ...initial.jobs, completed: 6, paused: true },
+      resources: { ...initial.resources, reputation: 0.1 },
+      autoJobs: {
+        ...initial.autoJobs,
+        ...createInitialAutoJobsState(),
+        unlocked: true,
+        manualCompleted: 6,
+        unlockEarnedAtManualCompleted: 3,
+      },
+    };
+    const automationMap = selectProgressionDisclosure(automationState);
+    const automation = automationMap.features.find(
+      (item) => item.id === "automation",
+    )!;
+    expect(automation.label).toBe("Auto Upgrades");
+    expect(automation.requirement).toContain("6 manual jobs");
+
+    const lessonState = {
+      ...automationState,
+      career: {
+        ...automationState.career,
+        exitAchieved: true,
+        unpaidCosts: 0,
+        costsPaid: 3,
+        evaluation: {
+          ...automationState.career.evaluation,
+          coverage: 0.72,
+          privateAssessment: "credible" as const,
+        },
+      },
+      meta: {
+        ...automationState.meta,
+        prestige: {
+          count: 42,
+          earnedLessonIds: ["recovery-playbook" as const],
+          activeLessonId: null,
+        },
+      },
+    };
+    const prestige = selectProgressionDisclosure(lessonState).features.find(
+      (item) => item.id === "prestige",
+    )!;
+    expect(prestige.progressLabel).toMatch(/\d+\/4 lessons/);
+    expect(prestige.progressLabel).not.toContain("42");
+  });
 });

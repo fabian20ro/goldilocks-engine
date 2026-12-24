@@ -7,8 +7,11 @@ import {
   autoJobsUnlockProgress,
   autoUpgradesUnlockProgress,
 } from "../simulation/engine";
+import { hypeFearRecognition } from "../simulation/hypeFear";
 import { prestigeReadiness } from "../simulation/prestige";
+import { researchRecognition } from "../simulation/research";
 import type { SimulationState } from "../simulation/types";
+import { selectWorkshopStage } from "./workshopStage";
 
 export type ProgressionFeatureId =
   | "starter-work"
@@ -60,8 +63,33 @@ function boundedProgress(value: number): number {
   return Math.max(0, Math.min(1, value));
 }
 
-function recognised(state: SimulationState): boolean {
-  return state.jobs.completed >= 1 || state.resources.reputation >= 0.15;
+function researchContext(state: SimulationState) {
+  return {
+    seed: state.seed,
+    jobsCompleted: state.jobs.completed,
+    reputation: state.resources.reputation,
+    privateCoverage: state.career.evaluation.coverage,
+    competitionSubmissions: state.career.competition.submissions,
+    productReleased: state.career.product.released,
+  };
+}
+
+function researchRecognitionRequirement(state: SimulationState): string {
+  const earned = [
+    state.jobs.completed >= 1 ? "delivery" : null,
+    state.resources.reputation >= 0.15 ? "rep" : null,
+    state.career.competition.submissions >= 1 ? "Cup" : null,
+    state.career.product.released ? "product" : null,
+  ].filter((value): value is string => value !== null);
+  return earned.length > 0
+    ? `First Recognition · ${earned.join(" + ")} gate open`
+    : "First Recognition · 1 delivery, 0.15 rep, Cup entry, or product release";
+}
+
+function worldRecognitionRequirement(state: SimulationState): string {
+  return state.career.product.released
+    ? "First Recognition · product release opens the world"
+    : "First Recognition · 1 delivery, 0.15 rep, or product release";
 }
 
 function moduleInstalled(state: SimulationState): boolean {
@@ -98,8 +126,16 @@ export function selectProgressionDisclosure(
   const starterDone = state.jobs.completed > 0;
   const meaningfulModuleOwned = moduleOwned(state);
   const meaningfulModuleInstalled = moduleInstalled(state);
+  const meaningfulModuleCompleted =
+    meaningfulModuleInstalled || state.firstSession.step === "complete";
   const expansionOwned = state.ownedExpansionIds.includes(expansion.id);
-  const researchReady = recognised(state);
+  const context = researchContext(state);
+  const researchReady = researchRecognition(context);
+  const worldReady = hypeFearRecognition({
+    jobsCompleted: state.jobs.completed,
+    reputation: state.resources.reputation,
+    productReleased: state.career.product.released,
+  });
   const researchComplete =
     state.research.frontier.completedProjectIds.length > 0;
   const worldComplete = state.hypeFear.lastResponse !== null;
@@ -131,24 +167,32 @@ export function selectProgressionDisclosure(
       shortLabel: "Improve",
       status: meaningfulModuleInstalled
         ? "complete"
-        : meaningfulModuleOwned && starterDone
-          ? "current"
-          : starterDone
+        : meaningfulModuleCompleted
+          ? "complete"
+          : meaningfulModuleOwned && starterDone
             ? "current"
-            : "locked",
+            : starterDone
+              ? "current"
+              : "locked",
       progress: meaningfulModuleInstalled
         ? 1
-        : meaningfulModuleOwned
-          ? 0.85
-          : boundedProgress(state.resources.money / module.purchaseCost),
+        : meaningfulModuleCompleted
+          ? 1
+          : meaningfulModuleOwned
+            ? 0.85
+            : boundedProgress(state.resources.money / module.purchaseCost),
       progressLabel: meaningfulModuleInstalled
         ? "installed"
+        : meaningfulModuleCompleted
+          ? "completed earlier"
+          : meaningfulModuleOwned
+            ? "owned · place in Build"
+            : `${Math.min(state.resources.money, module.purchaseCost).toFixed(2)}/${module.purchaseCost.toFixed(2)} cash`,
+      requirement: meaningfulModuleCompleted
+        ? "Meaningful module already completed"
         : meaningfulModuleOwned
-          ? "owned · place in Build"
-          : `${Math.min(state.resources.money, module.purchaseCost).toFixed(2)}/${module.purchaseCost.toFixed(2)} cash`,
-      requirement: meaningfulModuleOwned
-        ? `Place owned ${module.name} in Build`
-        : `Buy and place ${module.name} · ${module.purchaseCost.toFixed(2)} cash`,
+          ? `Place owned ${module.name} in Build`
+          : `Buy and place ${module.name} · ${module.purchaseCost.toFixed(2)} cash`,
       hint: "The first paid module changes the rail, not just the inventory.",
     }),
     feature("workstation-expansion", {
@@ -182,26 +226,20 @@ export function selectProgressionDisclosure(
         : researchReady
           ? "recognition earned"
           : `${Math.min(1, state.jobs.completed)}/1 job · ${Math.min(0.15, state.resources.reputation).toFixed(2)}/0.15 rep`,
-      requirement:
-        "First Recognition · one accepted delivery or 0.15 reputation",
+      requirement: researchRecognitionRequirement(state),
       hint: "Inspect one question before spending an experiment.",
     }),
     feature("world", {
       label: "Hype & Fear",
       shortLabel: "World",
-      status: worldComplete
-        ? "complete"
-        : researchReady
-          ? "available"
-          : "locked",
-      progress: worldComplete ? 1 : researchReady ? 0.5 : 0,
+      status: worldComplete ? "complete" : worldReady ? "available" : "locked",
+      progress: worldComplete ? 1 : worldReady ? 0.5 : 0,
       progressLabel: worldComplete
         ? "deadline resolved"
-        : researchReady
-          ? "recognition earned"
+        : worldReady
+          ? "recognition earned · response next"
           : "waiting for recognition",
-      requirement:
-        "First Recognition · one accepted delivery or 0.15 reputation",
+      requirement: worldRecognitionRequirement(state),
       hint: "Public pressure appears only after capability has evidence.",
     }),
     feature("laboratory", {
@@ -221,8 +259,7 @@ export function selectProgressionDisclosure(
       hint: "Capacity, collaborators, and megaprojects appear together at the lab gate.",
     }),
     feature("automation", {
-      label: "Automation rails",
-      shortLabel: "Automate",
+      label: autoJobs.unlocked ? "Auto Upgrades" : "Auto Jobs",
       status: automationReady
         ? "complete"
         : autoJobs.unlocked || state.jobs.completed >= 3
@@ -230,18 +267,33 @@ export function selectProgressionDisclosure(
           : "locked",
       progress: automationReady
         ? 1
-        : Math.min(
-            0.99,
-            (Math.min(1, state.jobs.completed / 3) +
-              Math.min(1, state.resources.reputation / 0.1) +
-              (autoJobs.unlocked ? 1 : 0)) /
-              3,
-          ),
+        : autoJobs.unlocked
+          ? Math.min(
+              0.99,
+              (Math.min(
+                1,
+                (state.autoJobs?.manualCompleted ?? state.jobs.completed) / 6,
+              ) +
+                Math.min(1, state.resources.reputation / 0.25) +
+                (autoJobs.unlocked ? 1 : 0)) /
+                3,
+            )
+          : Math.min(
+              0.99,
+              (Math.min(1, state.jobs.completed / 3) +
+                Math.min(1, state.resources.reputation / 0.1) +
+                (autoJobs.unlocked ? 1 : 0)) /
+                3,
+            ),
       progressLabel: automationReady
         ? "Auto Jobs + Auto Upgrades"
-        : `${autoJobs.requirements[0]} · ${autoJobs.requirements[1]}`,
-      requirement:
-        "Auto Jobs: 3 manual jobs + 0.10 rep; Auto Upgrades adds 6 jobs + 0.25 rep",
+        : autoJobs.unlocked
+          ? `Auto Upgrades · ${autoUpgrades.requirements[0]} · ${autoUpgrades.requirements[1]}`
+          : `Auto Jobs · ${autoJobs.requirements[0]} · ${autoJobs.requirements[1]}`,
+      shortLabel: autoJobs.unlocked ? "Upgrades" : "Auto",
+      requirement: autoJobs.unlocked
+        ? "Auto Upgrades · 6 manual jobs + 0.25 rep + Auto Jobs"
+        : "Auto Jobs · 3 manual jobs + 0.10 rep",
       hint: "Automation is earned after manual competence; it never bypasses accounting or risk.",
     }),
     feature("prestige", {
@@ -249,7 +301,10 @@ export function selectProgressionDisclosure(
       shortLabel: "Prestige",
       status: prestige.ready
         ? "complete"
-        : state.jobs.completed >= 8
+        : state.jobs.completed >= 8 ||
+            state.career.exitAchieved ||
+            state.career.evaluation.coverage > 0 ||
+            prestige.lessons.some((lesson) => lesson.earned)
           ? "current"
           : "locked",
       progress: prestige.ready
@@ -258,12 +313,15 @@ export function selectProgressionDisclosure(
             0.99,
             (Math.min(1, state.jobs.completed / 12) +
               Math.min(1, state.career.evaluation.coverage / 0.72) +
-              Math.min(1, prestige.count / 1)) /
+              Math.min(
+                1,
+                prestige.lessons.filter((lesson) => lesson.earned).length,
+              )) /
               3,
           ),
       progressLabel: prestige.ready
-        ? `${prestige.count} lesson${prestige.count === 1 ? "" : "s"} carried`
-        : `${Math.min(12, state.jobs.completed)}/12 jobs · ${Math.round(state.career.evaluation.coverage * 100)}%/72% coverage`,
+        ? `${prestige.lessons.filter((lesson) => lesson.earned).length}/${prestige.lessons.length} lessons earned`
+        : `${Math.min(12, state.jobs.completed)}/12 jobs · ${Math.round(state.career.evaluation.coverage * 100)}%/72% coverage · ${prestige.lessons.filter((lesson) => lesson.earned).length}/${prestige.lessons.length} lessons`,
       requirement:
         "Exit milestones + 12 Jobs + credible private evidence at 72% coverage",
       hint: "Carry one bounded lesson into the next run; prestige never erases a save silently.",
@@ -274,32 +332,15 @@ export function selectProgressionDisclosure(
   const next =
     features.find(
       (item) => item.id !== current.id && item.status !== "complete",
-    ) ?? null;
-
-  const physicalRank = state.laboratory.unlocked
-    ? 3
-    : state.research.activeProject !== null ||
-        state.research.frontier.completedProjectIds.length > 0 ||
-        state.research.recruitedResearcherIds.length > 0
-      ? 2
-      : state.activeExpansionId !== null ||
-          expansionOwned ||
-          state.hardwareId !== "bedroom-cpu"
-        ? 1
-        : 0;
-  const physicalLabel = [
-    "Bedroom rig",
-    "GPU bench",
-    "Research studio",
-    "Local lab",
-  ][physicalRank]!;
+    ) ?? (current.status === "complete" ? null : current);
+  const workshopStage = selectWorkshopStage(state);
 
   return {
     current,
     next,
     features,
-    physicalRank,
-    physicalLabel,
+    physicalRank: workshopStage.rank,
+    physicalLabel: workshopStage.label,
     meaningfulModuleInstalled,
   };
 }

@@ -5,6 +5,7 @@ import {
   findNarrativeTemplate,
   toolOptions,
 } from "../simulation/hypeFearCatalog";
+import { hypeFearRecognition } from "../simulation/hypeFear";
 import type {
   FearResponseId,
   NarrativeInstance,
@@ -336,6 +337,16 @@ function NarrativeCard({
 
 export function WorldView({ state, command }: WorldViewProps) {
   const hypeFear = state.hypeFear;
+  const recognized =
+    hypeFear.unlocked ||
+    hypeFearRecognition({
+      jobsCompleted: state.jobs.completed,
+      reputation: state.resources.reputation,
+      productReleased: state.career.product.released,
+    });
+  const recognitionProgress = `${Math.min(1, state.jobs.completed)}/1 delivery · ${Math.min(0.15, state.resources.reputation).toFixed(2)}/0.15 reputation · ${state.career.product.released ? "product released" : "no product"}`;
+  const recognitionRequirement =
+    "First Recognition · one accepted delivery, 0.15 reputation, or product release";
   const narrative = hypeFear.activeNarrativeId
     ? (hypeFear.narratives.find(
         (item) => item.id === hypeFear.activeNarrativeId,
@@ -360,12 +371,12 @@ export function WorldView({ state, command }: WorldViewProps) {
           Attention is bounded; deadlines resolve against measured capability,
           and every response leaves a stakeholder consequence.
         </p>
-        {!hypeFear.unlocked ? (
+        {!recognized ? (
           <div className="world-locked" role="status">
             <LockedState
-              requirement="First Recognition: one accepted delivery or 0.15 reputation."
-              progress={`${Math.min(1, state.jobs.completed)}/1 delivery · ${Math.min(0.15, state.resources.reputation).toFixed(2)}/0.15 reputation`}
-              nextAction="Complete one accepted delivery or build reputation; return here to cover the first narrative."
+              requirement="First Recognition: delivery, 0.15 reputation, or product release."
+              progress={`${Math.min(1, state.jobs.completed)}/1 delivery · ${Math.min(0.15, state.resources.reputation).toFixed(2)}/0.15 reputation · ${state.career.product.released ? "product released" : "no product"}`}
+              nextAction="Complete one accepted delivery, build reputation, or release a product; return here to cover the first narrative."
             />
           </div>
         ) : null}
@@ -373,9 +384,9 @@ export function WorldView({ state, command }: WorldViewProps) {
       </section>
 
       <section
-        className={`panel world-meters ${hypeFear.unlocked ? "" : "progression-locked-surface"}`}
+        className={`panel world-meters ${recognized ? "" : "progression-locked-surface"}`}
         aria-labelledby="world-meters-title"
-        data-progressive-state={hypeFear.unlocked ? "open" : "locked"}
+        data-progressive-state={recognized ? "open" : "locked"}
       >
         <div className="section-heading">
           <div>
@@ -384,7 +395,7 @@ export function WorldView({ state, command }: WorldViewProps) {
           </div>
           <span className="choice-stat">BOUNDED</span>
         </div>
-        {hypeFear.unlocked ? (
+        {recognized ? (
           <>
             <div className="world-meter-grid">
               <StatusGauge
@@ -420,9 +431,9 @@ export function WorldView({ state, command }: WorldViewProps) {
         ) : (
           <LockedState
             title="Pressure stays quiet until recognition."
-            requirement="First Recognition · one accepted delivery or 0.15 reputation"
-            progress={`${Math.min(1, state.jobs.completed)}/1 delivery · ${Math.min(0.15, state.resources.reputation).toFixed(2)}/0.15 reputation`}
-            nextAction="Complete the visible starter route; no narrative starts before evidence exists."
+            requirement={recognitionRequirement}
+            progress={recognitionProgress}
+            nextAction="Complete a delivery, build reputation, or release a product; no narrative starts before evidence exists."
           />
         )}
       </section>
@@ -435,7 +446,7 @@ export function WorldView({ state, command }: WorldViewProps) {
       ) : null}
 
       <section
-        className={`panel world-audiences ${hypeFear.unlocked ? "" : "progression-locked-surface"}`}
+        className={`panel world-audiences ${recognized ? "" : "progression-locked-surface"}`}
         aria-labelledby="world-audiences-title"
         data-testid="audience-reputation"
       >
@@ -446,7 +457,7 @@ export function WorldView({ state, command }: WorldViewProps) {
           </div>
           <span className="choice-stat">DURABLE</span>
         </div>
-        {hypeFear.unlocked ? (
+        {recognized ? (
           <div className="world-audience-grid">
             {Object.entries(hypeFear.audienceReputation).map(([id, value]) => (
               <div className="world-audience" key={id}>
@@ -459,11 +470,11 @@ export function WorldView({ state, command }: WorldViewProps) {
           <LockedState
             title="Audience standing is hidden"
             requirement="Unlock Hype & Fear recognition first"
-            progress={`${Math.min(1, state.jobs.completed)}/1 delivery`}
-            nextAction="Return after one accepted delivery or 0.15 reputation."
+            progress={recognitionProgress}
+            nextAction="Return after a delivery, reputation, or product release."
           />
         )}
-        {hypeFear.unlocked ? (
+        {recognized ? (
           <p>
             Stakeholder selection · escalation seekers{" "}
             {formatPercent(hypeFear.stakeholderSelection.escalationSeekers)} ·
@@ -478,7 +489,7 @@ export function WorldView({ state, command }: WorldViewProps) {
       </section>
 
       <section
-        className={`panel world-tools ${hypeFear.unlocked ? "" : "progression-locked-surface"}`}
+        className={`panel world-tools ${recognized ? "" : "progression-locked-surface"}`}
         aria-labelledby="world-tools-title"
       >
         <div className="section-heading">
@@ -488,7 +499,7 @@ export function WorldView({ state, command }: WorldViewProps) {
           </div>
           <span className="choice-stat">{hypeFear.toolSwitches} SWITCHES</span>
         </div>
-        <p className={hypeFear.unlocked ? undefined : "visually-hidden"}>
+        <p className={recognized ? undefined : "visually-hidden"}>
           Current tool:{" "}
           <strong>
             {
@@ -499,20 +510,18 @@ export function WorldView({ state, command }: WorldViewProps) {
           . Switching is reversible, but evidence continuity is not free.
         </p>
         <div
-          className={`world-tool-grid ${hypeFear.unlocked ? "" : "progression-locked-preview"}`}
+          className={`world-tool-grid ${recognized ? "" : "progression-locked-preview"}`}
         >
-          {!hypeFear.unlocked ? (
+          {!recognized ? (
             <LockedState
               title="Tool responses unlock with public pressure"
-              requirement="First Recognition · one accepted delivery or 0.15 reputation"
-              progress={`${Math.min(1, state.jobs.completed)}/1 delivery`}
+              requirement={recognitionRequirement}
+              progress={recognitionProgress}
               nextAction="Complete recognition; switching never happens automatically."
             />
           ) : null}
           {toolOptions
-            .filter(
-              (tool) => hypeFear.unlocked || tool.name === "Fast new runtime",
-            )
+            .filter((tool) => recognized || tool.name === "Fast new runtime")
             .map((tool) => (
               <button
                 type="button"
@@ -520,7 +529,7 @@ export function WorldView({ state, command }: WorldViewProps) {
                 key={tool.id}
                 aria-label={tool.name}
                 disabled={
-                  !hypeFear.unlocked ||
+                  !recognized ||
                   tool.id === hypeFear.currentToolId ||
                   Boolean(hypeFear.pendingResponse)
                 }
@@ -536,7 +545,7 @@ export function WorldView({ state, command }: WorldViewProps) {
       </section>
 
       <section
-        className={`panel world-feed ${hypeFear.unlocked ? "" : "progression-locked-surface"}`}
+        className={`panel world-feed ${recognized ? "" : "progression-locked-surface"}`}
         aria-labelledby="world-feed-title"
         data-testid="doom-feed"
       >
@@ -549,7 +558,7 @@ export function WorldView({ state, command }: WorldViewProps) {
             {hypeFear.doomFeed.length} ENTRIES
           </span>
         </div>
-        {!hypeFear.unlocked ? (
+        {!recognized ? (
           <LockedState
             title="No doom feed yet"
             requirement="Resolve a narrative deadline after recognition"

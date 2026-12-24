@@ -317,7 +317,11 @@ function LaboratoryHub({
   const sceneArt = lab.unlocked ? workshopLaboratoryArt : workshopArt;
 
   return (
-    <section className="laboratory-hub" aria-label={label}>
+    <section
+      className="laboratory-hub"
+      aria-label={label}
+      data-progressive-state={lab.unlocked ? "open" : "locked"}
+    >
       <div className="laboratory-hub-scene">
         <img src={sceneArt} alt="" aria-hidden="true" />
         <div className="laboratory-hub-light" aria-hidden="true" />

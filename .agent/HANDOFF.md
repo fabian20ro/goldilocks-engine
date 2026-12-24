@@ -1,3 +1,123 @@
+# Candidate handoff — Round 215 progressive disclosure repair
+
+Implementation base: `d280d25d1cc63cbf0881e54552422cb3e6489cc6`. Development
+candidate; candidate SHA is assigned at commit. Independent Verifier review and
+publication remain pending.
+
+## Implemented behavior summary
+
+- Mirrors the real durable recognition gates in the progression presenter:
+  Research accepts delivery, reputation, Cup submission, or released product;
+  World accepts the existing Hype/Fear recognition gate. Alternate routes now
+  restore destination labels and controls at the same moment as the engine.
+- Keeps one actionable `NEXT` rail. The selector falls back to the remaining
+  current unfinished milestone instead of showing `ONLINE` early. Automation
+  changes from `Auto Jobs` to `Auto Upgrades` after the first rail opens, and
+  Prestige progress counts earned lessons rather than `prestige.count` resets.
+- Derives the physical room rank and label from `selectWorkshopStage`, including
+  an owned GPU. Bedroom, Bench, Studio, and Lab now visibly add distinct card,
+  rack, cable, and lab hardware layers over the original anime scene.
+- Extracts the feature map into a reusable optional disclosure. Its two-column
+  portrait layout shows a concrete requirement for every feature without a
+  second scrolling screen; the Research header gets the same optional map in
+  pager chrome without expanding the fixed deck. Full requirements remain in
+  the DOM and on each requirement title for narrow-card ellipses.
+- Hides locked Lab inspector controls and locked Auto Jobs / Auto Upgrades
+  policy controls until their durable gates open. Locked Research is a concise
+  preview: the unreachable disabled evidence action and heavy roster/goal copy
+  are removed while its recognition cue remains truthful and browseable.
+- Keeps the large-text Machine Specialization action rail two pixels clear of
+  fixed navigation after fractional line-box rounding.
+
+## Plan requirements covered
+
+- D-132 disclosure, visual, navigation, and economy boundaries; plan §§7, 20,
+  20.2, 20.4, 20.5, and 20.6.
+- Rule-of-Three coverage for normal fresh/earned routes, alternate recognition
+  and locked previews, and reload/large-text portrait lifecycle.
+- Existing save schema, owned-versus-installed distinction, bottom navigation,
+  offline/reload behavior, and destination browsing paths remain unchanged.
+
+## Verifier findings resolved
+
+- **V-214-001:** progression/navigation gates now use the same recognition
+  predicates as Research and Hype/Fear, including competition and product
+  routes.
+- **V-214-002:** the map is an optional compact disclosure with no duplicate
+  header overlay; telemetry stays in the lower-left gutter and Build controls
+  remain hit-testable at 320/393 and large text.
+- **V-214-003:** the clipped locked Research evidence action is removed and
+  locked team/goal content collapses to a reachable concise preview.
+- **V-214-004:** the fixed Lab action column uses a structural two-pixel offset,
+  keeping Apply above navigation at 320px enlarged text.
+
+## Economy evidence
+
+The candidate retains the substantive D-132 balance change from the base:
+batch recovery moved from `0.09/h` to `0.12/h` and delivery reliability from
+`0.80` to `0.82`, preserving the risky route. The deterministic 41-seed
+progression sweep reports:
+
+- first meaningful module: `$4`, exactly 3 successful jobs, `0.7875–1.8375h`;
+- used rig: exactly 15 successful jobs, `3.675–7.0875h`;
+- Expansion I: `11.161–14.768h`; full catalogue: `29.118–35.593h`;
+- fresh strategy net: starter `1.239`, batch `1.463`, long document `-0.065`;
+- batch quote: `1.901` immediately after burst, `2.000` after one hour recovery;
+- first-session and progression sweeps: `0` failed seeds.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck
+npm run lint -- --max-warnings 0
+npx prettier --check src/ui/progressionDiscoveryMap.tsx src/ui/styles.css src/ui/App.tsx src/ui/LaboratoryView.tsx src/ui/ResearchView.tsx src/ui/WorldView.tsx src/ui/editorial.ts src/ui/progressionDisclosure.test.ts src/ui/progressionDisclosure.ts src/ui/researchView.test.tsx tests/e2e/progression-disclosure.spec.ts
+npm exec vitest run --coverage=false src/ui/editorial.test.ts src/ui/progressionDisclosure.test.ts src/ui/verifierRound214Progression.test.ts src/ui/researchView.test.tsx src/ui/worldView.test.tsx src/ui/workshopStage.test.ts --reporter=dot
+npm run balance:first-session && npm run balance:progression
+E2E_PORT=4173 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/progression-disclosure.spec.ts tests/e2e/verifier-round-214-progression.spec.ts tests/e2e/round-197-laboratory-hub.spec.ts tests/e2e/verifier-round-205-machine-specialization.spec.ts --config=playwright.config.ts
+git diff --check
+```
+
+Focused evidence: typecheck, lint, formatting, 24 focused unit tests, both
+balance runners, and 11/11 pinned Chromium tests passed. The browser lane
+covers fresh 393px, earned module 393px, earned expansion/reload 320px,
+late-Lab 393px, locked/active Lab, alternate recognition, 320px large text,
+and the fixed-deck recovery neighbor. Browser and tsx commands used the
+repository-local `.cache` paths; the sandbox-only loopback/tsx permission
+failures were rerun with the approved host permission and passed.
+
+## Important architectural decisions
+
+- `selectProgressionDisclosure` is presentation-only but imports the engine's
+  recognition predicates and `selectWorkshopStage`; no new command or save
+  field was introduced.
+- `ProgressionDiscoveryMap` is the only map renderer. Build owns the room rail;
+  Research owns the optional header disclosure. No global overlay or duplicate
+  CTA is added.
+- Locked surfaces retain their explicit navigation/preview paths while hiding
+  controls that cannot yet execute. The map is compact and non-scrolling; its
+  full requirement remains accessible through the native title/DOM text.
+- Economy parameters are unchanged in this repair; the measurable D-132 tuning
+  and seed guardrails are retained and re-run rather than replaced by cosmetic
+  progress copy.
+
+## Known limitations and risks
+
+- Full canonical verification and hosted publication remain pending independent
+  review. This candidate is not an acceptance verdict and was not published.
+- The optional map can visually cover part of the workstation art while open;
+  it does not cover fixed navigation or actionable controls and is intentionally
+  separate from the primary no-scroll deck.
+- Full-release M7B WebKit/native/performance/commercial lanes remain parked
+  under D-044.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` was intentionally deferred to the
+  independent Verifier per the round scope; no canonical rerun was performed.
+- Full release verification and hosted deployment were not run.
+
 # Candidate handoff — Round 213 Large-text Lab deck geometry
 
 Implementation base: `61a8155706791eb28a37aeecb4a45b05aad7e310`. Development

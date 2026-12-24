@@ -183,6 +183,7 @@ import { LaboratoryView } from "./LaboratoryView";
 import { WorldView } from "./WorldView";
 import { selectWorkshopStage } from "./workshopStage";
 import { selectProgressionDisclosure } from "./progressionDisclosure";
+import { ProgressionDiscoveryMap } from "./progressionDiscoveryMap";
 // Inline the small local hero so the offline shell never depends on a late
 // network fetch for decorative art.
 import workshopArt from "../assets/night-workshop-anime.webp?inline";
@@ -483,62 +484,7 @@ function WorkstationHero({
           </span>
         ))}
       </div>
-      <details
-        className="progression-discovery"
-        data-testid="feature-unlock-map"
-      >
-        <summary
-          data-testid="next-unlock"
-          aria-label={`Open feature unlock map: ${progression.next ? `${progression.current.label}, ${progression.current.progressLabel}` : "all milestones earned"}`}
-        >
-          <span>{progression.next ? "NEXT" : "ONLINE"}</span>
-          <strong>
-            {progression.next ? progression.current.shortLabel : "ALL OPEN"}
-          </strong>
-          <small>
-            {progression.next ? progression.current.progressLabel : "MAP"}
-          </small>
-        </summary>
-        <div className="progression-discovery-popover">
-          <div className="progression-discovery-heading">
-            <span className="eyebrow">
-              {progression.next ? "Next gate" : "Route status"}
-            </span>
-            <strong>
-              {progression.next
-                ? progression.current.label
-                : "All milestones earned"}
-            </strong>
-            <small>
-              {progression.next
-                ? progression.current.progressLabel
-                : "No hidden command remains"}
-            </small>
-          </div>
-          <ol>
-            {progression.features.map((item) => (
-              <li
-                className={`progression-feature progression-feature-${item.status}`}
-                key={item.id}
-              >
-                <span className="progression-feature-mark" aria-hidden="true" />
-                <span>
-                  <strong>{item.shortLabel}</strong>
-                  <small>{item.progressLabel}</small>
-                </span>
-                <span className="visually-hidden">
-                  {item.label}. {item.status}. Requirement: {item.requirement}.{" "}
-                  {item.hint}
-                </span>
-              </li>
-            ))}
-          </ol>
-          <small className="progression-discovery-note">
-            Locked systems stay previewable here; their controls appear only
-            when the requirement is met.
-          </small>
-        </div>
-      </details>
+      <ProgressionDiscoveryMap state={state} />
       <div className="workstation-readout" aria-label="Workstation telemetry">
         <span>
           <b>{Math.round(state.metrics.thermalLoad)}W</b>
@@ -4225,15 +4171,17 @@ function AutoUpgradesPanel({
           </div>
         </>
       )}
-      <details className="auto-upgrades-info">
-        <summary>Info</summary>
-        <p>
-          Online only. Positive realized job profit feeds the pool by the chosen
-          percentage. Auto Upgrades buys ownership when the pool and reserve
-          allow it. Equip hardware, place modules, and activate expansions
-          yourself.
-        </p>
-      </details>
+      {unlock.unlocked ? (
+        <details className="auto-upgrades-info">
+          <summary>Info</summary>
+          <p>
+            Online only. Positive realized job profit feeds the pool by the
+            chosen percentage. Auto Upgrades buys ownership when the pool and
+            reserve allow it. Equip hardware, place modules, and activate
+            expansions yourself.
+          </p>
+        </details>
+      ) : null}
     </section>
   );
 }
@@ -4267,6 +4215,7 @@ function UpgradesView({
         .flatMap((section) => section.entries)
         .find((entry) => entry.module.id === onboarding.recommendedModuleId)
     : null;
+  const autoUpgradesReady = autoUpgradesUnlockProgress(state).unlocked;
   // Details are an explicit comparison choice. Keeping the surface closed on
   // entry leaves the current purchase/equip action reachable on compact decks
   // instead of opening a fixed detail layer over it.
@@ -4297,15 +4246,24 @@ function UpgradesView({
             : 0
       }
       headerAction={
-        <ItemDetailsDisclosure
-          summary="Open Auto Upgrades policy"
-          title="Auto Upgrades"
-          open={selectedDetailId === "auto-upgrades"}
-          onOpen={() => setSelectedDetailId("auto-upgrades")}
-          onClose={() => setSelectedDetailId(null)}
-        >
-          <AutoUpgradesPanel state={state} command={command} />
-        </ItemDetailsDisclosure>
+        autoUpgradesReady ? (
+          <ItemDetailsDisclosure
+            summary="Open Auto Upgrades policy"
+            title="Auto Upgrades"
+            open={selectedDetailId === "auto-upgrades"}
+            onOpen={() => setSelectedDetailId("auto-upgrades")}
+            onClose={() => setSelectedDetailId(null)}
+          >
+            <AutoUpgradesPanel state={state} command={command} />
+          </ItemDetailsDisclosure>
+        ) : (
+          <span
+            className="progression-header-preview"
+            title="Auto Upgrades unlocks after six manual jobs, 0.25 reputation, and Auto Jobs"
+          >
+            Auto Upgrades · locked
+          </span>
+        )
       }
     >
       <section className="panel store-intro" aria-labelledby="upgrades-title">
@@ -5148,16 +5106,18 @@ function AutoJobsPanel({
           <p className="auto-jobs-reason">{visibleReason}</p>
         </>
       )}
-      <details className="auto-jobs-info">
-        <summary>Info</summary>
-        <p>
-          Online only: Auto Jobs takes safe work, protects the reserve, and
-          locks each quote. Manual work wins. No offline routing or upgrade
-          buys. Auto Routing uses approved presets, charges setup, and waits
-          before processing.
-        </p>
-      </details>
-      {onOpenRig ? (
+      {unlock.unlocked ? (
+        <details className="auto-jobs-info">
+          <summary>Info</summary>
+          <p>
+            Online only: Auto Jobs takes safe work, protects the reserve, and
+            locks each quote. Manual work wins. No offline routing or upgrade
+            buys. Auto Routing uses approved presets, charges setup, and waits
+            before processing.
+          </p>
+        </details>
+      ) : null}
+      {onOpenRig && unlock.unlocked ? (
         <button
           type="button"
           className="secondary-action auto-jobs-rig-button"

@@ -12,7 +12,11 @@ import {
   getWorkload,
 } from "../simulation/catalog";
 import { laboratoryPipelineReadiness } from "../simulation/laboratory";
-import { researchProjectRequirements } from "../simulation/research";
+import {
+  researchProjectRequirements,
+  researchRecognition,
+} from "../simulation/research";
+import { hypeFearRecognition } from "../simulation/hypeFear";
 import { researchProjects } from "../simulation/researchCatalog";
 import {
   laboratoryMachines,
@@ -197,7 +201,14 @@ export function presentInspectDecision(
 export function presentResearchDecision(
   state: SimulationState,
 ): EditorialDecision {
-  const recognized = state.research.frontier.discoveredProjectIds.length > 0;
+  const recognized = researchRecognition({
+    seed: state.seed,
+    jobsCompleted: state.jobs.completed,
+    reputation: state.resources.reputation,
+    privateCoverage: state.career.evaluation.coverage,
+    competitionSubmissions: state.career.competition.submissions,
+    productReleased: state.career.product.released,
+  });
   const active = state.research.activeProject;
   const visible = researchProjects.filter((project) =>
     state.research.frontier.discoveredProjectIds.includes(project.id),
@@ -228,7 +239,7 @@ export function presentResearchDecision(
         ? "The active experiment consumes bounded compute and may succeed, fail usefully, or reveal a narrower question."
         : "Evidence inspection narrows uncertainty and can reveal the next strategic option; failure retains reusable knowledge.",
     costOrRisk: !recognized
-      ? "Gate: 1 delivery or 0.15 reputation."
+      ? "Gate: delivery, reputation, Cup submission, or product release."
       : active
         ? "Cost / risk: measurement duration and committed cost remain live in the project record."
         : "Cost / risk: project ranges, expertise, prerequisites, and failed-work reuse stay visible before commitment.",
@@ -288,12 +299,19 @@ export function presentWorldDecision(
   state: SimulationState,
 ): EditorialDecision {
   const world = state.hypeFear;
+  const recognized =
+    world.unlocked ||
+    hypeFearRecognition({
+      jobsCompleted: state.jobs.completed,
+      reputation: state.resources.reputation,
+      productReleased: state.career.product.released,
+    });
   const narrative = world.activeNarrativeId
     ? world.narratives.find((item) => item.id === world.activeNarrativeId)
     : undefined;
   const pending = world.pendingResponse !== null;
   return decision("World", {
-    currentState: !world.unlocked
+    currentState: !recognized
       ? "Public pressure is not recognized yet."
       : pending
         ? "A resolved narrative is waiting for your stakeholder response."
@@ -302,8 +320,8 @@ export function presentWorldDecision(
           : "No active narrative; audience standing remains durable.",
     consequence: `Attention ${world.attention.toFixed(1)}/100; expectation debt ${Math.round(world.expectationDebt * 100)}% and fear ${Math.round(world.fear * 100)}% shape who remains involved.`,
     costOrRisk: `Risk: tool-switching panic is ${Math.round(world.toolSwitchingPanic * 100)}%; supported evidence ranges are not capability guarantees.`,
-    nextAction: !world.unlocked
-      ? "Complete one accepted delivery or build reputation to meet the first audience."
+    nextAction: !recognized
+      ? "Complete one accepted delivery, build reputation, or release a product to meet the first audience."
       : pending
         ? "Choose one response; it changes stakeholder selection and expectation debt."
         : narrative?.status === "available"
