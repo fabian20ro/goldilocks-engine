@@ -1,4 +1,89 @@
-# Candidate handoff — Round 216 progressive disclosure repair
+# Candidate handoff — Round 217 animated pipeline and upgrade impact
+
+Implementation base: `8c365955405cdf06a3afb6de513976b537d3775f`. Development
+candidate; candidate SHA is assigned at commit. Independent Verifier review and
+publication remain pending.
+
+## Implemented behavior summary
+
+- Adds a compact `Data flow` track to Build. The packet position follows the
+  active task's real progress and stage order. Queued, paused, idle, bottleneck,
+  and failure states remain labeled and visually distinct. Reduced motion keeps
+  the measured position while disabling movement.
+- Adds a same-workload projected impact panel to rig and module upgrade cards.
+  Throughput, reliability, and operating cost show before → projected values
+  with signed tradeoffs. Latency, memory, and predicted quality remain in the
+  compact More signals disclosure. Projection is presentation-only and never
+  dispatches a purchase or placement command.
+- Keeps purchase separate from installation/equip. The post-purchase toast
+  names ownership, while confirmed placement/equip shows the engine's exact
+  before/after metrics.
+- Keeps the presentation within the existing bottom navigation, save schema,
+  economy, stage ordering, touch/keyboard controls, and portrait layout rules.
+
+## Plan requirements covered
+
+- Plan §§7, 20, 20.4, 20.6, 23, and 27 requirements for animated flows,
+  bottleneck visibility, before/after deltas, reduced motion, accessibility,
+  and 320/393 portrait evidence.
+- D-133 flow, impact, purchase/equip, and portrait boundaries.
+- Rule of Three coverage for active movement, paused/failure boundary, and
+  reload/portrait lifecycle through focused unit and browser tests.
+
+## Verifier findings resolved
+
+- No unresolved verifier findings existed at the implementation base. This
+  candidate adds focused regression coverage for the new presentation seam.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck
+npm run lint -- --max-warnings 0
+npx prettier --check src/ui/App.tsx src/ui/styles.css src/ui/progressFeedback.ts src/ui/pipelineExperience.ts src/ui/pipelineExperience.test.ts tests/e2e/round-217-pipeline-impact.spec.ts
+npx vitest run --coverage=false src/ui/pipelineExperience.test.ts src/ui/progressFeedback.test.ts
+E2E_PORT=4178 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-217-pipeline-impact.spec.ts --config=playwright.config.ts
+git diff --check
+```
+
+Focused evidence passed. Typecheck, lint, formatting, 8 focused unit tests, and
+the 2-test Chromium lane passed. The browser lane captured
+`output/playwright/round-217/pipeline-flow-393.png`,
+`output/playwright/round-217/pipeline-flow-320.png`,
+`output/playwright/round-217/upgrade-impact-393.png`,
+`output/playwright/round-217/upgrade-impact-320.png`, and
+`output/playwright/round-217/upgrade-impact-card-393.png`. The test also checks
+document width at 320px and the purchase → placement transition.
+
+## Important architectural decisions
+
+- `pipelineExperience.ts` calculates a same-workload projection through the
+  existing `calculateMetrics` function. It never mutates state or creates a new
+  simulation command.
+- `PipelineFlow` is a presentation component. Worker state remains the sole
+  source of task progress, pause, failure, and bottleneck truth.
+- Secondary signals remain behind the existing native Details disclosure to
+  preserve compact portrait density and no new vertical scroll owner.
+
+## Known limitations and risks
+
+- The pipeline rail remains the existing ordered horizontal presentation on
+  narrow portraits. The new flow track itself has no horizontal or vertical
+  scroll behavior.
+- Full canonical verification and hosted publication remain pending independent
+  review. This candidate is not an acceptance verdict and was not published.
+- Full-release M7B WebKit/native/performance/commercial lanes remain parked
+  under D-044.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` was intentionally deferred to the
+  independent Verifier per the round scope.
+- Full release verification and hosted deployment were not run.
+
+# Previous candidate handoff — Round 216 progressive disclosure repair
 
 Implementation base: `f7a859805c1321103927af754024b6a966ab2b68`. Development
 candidate; candidate SHA is assigned at commit. Independent Verifier review and

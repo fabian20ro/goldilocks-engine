@@ -47,6 +47,8 @@ export interface UpgradeTransition {
   phase: UpgradeTransitionPhase;
   itemId: string | null;
   notice: string;
+  beforeMetrics: PipelineMetrics;
+  afterMetrics: PipelineMetrics;
   metrics: MetricDelta;
 }
 
@@ -239,6 +241,8 @@ export function selectUpgradeTransition(
     phase,
     itemId,
     notice: notice.message,
+    beforeMetrics: before.metrics,
+    afterMetrics: after.metrics,
     metrics: delta,
   };
 }

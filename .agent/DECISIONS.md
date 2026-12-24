@@ -3401,3 +3401,20 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   $1.239, batch $1.463, long-document −$0.065. Full catalogue lands in
   29.12–35.59h. These bounds are asserted by the progression balance tests and
   printed by `npm run balance:progression`.
+
+## D-133 — Pipeline motion and truthful upgrade impact
+
+- **Flow boundary:** The Build rail gets one presentation-only data-flow track.
+  Its packet position and current stage derive from the active Worker task's
+  real progress, queued work, pause state, bottleneck, and failure origin. CSS
+  motion communicates movement along that measured position. Reduced motion
+  freezes the same state and keeps every label available.
+- **Impact boundary:** Upgrade cards project a candidate module or rig against
+  the same active workload and current pipeline. The comparison exposes the
+  before value, projected value, signed tradeoff, and target stage without
+  dispatching a command or changing a save. Purchase remains ownership only;
+  placement/equip remains the point where engine metrics change.
+- **Portrait boundary:** The impact summary is compact at 320/393 CSS pixels,
+  keeps signs and before/after values visible, and uses the existing details
+  surfaces for secondary signals. It introduces no new route, currency,
+  persistence field, emoji, or nested vertical scroll owner.

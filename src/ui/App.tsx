@@ -109,6 +109,11 @@ import {
   type UpgradeTransition,
 } from "./progressFeedback";
 import {
+  projectHardwareImpact,
+  projectModuleImpact,
+  type PipelineImpactProjection,
+} from "./pipelineExperience";
+import {
   investmentFocusOptions,
   loadInvestmentFocus,
   persistInvestmentFocus,
@@ -1674,6 +1679,90 @@ function ModuleCard({
   );
 }
 
+function PipelineFlow({
+  state,
+  reducedMotion,
+}: {
+  state: SimulationState;
+  reducedMotion: boolean;
+}) {
+  const task = state.jobs.activeTask ?? state.jobs.parallelTask;
+  const progress = task ? Math.max(0, Math.min(1, task.progress)) : 0;
+  const failureIndex = state.failedModuleId
+    ? state.slots.findIndex((slot) => slot.moduleId === state.failedModuleId)
+    : -1;
+  const currentIndex = task
+    ? Math.min(
+        state.slots.length - 1,
+        Math.floor(progress * state.slots.length),
+      )
+    : failureIndex >= 0
+      ? failureIndex
+      : -1;
+  const currentSlot =
+    currentIndex >= 0 ? getSlot(state.slots[currentIndex]!.slotId) : null;
+  const paused = state.jobs.paused;
+  const moving = task !== null && !paused;
+  const status = paused
+    ? "Paused at current stage"
+    : failureIndex >= 0
+      ? `Stopped at ${getSlot(state.slots[failureIndex]!.slotId).name}`
+      : task
+        ? `${getWorkload(task.workloadId).name} · ${Math.round(progress * 100)}%`
+        : state.jobs.queued > 0
+          ? `${state.jobs.queued} queued · waiting for dispatch`
+          : "Ready for dispatch";
+
+  return (
+    <section
+      className={`pipeline-flow ${moving ? "is-moving" : "is-still"} ${paused ? "is-paused" : ""} ${failureIndex >= 0 ? "is-failed" : ""} ${reducedMotion ? "still" : ""}`}
+      aria-label="Animated data flow through the ordered pipeline"
+      data-testid="pipeline-flow"
+      data-flow-progress={Math.round(progress * 100)}
+      data-flow-stage={currentSlot?.id ?? "none"}
+    >
+      <div className="pipeline-flow-heading">
+        <span className="eyebrow">Data flow</span>
+        <strong>{status}</strong>
+      </div>
+      <div className="pipeline-flow-track" aria-hidden="true">
+        <span className="pipeline-flow-rail" />
+        {state.slots.map((slotState, index) => {
+          const slot = getSlot(slotState.slotId);
+          const passed = currentIndex >= index;
+          return (
+            <span
+              className={`pipeline-flow-node ${passed ? "passed" : ""} ${currentIndex === index ? "current" : ""}`}
+              key={slot.id}
+              style={{
+                left: `${(index / Math.max(1, state.slots.length - 1)) * 100}%`,
+              }}
+            >
+              <i />
+              <small>{slot.name}</small>
+            </span>
+          );
+        })}
+        {task ? (
+          <span
+            className="pipeline-flow-packet"
+            style={{ left: `${progress * 100}%` }}
+          >
+            <i />
+            <span className="visually-hidden">
+              {moving ? "Moving" : "Paused"} at {currentSlot?.name ?? "start"}
+            </span>
+          </span>
+        ) : null}
+      </div>
+      <div className="pipeline-flow-footer">
+        <span>{currentSlot ? `At ${currentSlot.name}` : "No active task"}</span>
+        <span>{getSlot(state.metrics.bottleneckSlotId).name} constraint</span>
+      </div>
+    </section>
+  );
+}
+
 function Pipeline({
   state,
   selected,
@@ -1783,6 +1872,7 @@ function Pipeline({
           rail; page scroll reaches every position.
         </p>
       ) : null}
+      <PipelineFlow state={state} reducedMotion={reducedMotion} />
       <ol
         className={`pipeline ${processing ? "is-processing" : "is-still"} ${reducedMotion ? "still" : ""}`}
         data-testid="pipeline"
@@ -2951,6 +3041,11 @@ function ProgressToast({
     formatMetricDelta(transition.metrics.reliability * 100, 1, "%"),
     formatMetricDelta(transition.metrics.operatingCost, 3, "/job", true),
   ].filter((value): value is string => value !== null);
+  const impactSummary = [
+    `throughput ${formatNumber(transition.beforeMetrics.throughputPerMinute, 1)}/m → ${formatNumber(transition.afterMetrics.throughputPerMinute, 1)}/m`,
+    `reliability ${formatNumber(transition.beforeMetrics.reliability * 100, 1)}% → ${formatNumber(transition.afterMetrics.reliability * 100, 1)}%`,
+    `cost ${formatExactCurrency(transition.beforeMetrics.operatingCost)}/job → ${formatExactCurrency(transition.afterMetrics.operatingCost)}/job`,
+  ];
   return (
     <aside
       className={`progress-toast upgrade-toast ${transition.phase} ${reducedMotion ? "still" : ""}`}
@@ -2971,6 +3066,14 @@ function ProgressToast({
             ? "Place in Build."
             : "Live metrics updated."}
         </small>
+        <span
+          className="progress-toast-impact"
+          aria-label="Before and after pipeline impact"
+        >
+          {transition.phase === "purchase"
+            ? "Ownership changed · place it to affect the live rail"
+            : impactSummary.join(" · ")}
+        </span>
       </span>
       {metrics.length ? (
         <span
@@ -3247,6 +3350,139 @@ function UpgradeRoute() {
   );
 }
 
+function impactValue(value: number, digits: number, suffix: string): string {
+  return `${formatNumber(value, digits)}${suffix}`;
+}
+
+function impactDelta(
+  before: number,
+  after: number,
+  digits: number,
+  suffix: string,
+  inverse = false,
+): { text: string; tone: "good" | "bad" | "flat" } {
+  const delta = after - before;
+  if (Math.abs(delta) < 0.0001) return { text: "no change", tone: "flat" };
+  const positive = delta > 0;
+  return {
+    text: `${positive ? "+" : "−"}${formatNumber(Math.abs(delta), digits)}${suffix}`,
+    tone: positive !== inverse ? "good" : "bad",
+  };
+}
+
+function UpgradeImpactPreview({
+  projection,
+  label,
+  itemId,
+}: {
+  projection: PipelineImpactProjection;
+  label: string;
+  itemId: string;
+}) {
+  const rows = [
+    {
+      id: "throughput",
+      label: "Throughput",
+      before: projection.baseline.throughputPerMinute,
+      after: projection.projected.throughputPerMinute,
+      digits: 1,
+      suffix: "/m",
+    },
+    {
+      id: "reliability",
+      label: "Reliability",
+      before: projection.baseline.reliability * 100,
+      after: projection.projected.reliability * 100,
+      digits: 1,
+      suffix: "%",
+    },
+    {
+      id: "cost",
+      label: "Cost",
+      before: projection.baseline.operatingCost,
+      after: projection.projected.operatingCost,
+      digits: 3,
+      suffix: "/job",
+      inverse: true,
+    },
+    {
+      id: "latency",
+      label: "Latency",
+      before: projection.baseline.latencySeconds,
+      after: projection.projected.latencySeconds,
+      digits: 2,
+      suffix: "s",
+      inverse: true,
+    },
+    {
+      id: "memory",
+      label: "Memory",
+      before: projection.baseline.memoryUsed,
+      after: projection.projected.memoryUsed,
+      digits: 1,
+      suffix: " GB",
+      inverse: true,
+    },
+    {
+      id: "quality",
+      label: "Predicted quality",
+      before: projection.baseline.predictedQuality,
+      after: projection.projected.predictedQuality,
+      digits: 1,
+      suffix: "",
+    },
+  ] as const;
+  const renderRow = (row: (typeof rows)[number]) => {
+    const delta = impactDelta(
+      row.before,
+      row.after,
+      row.digits,
+      row.suffix,
+      "inverse" in row ? row.inverse : false,
+    );
+    return (
+      <div className="upgrade-impact-row" key={row.id}>
+        <span>{row.label}</span>
+        <span className="upgrade-impact-values">
+          {impactValue(row.before, row.digits, row.suffix)}
+          <b aria-hidden="true">→</b>
+          {impactValue(row.after, row.digits, row.suffix)}
+        </span>
+        <strong className={delta.tone}>{delta.text}</strong>
+      </div>
+    );
+  };
+  return (
+    <figure
+      className="upgrade-impact"
+      data-testid="upgrade-impact-preview"
+      data-upgrade-id={itemId}
+      aria-label={`${label} projected pipeline impact`}
+    >
+      <figcaption>
+        <span className="eyebrow">Projected impact</span>
+        <strong>
+          {projection.placement === "replace" ? "→" : "+"}{" "}
+          {projection.targetSlotName}
+        </strong>
+      </figcaption>
+      <div className="upgrade-impact-summary">
+        {rows.slice(0, 3).map(renderRow)}
+      </div>
+      <details className="upgrade-impact-details">
+        <summary>More signals</summary>
+        <div>{rows.slice(3).map(renderRow)}</div>
+      </details>
+      <small>
+        Same workload ·{" "}
+        {projection.replacedModuleId
+          ? "replaces current module"
+          : "uses the next compatible position"}
+      </small>
+    </figure>
+  );
+}
+
 function RigUpgradeCard({
   state,
   hardwareId,
@@ -3269,6 +3505,7 @@ function RigUpgradeCard({
     getSimulationAgeHours(state) >= (item.availableAfterHour ?? 0);
   const affordable = state.resources.money >= item.purchaseCost && timeReady;
   const current = getHardware(state.hardwareId);
+  const impact = projectHardwareImpact(state, item.id);
   const reasonId = `rig-reason-${item.id}`;
   return (
     <article
@@ -3325,6 +3562,13 @@ function RigUpgradeCard({
           {item.watts - current.watts} W
         </span>
       </p>
+      {!equipped && impact ? (
+        <UpgradeImpactPreview
+          projection={impact}
+          label={item.name}
+          itemId={`hardware-${item.id}`}
+        />
+      ) : null}
       <ItemDetailsDisclosure
         summary="Compare rig details and tradeoffs"
         title={item.name}
@@ -3438,6 +3682,7 @@ function ModuleUpgradeCard({
   const comparison = state.slots
     .flatMap((slot) => (slot.moduleId ? [getModule(slot.moduleId)] : []))
     .find((candidate) => candidate.role === item.role);
+  const impact = !equipped ? projectModuleImpact(state, item.id) : null;
   const reasonId = `module-reason-${item.id}`;
   return (
     <article
@@ -3513,6 +3758,13 @@ function ModuleUpgradeCard({
             digits={3}
           />
         </p>
+      ) : null}
+      {!equipped && impact ? (
+        <UpgradeImpactPreview
+          projection={impact}
+          label={item.name}
+          itemId={`module-${item.id}`}
+        />
       ) : null}
       <ItemDetailsDisclosure
         summary="Compare module details and tradeoffs"
