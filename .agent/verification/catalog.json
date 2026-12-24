@@ -1712,6 +1712,18 @@
         ".agent/verification/round-211.md"
       ],
       "note": "The canonical unit lane must complete its existing coverage suite reliably with an explicit worker configuration; the Round-211 candidate still timed out one independent career seed sweep under host contention."
+    },
+    {
+      "id": "V-212-001",
+      "match": { "exact": ["V-212-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-205-machine-specialization.spec.ts",
+        ".agent/verification/round-212.md",
+        ".agent/DECISIONS.md"
+      ],
+      "note": "At 320px with enlarged text, the Machine Specialization Apply action extends below the fixed navigation rail; the Round-205 compact-deck resolution has regressed on the current candidate."
     }
   ],
   "supersededProbes": [

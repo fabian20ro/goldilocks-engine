@@ -102,7 +102,7 @@ test("turning off Auto Jobs does not freeze a manual task during paid routing se
         }, SAVE_KEY),
       { timeout: 5_000 },
     )
-    .toMatchObject({ waiting: 1 });
+    .toMatchObject({ active: "manual" });
 
   await expect
     .poll(
@@ -123,4 +123,19 @@ test("turning off Auto Jobs does not freeze a manual task during paid routing se
       { timeout: 5_000 },
     )
     .toMatchObject({ active: "manual" });
+
+  await expect
+    .poll(
+      () =>
+        page.evaluate((key) => {
+          const state = JSON.parse(localStorage.getItem(key) ?? "null") as {
+            jobs?: {
+              activeTask?: { source?: string; progress?: number } | null;
+            };
+          };
+          return state.jobs?.activeTask?.progress ?? 0;
+        }, SAVE_KEY),
+      { timeout: 5_000 },
+    )
+    .toBeGreaterThan(0);
 });
