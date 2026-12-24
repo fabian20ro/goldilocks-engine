@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
 import {
+  applyCommand,
   createEstablishedScenarioState,
   sealSaveRecord,
+  tick,
 } from "../../src/simulation/engine";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
@@ -95,3 +97,84 @@ for (const viewport of [
     });
   }
 }
+
+test("keeps flow in dispatch and exposes full impact through Compare", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 693 });
+  const source = tick(
+    applyCommand(createEstablishedScenarioState(219_221), {
+      type: "QUEUE_JOBS",
+      count: 1,
+    }),
+    1,
+  );
+  await page.addInitScript(
+    ({ key, serialized }) => {
+      localStorage.setItem(key, serialized);
+      localStorage.setItem("goldilocks-quick-start-dismissed-v1", "true");
+    },
+    {
+      key: SAVE_KEY,
+      serialized: JSON.stringify(
+        sealSaveRecord({
+          ...source,
+          resources: { ...source.resources, money: 4.5 },
+        }),
+      ),
+    },
+  );
+  await page.goto("/");
+
+  const flow = page.getByTestId("pipeline-flow");
+  await expect(flow).toBeVisible();
+  await expect(flow.locator("..")).toHaveClass(/dispatch-strip/);
+  expect(await page.locator(".pipeline-panel > .pipeline-flow").count()).toBe(
+    0,
+  );
+  const dispatch = page.locator(".dispatch-strip");
+  await expect(dispatch.locator(".pipeline-flow-packet")).toBeVisible();
+  const navTop = (await page.locator(".bottom-nav").boundingBox())!.y;
+  const panel = await page.locator(".pipeline-panel").boundingBox();
+  expect(panel!.y + panel!.height).toBeLessThanOrEqual(navTop + 1);
+
+  await page.getByRole("button", { name: "Upgrades", exact: true }).click();
+  await page
+    .getByRole("tab", { name: "Upgrades section 5", exact: true })
+    .click();
+  const card = page
+    .locator(".upgrade-inventory-section.available .upgrade-card")
+    .filter({ hasText: "Precision Cleaner" })
+    .first();
+  const compare = card.getByText("Compare module details and tradeoffs", {
+    exact: true,
+  });
+  await expect(compare).toBeVisible();
+  const compareBox = (await compare.boundingBox())!;
+  expect(compareBox.height).toBeGreaterThanOrEqual(44);
+  expect(
+    await compare.evaluate(
+      (element) => getComputedStyle(element, "::after").content,
+    ),
+  ).toBe('"Compare"');
+
+  await compare.click();
+  const details = card.locator(".upgrade-impact-details");
+  await expect(details).toBeVisible();
+  for (const label of [
+    "Throughput",
+    "Reliability",
+    "Cost",
+    "Latency",
+    "Memory",
+    "Predicted quality",
+  ]) {
+    await expect(details).toContainText(label);
+  }
+  await page.screenshot({
+    path: "output/playwright/round-217/upgrade-impact-details-320.png",
+    animations: "disabled",
+    fullPage: true,
+  });
+  expect(await card.locator(".upgrade-impact > details").count()).toBe(0);
+});

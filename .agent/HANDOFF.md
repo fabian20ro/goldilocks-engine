@@ -1,3 +1,100 @@
+# Candidate handoff — Round 219 inline flow and impact disclosure
+
+Implementation base: `171851209b8edbaa1e573a8b98a6a63db406553c`. Development
+candidate; candidate SHA is assigned at commit. Independent Verifier review and
+publication remain pending.
+
+## Implemented behavior summary
+
+- Moves the data-flow track into the existing Build dispatch strip. The rail
+  keeps its original footprint; the packet remains tied to real task progress
+  and still reflects active, idle, queued, paused, reduced-motion, and failure
+  states.
+- Replaces the cramped three-row compact impact preview with one readable
+  changed metric (`Reliab.` when applicable), before → after values, signed
+  delta, and a same-workload scope. The existing Compare disclosure now owns
+  the complete six-signal projection and placement explanation.
+- Keeps the full Compare accessible name in the DOM while rendering the short
+  `Compare` affordance at narrow widths with a 44px target. Purchase remains
+  ownership-only; installation/equip remains a separate action.
+- Uses one fixed 205px compact Build bay so active expansion, dispatch, and
+  two 44px module controls end above fixed navigation at 320/393px.
+
+## Plan requirements covered
+
+- D-133, D-134, and D-135; Plan §§7, 20, 20.4, 20.6, 23, and 27 for
+  measured flow motion, bottleneck/failure truth, before/after impact, compact
+  disclosure, accessibility, and fixed-deck portrait density.
+- Rule of Three coverage for active/normal flow, paused/reduced-motion/failure
+  boundaries, and reload/expanded-stage lifecycle.
+- Existing save schema, economy, routes, purchase/equip semantics, touch and
+  keyboard behavior remain unchanged.
+
+## Verifier findings resolved
+
+- **V-218-001:** The nested `More signals` control is gone. Full impact lives
+  in the existing Compare disclosure; the visible narrow affordance is short,
+  accessible, and measured at 44px.
+- **V-218-002:** Flow no longer adds a Build section. The inline dispatch
+  layout and 205px compact bay keep desktop and 320/393 normal/large-text
+  layouts above navigation, including active expansion and reload.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck
+npm run lint -- --max-warnings 0
+npx prettier --check src/ui/App.tsx src/ui/styles.css tests/e2e/round-218-fixed-deck.spec.ts
+npx vitest run --coverage=false src/ui/pipelineExperience.test.ts src/ui/progressFeedback.test.ts
+E2E_PORT=4239 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-130-visual.spec.ts tests/e2e/verifier-round-136-independent.spec.ts tests/e2e/verifier-round-137-adversarial.spec.ts tests/e2e/verifier-round-138-adversarial.spec.ts tests/e2e/verifier-round-122-adversarial.spec.ts tests/e2e/verifier-round-123-independent.spec.ts tests/e2e/round-123-surface-sweep.spec.ts tests/e2e/compact-surfaces.spec.ts tests/e2e/verifier-round-126-hit-testing.spec.ts tests/e2e/round-217-pipeline-impact.spec.ts tests/e2e/verifier-round-217-adversarial.spec.ts tests/e2e/round-218-fixed-deck.spec.ts --reporter=line
+E2E_PORT=4238 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-218-fixed-deck.spec.ts --grep "inline-flow|Compare" --reporter=line
+git diff --check
+```
+
+Focused evidence: typecheck, lint, formatting, 8 focused unit tests, the final
+65-test desktop/portrait/reduced-motion/reload/pipeline regression lane, and
+the focused inline-flow/Compare regression passed. The first retained lane
+exposed the known 9px expansion overflow; the 205px bay correction was then
+rerun across the complete lane with no failures. Screenshots captured
+and visually inspected:
+
+- `output/playwright/round-217/pipeline-flow-320.png`
+- `output/playwright/round-217/pipeline-flow-393.png`
+- `output/playwright/round-217/upgrade-impact-320.png`
+- `output/playwright/round-217/upgrade-impact-393.png`
+- `output/playwright/round-217/upgrade-impact-card-393.png`
+- `output/playwright/round-217/upgrade-impact-details-320.png`
+
+## Important architectural decisions
+
+- `PipelineFlow` remains presentation-only and consumes the worker state that
+  already drives progress, pause, failure, and bottleneck truth. Its DOM now
+  lives inside `.dispatch-strip`; no second flow section or layout owner was
+  added.
+- `getImpactRows` is the single projection row source for both the compact
+  preview and Compare details. Projection values continue to come from the
+  existing same-workload engine metrics.
+- Legacy nested-preview hiding is scoped to a direct child of the old preview
+  shape, so the new full Compare projection is never hidden at narrow widths.
+
+## Known limitations and risks
+
+- The module catalogue remains a horizontal rail; off-card sections use the
+  existing horizontal touch/keyboard reachability.
+- Full canonical verification and hosted publication remain pending
+  independent review. This candidate is not an acceptance verdict and was not
+  published.
+- Full-release M7B WebKit/native/performance/commercial lanes remain parked
+  under D-044.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` was intentionally deferred to the
+  independent Verifier per the round scope.
+- Full release verification and hosted deployment were not run.
+
 # Candidate handoff — Round 218 fixed-deck and impact compaction
 
 Implementation base: `7827a3f96cb11ece76fe9e80a5b745cb3277234f`. Development

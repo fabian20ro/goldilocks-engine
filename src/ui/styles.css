@@ -19,6 +19,253 @@
   --focus: #f6d58b;
 }
 
+/* Round 219: the flow is part of the dispatch instrument, not another Build
+ * section. The compact card exposes one decision metric; Compare owns the
+ * complete projection and keeps its native 44px disclosure target. */
+.pipeline-panel > .dispatch-strip {
+  position: relative;
+}
+
+.pipeline-panel > .dispatch-strip > .pipeline-flow {
+  position: absolute;
+  z-index: 2;
+  right: 0.55rem;
+  bottom: 0.08rem;
+  left: 0.55rem;
+  width: auto;
+  display: block !important;
+  height: 0.72rem !important;
+  min-height: 0.72rem !important;
+  max-height: 0.72rem !important;
+  margin: 0 !important;
+  padding: 0;
+  overflow: visible !important;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+.pipeline-panel > .dispatch-strip > .pipeline-flow .pipeline-flow-heading,
+.pipeline-panel > .dispatch-strip > .pipeline-flow .pipeline-flow-footer {
+  display: none;
+}
+
+.pipeline-panel > .dispatch-strip > .pipeline-flow .pipeline-flow-track {
+  height: 0.72rem !important;
+  margin: 0;
+}
+
+.pipeline-panel > .dispatch-strip > .pipeline-flow .pipeline-flow-rail {
+  top: 0.28rem;
+  right: 0.18rem;
+  left: 0.18rem;
+  height: 0.12rem;
+}
+
+.pipeline-panel > .dispatch-strip > .pipeline-flow .pipeline-flow-node {
+  width: 0.5rem;
+  font-size: 0;
+}
+
+.pipeline-panel > .dispatch-strip > .pipeline-flow .pipeline-flow-node i {
+  width: 0.48rem;
+  height: 0.48rem;
+  box-shadow: 0 0 0 0.08rem #0c1523;
+}
+
+.pipeline-panel > .dispatch-strip > .pipeline-flow .pipeline-flow-node small {
+  display: none;
+}
+
+.pipeline-panel > .dispatch-strip > .pipeline-flow .pipeline-flow-packet {
+  display: block !important;
+  top: 0.08rem;
+  width: 0.56rem;
+  height: 0.56rem;
+  box-shadow:
+    0 0 0 0.08rem #0c1523,
+    0 0 0.42rem #e7b45b;
+  transition: left 240ms linear;
+}
+
+.upgrade-impact-details {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid #40536d;
+  border-radius: 0.42rem;
+  background: #0f1928;
+}
+
+.upgrade-impact-details-heading {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.upgrade-impact-details-heading strong {
+  min-width: 0;
+  overflow: hidden;
+  color: #f0efe8;
+  font-size: 0.62rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upgrade-impact-details-rows {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.upgrade-impact-details > small {
+  color: #7f91a9;
+  font-size: 0.55rem;
+  line-height: 1.3;
+}
+
+.upgrade-impact-context .upgrade-impact-values {
+  color: #9eafc4;
+  font-weight: 700;
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .build-content > .pipeline-panel .pipeline {
+    height: 108px;
+    min-height: 108px;
+    max-height: 108px;
+    grid-template-rows: 100px;
+  }
+
+  .build-content > .pipeline-panel .pipeline-stage-group,
+  .build-content > .pipeline-panel .pipeline-slot {
+    height: 100px;
+    min-height: 100px;
+    max-height: 100px;
+  }
+
+  .build-content > .pipeline-panel .pipeline-slot {
+    grid-template-rows: 44px 44px;
+  }
+
+  .build-content > .pipeline-panel .pipeline-slot .slot-meta,
+  .build-content > .pipeline-panel .pipeline-slot .stage-select,
+  .build-content > .pipeline-panel .pipeline-slot .module-card {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+  }
+
+  .upgrades-content .upgrade-inventory-section .upgrade-impact,
+  .upgrades-content .onboarding-recommendation .upgrade-impact {
+    display: grid;
+    grid-template-rows: 12px minmax(0, 1fr);
+    box-sizing: border-box;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    margin: 3px 4px;
+    padding: 3px 4px;
+    gap: 2px;
+    overflow: hidden;
+  }
+
+  .upgrades-content .upgrade-impact figcaption {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem;
+    overflow: hidden;
+  }
+
+  .upgrades-content .upgrade-impact figcaption .eyebrow {
+    overflow: hidden;
+    font-size: 8px;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .upgrades-content .upgrade-impact figcaption strong {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 10px;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .upgrades-content .upgrade-impact-summary {
+    display: grid;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 2px;
+    min-height: 0;
+  }
+
+  .upgrades-content .upgrade-impact-summary .upgrade-impact-row {
+    grid-template-columns: minmax(42px, 0.58fr) minmax(0, 1fr) auto;
+    min-width: 0;
+    min-height: 0;
+    gap: 3px;
+    align-items: center;
+    overflow: hidden;
+    font-size: 9px;
+    line-height: 1;
+  }
+
+  .upgrades-content .upgrade-impact-summary .upgrade-impact-row > span,
+  .upgrades-content .upgrade-impact-summary .upgrade-impact-row > strong {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .upgrades-content .upgrade-impact-summary .upgrade-impact-primary {
+    font-size: 10px;
+    font-weight: 750;
+  }
+
+  .upgrades-content .upgrade-impact-summary .upgrade-impact-values {
+    min-width: 0;
+    gap: 2px;
+    overflow: hidden;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .upgrades-content .upgrade-impact > small {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .upgrades-content .upgrade-details > summary {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    overflow: hidden;
+    padding: 4px;
+    font-size: 0;
+  }
+
+  .upgrades-content .upgrade-details > summary::after {
+    color: #f0efe8;
+    content: "Compare";
+    font-size: 10px;
+    line-height: 1;
+  }
+}
+
 .breakthroughs-panel {
   border-color: #4a6376;
   background: radial-gradient(circle at 90% 0%, #27405255, transparent 42%),
@@ -13312,7 +13559,7 @@ h1 {
   }
 
   .upgrade-impact-summary .upgrade-impact-row:nth-child(3),
-  .upgrade-impact-details,
+  .upgrade-impact > .upgrade-impact-details,
   .upgrade-impact > small {
     display: none;
   }
@@ -28444,5 +28691,61 @@ html[data-text-scale="large"]
     > .upgrade-impact
     > small {
     display: none;
+  }
+}
+
+/* Round 219 final narrow-deck and disclosure contract. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .build-content > .pipeline-panel {
+    height: 205px !important;
+    min-height: 205px !important;
+    max-height: 205px !important;
+  }
+
+  .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-card
+    > .upgrade-details
+    > summary,
+  .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card
+    > .upgrade-details
+    > summary {
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    overflow: hidden !important;
+    font-size: 0 !important;
+    line-height: 1 !important;
+    text-overflow: clip !important;
+    white-space: nowrap !important;
+  }
+
+  .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-card
+    > .upgrade-details
+    > summary::after,
+  .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card
+    > .upgrade-details
+    > summary::after {
+    color: #f0efe8;
+    content: "Compare" !important;
+    display: block;
+    font-size: 10px !important;
+    line-height: 1 !important;
+  }
+
+  .upgrades-content
+    .upgrade-impact-summary
+    .upgrade-impact-primary
+    > span:first-child {
+    overflow: visible;
+    font-size: 9px;
+    letter-spacing: -0.02em;
+    text-overflow: clip;
   }
 }

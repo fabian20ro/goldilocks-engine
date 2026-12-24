@@ -1714,7 +1714,7 @@ function PipelineFlow({
           : "Ready for dispatch";
 
   return (
-    <section
+    <div
       className={`pipeline-flow ${moving ? "is-moving" : "is-still"} ${paused ? "is-paused" : ""} ${failureIndex >= 0 ? "is-failed" : ""} ${reducedMotion ? "still" : ""}`}
       aria-label="Animated data flow through the ordered pipeline"
       data-testid="pipeline-flow"
@@ -1759,7 +1759,7 @@ function PipelineFlow({
         <span>{currentSlot ? `At ${currentSlot.name}` : "No active task"}</span>
         <span>{getSlot(state.metrics.bottleneckSlotId).name} constraint</span>
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -1865,6 +1865,7 @@ function Pipeline({
         </span>
         <span>{state.jobs.queued} queued</span>
         <span>{getSlot(state.metrics.bottleneckSlotId).name}</span>
+        <PipelineFlow state={state} reducedMotion={reducedMotion} />
       </div>
       {state.activeExpansionId ? (
         <p className="pipeline-scroll-hint">
@@ -1872,7 +1873,6 @@ function Pipeline({
           rail; page scroll reaches every position.
         </p>
       ) : null}
-      <PipelineFlow state={state} reducedMotion={reducedMotion} />
       <ol
         className={`pipeline ${processing ? "is-processing" : "is-still"} ${reducedMotion ? "still" : ""}`}
         data-testid="pipeline"
@@ -3370,16 +3370,18 @@ function impactDelta(
   };
 }
 
-function UpgradeImpactPreview({
-  projection,
-  label,
-  itemId,
-}: {
-  projection: PipelineImpactProjection;
+type ImpactRow = {
+  id: string;
   label: string;
-  itemId: string;
-}) {
-  const rows = [
+  before: number;
+  after: number;
+  digits: number;
+  suffix: string;
+  inverse?: boolean;
+};
+
+function getImpactRows(projection: PipelineImpactProjection): ImpactRow[] {
+  return [
     {
       id: "throughput",
       label: "Throughput",
@@ -3431,27 +3433,75 @@ function UpgradeImpactPreview({
       digits: 1,
       suffix: "",
     },
-  ] as const;
-  const renderRow = (row: (typeof rows)[number]) => {
-    const delta = impactDelta(
-      row.before,
-      row.after,
-      row.digits,
-      row.suffix,
-      "inverse" in row ? row.inverse : false,
-    );
-    return (
-      <div className="upgrade-impact-row" key={row.id}>
-        <span>{row.label}</span>
-        <span className="upgrade-impact-values">
-          {impactValue(row.before, row.digits, row.suffix)}
-          <b aria-hidden="true">→</b>
-          {impactValue(row.after, row.digits, row.suffix)}
-        </span>
-        <strong className={delta.tone}>{delta.text}</strong>
+  ];
+}
+
+function renderImpactRow(row: ImpactRow) {
+  const delta = impactDelta(
+    row.before,
+    row.after,
+    row.digits,
+    row.suffix,
+    row.inverse ?? false,
+  );
+  return (
+    <div className="upgrade-impact-row" key={row.id}>
+      <span>{row.label}</span>
+      <span className="upgrade-impact-values">
+        {impactValue(row.before, row.digits, row.suffix)}
+        <b aria-hidden="true">→</b>
+        {impactValue(row.after, row.digits, row.suffix)}
+      </span>
+      <strong className={delta.tone}>{delta.text}</strong>
+    </div>
+  );
+}
+
+function UpgradeImpactDetails({
+  projection,
+}: {
+  projection: PipelineImpactProjection;
+}) {
+  return (
+    <section
+      className="upgrade-impact-details"
+      aria-label="Full projected pipeline impact"
+    >
+      <div className="upgrade-impact-details-heading">
+        <span className="eyebrow">Projected impact</span>
+        <strong>Same workload · {projection.targetSlotName}</strong>
       </div>
-    );
-  };
+      <div className="upgrade-impact-details-rows">
+        {getImpactRows(projection).map(renderImpactRow)}
+      </div>
+      <small>
+        {projection.replacedModuleId
+          ? "Replaces the current module in this position."
+          : "Uses the next compatible position in the ordered rail."}
+      </small>
+    </section>
+  );
+}
+
+function UpgradeImpactPreview({
+  projection,
+  label,
+  itemId,
+}: {
+  projection: PipelineImpactProjection;
+  label: string;
+  itemId: string;
+}) {
+  const rows = getImpactRows(projection);
+  const primary =
+    rows.find((row) => Math.abs(row.after - row.before) >= 0.0001) ?? rows[0]!;
+  const delta = impactDelta(
+    primary.before,
+    primary.after,
+    primary.digits,
+    primary.suffix,
+    primary.inverse ?? false,
+  );
   return (
     <figure
       className="upgrade-impact"
@@ -3460,25 +3510,35 @@ function UpgradeImpactPreview({
       aria-label={`${label} projected pipeline impact`}
     >
       <figcaption>
-        <span className="eyebrow">Projected impact</span>
+        <span className="eyebrow">Impact</span>
         <strong>
           {projection.placement === "replace" ? "→" : "+"}{" "}
           {projection.targetSlotName}
         </strong>
       </figcaption>
       <div className="upgrade-impact-summary">
-        {rows.slice(0, 3).map(renderRow)}
+        <div className="upgrade-impact-row upgrade-impact-primary">
+          <span>
+            {primary.id === "reliability" ? "Reliab." : primary.label}
+          </span>
+          <span className="upgrade-impact-values">
+            {impactValue(primary.before, primary.digits, primary.suffix)}
+            <b aria-hidden="true">→</b>
+            {impactValue(primary.after, primary.digits, primary.suffix)}
+          </span>
+          <strong className={delta.tone}>{delta.text}</strong>
+        </div>
+        <div className="upgrade-impact-row upgrade-impact-context">
+          <span>Scope</span>
+          <span className="upgrade-impact-values">Same workload</span>
+          <strong className="flat">Compare</strong>
+        </div>
       </div>
-      <details className="upgrade-impact-details">
-        <summary>More signals</summary>
-        <div>{rows.slice(3).map(renderRow)}</div>
-      </details>
-      <small>
-        Same workload ·{" "}
-        {projection.replacedModuleId
-          ? "replaces current module"
-          : "uses the next compatible position"}
-      </small>
+      <small>Full impact in Compare</small>
+      <span className="visually-hidden">
+        Throughput and all secondary impact signals are available in Compare
+        details.
+      </span>
     </figure>
   );
 }
@@ -3576,6 +3636,7 @@ function RigUpgradeCard({
         onOpen={onOpenDetails}
         onClose={onCloseDetails}
       >
+        {impact ? <UpgradeImpactDetails projection={impact} /> : null}
         <dl className="stat-grid">
           <div>
             <dt>Compute</dt>
@@ -3773,6 +3834,7 @@ function ModuleUpgradeCard({
         onOpen={onOpenDetails}
         onClose={onCloseDetails}
       >
+        {impact ? <UpgradeImpactDetails projection={impact} /> : null}
         <dl className="stat-grid module-stats">
           <div>
             <dt>Compatibility</dt>

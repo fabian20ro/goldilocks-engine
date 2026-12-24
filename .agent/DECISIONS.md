@@ -3433,3 +3433,21 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
 - **Text boundary:** At 200% text the compact card keeps the target stage and
   primary before/after comparison visible, while the long explanation and
   secondary signal rows remain available through existing details surfaces.
+
+## D-135 — Inline pipeline flow and truthful compact impact disclosure
+
+- **Flow boundary:** The data-flow track is a child of the existing dispatch
+  strip. It overlays that instrument's reserved band and never creates a new
+  Build section or increases the rail's layout height. Packet visibility and
+  motion still derive from the real active task; idle, paused, reduced-motion,
+  and failure states remain measured rather than animated placeholders.
+- **Impact boundary:** A compact upgrade card shows one changed metric as a
+  readable before → after value plus the same-workload scope. The existing
+  Compare disclosure owns the complete projection (throughput, reliability,
+  cost, latency, memory, and predicted quality) and the existing purchase /
+  placement semantics remain unchanged.
+- **Portrait boundary:** The visible Compare affordance is short at narrow
+  widths but retains its full accessible name and a 44px target. The fixed
+  compact Build bay is 205px including its border at 320/393px, leaving the
+  dispatch track, two 44px module controls, and the rail above bottom
+  navigation, including the active expansion stage.
