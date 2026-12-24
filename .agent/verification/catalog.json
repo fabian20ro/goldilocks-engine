@@ -1781,6 +1781,36 @@
         ".agent/DECISIONS.md"
       ],
       "note": "The previously accepted Machine Specialization 320px/32px Apply boundary regresses on this candidate: the Apply button ends 0.766 CSS pixels below the fixed navigation clearance asserted by the retained independent probe."
+    },
+    {
+      "id": "V-215-001",
+      "match": { "exact": ["V-215-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/App.tsx",
+        "src/ui/styles.css",
+        "tests/e2e/round-123-surface-sweep.spec.ts",
+        "tests/e2e/verifier-round-121-compact.spec.ts",
+        "tests/e2e/verifier-round-123-independent.spec.ts",
+        "tests/e2e/verifier-round-128-independent.spec.ts",
+        ".agent/DECISIONS.md"
+      ],
+      "note": "At 393px with 200% text, the locked Auto Upgrades header preview adds a three-pixel fixed-deck overflow: the Upgrades region reports scrollHeight 673 against a 670px region and the retained compact/surface sweeps fail."
+    },
+    {
+      "id": "V-215-002",
+      "match": { "exact": ["V-215-002"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/App.tsx",
+        "src/ui/progressionDiscoveryMap.tsx",
+        "src/ui/styles.css",
+        "tests/e2e/verifier-round-128-independent.spec.ts",
+        ".agent/DECISIONS.md"
+      ],
+      "note": "The new NEXT discovery summary is rendered underneath the durable recovery notice. At both 320px and 393px recovery probes report the visible NEXT/Earn control as covered by the notice, violating the non-modal recovery reachability boundary."
     }
   ],
   "supersededProbes": [
