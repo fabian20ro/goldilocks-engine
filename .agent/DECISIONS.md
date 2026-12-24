@@ -3371,3 +3371,33 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   credited outcomes that cannot replay the stage history. Existing D-109
   local-consistency semantics remain: coherent fully rewritten local fields
   are outside the threat model, but arbitrary partial rewrites fail closed.
+
+## D-132 — Progression disclosure, earned room layers, and economy guardrails
+
+- **Disclosure boundary:** A fresh run keeps the actionable starter route in
+  view and exposes one compact `NEXT` discovery control. Distant systems remain
+  previewable in the optional map, but Research, World, Automation, and Prestige
+  controls use real durable gates and only appear when their prerequisites are
+  met. A completed route reports `ONLINE`; it never renders a misleading next
+  step. Owned and installed modules remain distinct in the selector.
+- **Visual boundary:** Bedroom, Bench, Studio, and Lab are earned room states.
+  The paid module adds a visible circuit-card layer; expansion/research/lab add
+  rack, cable, and lab hardware layers over the original art. The rail shows
+  the current and nearest physical milestone; farther labels stay in the map.
+  Portrait telemetry is moved to the lower-left gutter so it cannot collide
+  with the discovery control or art status.
+- **Navigation boundary:** The eight stable destinations remain reachable and
+  keep their existing aria labels, but locked Research/Lab/World tabs become
+  muted icon-only previews during onboarding. Their titles identify the locked
+  surface, and labels return after the real durable gate opens. Locked Research
+  keeps a compact four-cell decision summary so existing browsing/evidence
+  contracts remain intact without restoring the former text-heavy deck.
+- **Economy boundary:** The first meaningful module remains $4 and lands in
+  3 successful jobs; the used rig remains $14 and lands by job 15. Expansion I
+  stays $45 for capital-ledger compatibility; a measured batch reliability lift
+  from 0.80 to 0.82 brings the established 41-seed sweep into 11.16–14.77h
+  without erasing the risky route. Batch recovery is 0.12/h (up from 0.09/h),
+  still below burst saturation; fresh strategy nets remain distinct: starter
+  $1.239, batch $1.463, long-document −$0.065. Full catalogue lands in
+  29.12–35.59h. These bounds are asserted by the progression balance tests and
+  printed by `npm run balance:progression`.

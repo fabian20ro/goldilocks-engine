@@ -216,20 +216,24 @@ export function presentResearchDecision(
   );
   return decision("Research", {
     currentState: !recognized
-      ? "The frontier is not recognized; no project can be inspected yet."
+      ? "Not recognized · the first question is hidden."
       : active
         ? `${active.projectId} is measuring at ${active.elapsedHours.toFixed(2)}h.`
         : state.research.goal
           ? "A player-authored research goal is saved and ready for inspection."
           : "A research goal is required before an experiment can start.",
-    consequence: active
-      ? "The active experiment consumes bounded compute and may succeed, fail usefully, or reveal a narrower question."
-      : "Evidence inspection narrows uncertainty and can reveal the next strategic option; failure retains reusable knowledge.",
-    costOrRisk: active
-      ? "Cost / risk: measurement duration and committed cost remain live in the project record."
-      : "Cost / risk: project ranges, expertise, prerequisites, and failed-work reuse stay visible before commitment.",
+    consequence: !recognized
+      ? "One settled delivery reveals the first evidence question."
+      : active
+        ? "The active experiment consumes bounded compute and may succeed, fail usefully, or reveal a narrower question."
+        : "Evidence inspection narrows uncertainty and can reveal the next strategic option; failure retains reusable knowledge.",
+    costOrRisk: !recognized
+      ? "Gate: 1 delivery or 0.15 reputation."
+      : active
+        ? "Cost / risk: measurement duration and committed cost remain live in the project record."
+        : "Cost / risk: project ranges, expertise, prerequisites, and failed-work reuse stay visible before commitment.",
     nextAction: !recognized
-      ? "Complete one accepted delivery to unlock the first research question."
+      ? "Queue one starter delivery, then return."
       : active
         ? "Keep the team intact until measurement completes."
         : !state.research.goal

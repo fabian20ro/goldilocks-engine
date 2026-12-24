@@ -956,6 +956,504 @@ html[data-text-scale="large"] .auto-routing-preview strong {
   }
 }
 
+/* -------------------------------------------------------------------------
+   Round 214 progression map
+   The room remains the primary visual. A small earned rail and one optional
+   lock preview make the next gate legible without adding another destination
+   or pushing the Build controls below the fold.
+   ------------------------------------------------------------------------- */
+.build-content > .workstation-stage {
+  overflow: hidden;
+}
+
+.build-content > .workstation-stage:has(.progression-discovery[open]) {
+  overflow: visible;
+  z-index: 20;
+}
+
+.build-content > .workstation-stage .workshop-upgrade-glow {
+  position: absolute;
+  z-index: 1;
+  top: 31%;
+  left: 44%;
+  width: 14%;
+  height: 22%;
+  border: 1px solid rgb(246 213 139 / 0%);
+  border-radius: 45% 45% 30% 30%;
+  background: rgb(246 213 139 / 0%);
+  box-shadow: none;
+  opacity: 0;
+  pointer-events: none;
+  transform: rotate(-8deg);
+  transition:
+    opacity 180ms ease,
+    background 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.build-content
+  > .workstation-stage[data-workstation-upgrade="true"]
+  .workshop-upgrade-glow {
+  border-color: rgb(246 213 139 / 52%);
+  background: linear-gradient(
+    135deg,
+    rgb(246 213 139 / 24%),
+    rgb(139 201 217 / 22%)
+  );
+  box-shadow: 0 0 1.1rem rgb(246 213 139 / 40%);
+  opacity: 1;
+}
+
+.build-content > .workstation-stage .workshop-rig-layers {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.build-content > .workstation-stage .workshop-rig-layers > span {
+  position: absolute;
+  display: none;
+  border: 1px solid rgb(139 201 217 / 62%);
+  background: linear-gradient(135deg, rgb(15 34 48 / 86%), rgb(31 57 70 / 74%));
+  box-shadow:
+    inset 0 0 0 1px rgb(246 213 139 / 15%),
+    0 0 0.6rem rgb(139 201 217 / 18%);
+}
+
+.build-content
+  > .workstation-stage[data-workshop-stage="expansion"]
+  .rig-layer-card,
+.build-content
+  > .workstation-stage[data-workshop-stage="research"]
+  .rig-layer-card,
+.build-content
+  > .workstation-stage[data-workshop-stage="laboratory"]
+  .rig-layer-card {
+  display: block;
+  right: 23%;
+  bottom: 17%;
+  width: 7%;
+  height: 18%;
+  border-radius: 0.18rem;
+}
+
+.build-content
+  > .workstation-stage[data-workstation-upgrade="true"]
+  .rig-layer-card {
+  display: block;
+  right: 23%;
+  bottom: 17%;
+  width: 7%;
+  height: 18%;
+  border-color: rgb(246 213 139 / 74%);
+  background: linear-gradient(135deg, rgb(29 53 67 / 92%), rgb(56 78 82 / 88%));
+  box-shadow:
+    inset 0 0 0 1px rgb(246 213 139 / 26%),
+    0 0 0.9rem rgb(246 213 139 / 35%);
+}
+
+.build-content
+  > .workstation-stage[data-workshop-stage="expansion"]
+  .rig-layer-card::after,
+.build-content
+  > .workstation-stage[data-workshop-stage="research"]
+  .rig-layer-card::after,
+.build-content
+  > .workstation-stage[data-workshop-stage="laboratory"]
+  .rig-layer-card::after {
+  position: absolute;
+  top: 22%;
+  right: 18%;
+  width: 0.28rem;
+  height: 0.28rem;
+  border-radius: 50%;
+  background: #f6d58b;
+  box-shadow: 0 0 0.55rem #f6d58b;
+  content: "";
+}
+
+.build-content
+  > .workstation-stage[data-workshop-stage="expansion"]
+  .rig-layer-rack,
+.build-content
+  > .workstation-stage[data-workshop-stage="research"]
+  .rig-layer-rack,
+.build-content
+  > .workstation-stage[data-workshop-stage="laboratory"]
+  .rig-layer-rack {
+  display: block;
+  right: 13%;
+  bottom: 15%;
+  width: 3.5%;
+  height: 27%;
+  border-radius: 0.12rem;
+}
+
+.build-content
+  > .workstation-stage[data-workshop-stage="research"]
+  .rig-layer-lab,
+.build-content
+  > .workstation-stage[data-workshop-stage="laboratory"]
+  .rig-layer-lab {
+  display: block;
+  right: 7%;
+  bottom: 18%;
+  width: 4.5%;
+  height: 14%;
+  border-color: rgb(246 213 139 / 62%);
+  background: linear-gradient(
+    135deg,
+    rgb(246 213 139 / 30%),
+    rgb(139 201 217 / 22%)
+  );
+}
+
+.build-content
+  > .workstation-stage[data-workshop-stage="laboratory"]
+  .rig-layer-lab {
+  width: 7%;
+  height: 21%;
+  box-shadow:
+    inset 0 0 0 1px rgb(246 213 139 / 38%),
+    0 0 0.85rem rgb(246 213 139 / 28%);
+}
+
+.build-content
+  > .workstation-stage[data-workshop-stage="expansion"]
+  .rig-layer-cable,
+.build-content
+  > .workstation-stage[data-workshop-stage="research"]
+  .rig-layer-cable,
+.build-content
+  > .workstation-stage[data-workshop-stage="laboratory"]
+  .rig-layer-cable {
+  display: block;
+  right: 19%;
+  bottom: 12%;
+  width: 11%;
+  height: 0.18rem;
+  border: 0;
+  border-bottom: 1px solid rgb(246 213 139 / 68%);
+  background: transparent;
+  box-shadow: none;
+  transform: rotate(12deg);
+}
+
+.build-content > .workstation-stage .workstation-stage-steps {
+  position: absolute;
+  z-index: 5;
+  top: 0.55rem;
+  left: 0.6rem;
+  display: flex;
+  gap: 0.28rem;
+  align-items: center;
+  max-width: calc(100% - 6.2rem);
+  pointer-events: none;
+}
+
+.build-content > .workstation-stage .workstation-stage-steps > span {
+  display: inline-flex;
+  gap: 0.16rem;
+  align-items: center;
+  min-width: 0;
+  padding: 0.22rem 0.28rem;
+  border: 1px solid rgb(139 201 217 / 34%);
+  border-radius: 0.3rem;
+  background: rgb(8 14 26 / 76%);
+  color: #b6dce4;
+  font-size: clamp(8px, 1.55vw, 10px);
+  letter-spacing: 0.03em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.build-content > .workstation-stage .workstation-stage-steps i {
+  width: 0.34rem;
+  height: 0.34rem;
+  flex: 0 0 auto;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.build-content > .workstation-stage .workstation-stage-steps .is-earned {
+  border-color: rgb(139 201 217 / 68%);
+  color: #c9e8e9;
+}
+
+.build-content > .workstation-stage .workstation-stage-steps .is-earned i,
+.build-content > .workstation-stage .workstation-stage-steps .is-current i {
+  background: currentColor;
+  box-shadow: 0 0 0.45rem currentColor;
+}
+
+.build-content > .workstation-stage .workstation-stage-steps .is-current {
+  border-color: rgb(246 213 139 / 74%);
+  color: #f6d58b;
+}
+
+.build-content > .workstation-stage .workstation-stage-steps .is-locked {
+  border-color: rgb(139 201 217 / 18%);
+  color: rgb(182 220 228 / 48%);
+}
+
+.build-content > .workstation-stage .workstation-stage-steps b {
+  overflow: hidden;
+  max-width: 2.7rem;
+  font-size: inherit;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.build-content > .workstation-stage .workstation-next-gate {
+  position: absolute;
+  z-index: 5;
+  bottom: 0.52rem;
+  left: 0.6rem;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.12rem 0.28rem;
+  min-width: 0;
+  max-width: calc(100% - 7rem);
+  padding: 0.28rem 0.36rem;
+  border: 1px solid rgb(246 213 139 / 54%);
+  border-radius: 0.35rem;
+  background: rgb(8 14 26 / 84%);
+  color: #f5efe5;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: clamp(8px, 1.55vw, 10px);
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.build-content > .workstation-stage .workstation-next-gate span {
+  color: #f6d58b;
+  font-weight: 800;
+}
+
+.build-content > .workstation-stage .workstation-next-gate strong {
+  overflow: hidden;
+  color: #f5efe5;
+  font-size: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.build-content > .workstation-stage .workstation-next-gate small {
+  grid-column: 2;
+  overflow: hidden;
+  color: #b6dce4;
+  font-size: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.build-content > .workstation-stage .progression-discovery {
+  position: absolute;
+  z-index: 8;
+  top: 0.42rem;
+  right: 0.5rem;
+  width: 5.2rem;
+  color: #f5efe5;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: clamp(8px, 1.55vw, 10px);
+}
+
+.build-content > .workstation-stage .progression-discovery > summary {
+  display: flex;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0.24rem 0.3rem;
+  border: 1px solid rgb(139 201 217 / 54%);
+  border-radius: 0.35rem;
+  background: rgb(8 14 26 / 82%);
+  color: #c9e8e9;
+  font-weight: 850;
+  letter-spacing: 0.03em;
+  text-align: center;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.build-content > .workstation-stage .progression-discovery > summary::marker {
+  content: "";
+}
+
+.build-content > .workstation-stage .progression-discovery[open] > summary {
+  border-color: rgb(246 213 139 / 72%);
+  color: #f6d58b;
+}
+
+.build-content > .workstation-stage .progression-discovery-popover {
+  position: absolute;
+  top: 3rem;
+  right: 0;
+  width: min(17rem, calc(100vw - 1rem));
+  padding: 0.55rem;
+  border: 1px solid rgb(139 201 217 / 58%);
+  border-radius: 0.5rem;
+  background: #0c1523;
+  box-shadow: 0 0.5rem 1.4rem rgb(3 7 15 / 68%);
+}
+
+.progression-discovery-heading {
+  display: grid;
+  gap: 0.1rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid rgb(139 201 217 / 22%);
+}
+
+.progression-discovery-heading strong {
+  color: #f6d58b;
+  font-size: 0.72rem;
+}
+
+.progression-discovery-heading small,
+.progression-discovery-note {
+  color: #b6dce4;
+  font-size: 0.58rem;
+  line-height: 1.35;
+}
+
+.progression-discovery-popover ol {
+  display: grid;
+  gap: 0.24rem;
+  margin: 0.45rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.progression-feature {
+  display: grid;
+  grid-template-columns: 0.55rem minmax(0, 1fr);
+  gap: 0.36rem;
+  align-items: center;
+  min-width: 0;
+  padding: 0.24rem 0.3rem;
+  border: 1px solid rgb(139 201 217 / 18%);
+  border-radius: 0.3rem;
+}
+
+.progression-feature-mark {
+  width: 0.48rem;
+  height: 0.48rem;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+
+.progression-feature > span:nth-child(2) {
+  display: grid;
+  gap: 0.08rem;
+  min-width: 0;
+}
+
+.progression-feature strong,
+.progression-feature small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.progression-feature strong {
+  font-size: 0.62rem;
+}
+
+.progression-feature small {
+  color: #b6dce4;
+  font-size: 0.52rem;
+}
+
+.progression-feature-complete {
+  border-color: rgb(139 201 217 / 38%);
+  color: #c9e8e9;
+}
+
+.progression-feature-complete .progression-feature-mark,
+.progression-feature-current .progression-feature-mark,
+.progression-feature-available .progression-feature-mark {
+  background: currentColor;
+  box-shadow: 0 0 0.4rem currentColor;
+}
+
+.progression-feature-current {
+  border-color: rgb(246 213 139 / 58%);
+  color: #f6d58b;
+}
+
+.progression-feature-available {
+  color: #b6dce4;
+}
+
+.progression-feature-locked {
+  color: rgb(182 220 228 / 52%);
+}
+
+@media (max-width: 350px) {
+  .build-content > .workstation-stage .workstation-stage-steps {
+    max-width: calc(100% - 5.1rem);
+    gap: 0.16rem;
+  }
+
+  .build-content > .workstation-stage .workstation-stage-steps > span {
+    padding-inline: 0.2rem;
+  }
+
+  .build-content > .workstation-stage .workstation-stage-steps b {
+    max-width: 1.85rem;
+  }
+
+  .build-content > .workstation-stage .workstation-next-gate {
+    max-width: calc(100% - 5.8rem);
+  }
+}
+
+html[data-text-scale="large"]
+  .build-content
+  > .workstation-stage
+  .workstation-stage-steps
+  b {
+  display: none;
+}
+
+html[data-text-scale="large"]
+  .build-content
+  > .workstation-stage
+  .workstation-stage-steps {
+  gap: 0.18rem;
+}
+
+/* Locked previews keep the first useful fact and remove future command noise.
+   The exact disabled frontier action remains discoverable for keyboard and
+   assistive-tech users; the large roster/slider only appears after recognition. */
+.progression-locked-team .research-team-summary,
+.progression-locked-team .research-compute-control,
+.progression-locked-team .researcher-list,
+.progression-locked-team .research-knowledge {
+  display: none;
+}
+
+.progression-locked-surface .progression-lock-cue,
+.progression-locked-preview {
+  padding: 0.38rem;
+  border: 1px solid rgb(139 201 217 / 22%);
+  border-radius: 0.35rem;
+  background: #101d2c;
+}
+
+.progression-locked-preview {
+  display: grid;
+  gap: 0.38rem;
+}
+
+.progression-locked-preview .text-action {
+  justify-self: start;
+}
+
 /* Focal-scene polish after the legacy compact recipes. */
 .build-content > .workstation-stage .workstation-copy strong {
   display: -webkit-box;
@@ -25857,5 +26355,278 @@ html[data-text-scale="large"]
   .laboratory-megaproject-choices .text-action span {
     font-size: 8px;
     line-height: 1.05;
+  }
+}
+
+/* Final cascade for the earned physical layers. The compact-art recipes above
+   intentionally hide scene children; these selectors come last so the paid
+   module and later room hardware can be seen over the inline art. */
+.build-content > .workstation-stage .bedroom-scene > .workshop-upgrade-glow,
+.build-content > .workstation-stage .bedroom-scene > .workshop-rig-layers {
+  display: block;
+}
+
+.build-content
+  > .workstation-stage[data-workstation-upgrade="true"]
+  .rig-layer-card,
+.build-content
+  > .workstation-stage[data-workshop-stage="expansion"]
+  .rig-layer-card,
+.build-content
+  > .workstation-stage[data-workshop-stage="research"]
+  .rig-layer-card,
+.build-content
+  > .workstation-stage[data-workshop-stage="laboratory"]
+  .rig-layer-card,
+.build-content
+  > .workstation-stage[data-workshop-stage="expansion"]
+  .rig-layer-rack,
+.build-content
+  > .workstation-stage[data-workshop-stage="research"]
+  .rig-layer-rack,
+.build-content
+  > .workstation-stage[data-workshop-stage="laboratory"]
+  .rig-layer-rack,
+.build-content
+  > .workstation-stage[data-workshop-stage="expansion"]
+  .rig-layer-cable,
+.build-content
+  > .workstation-stage[data-workshop-stage="research"]
+  .rig-layer-cable,
+.build-content
+  > .workstation-stage[data-workshop-stage="laboratory"]
+  .rig-layer-cable,
+.build-content
+  > .workstation-stage[data-workshop-stage="research"]
+  .rig-layer-lab,
+.build-content
+  > .workstation-stage[data-workshop-stage="laboratory"]
+  .rig-layer-lab {
+  display: block;
+}
+
+/* Round 214 compact disclosure pass: the stage rail keeps only the next
+   physical milestone in view; the optional map owns the one next-gate prompt.
+   Telemetry sits in the lower-left gutter so it cannot collide with that map
+   or the art status plate. */
+.build-content
+  > .workstation-stage
+  .workstation-stage-steps
+  > .is-locked
+  ~ .is-locked {
+  display: none;
+}
+
+.build-content > .workstation-stage .progression-discovery {
+  width: 7.2rem;
+}
+
+.build-content > .workstation-stage .progression-discovery > summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 44px;
+  gap: 0.08rem 0.24rem;
+  align-content: center;
+  justify-content: stretch;
+  padding: 0.22rem 0.32rem;
+  text-align: left;
+}
+
+.build-content > .workstation-stage .progression-discovery > summary span {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: center;
+  color: #f6d58b;
+  font-size: 0.48rem;
+  font-weight: 850;
+  letter-spacing: 0.04em;
+}
+
+.build-content > .workstation-stage .progression-discovery > summary strong,
+.build-content > .workstation-stage .progression-discovery > summary small {
+  grid-column: 2;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.build-content > .workstation-stage .progression-discovery > summary strong {
+  grid-row: 1;
+  color: #f5efe5;
+  font-size: 0.58rem;
+  line-height: 1;
+}
+
+.build-content > .workstation-stage .progression-discovery > summary small {
+  grid-row: 2;
+  color: #b6dce4;
+  font-size: 0.4rem;
+  line-height: 1;
+}
+
+.build-content > .workstation-stage .workstation-readout {
+  top: auto;
+  right: auto;
+  bottom: 0.5rem;
+  left: 0.58rem;
+  display: flex;
+  width: auto;
+  max-width: calc(100% - 9rem);
+  min-width: 0;
+  gap: 0.18rem;
+  align-items: center;
+  padding: 0;
+  border-left: 0;
+  text-align: left;
+}
+
+.build-content > .workstation-stage .workstation-readout span {
+  display: grid;
+  grid-template-columns: auto;
+  gap: 0.04rem;
+  min-width: 0;
+  padding: 0.14rem 0.2rem;
+  border: 1px solid rgb(139 201 217 / 30%);
+  border-radius: 0.25rem;
+  background: rgb(8 14 26 / 78%);
+  text-align: left;
+}
+
+.build-content > .workstation-stage .workstation-readout b {
+  overflow: hidden;
+  font-size: 0.48rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.build-content > .workstation-stage .workstation-readout small {
+  color: #b6dce4;
+  font-size: 0.38rem;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+@media (max-width: 350px) {
+  .build-content > .workstation-stage .progression-discovery {
+    width: 6.8rem;
+  }
+
+  .build-content > .workstation-stage .workstation-readout {
+    max-width: calc(100% - 8.3rem);
+    gap: 0.12rem;
+  }
+
+  .build-content > .workstation-stage .workstation-readout span {
+    padding-inline: 0.15rem;
+  }
+}
+
+html[data-text-scale="large"]
+  .build-content
+  > .workstation-stage
+  .progression-discovery
+  > summary {
+  font-size: 10px;
+}
+
+html[data-text-scale="large"]
+  .build-content
+  > .workstation-stage
+  .workstation-readout {
+  max-width: calc(100% - 8rem);
+  gap: 0.14rem;
+}
+
+/* Starter navigation keeps every destination reachable for browsing and
+   locked previews, but gives the first five actionable surfaces the label
+   budget. Research, Lab, and World remain icon targets with an explicit title
+   until their durable gates open. */
+.bottom-nav[data-progression-mode="starter"] {
+  grid-template-columns: repeat(5, minmax(44px, 1fr)) repeat(3, 44px);
+}
+
+.bottom-nav[data-progression-mode="starter"] button[data-nav-preview="true"] {
+  color: rgb(168 181 197 / 58%);
+}
+
+.bottom-nav[data-progression-mode="starter"]
+  button[data-nav-preview="true"]
+  > .tab-label {
+  display: none;
+}
+
+.bottom-nav[data-progression-mode="starter"]
+  button[data-nav-preview="true"]
+  > .semantic-glyph {
+  filter: grayscale(0.7) drop-shadow(0 2px 0 #050806);
+}
+
+.research-hero-locked > .destination-decision {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.18rem;
+  margin-top: 0.35rem;
+  padding: 0.3rem;
+}
+
+.research-hero-locked > .destination-decision > div {
+  min-width: 0;
+  gap: 0.08rem;
+  padding: 0.24rem;
+}
+
+.research-hero-locked > .destination-decision strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.54rem;
+  line-height: 1.12;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.research-hero-locked > .destination-decision .destination-details-hint {
+  grid-column: 1 / -1;
+  font-size: 0.46rem;
+}
+
+.research-hero-locked > p {
+  max-width: 32rem;
+  margin-bottom: 0.42rem;
+}
+
+.research-hero-locked .locked-state {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.14rem 0.5rem;
+  padding: 0.45rem 0.55rem;
+}
+
+.research-hero-locked .locked-state strong,
+.research-hero-locked .locked-state .locked-state-action {
+  grid-column: 1 / -1;
+}
+
+.research-hero-locked .locked-state span,
+.research-hero-locked .locked-state small {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.54rem;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 350px) {
+  .bottom-nav[data-progression-mode="starter"] {
+    grid-template-columns: repeat(5, minmax(44px, 1fr)) repeat(3, 44px);
+  }
+
+  .research-hero-locked > p {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 }

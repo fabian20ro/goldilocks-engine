@@ -246,6 +246,26 @@ export function ResearchView({ state, command }: ResearchViewProps) {
   const [breakthroughsOpen, setBreakthroughsOpen] = useState(false);
   const recognized = researchRecognition(contextFor(state));
   const team = researchTeamProfile(state.research.teamMemberIds);
+  const compactRecognitionProgress = researchUnlockRequirements(
+    contextFor(state),
+  )
+    .requirements.map((item) =>
+      item
+        .replaceAll("accepted delivery", "delivery")
+        .replaceAll("successful jobs", "jobs")
+        .replaceAll("reputation", "rep"),
+    )
+    .join(" · ");
+  const decision = recognized
+    ? presentResearchDecision(state)
+    : {
+        ...presentResearchDecision(state),
+        currentState: "Not recognized · the first question is hidden.",
+        consequence:
+          "One settled delivery reveals the first evidence question.",
+        costOrRisk: "Gate: 1 delivery or 0.15 reputation.",
+        nextAction: "Queue one starter delivery, then return.",
+      };
   const visibleProjects = researchProjects.filter((project) =>
     state.research.frontier.discoveredProjectIds.includes(project.id),
   );
@@ -269,30 +289,36 @@ export function ResearchView({ state, command }: ResearchViewProps) {
         </ItemDetailsDisclosure>
       }
     >
-      <section className="panel research-hero" aria-labelledby="research-title">
+      <section
+        className={`panel research-hero ${recognized ? "" : "research-hero-locked"}`}
+        aria-labelledby="research-title"
+        data-progressive-state={recognized ? "open" : "locked"}
+      >
         <span className="eyebrow">Milestone 4 · evidence before certainty</span>
         <h2 id="research-title">Research console</h2>
         <p>
-          The frontier is partly hidden. Inspect evidence, assemble people with
-          complementary strengths, and spend one bounded experiment at a time. A
-          failure can still improve the next decision.
+          {recognized
+            ? "The frontier is partly hidden. Inspect evidence, assemble people with complementary strengths, and spend one bounded experiment at a time. A failure can still improve the next decision."
+            : "One accepted delivery opens the first evidence question. Keep the starter route visible; no research command is available yet."}
         </p>
         {!recognized ? (
           <div className="research-locked" role="status">
             <LockedState
               title="Research is not recognized yet."
-              requirement="First Recognition: one accepted delivery or 0.15 reputation."
-              progress={researchUnlockRequirements(
-                contextFor(state),
-              ).requirements.join(" · ")}
-              nextAction="Complete one accepted delivery or build reputation; the bottom Research tab remains the only route."
+              requirement="1 delivery or 0.15 rep."
+              progress={compactRecognitionProgress}
+              nextAction="Queue one starter delivery, then return."
             />
           </div>
         ) : null}
-        <DecisionSummary decision={presentResearchDecision(state)} />
+        <DecisionSummary decision={decision} />
       </section>
 
-      <section className="panel" aria-labelledby="research-goal-title">
+      <section
+        className={`panel ${recognized ? "" : "progression-locked-surface"}`}
+        aria-labelledby="research-goal-title"
+        data-progressive-state={recognized ? "open" : "locked"}
+      >
         <div className="section-heading">
           <div>
             <span className="eyebrow">Player-authored direction</span>
@@ -329,6 +355,11 @@ export function ResearchView({ state, command }: ResearchViewProps) {
             </button>
           </div>
         </form>
+        {!recognized ? (
+          <p className="progression-lock-cue">
+            Recognition opens this goal, the frontier, and the team together.
+          </p>
+        ) : null}
         <p className="pending-decision">
           <strong>Pending decision:</strong> {state.research.pendingDecision}
         </p>
@@ -364,23 +395,48 @@ export function ResearchView({ state, command }: ResearchViewProps) {
           </div>
           <span className="choice-stat">{visibleProjects.length} visible</span>
         </div>
-        <div className="research-project-list">
-          {visibleProjects.map((project) => (
-            <ProjectCard
-              key={project.id}
-              project={project}
-              state={state}
-              command={command}
+        {!recognized ? (
+          <div className="progression-locked-preview">
+            <LockedState
+              title="Questions unlock after First Recognition."
+              requirement="One accepted delivery or 0.15 reputation"
+              progress={researchUnlockRequirements(
+                contextFor(state),
+              ).requirements.join(" · ")}
+              nextAction="Finish one visible starter route, then return to inspect the first question."
             />
-          ))}
-        </div>
+            <button
+              type="button"
+              className="text-action"
+              disabled
+              aria-label="Inspect evidence for Context Reconstruction"
+            >
+              Inspect evidence for Context Reconstruction
+            </button>
+          </div>
+        ) : (
+          <div className="research-project-list">
+            {visibleProjects.map((project) => (
+              <ProjectCard
+                key={project.id}
+                project={project}
+                state={state}
+                command={command}
+              />
+            ))}
+          </div>
+        )}
         <p className="research-frontier-note">
           More questions appear only when evidence, prerequisites, or useful
           failures justify them. No omniscient project list.
         </p>
       </section>
 
-      <section className="panel" aria-labelledby="research-team-title">
+      <section
+        className={`panel ${recognized ? "" : "progression-locked-surface progression-locked-team"}`}
+        aria-labelledby="research-team-title"
+        data-progressive-state={recognized ? "open" : "locked"}
+      >
         <div className="section-heading">
           <div>
             <span className="eyebrow">People are processors</span>
@@ -390,7 +446,17 @@ export function ResearchView({ state, command }: ResearchViewProps) {
             Chemistry {team.chemistry.toFixed(2)}
           </span>
         </div>
-        <p className="research-team-summary">
+        {!recognized ? (
+          <LockedState
+            title="Research team locked"
+            requirement="First Recognition unlocks the roster and compute allocation."
+            progress={researchUnlockRequirements(
+              contextFor(state),
+            ).requirements.join(" · ")}
+            nextAction="Complete the recognition gate above; no researcher is recruited automatically."
+          />
+        ) : null}
+        <p className={recognized ? "research-team-summary" : "visually-hidden"}>
           Execution {team.execution.toFixed(2)} · depth {team.depth.toFixed(2)}{" "}
           · mentorship {team.mentorship.toFixed(2)} · integrity{" "}
           {team.integrity.toFixed(2)}

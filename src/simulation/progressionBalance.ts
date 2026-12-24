@@ -16,10 +16,18 @@ import type { SimulationState } from "./types";
 
 export interface ProgressionBalanceResult {
   seed: number;
+  firstModuleCost: number;
   expansionHour: number;
   fullCatalogueHour: number;
   firstModuleSuccess: number;
+  firstModuleHour: number;
   firstRigSuccess: number;
+  firstRigHour: number;
+  starterRouteNet: number;
+  batchRouteNet: number;
+  longDocumentRouteNet: number;
+  batchQuoteAfterBurst: number;
+  batchQuoteAfterOneHourRecovery: number;
   singleWorkloadEventuallyNonpositive: boolean;
   rotationRestoresProfit: boolean;
   dispatchRotationFaster: boolean;
@@ -104,12 +112,15 @@ export function validateProgressionEconomy(
   // reproducible without exposing a player command that skips onboarding.
   let state = createEstablishedScenarioState(seed);
   let firstModuleSuccess = Number.POSITIVE_INFINITY;
+  let firstModuleHour = Number.POSITIVE_INFINITY;
   let firstRigSuccess = Number.POSITIVE_INFINITY;
+  let firstRigHour = Number.POSITIVE_INFINITY;
   let expansionHour = Number.POSITIVE_INFINITY;
   let fullCatalogueHour = Number.POSITIVE_INFINITY;
   const purchasableModules = modules.filter(
     (module) => module.purchaseCost > 0 && !module.projectRewardOnly,
   );
+  const firstModuleCost = getModuleCost("precision-cleaner");
 
   for (let attempt = 0; attempt < 500; attempt += 1) {
     state = applyCommand(state, {
@@ -120,9 +131,10 @@ export function validateProgressionEconomy(
 
     if (
       !state.ownedModuleIds.includes("precision-cleaner") &&
-      state.resources.money >= 4
+      state.resources.money >= firstModuleCost
     ) {
       firstModuleSuccess = state.jobs.completed;
+      firstModuleHour = getSimulationAgeHours(state);
       state = buyIfAffordable(state, "BUY_MODULE", "precision-cleaner");
     }
     if (
@@ -131,6 +143,7 @@ export function validateProgressionEconomy(
       state.resources.money >= 14
     ) {
       firstRigSuccess = state.jobs.completed;
+      firstRigHour = getSimulationAgeHours(state);
       state = buyIfAffordable(state, "BUY_HARDWARE", "used-gpu");
       state = applyCommand(state, {
         type: "EQUIP_HARDWARE",
@@ -196,13 +209,40 @@ export function validateProgressionEconomy(
     );
   const idle = tick(createInitialState(seed), 60);
   const dispatch = validateDispatchPlanEconomy(seed);
+  const strategyState = createEstablishedScenarioState(seed);
+  const batchStart = applyCommand(strategyState, {
+    type: "SET_WORKLOAD",
+    workloadId: "batch-classification",
+  });
+  const batchAfterBurst = runOneAcceptedTask(batchStart);
+  const batchRecovered = tick(batchAfterBurst, 60);
 
   return {
     seed: state.seed,
+    firstModuleCost,
     expansionHour,
     fullCatalogueHour,
     firstModuleSuccess,
+    firstModuleHour,
     firstRigSuccess,
+    firstRigHour,
+    starterRouteNet: Number(
+      expectedMargin(strategyState, "interactive-chat").toFixed(3),
+    ),
+    batchRouteNet: Number(
+      expectedMargin(strategyState, "batch-classification").toFixed(3),
+    ),
+    longDocumentRouteNet: Number(
+      expectedMargin(strategyState, "long-document").toFixed(3),
+    ),
+    batchQuoteAfterBurst: getWorkloadQuote(
+      batchAfterBurst,
+      "batch-classification",
+    ).grossQuote,
+    batchQuoteAfterOneHourRecovery: getWorkloadQuote(
+      batchRecovered,
+      "batch-classification",
+    ).grossQuote,
     singleWorkloadEventuallyNonpositive,
     rotationRestoresProfit,
     dispatchRotationFaster: dispatch.rotationFinishesFaster,
@@ -210,4 +250,8 @@ export function validateProgressionEconomy(
     noIdleMoney: idle.resources.money === 0,
     valid: isStateValid(state) && isStateValid(farm) && isStateValid(idle),
   };
+}
+
+function getModuleCost(moduleId: string): number {
+  return modules.find((item) => item.id === moduleId)?.purchaseCost ?? 0;
 }

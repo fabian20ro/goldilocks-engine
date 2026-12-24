@@ -598,8 +598,15 @@ export const workloads: readonly WorkloadSpec[] = [
     rewardReputation: 0.03,
     minimumQuote: 0.02,
     saturationPerSuccess: 0.05,
-    recoveryPerHour: 0.09,
-    deliveryReliabilityMultiplier: 0.8,
+    // Batch work is intentionally risky, but its market should recover enough
+    // between deliberate rotations to remain a viable alternative to the safe
+    // chat route.  The 0.03/h lift is still below the saturation of a queued
+    // burst and does not make unattended batching dominant.
+    recoveryPerHour: 0.12,
+    // A small reliability lift reduces avoidable early wipeouts without making
+    // batch work safe: it still carries a materially lower multiplier than the
+    // starter route and remains demand-sensitive.
+    deliveryReliabilityMultiplier: 0.82,
     unlock: { completedJobs: 0, reputation: 0 },
   },
   {

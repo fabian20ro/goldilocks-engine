@@ -9110,3 +9110,153 @@ is recorded below.
   balance lanes, build, production audit, root Chromium/PWA (460 tests), and
   Pages/offline (2 tests) passed. The M7B commercial gate remains explicitly
   blocked/parked under D-044; this is not an acceptance verdict.
+
+# Candidate handoff — Round 214 progressive disclosure, visual progression, and economy
+
+Implementation base: `0871b03cd52f476167e890dbae96bd6e074d6701`. Development
+candidate only; independent verification and publication remain pending.
+
+## Implemented behavior summary
+
+- Added a pure `selectProgressionDisclosure` selector with real durable gates
+  for starter work, first module, expansion, Research, World, Laboratory,
+  Auto Jobs/Auto Upgrades, and Prestige. It distinguishes owned from installed
+  modules, carries recovery-safe progress labels, and returns no `NEXT` after
+  every milestone is complete.
+- Simplified the Build hero to one compact `NEXT`/`ONLINE` discovery control.
+  The optional Unlock map previews locked systems without adding navigation or
+  duplicate commands. The physical rail shows the current plus nearest room
+  milestone; farther milestones stay in the map.
+- Research and World now use compact locked previews. Research keeps the exact
+  disabled evidence action reachable; the large frontier/team controls appear
+  only after recognition. World keeps the single safe-runtime preview until
+  recognition.
+- Earned room layers are visible over the original anime art: a paid module
+  adds a circuit card, expansion adds rack/cable detail, Research adds a lab
+  unit, and Laboratory enlarges the lab rig. Portrait telemetry moved away
+  from the discovery control and art status.
+- Added progression balance reporting and assertions covering first module,
+  first rig, expansion, full catalogue, route net margins, batch quote
+  recovery, idle-money safety, rotation tradeoffs, and valid state recovery.
+
+## Plan requirements covered
+
+- Progressive disclosure of initially locked features with real gates and
+  reachable previews.
+- Visual progression that materially changes the room as modules, expansion,
+  Research, and Laboratory milestones are earned.
+- Economy balancing with reproducible 41-seed bounds and preserved strategic
+  tradeoffs. D-132 records the product decisions; no `plan.md` or immutable
+  verifier report was edited.
+
+## Verifier findings resolved
+
+- No unresolved verifier finding IDs were present at the supplied accepted
+  round-213 base. This candidate adds focused regression coverage for the new
+  disclosure, ownership/installation, completion, portrait layout, reload, and
+  visual-layer seams.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck -- --pretty false
+npx vitest run src/ui/progressionDisclosure.test.ts \
+  src/ui/researchView.test.tsx src/ui/worldView.test.tsx \
+  src/simulation/progressionBalance.test.ts --coverage=false
+npm run balance:progression
+E2E_PORT=4174 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/progression-disclosure.spec.ts
+VERIFY_EVIDENCE_DIR=.cache/verification/round-214-final-pass \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" E2E_PORT=5443 \
+  ./scripts/verify --profile=development
+```
+
+Browser dependencies use the ignored repository-local Playwright cache;
+`scripts/run` and Playwright use deterministic loopback startup. The final
+canonical command is run once after all executable edits; its exact result is
+recorded below.
+
+## Important architectural decisions
+
+- Disclosure is derived from simulation state, not from a cosmetic badge or
+  client-only visit counter. Durable job, cash, reputation, research, lab,
+  automation, and prestige selectors remain compatible with old saves.
+- Locked surfaces preserve existing legitimate help, preview, and disabled
+  actions. Commands are not duplicated in the map, and completed milestones
+  cannot keep a stale next prompt.
+- Expansion I stays at `$45` for capital-ledger compatibility. Batch delivery
+  reliability is tuned from `0.80` to `0.82` and recovery to `0.12/h` after a
+  measured sweep. The first module and rig costs/gates stay unchanged;
+  long-document is intentionally negative at fresh demand, so rotation remains
+  a choice.
+- Room layers use independent DOM art layers keyed to earned state; the base
+  anime scene remains intact and no emoji or neon-green/purple treatment was
+  added.
+- Starter navigation preserves all eight stable destinations and their exact
+  aria labels for existing browsing contracts. Locked Research/Lab/World tabs
+  become muted icon-only previews during onboarding; titles still identify the
+  locked destination. After the durable gate opens, their normal labels return.
+- Locked Research keeps its native decision summary for browsing/tests but
+  compresses it to four short evidence cells; the goal/frontier/team controls
+  stay available on their own pager tabs and remain disabled until recognition.
+
+## Known limitations and risks
+
+- The optional map is intentionally dense when opened; default Build remains
+  compact. Its locked rows are preview-only and longer explanations remain in
+  the target surface Info disclosures.
+- The room art is an original layered composition over the supplied anime art,
+  not a new raster asset per milestone. At 320px, distant rail labels are
+  reduced to the current and nearest milestone to avoid horizontal overflow.
+- M7B WebKit/native/performance/commercial lanes remain parked under D-044.
+- Independent Verifier review and publication remain pending; this is not an
+  acceptance verdict.
+
+## Checks not run
+
+- Full-release commercial verification and hosted deployment remain out of
+  scope under D-044.
+- The full canonical gate is recorded below. No separate `npm run balance`
+  rerun outside that gate is needed; the focused progression lane passed. The
+  repaired canonical gate was not rerun after the final compact-nav copy pass;
+  the independent Verifier must exercise the exact committed SHA.
+
+## Focused evidence
+
+- `npm run typecheck -- --pretty false` — passed.
+- `npx vitest run src/ui/progressionDisclosure.test.ts src/ui/researchView.test.tsx src/ui/worldView.test.tsx src/simulation/progressionBalance.test.ts --coverage=false` — 4 files, 18 tests passed.
+- `npm run balance:progression` — 41 seeds, 0 failures; first module $4 at
+  3 jobs / 0.79–1.84h; first rig at 15 jobs / 3.68–7.09h; expansion
+  11.16–14.77h; full catalogue 29.12–35.59h; starter/batch/long net
+  `$1.239 / $1.463 / -$0.065`; batch quote 1.901→2.00 after one hour.
+- Economy comparison: pre-change progression was 11.07–15.26h to Expansion I,
+  29.83–35.34h to the full catalogue, with batch recovery `0.09/h`. Final
+  progression is 11.16–14.77h and 29.12–35.59h; batch recovery is `0.12/h`
+  plus delivery reliability `0.80→0.82`, while the $45 ledger price, $4 module,
+  and $14 rig contracts remain unchanged.
+- `E2E_PORT=4174 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/progression-disclosure.spec.ts --grep "fresh run"` — passed; inspected `output/playwright/round-214/progression-fresh-393.png` and `progression-lock-map-393.png`.
+- `E2E_PORT=4174 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/progression-disclosure.spec.ts --grep "first paid module"` — passed; inspected `progression-first-module-393.png`.
+- `E2E_PORT=4174 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/progression-disclosure.spec.ts --grep "earned expansion"` — passed at 320px with reload/text-scale checks; inspected `progression-advanced-320.png`.
+- `E2E_PORT=5446 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/progression-disclosure.spec.ts` — 3/3 passed after the compact starter nav and Research copy pass.
+- `E2E_PORT=5448 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/command-deck.spec.ts --grep "command deck geometry"` — 2/2 portrait geometry tests passed after restoring the compact locked decision summary.
+- `npx vitest run src/ui/editorial.test.ts --coverage=false` — 3 tests passed.
+
+## Final evidence
+
+- `.cache/verification/round-214-final` — preliminary canonical attempt. Catalog,
+  setup, format, lint, and typecheck passed; unit stopped with 6 failures
+  because the temporary `$40` expansion experiment conflicted with fixed `$45`
+  capital-ledger/investment assertions. Those assertions were preserved and
+  the product was repaired to keep `$45` while tuning batch reliability.
+- `.cache/verification/round-214-final-pass` — repaired canonical attempt.
+  Catalog, setup, format, lint, typecheck, unit (139 files / 994 tests), all
+  balance lanes, build, and production audit passed. Root Chromium/PWA started
+  its 502-test lane, but the output channel was abandoned while it was running;
+  the process tree was explicitly cleaned. Its log contains two early
+  `command-deck` failures from the pre-fix hidden Research summary; the focused
+  320/393 geometry rerun above passed after that repair. No second canonical
+  gate was run after the final compact-nav/editorial edits. Independent
+  verification remains required; this is not an acceptance verdict.

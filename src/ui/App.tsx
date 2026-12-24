@@ -182,6 +182,7 @@ import { ResearchView } from "./ResearchView";
 import { LaboratoryView } from "./LaboratoryView";
 import { WorldView } from "./WorldView";
 import { selectWorkshopStage } from "./workshopStage";
+import { selectProgressionDisclosure } from "./progressionDisclosure";
 // Inline the small local hero so the offline shell never depends on a late
 // network fetch for decorative art.
 import workshopArt from "../assets/night-workshop-anime.webp?inline";
@@ -274,6 +275,7 @@ function WorkstationHero({
   variant?: "header" | "stage";
 }) {
   const workshopStage = selectWorkshopStage(state);
+  const progression = selectProgressionDisclosure(state);
   const stageArt =
     workshopStage.id === "bedroom"
       ? workshopArt
@@ -338,6 +340,9 @@ function WorkstationHero({
       data-workstation-phase={phase.toLowerCase()}
       data-workstation-paused={paused ? "true" : "false"}
       data-workstation-processing={processing ? "true" : "false"}
+      data-workstation-upgrade={
+        progression.meaningfulModuleInstalled ? "true" : "false"
+      }
     >
       <div className="bedroom-scene" aria-hidden="true">
         <span className="workshop-art-bay">
@@ -350,6 +355,13 @@ function WorkstationHero({
             decoding="async"
           />
           <span className="workshop-art-shade" />
+        </span>
+        <span className="workshop-upgrade-glow" aria-hidden="true" />
+        <span className="workshop-rig-layers" aria-hidden="true">
+          <span className="rig-layer-card" />
+          <span className="rig-layer-rack" />
+          <span className="rig-layer-cable" />
+          <span className="rig-layer-lab" />
         </span>
         <span className="bedroom-window">
           <span className="window-stars" />
@@ -440,6 +452,93 @@ function WorkstationHero({
           <span className="workstation-base" />
         </span>
       </button>
+      <div
+        className="workstation-stage-steps"
+        aria-label={`Room progression: ${progression.physicalLabel}`}
+        data-testid="workstation-stage-steps"
+      >
+        {[
+          ["Desk", 0],
+          ["Bench", 1],
+          ["Studio", 2],
+          ["Lab", 3],
+        ].map(([label, rank]) => (
+          <span
+            className={
+              Number(rank) < progression.physicalRank
+                ? "is-earned"
+                : Number(rank) === progression.physicalRank
+                  ? "is-current"
+                  : "is-locked"
+            }
+            key={label}
+            title={
+              Number(rank) <= progression.physicalRank
+                ? `${label} milestone earned`
+                : `${label} milestone locked`
+            }
+          >
+            <i aria-hidden="true" />
+            <b>{label}</b>
+          </span>
+        ))}
+      </div>
+      <details
+        className="progression-discovery"
+        data-testid="feature-unlock-map"
+      >
+        <summary
+          data-testid="next-unlock"
+          aria-label={`Open feature unlock map: ${progression.next ? `${progression.current.label}, ${progression.current.progressLabel}` : "all milestones earned"}`}
+        >
+          <span>{progression.next ? "NEXT" : "ONLINE"}</span>
+          <strong>
+            {progression.next ? progression.current.shortLabel : "ALL OPEN"}
+          </strong>
+          <small>
+            {progression.next ? progression.current.progressLabel : "MAP"}
+          </small>
+        </summary>
+        <div className="progression-discovery-popover">
+          <div className="progression-discovery-heading">
+            <span className="eyebrow">
+              {progression.next ? "Next gate" : "Route status"}
+            </span>
+            <strong>
+              {progression.next
+                ? progression.current.label
+                : "All milestones earned"}
+            </strong>
+            <small>
+              {progression.next
+                ? progression.current.progressLabel
+                : "No hidden command remains"}
+            </small>
+          </div>
+          <ol>
+            {progression.features.map((item) => (
+              <li
+                className={`progression-feature progression-feature-${item.status}`}
+                key={item.id}
+              >
+                <span className="progression-feature-mark" aria-hidden="true" />
+                <span>
+                  <strong>{item.shortLabel}</strong>
+                  <small>{item.progressLabel}</small>
+                </span>
+                <span className="visually-hidden">
+                  {item.label}. {item.status}. Requirement: {item.requirement}.{" "}
+                  {item.hint}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <small className="progression-discovery-note">
+            Locked systems stay previewable here; their controls appear only
+            when the requirement is met.
+          </small>
+        </div>
+      </details>
       <div className="workstation-readout" aria-label="Workstation telemetry">
         <span>
           <b>{Math.round(state.metrics.thermalLoad)}W</b>
@@ -10005,6 +10104,15 @@ export function App() {
     (returnFeedback !== null ||
       !offlineAutomationEnabledOnReturn ||
       offlineAutomationAppliedOnReturn);
+  const progressionNav = selectProgressionDisclosure(state);
+  const compactNav = state.firstSession.step !== "complete";
+  const lockedNavIds = new Set<TabId>(
+    (["research", "laboratory", "world"] as const).filter((id) =>
+      progressionNav.features.some(
+        (feature) => feature.id === id && feature.status === "locked",
+      ),
+    ),
+  );
 
   return (
     <div
@@ -10248,6 +10356,7 @@ export function App() {
       <nav
         ref={bottomNavRef}
         className={`bottom-nav${bottomNavOverflow.left ? " has-left-overflow" : ""}${bottomNavOverflow.right ? " has-right-overflow" : ""}`}
+        data-progression-mode={compactNav ? "starter" : "open"}
         aria-label="Primary"
         aria-describedby={
           bottomNavOverflow.left || bottomNavOverflow.right
@@ -10264,8 +10373,16 @@ export function App() {
               bottomNavButtonRefs.current[id] = element;
             }}
             className={tab === id ? "active" : ""}
+            data-nav-preview={
+              compactNav && lockedNavIds.has(id) ? "true" : undefined
+            }
             aria-current={tab === id ? "page" : undefined}
             aria-label={label}
+            title={
+              compactNav && lockedNavIds.has(id)
+                ? `${label} · locked preview`
+                : label
+            }
             onClick={() => switchTab(id, id === "build" && selected !== null)}
           >
             <DecorativeGlyph>{icon}</DecorativeGlyph>
