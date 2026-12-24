@@ -1,3 +1,96 @@
+# Candidate handoff — Round 218 fixed-deck and impact compaction
+
+Implementation base: `7827a3f96cb11ece76fe9e80a5b745cb3277234f`. Development
+candidate; candidate SHA is assigned at commit. Independent Verifier review and
+publication remain pending.
+
+## Implemented behavior summary
+
+- Reserves a compact Build bay for the animated flow plus the ordered module
+  rail. The flow remains visible and the two 44px module targets stay above the
+  fixed bottom navigation at 320/393px, normal and 200% text.
+- Makes the available module catalogue the first compact horizontal section.
+  Upgrade cards now bound the heading, same-workload impact preview, details
+  disclosure, and purchase/equip action inside one card. Details and action
+  share a compact two-column row; long secondary signal text remains in the
+  existing disclosure.
+- Keeps the existing purchase-versus-install behavior and impact truth. No
+  save fields, commands, economy values, routes, or scroll owners were added.
+
+## Plan requirements covered
+
+- D-133 flow, impact, purchase/equip, reduced-motion, and portrait boundaries.
+- Plan §§7, 20, 20.4, 20.6, 23, and 27 requirements for animated flow,
+  bottleneck visibility, before/after deltas, accessibility, and fixed-deck
+  portrait density.
+- D-134 fixed-deck/actionability decision.
+- Rule of Three coverage for normal compact layout, 200% text boundary, and
+  reload/paused/failure lifecycle via the retained Round 217 probes.
+
+## Verifier findings resolved
+
+- **V-217-001:** Pipeline flow and module rail now fit the reserved Build bay;
+  Build panel and module controls end above fixed navigation at both required
+  portrait widths and text scales.
+- **V-217-002:** Impact cards use bounded grid tracks and compact details/action
+  rows. Available cards, before/after values, target stage, purchase, and
+  details controls remain within the 320/393px card bounds at normal and large
+  text.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck
+npm run lint -- --max-warnings 0
+npx prettier --check src/ui/styles.css tests/e2e/round-218-fixed-deck.spec.ts
+npx vitest run --coverage=false src/ui/pipelineExperience.test.ts src/ui/progressFeedback.test.ts
+E2E_PORT=4200 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-217-pipeline-impact.spec.ts tests/e2e/verifier-round-217-adversarial.spec.ts --reporter=line
+E2E_PORT=4201 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/compact-surfaces.spec.ts tests/e2e/verifier-round-126-hit-testing.spec.ts --reporter=line
+E2E_PORT=4203 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-218-fixed-deck.spec.ts --reporter=line
+git diff --check
+```
+
+Focused evidence: typecheck, lint, formatting, 8 focused unit tests, 5
+Round-217 pipeline/impact probes, 16 retained compact-surface/hit-testing
+cases, and 4 Round-218 fixed-deck cases passed. The browser lane captured and
+visually inspected:
+
+- `output/playwright/round-217/pipeline-flow-320.png`
+- `output/playwright/round-217/pipeline-flow-393.png`
+- `output/playwright/round-217/upgrade-impact-320.png`
+- `output/playwright/round-217/upgrade-impact-393.png`
+- `output/playwright/round-217/upgrade-impact-card-393.png`
+
+## Important architectural decisions
+
+- The flow and impact remain presentation-only. Worker state and
+  `projectHardwareImpact` / `projectModuleImpact` remain the sole sources of
+  progress and metrics; CSS only allocates the portrait budget.
+- Available inventory is ordered first only in the compact catalogue. The
+  underlying catalogue and horizontal navigation remain intact for owned and
+  locked choices.
+- The existing native Details disclosure is the only secondary text surface;
+  no nested vertical scroll owner or new action semantics were introduced.
+
+## Known limitations and risks
+
+- The narrow catalogue remains horizontally browsable; off-card sections are
+  intentionally outside the initial viewport and are reached with the existing
+  horizontal touch rail.
+- Full canonical verification and hosted publication remain pending
+  independent review. This candidate is not an acceptance verdict and was not
+  published.
+- Full-release M7B WebKit/native/performance/commercial lanes remain parked
+  under D-044.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` was intentionally deferred to the
+  independent Verifier per the round scope.
+- Full release verification and hosted deployment were not run.
+
 # Candidate handoff — Round 217 animated pipeline and upgrade impact
 
 Implementation base: `8c365955405cdf06a3afb6de513976b537d3775f`. Development

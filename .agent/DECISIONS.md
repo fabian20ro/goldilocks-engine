@@ -3418,3 +3418,18 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   keeps signs and before/after values visible, and uses the existing details
   surfaces for secondary signals. It introduces no new route, currency,
   persistence field, emoji, or nested vertical scroll owner.
+
+## D-134 — Fixed-deck compaction keeps flow and impact actionable
+
+- **Build boundary:** The animated flow is a presentation band inside the
+  existing Build bay. Narrow portraits reserve a fixed height for the flow and
+  the ordered rail, retaining two 44px targets per stage above bottom
+  navigation. The rail itself remains the only horizontal presentation surface.
+- **Upgrade boundary:** Available module inventory is the first horizontal
+  section on the compact catalogue. Each card uses a bounded heading, impact,
+  and side-by-side details/action row; secondary impact signals remain in the
+  existing disclosure. The projection stays before → after and never changes
+  ownership or installation state.
+- **Text boundary:** At 200% text the compact card keeps the target stage and
+  primary before/after comparison visible, while the long explanation and
+  secondary signal rows remain available through existing details surfaces.
