@@ -1,3 +1,107 @@
+# Candidate handoff — Round 222 opening-run pacing
+
+Implementation base: `c5b4993b57e5d99a8a01b5452a85a328a7aa4894`. Development
+candidate; candidate SHA is assigned at commit. Independent Verifier review and
+publication remain pending.
+
+## Implemented behavior summary
+
+- Adds a presentation-only `Opening run` cue after the finite first-session
+  handoff. The cue keeps one next action visible through the first three
+  successful deliveries, Auto Jobs activation, and the next investment choice.
+- Uses durable state already produced by the Worker. It never queues a job,
+  enables automation, changes a target, spends money, or adds a save field.
+- The first post-module beat is explicit and measurable: complete three
+  successful deliveries to open Auto Jobs, then choose Expansion I or the used
+  GPU. A selected personal goal remains the player-directed lane.
+- The cue names the required bottom tab, preserves the existing objective and
+  investment panels, and remains compact at 320/393px with 200% text.
+- The finite first-session guide remains the owner of the starter, settlement,
+  purchase, and placement handoff. The new cue appears only after placement is
+  complete, so onboarding copy is not duplicated.
+
+## Plan requirements covered
+
+- Plan §§7, 20, 20.2, 20.4, 20.5, 20.6, and 27 for first-session action
+  sequencing, visible next action, reduced copy, accessibility, and portrait
+  density.
+- D-132, D-136, and D-137 boundaries remain unchanged. No simulation command,
+  persistence schema, economy value, navigation destination, or automatic
+  purchase/queue was added.
+- Rule of Three coverage includes the normal repeat-delivery beat, the
+  Auto-Jobs unlock/disabled boundary, and 320/393 large-text reload-safe
+  presentation.
+
+## Verifier findings resolved
+
+- No unresolved verifier findings existed at the supplied accepted Round-221
+  base. This candidate adds focused regression coverage for the new opening
+  continuation seam.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck
+npm run lint -- --max-warnings 0
+npx prettier --check src/ui/App.tsx src/ui/styles.css src/ui/openingRun.ts src/ui/openingRun.test.ts tests/e2e/round-222-opening-run.spec.ts
+npx vitest run --coverage=false src/ui/openingRun.test.ts src/ui/firstSessionPresentation.test.ts src/ui/investmentFocus.test.ts src/ui/editorial.test.ts
+E2E_PORT=4263 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-222-opening-run.spec.ts --config=playwright.config.ts --reporter=line
+npm run balance:first-session
+git diff --check
+```
+
+Browser dependencies use the ignored repository-local Playwright cache. The
+focused lane uses the deterministic loopback startup from the pinned project
+configuration. The canonical development gate is deferred to the independent
+Verifier.
+
+## Important architectural decisions
+
+- `selectOpeningRunCue` is a pure presenter. It returns `null` while the finite
+  first-session guide is active and derives all later phases from `SimulationState`
+  plus existing UI-only investment preferences.
+- The three-delivery gate mirrors the existing Auto Jobs durable gate. The cue
+  does not infer a reward or grant a pacing bonus.
+- Large-text portraits use a local compact ribbon inside the existing mission
+  card. It is intentionally not a new overlay, scroll owner, or command.
+
+## Known limitations and risks
+
+- The opening cue describes the next useful beat. It does not force the player
+  to follow it and remains advisory when the player chooses another route.
+- WebKit, native accessibility, physical performance, and the parked full
+  release M7B gate remain outside the development profile under D-044.
+- The existing large Vite chunk advisory remains non-blocking.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` was intentionally deferred for the
+  independent Verifier under the sequential protocol.
+- Full-release commercial verification and hosted deployment remain out of
+  scope under D-044.
+
+## Focused evidence
+
+- `npm run typecheck` — passed.
+- `npm run lint -- --max-warnings 0` — passed.
+- Focused Vitest lane — 4 files, 15 tests passed.
+- Opening-run Chromium lane — 3 tests passed at 393px, 320px, and the
+  Auto-Jobs transition. It checks document width, fixed-navigation clearance,
+  readable next-action text, and explicit Auto Jobs controls.
+- First-session deterministic balance — 41 seeds, 0 failures.
+- Deterministic 1× journey measurement — first delivery at 9s, four deliveries
+  and first module placement at 36s, with the three-delivery automation gate
+  reached before the first module purchase. These are simulation-clock
+  measurements, not a wall-clock promise for every device.
+- Screenshots visually inspected —
+  `output/playwright/round-222/opening-393.png`,
+  `output/playwright/round-222/opening-320.png`, and
+  `output/playwright/round-222/automation-next-action-393.png`.
+
+---
+
 # Candidate handoff — Round 221 bounded large-text reward toast
 
 Implementation base: `e25f49a33eafde63ad23789ba225413f2632011d`. Development

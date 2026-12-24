@@ -3488,3 +3488,22 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   beside the outcome mark, with opportunity art in a separate right region.
   Reduced motion removes the earnings pop but preserves the same geometry and
   grouped milestone/unlock information.
+
+## D-138 — Opening run continuation keeps the first fifteen minutes legible
+
+- **Opening boundary:** The finite first-session guide remains responsible for
+  the starter job, observed settlement, first purchase, and explicit placement.
+  After placement, a presentation-only cue exposes one next beat through the
+  existing state: three successful deliveries, Auto Jobs activation, and a
+  player-selected Expansion I or used-GPU investment.
+- **Agency boundary:** The cue never queues, enables, buys, equips, or persists
+  anything. The player can ignore it, choose another workload, or keep a
+  personal goal. Existing Jobs, Upgrades, and Build controls remain the only
+  command surfaces.
+- **Density boundary:** The opening cue sits inside the existing Build mission
+  card. Narrow large-text portraits use a compact local ribbon so the cue stays
+  readable above fixed navigation without a new overlay or scroll owner.
+- **Evidence boundary:** The presenter derives from durable Worker outcomes and
+  existing UI-only preferences. Deterministic 1× evidence records first payout,
+  first module placement, and the three-delivery automation gate. No balance or
+  simulation rule changes.

@@ -98,6 +98,7 @@ import {
   selectFirstSessionPresentation,
   type FirstSessionPresentation,
 } from "./firstSessionPresentation";
+import { selectOpeningRunCue } from "./openingRun";
 import {
   findSettlementFailureRecord,
   selectSettlementPresentation,
@@ -2379,6 +2380,9 @@ function BuildView({
                   100,
               )
             : 0;
+  const openingCue = onboarding.active
+    ? null
+    : selectOpeningRunCue(state, investmentFocus, personalGoal);
   const beginPlacementFromLibrary = (moduleId: string, fromSlotId?: string) => {
     setPlacementSource("library");
     setLibraryOpen(false);
@@ -2451,6 +2455,19 @@ function BuildView({
               data-testid="personal-goal-eta"
             >
               {personal.etaLabel} · {personal.offlineLabel}
+            </small>
+          ) : null}
+          {openingCue ? (
+            <small
+              className="opening-run-cue"
+              data-testid="opening-run-cue"
+              data-opening-phase={openingCue.phase}
+              data-opening-tab={openingCue.requiredTab}
+              aria-label={`${openingCue.title}. ${openingCue.body}`}
+            >
+              <b>Opening run · {openingCue.title}</b>
+              <span>{openingCue.body}</span>
+              <em>{openingCue.requiredTab} next</em>
             </small>
           ) : null}
         </div>

@@ -3089,6 +3089,136 @@ body {
   box-shadow: 0 0 10px var(--acid-glow);
 }
 
+.opening-run-cue {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.3rem;
+  margin-top: 0.38rem;
+  padding: 0.28rem 0.38rem;
+  border-left: 2px solid #e7b45b;
+  background: #162438;
+  color: #b6dce4;
+  font-size: 0.58rem;
+  line-height: 1.25;
+}
+
+.opening-run-cue b {
+  min-width: 0;
+  overflow: hidden;
+  margin: 0;
+  color: #f5efe5;
+  font-size: 0.58rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.opening-run-cue span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.opening-run-cue em {
+  color: #e7b45b;
+  font-size: 0.5rem;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+@media (max-width: 31rem) {
+  .opening-run-cue {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.16rem 0.3rem;
+  }
+
+  .opening-run-cue b {
+    grid-column: 1;
+  }
+
+  .opening-run-cue em {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .opening-run-cue span {
+    grid-column: 1 / -1;
+    white-space: normal;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+  }
+}
+
+html[data-text-scale="large"] .opening-run-cue span {
+  white-space: normal;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+html[data-text-scale="large"] .opening-run-cue b {
+  font-size: 0.5rem;
+}
+
+@media (max-width: 31rem) {
+  html[data-text-scale="large"] .build-content > .mission-card {
+    position: relative;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .mission-card
+    .opening-run-cue {
+    position: absolute;
+    z-index: 2;
+    top: 3px;
+    right: 4px;
+    left: 4px;
+    display: flex;
+    height: 22px;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 2px 4px;
+    overflow: hidden;
+    font-size: 9px;
+    line-height: 1;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .mission-card
+    .opening-run-cue
+    span {
+    display: none;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .mission-card
+    .opening-run-cue
+    b {
+    font-size: 9px;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .mission-card
+    .opening-run-cue
+    em {
+    margin-left: auto;
+    font-size: 8px;
+  }
+}
+
 .pipeline {
   border-radius: 0.62rem;
   background: linear-gradient(180deg, #111d2d, #101a2a);
