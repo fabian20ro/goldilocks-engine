@@ -19329,6 +19329,182 @@ html[data-text-scale="large"] .laboratory-hub-stations {
   inset: 34% 4% 12%;
 }
 
+/* Round 216 progression map. Each milestone is a compact, reachable button;
+ * one shared panel carries the complete requirement and current progress so
+ * narrow cards never truncate the decision. */
+.progression-discovery-popover ol {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  align-items: stretch;
+}
+
+.progression-discovery-popover .progression-feature {
+  display: block;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.progression-feature-button {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  grid-template-rows: 8px minmax(0, 1fr) 9px;
+  align-items: center;
+  justify-items: center;
+  gap: 1px;
+  padding: 3px 2px;
+  border: 0;
+  border-radius: 0.25rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1;
+  text-align: center;
+  cursor: pointer;
+}
+
+.progression-feature-button:hover,
+.progression-feature-button:focus-visible,
+.progression-feature-button[aria-pressed="true"] {
+  background: rgb(246 213 139 / 13%);
+}
+
+.progression-feature-button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.progression-feature-button .progression-feature-mark {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+}
+
+.progression-feature-button strong,
+.progression-feature-button small {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.progression-feature-button strong {
+  font-size: 10px;
+  line-height: 1.05;
+}
+
+.progression-feature-button small {
+  color: currentColor;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1;
+}
+
+.progression-feature-detail {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  margin-top: 5px;
+  padding: 6px;
+  border: 1px solid rgb(246 213 139 / 42%);
+  border-radius: 0.35rem;
+  background: rgb(8 14 26 / 72%);
+  overflow-wrap: anywhere;
+}
+
+.progression-feature-detail > div {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.progression-feature-detail > div strong {
+  color: #f6d58b;
+  font-size: 11px;
+  line-height: 1.1;
+}
+
+.progression-feature-detail > div small {
+  flex: 0 0 auto;
+  color: #b6dce4;
+  font-size: 8px;
+  font-weight: 800;
+}
+
+.progression-feature-detail p,
+.progression-feature-detail > span,
+.progression-feature-detail > small {
+  margin: 0;
+  color: #f0efe8;
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+.progression-feature-detail > span {
+  color: #f6d58b;
+  font-family: "IBM Plex Mono", monospace;
+  font-weight: 700;
+}
+
+.progression-feature-detail > small {
+  color: #b6dce4;
+}
+
+/* Malformed recovery text is untrusted input. Keep the durable status
+ * concise so it cannot cover the optional discovery control or the deck. */
+.save-recovery-notice {
+  max-height: 160px;
+  overflow: hidden;
+}
+
+.save-recovery-details {
+  max-height: 52px;
+  overflow: hidden;
+}
+
+.save-recovery-details p {
+  display: -webkit-box;
+  overflow: hidden;
+  text-overflow: clip;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+@media (max-width: 31rem) {
+  .app-shell:has(.save-recovery-notice) .global-notice-layer {
+    right: auto;
+    width: calc(100% - 130px);
+  }
+
+  html[data-text-scale="large"] .save-recovery-notice {
+    max-height: 176px;
+  }
+
+  html[data-text-scale="large"] .save-recovery-details {
+    max-height: 52px;
+  }
+}
+
+@media (min-width: 351px) and (max-width: 31rem) and (max-height: 48rem) {
+  /* The locked Auto Upgrades cue adds one header row at 393/200% text. Keep
+   * the established fixed deck three pixels inside the navigation boundary. */
+  html[data-text-scale="large"]
+    .upgrades-content:has(.progression-header-preview)
+    > .surface-pager
+    > .surface-pager-page {
+    height: calc(100dvh - 314px);
+    max-height: calc(100dvh - 314px);
+  }
+}
+
 html[data-text-scale="large"] .laboratory-hub-station {
   width: 44px;
   min-width: 44px;
@@ -26927,5 +27103,73 @@ html[data-text-scale="large"]
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
+  }
+}
+
+/* Recovery status occupies the quiet HUD band on narrow portraits. Its
+ * controls and two compact status lines stay visible without covering the
+ * workstation action or the NEXT milestone. Full text remains in the DOM for
+ * assistive technology and the recovery-details label. */
+@media (max-width: 31rem) {
+  .app-shell:has(.save-recovery-notice) .global-notice-layer {
+    top: 48px;
+    right: auto;
+    width: calc(100% - 130px);
+  }
+
+  .app-shell:has(.save-recovery-notice) .save-recovery-notice {
+    height: 92px;
+    max-height: 92px;
+    gap: 2px;
+    padding: 4px;
+  }
+
+  .app-shell:has(.save-recovery-notice) .save-recovery-heading {
+    min-height: 44px;
+    max-height: 44px;
+    gap: 4px;
+  }
+
+  .app-shell:has(.save-recovery-notice) .save-recovery-heading strong {
+    max-height: 22px;
+    overflow: hidden;
+    font-size: 10px;
+    line-height: 1.05;
+  }
+
+  .app-shell:has(.save-recovery-notice) .save-recovery-heading button {
+    width: auto;
+    height: 44px;
+    max-height: 44px;
+    min-height: 44px;
+    padding: 2px 6px;
+    font-size: 10px;
+    line-height: 1;
+  }
+
+  .app-shell:has(.save-recovery-notice) .save-recovery-summary {
+    display: -webkit-box;
+    max-height: 10px;
+    overflow: hidden;
+    font-size: 9px;
+    line-height: 1;
+    text-overflow: clip;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+  }
+
+  .app-shell:has(.save-recovery-notice) .save-recovery-details {
+    max-height: 20px;
+  }
+
+  .app-shell:has(.save-recovery-notice) .save-recovery-details p {
+    display: -webkit-box;
+    max-height: 10px;
+    overflow: hidden;
+    font-size: 8px;
+    line-height: 1;
+    text-overflow: clip;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
   }
 }

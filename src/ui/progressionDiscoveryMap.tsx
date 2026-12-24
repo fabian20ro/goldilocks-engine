@@ -1,5 +1,10 @@
+import { useState } from "react";
 import type { SimulationState } from "../simulation/types";
 import { selectProgressionDisclosure } from "./progressionDisclosure";
+import type {
+  ProgressionFeature,
+  ProgressionFeatureId,
+} from "./progressionDisclosure";
 
 export function ProgressionDiscoveryMap({
   state,
@@ -9,6 +14,18 @@ export function ProgressionDiscoveryMap({
   global?: boolean;
 }) {
   const progression = selectProgressionDisclosure(state);
+  const [selectedId, setSelectedId] = useState<ProgressionFeatureId>(
+    progression.current.id,
+  );
+  const selected =
+    progression.features.find((item) => item.id === selectedId) ??
+    progression.current;
+  const statusLabel: Record<ProgressionFeature["status"], string> = {
+    current: "NOW",
+    available: "OPEN",
+    complete: "DONE",
+    locked: "LOCKED",
+  };
   return (
     <details
       className={`progression-discovery${global ? " progression-discovery-global" : ""}`}
@@ -42,30 +59,46 @@ export function ProgressionDiscoveryMap({
               : "No hidden command remains"}
           </small>
         </div>
-        <ol>
+        <ol aria-label="Feature milestones">
           {progression.features.map((item) => (
             <li
               className={`progression-feature progression-feature-${item.status}`}
               key={item.id}
             >
-              <span className="progression-feature-mark" aria-hidden="true" />
-              <span>
+              <button
+                type="button"
+                className="progression-feature-button"
+                aria-label={`${item.label}, ${statusLabel[item.status]}`}
+                aria-pressed={selected.id === item.id}
+                onClick={() => setSelectedId(item.id)}
+              >
+                <span className="progression-feature-mark" aria-hidden="true" />
                 <strong>{item.shortLabel}</strong>
-                <small>{item.progressLabel}</small>
-                <small
-                  className="progression-feature-requirement"
-                  title={item.requirement}
-                >
-                  {item.requirement}
-                </small>
-              </span>
+                <small>{statusLabel[item.status]}</small>
+              </button>
               <span className="visually-hidden">
                 {item.label}. {item.status}. Requirement: {item.requirement}.{" "}
-                {item.hint}
+                Progress: {item.progressLabel}. {item.hint}
               </span>
             </li>
           ))}
         </ol>
+        <section
+          className="progression-feature-detail"
+          aria-live="polite"
+          aria-label={`${selected.label} milestone details`}
+          data-testid="selected-unlock-detail"
+        >
+          <div>
+            <strong>{selected.label}</strong>
+            <small>{statusLabel[selected.status]}</small>
+          </div>
+          <p className="progression-feature-requirement">
+            {selected.requirement}
+          </p>
+          <span>{selected.progressLabel}</span>
+          <small>{selected.hint}</small>
+        </section>
         <small className="progression-discovery-note">
           Locked controls reveal when their gate is earned.
         </small>

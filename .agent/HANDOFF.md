@@ -1,6 +1,6 @@
-# Candidate handoff — Round 215 progressive disclosure repair
+# Candidate handoff — Round 216 progressive disclosure repair
 
-Implementation base: `d280d25d1cc63cbf0881e54552422cb3e6489cc6`. Development
+Implementation base: `f7a859805c1321103927af754024b6a966ab2b68`. Development
 candidate; candidate SHA is assigned at commit. Independent Verifier review and
 publication remain pending.
 
@@ -17,11 +17,13 @@ publication remain pending.
 - Derives the physical room rank and label from `selectWorkshopStage`, including
   an owned GPU. Bedroom, Bench, Studio, and Lab now visibly add distinct card,
   rack, cable, and lab hardware layers over the original anime scene.
-- Extracts the feature map into a reusable optional disclosure. Its two-column
-  portrait layout shows a concrete requirement for every feature without a
-  second scrolling screen; the Research header gets the same optional map in
-  pager chrome without expanding the fixed deck. Full requirements remain in
-  the DOM and on each requirement title for narrow-card ellipses.
+- Rebuilds the feature map as eight compact milestone buttons with short labels
+  and explicit state. Selecting any milestone updates one shared readable
+  detail panel with its complete requirement, current progress, and hint. The
+  map remains a non-scrolling disclosure and retains full accessible text for
+  every feature.
+- Keeps the Research header disclosure and Build room rail on the same
+  presenter without adding a destination, command, or save field.
 - Hides locked Lab inspector controls and locked Auto Jobs / Auto Upgrades
   policy controls until their durable gates open. Locked Research is a concise
   preview: the unreachable disabled evidence action and heavy roster/goal copy
@@ -39,6 +41,14 @@ publication remain pending.
   offline/reload behavior, and destination browsing paths remain unchanged.
 
 ## Verifier findings resolved
+
+- **V-215-001:** the locked Auto Upgrades header now receives the same fixed
+  deck budget at 393px/200% text as the 320px boundary, removing the 3px
+  vertical overflow.
+- **V-215-002:** malformed or tampered recovery copy is bounded and compact on
+  narrow portraits. Its status remains visible, its 44px Dismiss control and
+  recovery details remain present, and the NEXT/map plus workstation action
+  stays reachable after reload.
 
 - **V-214-001:** progression/navigation gates now use the same recognition
   predicates as Research and Hype/Fear, including competition and product
@@ -74,18 +84,21 @@ npm run typecheck
 npm run lint -- --max-warnings 0
 npx prettier --check src/ui/progressionDiscoveryMap.tsx src/ui/styles.css src/ui/App.tsx src/ui/LaboratoryView.tsx src/ui/ResearchView.tsx src/ui/WorldView.tsx src/ui/editorial.ts src/ui/progressionDisclosure.test.ts src/ui/progressionDisclosure.ts src/ui/researchView.test.tsx tests/e2e/progression-disclosure.spec.ts
 npm exec vitest run --coverage=false src/ui/editorial.test.ts src/ui/progressionDisclosure.test.ts src/ui/verifierRound214Progression.test.ts src/ui/researchView.test.tsx src/ui/worldView.test.tsx src/ui/workshopStage.test.ts --reporter=dot
-npm run balance:first-session && npm run balance:progression
-E2E_PORT=4173 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/progression-disclosure.spec.ts tests/e2e/verifier-round-214-progression.spec.ts tests/e2e/round-197-laboratory-hub.spec.ts tests/e2e/verifier-round-205-machine-specialization.spec.ts --config=playwright.config.ts
+npm run balance:progression
+E2E_PORT=5745 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/progression-disclosure.spec.ts tests/e2e/verifier-round-214-progression.spec.ts --config=playwright.config.ts
+E2E_PORT=5744 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/verifier-round-128-independent.spec.ts --config=playwright.config.ts
 git diff --check
 ```
 
-Focused evidence: typecheck, lint, formatting, 24 focused unit tests, both
-balance runners, and 11/11 pinned Chromium tests passed. The browser lane
-covers fresh 393px, earned module 393px, earned expansion/reload 320px,
-late-Lab 393px, locked/active Lab, alternate recognition, 320px large text,
-and the fixed-deck recovery neighbor. Browser and tsx commands used the
-repository-local `.cache` paths; the sandbox-only loopback/tsx permission
-failures were rerun with the approved host permission and passed.
+Focused evidence: typecheck, lint, formatting, 24 focused unit tests, the
+41-seed progression balance sweep with zero failures, 7/7 progression and
+alternate-recognition Chromium tests, and 6/6 independent fixed-deck and
+recovery Chromium tests passed. The browser lanes cover fresh 393px, the
+eight-button map and selected detail, earned module and expansion/reload,
+late-Lab physical layers, alternate recognition, 320/393px large text, and
+malformed recovery after reload. Browser and tsx commands use repository-local
+`.cache` paths. Loopback and temporary IPC permission failures were rerun with
+the approved host permission.
 
 ## Important architectural decisions
 
@@ -93,11 +106,12 @@ failures were rerun with the approved host permission and passed.
   recognition predicates and `selectWorkshopStage`; no new command or save
   field was introduced.
 - `ProgressionDiscoveryMap` is the only map renderer. Build owns the room rail;
-  Research owns the optional header disclosure. No global overlay or duplicate
-  CTA is added.
+  Research owns the optional header disclosure. Eight state buttons feed one
+  shared detail panel. No global overlay or duplicate CTA is added.
 - Locked surfaces retain their explicit navigation/preview paths while hiding
   controls that cannot yet execute. The map is compact and non-scrolling; its
-  full requirement remains accessible through the native title/DOM text.
+  full requirement remains accessible through the selected panel and the
+  visually-hidden text attached to every milestone button.
 - Economy parameters are unchanged in this repair; the measurable D-132 tuning
   and seed guardrails are retained and re-run rather than replaced by cosmetic
   progress copy.
@@ -107,8 +121,7 @@ failures were rerun with the approved host permission and passed.
 - Full canonical verification and hosted publication remain pending independent
   review. This candidate is not an acceptance verdict and was not published.
 - The optional map can visually cover part of the workstation art while open;
-  it does not cover fixed navigation or actionable controls and is intentionally
-  separate from the primary no-scroll deck.
+  it remains a bounded disclosure separate from the primary no-scroll deck.
 - Full-release M7B WebKit/native/performance/commercial lanes remain parked
   under D-044.
 

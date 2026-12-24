@@ -60,6 +60,29 @@ test.describe("progressive disclosure and visual progression", () => {
     ).toBe(true);
   });
 
+  test("milestone buttons share one readable requirement panel", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 393, height: 742 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Dismiss tutorial" }).click();
+
+    const map = page.getByTestId("feature-unlock-map");
+    await map.locator("summary").click();
+    const milestones = map.locator(".progression-feature-button");
+    await expect(milestones).toHaveCount(8);
+    await expect(map.getByTestId("selected-unlock-detail")).toContainText(
+      "Settle one safe starter job",
+    );
+
+    await milestones.filter({ hasText: "Research" }).click();
+    await expect(map.getByTestId("selected-unlock-detail")).toContainText(
+      "First Recognition",
+    );
+    await expect(map.locator(".progression-feature-detail")).toHaveCount(1);
+    await expect(map.locator(".progression-feature-button")).toHaveCount(8);
+  });
+
   test("first paid module creates a visible earned layer before the expansion", async ({
     page,
   }) => {
