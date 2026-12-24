@@ -246,6 +246,8 @@ describe("Linux verification workflow", () => {
     expect(pagesBrowser).toBeGreaterThan(rootBrowser);
     expect(
       verification.indexOf("run_step balance npm run balance\n"),
-    ).toBeGreaterThan(verification.indexOf("run_step unit npm run test\n"));
+    ).toBeGreaterThan(
+      verification.indexOf("run_step unit npm run test:canonical-unit\n"),
+    );
   });
 });

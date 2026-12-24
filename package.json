@@ -17,6 +17,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run --coverage",
+    "test:canonical-unit": "vitest run --coverage --maxWorkers=1",
     "test:watch": "vitest",
     "test:e2e": "PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright playwright test",
     "test:e2e:webkit": "PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright node scripts/run-webkit-e2e.mjs --config=playwright.webkit.config.ts",

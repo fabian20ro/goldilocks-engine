@@ -1,3 +1,87 @@
+# Candidate handoff — Round 211 Serialized canonical unit lane
+
+Implementation base: `0ea718e24a02279ba915191dd2587eea82ac053a`. Development
+candidate only; candidate SHA is assigned at commit. Independent Verifier review
+and publication remain pending.
+
+## Implemented behavior summary
+
+- Adds `npm run test:canonical-unit`, using the proven
+  `vitest run --coverage --maxWorkers=1` command.
+- Routes only the `unit` preflight step in `scripts/verify` through that
+  serialized lane, resolving Round 210's worker-contention block without
+  changing test budgets, coverage, or gameplay.
+- Keeps the normal `npm test` script unchanged (`vitest run --coverage`) for
+  ordinary developer use.
+
+## Plan requirements covered
+
+- Reproducible canonical candidate verification with repository-local tooling.
+- Round 210's incomplete canonical unit lane has an explicit, deterministic
+  worker configuration; later canonical lanes remain unchanged.
+
+## Verifier findings resolved
+
+- Round 210 BLOCKED condition: default-worker timing prevented the canonical
+  unit lane from completing even though the same 747-test suite passed with one
+  worker. The canonical command now invokes that proven serialized lane.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm test
+npm run test:canonical-unit
+npm run format:check
+npm run lint
+npm run typecheck
+node scripts/validate-verification-catalog.mjs
+sh -n scripts/verify
+```
+
+Focused evidence from this turn:
+
+- `npx vitest run --coverage=false src/test/agentWorkflowRouting.test.ts src/test/verifierRound083Workflow.test.ts src/test/verifyWorkflow.test.ts` — 3 files, 16 tests passed.
+- `npm run test:canonical-unit` — 138 files, 747 tests passed; coverage thresholds passed (185.99s).
+- Package-script invariant check, `sh -n scripts/verify`, verification-catalog validation, and `git diff --check` passed.
+
+The independent Verifier should run the full canonical development gate:
+
+```sh
+VERIFY_EVIDENCE_DIR=.cache/verification/round-211-independent \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  ./scripts/verify --profile=development
+```
+
+The Implementer intentionally leaves that long full gate to the independent
+Verifier; this turn proves the changed unit lane without duplicating balance,
+build, audit, and browser lanes.
+
+## Important architectural decisions
+
+- `npm test` remains the default-worker developer command; no existing test is
+  weakened or skipped.
+- `scripts/verify` selects a named serialized worker lane only for its
+  canonical unit step. No timeout increase, coverage relaxation, or gameplay
+  change is involved.
+
+## Known limitations and risks
+
+- Full canonical development verification and hosted publication remain
+  pending independent review.
+- Full-release M7B WebKit/native/performance/commercial lanes remain parked
+  under D-044.
+
+## Checks not run
+
+- Full `./scripts/verify --profile=development` intentionally not run by this
+  Implementer after the focused serialized unit proof; independent Verifier is
+  responsible for the complete gate to avoid duplicated long lanes.
+- Full-release verification and hosted publication remain outside this
+  development candidate.
+
 # Candidate handoff — Round 210 Research Teams typed outcome provenance
 
 Implementation base: `1b3384a00237cd891145e8993dc2cd8bca49c3f9`. Development

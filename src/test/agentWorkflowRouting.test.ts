@@ -108,7 +108,7 @@ describe("progressive-disclosure agent workflow", () => {
       "run_step format npm run format:check",
       "run_step lint npm run lint",
       "run_step typecheck npm run typecheck",
-      "run_step unit npm run test",
+      "run_step unit npm run test:canonical-unit",
       "run_step balance npm run balance",
       "run_step build npm run build",
       "run_step production-audit npm audit --omit=dev --audit-level=high",

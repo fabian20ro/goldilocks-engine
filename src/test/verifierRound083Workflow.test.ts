@@ -197,7 +197,7 @@ describe("round 083 workflow and provenance routing", () => {
         "run format:check",
         "run lint",
         "run typecheck",
-        "run test",
+        "run test:canonical-unit",
         "run balance",
         "run build",
       ]);
