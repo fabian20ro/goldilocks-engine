@@ -40,6 +40,27 @@ async function assertRewardCardFits(page: Page) {
   expect(geometry.height).toBeLessThan(170);
 }
 
+async function assertCashAvoidsOpportunityArt(page: Page) {
+  const cash = page.getByTestId("settlement-cash-delta");
+  const art = page.locator(
+    "[data-testid='opportunity-trigger'] .opportunity-art",
+  );
+  if ((await art.count()) === 0 || !(await art.isVisible())) return;
+  const artHandle = await art.elementHandle();
+  if (!artHandle) return;
+  const overlap = await cash.evaluate((cashElement, artElement) => {
+    const cashBox = cashElement.getBoundingClientRect();
+    const artBox = artElement.getBoundingClientRect();
+    return !(
+      cashBox.right <= artBox.left ||
+      cashBox.left >= artBox.right ||
+      cashBox.bottom <= artBox.top ||
+      cashBox.top >= artBox.bottom
+    );
+  }, artHandle);
+  expect(overlap).toBe(false);
+}
+
 test.describe("round 220 visible rewards", () => {
   test.beforeAll(async () => {
     await mkdir(CAPTURE_DIR, { recursive: true });
@@ -55,6 +76,9 @@ test.describe("round 220 visible rewards", () => {
     await expect(
       toast.locator("[data-testid='settlement-cash-delta']"),
     ).toContainText("+");
+    await expect(
+      toast.locator("[data-testid='settlement-cash-delta']"),
+    ).toHaveCSS("animation-name", "earnings-delta-pop");
     await expect(page.getByTestId("settlement-rewards")).toContainText(
       "Milestone · First delivery",
     );
@@ -62,9 +86,10 @@ test.describe("round 220 visible rewards", () => {
       "Unlocked · Research console",
     );
     await expect(page.getByTestId("settlement-rewards")).toContainText(
-      "Unlocked · Hype & Fear",
+      "Hype & Fear",
     );
     await assertRewardCardFits(page);
+    await assertCashAvoidsOpportunityArt(page);
     await page.screenshot({
       path: `${CAPTURE_DIR}/first-delivery-rewards-393.png`,
       animations: "disabled",
@@ -88,6 +113,9 @@ test.describe("round 220 visible rewards", () => {
 
     const toast = page.getByTestId("progress-toast");
     await expect(toast).toHaveClass(/still/);
+    await expect(
+      toast.locator("[data-testid='settlement-cash-delta']"),
+    ).toHaveCSS("animation-name", "none");
     await expect(page.getByTestId("settlement-cash-delta")).toBeVisible();
     await expect(page.getByTestId("settlement-rewards")).toContainText(
       "First delivery",

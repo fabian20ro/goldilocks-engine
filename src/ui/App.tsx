@@ -3008,7 +3008,10 @@ function ProgressToast({
         <span className="progress-toast-copy">
           <strong>{title}</strong>
           <small>
-            {workload.name} · {signedProgressCurrency(transition.netChange)} net
+            {workload.name} ·{" "}
+            <span className="visually-hidden">
+              {signedProgressCurrency(transition.netChange)} net
+            </span>
           </small>
           {transition.failureCause ? (
             <span className="progress-toast-cause">
@@ -3017,7 +3020,7 @@ function ProgressToast({
           ) : null}
         </span>
         <span
-          className="progress-toast-cash"
+          className="progress-toast-cash earnings-delta"
           data-testid="settlement-cash-delta"
           aria-label={`Cash change ${signedProgressCurrency(transition.netChange)}`}
         >
@@ -3036,12 +3039,18 @@ function ProgressToast({
             data-testid="settlement-rewards"
             aria-label="Rewards and newly available features"
           >
-            {transition.milestones.map((milestone) => (
-              <b key={milestone}>Milestone · {milestone}</b>
-            ))}
-            {transition.unlockedFeatures.map((feature) => (
-              <b key={feature}>Unlocked · {feature}</b>
-            ))}
+            {transition.milestones.length ? (
+              <span className="progress-toast-reward-group">
+                <b>Milestone ·</b>
+                <span> {transition.milestones.join(" · ")}</span>
+              </span>
+            ) : null}
+            {transition.unlockedFeatures.length ? (
+              <span className="progress-toast-reward-group">
+                <b>Unlocked ·</b>
+                <span> {transition.unlockedFeatures.join(" · ")}</span>
+              </span>
+            ) : null}
           </span>
         ) : null}
       </aside>

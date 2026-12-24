@@ -17,6 +17,11 @@ publication remain pending.
 - Reward labels share the existing short-lived progress toast. They remain
   visible with reduced motion and at 320/393px, including 200% text, without
   replaying after reload or changing the save/economy.
+- The signed cash delta has its own short earnings pop animation. It sits next
+  to the outcome mark, away from the optional opportunity illustration, and
+  becomes static with reduced motion.
+- Milestone and unlock names use one readable grouped label each. They do not
+  repeat a tiny `Unlocked` chip for every feature.
 - Failure settlements retain their distinct cause, gross, paid-cost, and cash
   feedback. The reward row is omitted for failed jobs.
 
@@ -65,6 +70,8 @@ Verifier.
   surface and is not called unlocked here.
 - The reward card is presentation-only. It reads ledger-derived settlement
   values and durable progression state and does not mutate commands or saves.
+- The cash delta is placed in the left reward column so the fixed opportunity
+  art cannot cover it. The overlap probe checks the two rectangles at 393px.
 - Large-text portraits use a bounded, readable toast with explicit pixel
   sizing. It may overlay the transient top of the current surface, as the
   existing settlement toast does, but it does not create a scroll owner.
@@ -92,7 +99,8 @@ Verifier.
 - `npx prettier --write ...` followed by the handoff check — passed.
 - Focused browser lane — 17 passed. It covers the new 393px reward card,
   320px reduced-motion/200% text card, reload non-replay, retained Round-139
-  feedback, Round-140 repair, and adversarial failure boundaries.
+  feedback, Round-140 repair, adversarial failure boundaries, cash animation,
+  reduced-motion static state, and opportunity-art overlap.
 - Screenshots — `output/playwright/round-220/first-delivery-rewards-393.png`
   and `output/playwright/round-220/first-delivery-rewards-320-large-reduced.png`.
 
