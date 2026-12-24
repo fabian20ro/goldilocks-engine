@@ -1,6 +1,6 @@
-# Candidate handoff — Round 220 visible settlement rewards
+# Candidate handoff — Round 221 bounded large-text reward toast
 
-Implementation base: `18d5fc06d4c6b87fcf720f6b780750054bddff89`. Development
+Implementation base: `e25f49a33eafde63ad23789ba225413f2632011d`. Development
 candidate; candidate SHA is assigned at commit. Independent Verifier review and
 publication remain pending.
 
@@ -24,6 +24,11 @@ publication remain pending.
   repeat a tiny `Unlocked` chip for every feature.
 - Failure settlements retain their distinct cause, gross, paid-cost, and cash
   feedback. The reward row is omitted for failed jobs.
+- The global large-text header remains bounded (`overflow: hidden`) so the
+  resource rail cannot intercept Simulation or Settings disclosures. Only the
+  settlement toast uses a local fixed presentation at `top: 112px`; it remains
+  non-interactive and does not change global hit-testing or create a scroll
+  owner.
 
 ## Plan requirements covered
 
@@ -38,9 +43,10 @@ publication remain pending.
 
 ## Verifier findings resolved
 
-- No unresolved verifier findings existed at the supplied accepted Round-219
-  base. This candidate adds focused regression coverage for visible cash,
-  milestone/unlock recognition, portrait large text, reduced motion, and reload.
+- **V-220-001:** Removed the global large-text `app-header` overflow override
+  that let the resource rail cover the Simulation disclosure. The reward toast
+  now escapes the bounded header locally, with pointer events disabled and a
+  bounded 320/393px layout. Retained large-text global-chrome probes pass again.
 
 ## Setup, startup, and verification commands
 
@@ -50,8 +56,9 @@ publication remain pending.
 npm run typecheck
 npm run lint -- --max-warnings 0
 npx prettier --check src/ui/App.tsx src/ui/progressFeedback.ts src/ui/progressFeedback.test.ts src/ui/styles.css tests/e2e/round-220-visible-rewards.spec.ts
-npx vitest run --coverage=false src/ui/progressFeedback.test.ts src/ui/settlementPresentation.test.ts
-E2E_PORT=4254 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-220-visible-rewards.spec.ts tests/e2e/round-139-progress-feedback.spec.ts tests/e2e/verifier-round-139-adversarial.spec.ts tests/e2e/round-140-progress-repair.spec.ts --config=playwright.config.ts --reporter=line
+npx vitest run --coverage=false src/ui/progressFeedback.test.ts src/ui/settlementPresentation.test.ts src/simulation/engine.test.ts
+E2E_PORT=4271 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-220-visible-rewards.spec.ts tests/e2e/verifier-round-220-adversarial.spec.ts tests/e2e/command-deck.spec.ts tests/e2e/verifier-round-136-independent.spec.ts tests/e2e/verifier-round-137-adversarial.spec.ts tests/e2e/round-136-visual-art.spec.ts tests/e2e/round-137-status.spec.ts --grep "compact global chrome keeps full controls and focus|settlement|reward|milestone|unlock|header|Simulation|active task|RUNNING|expanded|status|large|reduced|reload|failure|normal|touch|offline" --config=playwright.config.ts --reporter=line
+E2E_PORT=4272 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-139-progress-feedback.spec.ts tests/e2e/verifier-round-139-adversarial.spec.ts tests/e2e/jobs-settlement-density.spec.ts --config=playwright.config.ts --reporter=line
 git diff --check
 ```
 
@@ -73,8 +80,9 @@ Verifier.
 - The cash delta is placed in the left reward column so the fixed opportunity
   art cannot cover it. The overlap probe checks the two rectangles at 393px.
 - Large-text portraits use a bounded, readable toast with explicit pixel
-  sizing. It may overlay the transient top of the current surface, as the
-  existing settlement toast does, but it does not create a scroll owner.
+  sizing. The toast alone is fixed below the bounded global header, retains
+  `pointer-events: none`, and does not create a scroll owner or intercept
+  global disclosures.
 
 ## Known limitations and risks
 
@@ -95,14 +103,18 @@ Verifier.
 ## Focused evidence
 
 - `npm run typecheck` — passed.
-- `npx vitest run --coverage=false src/ui/progressFeedback.test.ts src/ui/settlementPresentation.test.ts` — 2 files, 12 tests passed.
-- `npx prettier --write ...` followed by the handoff check — passed.
-- Focused browser lane — 17 passed. It covers the new 393px reward card,
-  320px reduced-motion/200% text card, reload non-replay, retained Round-139
-  feedback, Round-140 repair, adversarial failure boundaries, cash animation,
-  reduced-motion static state, and opportunity-art overlap.
-- Screenshots — `output/playwright/round-220/first-delivery-rewards-393.png`
-  and `output/playwright/round-220/first-delivery-rewards-320-large-reduced.png`.
+- `npx vitest run --coverage=false src/ui/progressFeedback.test.ts src/ui/settlementPresentation.test.ts src/simulation/engine.test.ts` — 3 files, 66 tests passed.
+- `npx prettier --write src/ui/styles.css` followed by the handoff check — passed.
+- Focused retained/reward browser matrix — 18 passed. It covers the repaired
+  320/393px large-text global disclosures, Round-136/137 art/status and
+  reload/pause boundaries, Round-220 milestone/unlock/failure/reduced-motion
+  probes, earnings animation, and opportunity-art overlap.
+- Retained settlement-density matrix — 19 passed. It covers 320/393 normal and
+  reduced-motion failure/recovery, exact accounting, touch, reload, and the
+  Round-139 cash/failure/non-replay boundaries.
+- Screenshots visually inspected —
+  `output/playwright/round-220/first-delivery-rewards-393.png` and
+  `output/playwright/round-220/first-delivery-rewards-320-large-reduced.png`.
 
 ---
 

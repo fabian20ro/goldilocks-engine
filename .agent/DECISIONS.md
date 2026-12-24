@@ -3474,3 +3474,17 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   Jobs Details and the ledger. The signed net sits beside the outcome mark so
   optional opportunity art cannot cover it. Reduced motion removes the pop
   while preserving the number and grouped unlock names.
+
+## D-137 — Localized large-text reward escape preserves global header hit-testing
+
+- **Header boundary:** The global large-text app header remains explicitly
+  bounded with `overflow: hidden`. Resource HUD content must not escape that
+  box and cover Simulation, Settings, or another global disclosure at 320/393px.
+- **Reward boundary:** Only the settlement reward toast may escape the header's
+  containing block, using a fixed `top: 112px` presentation with bounded width
+  and height. It remains `pointer-events: none`, so the transient card cannot
+  intercept unrelated controls or create a new scroll owner.
+- **Visual boundary:** The signed cash delta stays in the left reward column
+  beside the outcome mark, with opportunity art in a separate right region.
+  Reduced motion removes the earnings pop but preserves the same geometry and
+  grouped milestone/unlock information.

@@ -28871,13 +28871,14 @@ html[data-text-scale="large"]
 }
 
 /* At 200% browser text the reward card keeps its compact visual hierarchy.
- * Explicit pixel values preserve the 320px portrait budget while the copy
- * remains readable and the earned labels stay visible. */
-html[data-text-scale="large"] .app-header {
-  overflow: visible;
-}
-
+ * It escapes the fixed header locally, while the header itself keeps its
+ * bounded hit-testing and resource rail. */
 html[data-text-scale="large"] .progress-toast.settlement-toast {
+  position: fixed;
+  top: 112px;
+  right: 8px;
+  left: 8px;
+  max-width: none;
   grid-template-areas:
     "mark cash copy"
     "mark ledger copy"
