@@ -7,12 +7,20 @@ import {
   tick,
 } from "../simulation/engine";
 import {
+  newlyEarnedMilestones,
   selectProgressTransitions,
   selectSettlementTransition,
   selectUpgradeTransition,
 } from "./progressFeedback";
 
 describe("progress feedback boundaries", () => {
+  it("recognizes the three presentation-only delivery milestones", () => {
+    expect(newlyEarnedMilestones(0, 1)).toEqual(["First delivery"]);
+    expect(newlyEarnedMilestones(4, 5)).toEqual(["Five deliveries"]);
+    expect(newlyEarnedMilestones(11, 12)).toEqual(["Twelve deliveries"]);
+    expect(newlyEarnedMilestones(12, 14)).toEqual([]);
+  });
+
   it("recognizes a newly settled delivery once and ignores the restored record", () => {
     let before = createInitialState(13901);
     before = applyCommand(before, { type: "QUEUE_JOBS", count: 1 });
@@ -24,7 +32,13 @@ describe("progress feedback boundaries", () => {
       settlementCount: 1,
       completedCount: 1,
       failedCount: 0,
+      completedJobsAfter: 1,
+      milestones: ["First delivery"],
     });
+    expect(transition?.unlockedFeatures).toEqual([
+      "Research console",
+      "Hype & Fear",
+    ]);
     expect(selectSettlementTransition(after, after)).toBeNull();
   });
 

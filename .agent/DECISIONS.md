@@ -3451,3 +3451,24 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   compact Build bay is 205px including its border at 320/393px, leaving the
   dispatch track, two 44px module controls, and the rail above bottom
   navigation, including the active expansion stage.
+
+## D-136 — Visible settlement rewards and durable unlock recognition
+
+- **Reward boundary:** A newly committed successful settlement gets one
+  presentation-only cash delta, gross/paid-cost summary, and a short outcome
+  pulse. First, fifth, and twelfth successful jobs receive visible recognition
+  labels only. They grant no hidden currency, quality, reputation, or
+  progression bonus.
+- **Unlock boundary:** The same before/after settlement boundary may announce a
+  progression feature only when its real durable status moves from `locked` to
+  `available` or `complete`. A feature that is merely the current route keeps
+  its own progress copy and is not called unlocked. Failed settlements keep the
+  failure cause and omit reward recognition.
+- **Lifecycle boundary:** Recognition is derived from the Worker response
+  boundary and never from restored `lastSettlement`. Reload, offline restore,
+  and unrelated ticks therefore do not replay a reward. Reduced motion keeps
+  the cash and unlock information while removing movement.
+- **Portrait boundary:** The existing transient progress toast owns this
+  feedback. At 320/393px and 200% text it uses a bounded compact layout with no
+  nested scroll owner and no duplicate command. The full accounting remains in
+  Jobs Details and the ledger.

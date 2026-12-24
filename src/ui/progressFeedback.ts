@@ -5,6 +5,7 @@ import type {
   PipelineMetrics,
   SimulationState,
 } from "../simulation/types";
+import { selectProgressionDisclosure } from "./progressionDisclosure";
 
 export type ProgressTransition = SettlementTransition | UpgradeTransition;
 
@@ -20,6 +21,9 @@ export interface SettlementTransition {
   operatingCost: number;
   operatingCostPaid: number;
   failureCause?: string;
+  completedJobsAfter: number;
+  milestones: readonly string[];
+  unlockedFeatures: readonly string[];
 }
 
 export type UpgradeTransitionPhase =
@@ -75,6 +79,43 @@ function settlementEvents(
       event.settlementGrossPayout !== undefined &&
       event.settlementOperatingCost !== undefined,
   );
+}
+
+const PRESENTATION_MILESTONES = [
+  [1, "First delivery"],
+  [5, "Five deliveries"],
+  [12, "Twelve deliveries"],
+] as const;
+
+/** Returns the presentation-only recognition earned at this settlement. */
+export function newlyEarnedMilestones(
+  beforeCompleted: number,
+  afterCompleted: number,
+): readonly string[] {
+  return PRESENTATION_MILESTONES.filter(
+    ([threshold]) => beforeCompleted < threshold && afterCompleted >= threshold,
+  ).map(([, label]) => label);
+}
+
+function newlyUnlockedFeatures(
+  before: SimulationState,
+  after: SimulationState,
+): readonly string[] {
+  const beforeFeatures = new Map(
+    selectProgressionDisclosure(before).features.map((feature) => [
+      feature.id,
+      feature,
+    ]),
+  );
+  return selectProgressionDisclosure(after)
+    .features.filter((feature) => {
+      const previous = beforeFeatures.get(feature.id);
+      return (
+        previous?.status === "locked" &&
+        (feature.status === "available" || feature.status === "complete")
+      );
+    })
+    .map((feature) => feature.label);
 }
 
 /**
@@ -144,6 +185,12 @@ export function selectSettlementTransition(
     failureCause: failureCause
       ? JOB_SETTLEMENT_FAILURE_CAUSE_TEXT[failureCause]
       : undefined,
+    completedJobsAfter: after.jobs.completed,
+    milestones: newlyEarnedMilestones(
+      before.jobs.completed,
+      after.jobs.completed,
+    ),
+    unlockedFeatures: newlyUnlockedFeatures(before, after),
   };
 }
 

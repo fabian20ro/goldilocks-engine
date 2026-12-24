@@ -5503,6 +5503,76 @@ h2 {
   animation: progress-toast-in 180ms ease-out both;
 }
 
+/* Settlement feedback keeps the money change and any earned recognition in
+ * the same short-lived card. The cash delta is deliberately larger than the
+ * accounting figures so the reward reads at a glance. */
+.progress-toast.settlement-toast {
+  grid-template-areas:
+    "mark copy cash"
+    "mark ledger rewards";
+}
+
+.progress-toast.settlement-toast .progress-toast-mark {
+  grid-area: mark;
+}
+
+.progress-toast.settlement-toast .progress-toast-copy {
+  grid-area: copy;
+}
+
+.progress-toast-cash {
+  display: grid;
+  min-width: 4.2rem;
+  grid-area: cash;
+  justify-items: end;
+  color: #f6d58b;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.86rem;
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.progress-toast-cash small {
+  margin-top: 0.15rem;
+  color: var(--muted);
+  font-size: 0.46rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.progress-toast.failure .progress-toast-cash {
+  color: #ffb0a7;
+}
+
+.progress-toast.settlement-toast .progress-toast-ledger {
+  grid-area: ledger;
+  justify-content: flex-start;
+}
+
+.progress-toast-rewards {
+  display: flex;
+  min-width: 0;
+  grid-area: rewards;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.18rem;
+  color: #b6dce4;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.48rem;
+  line-height: 1.15;
+  text-align: right;
+}
+
+.progress-toast-rewards b {
+  padding: 0.15rem 0.24rem;
+  border: 1px solid #6f98a2;
+  border-radius: 0.2rem;
+  background: #102229;
+  font-weight: 700;
+}
+
 .progress-toast.failure {
   border-color: #b95e54;
   box-shadow:
@@ -26099,9 +26169,10 @@ html[data-text-scale="large"]
 @media (max-width: 31rem) and (max-height: 48rem) {
   .progress-toast.settlement-toast {
     grid-template-areas:
-      "mark copy"
-      "mark ledger";
-    grid-template-columns: auto minmax(0, 1fr);
+      "mark copy cash"
+      "mark ledger cash"
+      "mark rewards rewards";
+    grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-rows: minmax(0, auto) minmax(0, auto);
     align-items: center;
     column-gap: 0.45rem;
@@ -26125,6 +26196,12 @@ html[data-text-scale="large"]
   .progress-toast.settlement-toast .progress-toast-ledger {
     grid-area: ledger;
     justify-content: flex-start;
+  }
+
+  .progress-toast.settlement-toast .progress-toast-rewards {
+    justify-content: flex-start;
+    padding-top: 0.12rem;
+    text-align: left;
   }
 
   html:not([data-text-scale="large"])
@@ -28748,4 +28825,99 @@ html[data-text-scale="large"]
     letter-spacing: -0.02em;
     text-overflow: clip;
   }
+}
+
+/* At 200% browser text the reward card keeps its compact visual hierarchy.
+ * Explicit pixel values preserve the 320px portrait budget while the copy
+ * remains readable and the earned labels stay visible. */
+html[data-text-scale="large"] .app-header {
+  overflow: visible;
+}
+
+html[data-text-scale="large"] .progress-toast.settlement-toast {
+  grid-template-areas:
+    "mark copy cash"
+    "mark ledger cash"
+    "mark rewards rewards";
+  grid-template-columns: 28px minmax(0, 1fr) 64px;
+  grid-template-rows: auto auto auto;
+  gap: 4px 6px;
+  min-height: 84px;
+  max-height: 150px;
+  padding: 8px;
+}
+
+html[data-text-scale="large"]
+  .progress-toast.settlement-toast
+  .progress-toast-mark {
+  width: 28px;
+  height: 28px;
+}
+
+html[data-text-scale="large"]
+  .progress-toast.settlement-toast
+  .progress-toast-copy {
+  gap: 2px;
+}
+
+html[data-text-scale="large"]
+  .progress-toast.settlement-toast
+  .progress-toast-copy
+  strong {
+  font-size: 12px;
+  line-height: 1.1;
+}
+
+html[data-text-scale="large"]
+  .progress-toast.settlement-toast
+  .progress-toast-copy
+  small {
+  font-size: 9px;
+  line-height: 1.2;
+}
+
+html[data-text-scale="large"]
+  .progress-toast.settlement-toast
+  .progress-toast-cash {
+  min-width: 64px;
+  font-size: 14px;
+}
+
+html[data-text-scale="large"]
+  .progress-toast.settlement-toast
+  .progress-toast-cash
+  small {
+  font-size: 8px;
+}
+
+html[data-text-scale="large"]
+  .progress-toast.settlement-toast
+  .progress-toast-ledger {
+  font-size: 9px;
+}
+
+html[data-text-scale="large"]
+  .progress-toast.settlement-toast
+  .progress-toast-ledger
+  small {
+  font-size: 8px;
+}
+
+html[data-text-scale="large"]
+  .progress-toast.settlement-toast
+  .progress-toast-rewards {
+  justify-content: flex-start;
+  gap: 3px;
+  overflow: hidden;
+  font-size: 8px;
+  line-height: 1.1;
+  text-align: left;
+}
+
+html[data-text-scale="large"]
+  .progress-toast.settlement-toast
+  .progress-toast-rewards
+  b {
+  padding: 2px 3px;
+  white-space: nowrap;
 }

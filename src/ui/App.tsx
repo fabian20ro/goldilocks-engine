@@ -3016,12 +3016,34 @@ function ProgressToast({
             </span>
           ) : null}
         </span>
+        <span
+          className="progress-toast-cash"
+          data-testid="settlement-cash-delta"
+          aria-label={`Cash change ${signedProgressCurrency(transition.netChange)}`}
+        >
+          {signedProgressCurrency(transition.netChange)}
+          <small>cash</small>
+        </span>
         <span className="progress-toast-ledger">
           <b>{formatCompactCurrency(transition.grossPayout)}</b>
           <small>gross</small>
           <b>{formatCompactCurrency(transition.operatingCostPaid)}</b>
           <small>cost paid</small>
         </span>
+        {transition.milestones.length || transition.unlockedFeatures.length ? (
+          <span
+            className="progress-toast-rewards"
+            data-testid="settlement-rewards"
+            aria-label="Rewards and newly available features"
+          >
+            {transition.milestones.map((milestone) => (
+              <b key={milestone}>Milestone · {milestone}</b>
+            ))}
+            {transition.unlockedFeatures.map((feature) => (
+              <b key={feature}>Unlocked · {feature}</b>
+            ))}
+          </span>
+        ) : null}
       </aside>
     );
   }

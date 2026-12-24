@@ -1,3 +1,103 @@
+# Candidate handoff — Round 220 visible settlement rewards
+
+Implementation base: `18d5fc06d4c6b87fcf720f6b780750054bddff89`. Development
+candidate; candidate SHA is assigned at commit. Independent Verifier review and
+publication remain pending.
+
+## Implemented behavior summary
+
+- Settlement feedback now gives the cash change its own prominent visual value,
+  alongside gross payout and paid operating cost.
+- Successful delivery feedback recognizes presentation-only milestones at jobs
+  1, 5, and 12. It never grants hidden currency, quality, reputation, or
+  progression.
+- The same settlement boundary announces only durable progression features that
+  actually moved from locked to available or complete. Current-route previews
+  remain unlabeled as unlocked.
+- Reward labels share the existing short-lived progress toast. They remain
+  visible with reduced motion and at 320/393px, including 200% text, without
+  replaying after reload or changing the save/economy.
+- Failure settlements retain their distinct cause, gross, paid-cost, and cash
+  feedback. The reward row is omitted for failed jobs.
+
+## Plan requirements covered
+
+- Plan §§7, 20, 20.4, 20.5, 20.6, and 27 restrained settlement feedback,
+  milestone recognition, live next progression, reduced motion, accessibility,
+  and portrait density.
+- Rule of Three coverage for a normal successful settlement, failed settlement,
+  and reload/large-text/reduced-motion lifecycle.
+- D-132, D-133, D-134, and D-135 boundaries remain unchanged. No simulation
+  command, persistence field, economy value, route, or navigation destination
+  was added.
+
+## Verifier findings resolved
+
+- No unresolved verifier findings existed at the supplied accepted Round-219
+  base. This candidate adds focused regression coverage for visible cash,
+  milestone/unlock recognition, portrait large text, reduced motion, and reload.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck
+npm run lint -- --max-warnings 0
+npx prettier --check src/ui/App.tsx src/ui/progressFeedback.ts src/ui/progressFeedback.test.ts src/ui/styles.css tests/e2e/round-220-visible-rewards.spec.ts
+npx vitest run --coverage=false src/ui/progressFeedback.test.ts src/ui/settlementPresentation.test.ts
+E2E_PORT=4254 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-220-visible-rewards.spec.ts tests/e2e/round-139-progress-feedback.spec.ts tests/e2e/verifier-round-139-adversarial.spec.ts tests/e2e/round-140-progress-repair.spec.ts --config=playwright.config.ts --reporter=line
+git diff --check
+```
+
+Browser dependencies use the ignored repository-local Playwright cache. The
+focused lane uses the deterministic loopback startup from the pinned project
+configuration. The canonical development gate is deferred to the independent
+Verifier.
+
+## Important architectural decisions
+
+- `selectSettlementTransition` remains the single boundary detector. Milestone
+  and unlock labels derive from the before/after simulation states, so restored
+  `lastSettlement` records cannot replay feedback.
+- Progression labels report only a transition to `available` or `complete`.
+  A feature that is merely the current route remains a progress cue in its own
+  surface and is not called unlocked here.
+- The reward card is presentation-only. It reads ledger-derived settlement
+  values and durable progression state and does not mutate commands or saves.
+- Large-text portraits use a bounded, readable toast with explicit pixel
+  sizing. It may overlay the transient top of the current surface, as the
+  existing settlement toast does, but it does not create a scroll owner.
+
+## Known limitations and risks
+
+- The reward card is transient and lasts 4.2 seconds, matching the existing
+  progress-toast lifecycle. Persistent accounting remains in Jobs settlement
+  Details and the ledger.
+- WebKit, native accessibility, physical performance, and the parked full
+  release M7B gate remain outside the development profile under D-044.
+- The existing large Vite chunk advisory remains non-blocking.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` was intentionally deferred for the
+  independent Verifier under the sequential protocol.
+- Full-release commercial verification and hosted deployment remain out of
+  scope under D-044.
+
+## Focused evidence
+
+- `npm run typecheck` — passed.
+- `npx vitest run --coverage=false src/ui/progressFeedback.test.ts src/ui/settlementPresentation.test.ts` — 2 files, 12 tests passed.
+- `npx prettier --write ...` followed by the handoff check — passed.
+- Focused browser lane — 17 passed. It covers the new 393px reward card,
+  320px reduced-motion/200% text card, reload non-replay, retained Round-139
+  feedback, Round-140 repair, and adversarial failure boundaries.
+- Screenshots — `output/playwright/round-220/first-delivery-rewards-393.png`
+  and `output/playwright/round-220/first-delivery-rewards-320-large-reduced.png`.
+
+---
+
 # Candidate handoff — Round 219 inline flow and impact disclosure
 
 Implementation base: `171851209b8edbaa1e573a8b98a6a63db406553c`. Development
