@@ -1841,6 +1841,38 @@
         ".agent/DECISIONS.md"
       ],
       "note": "The new upgrade impact rows use fixed rem-based minimum columns and expand the Upgrades cards beyond the fixed deck at 320px/393px. Before/after values and purchase/details controls are clipped in retained normal and large-text probes."
+    },
+    {
+      "id": "V-218-001",
+      "match": { "exact": ["V-218-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/styles.css",
+        "tests/e2e/round-123-surface-sweep.spec.ts",
+        "tests/e2e/verifier-round-122-adversarial.spec.ts",
+        "tests/e2e/verifier-round-123-independent.spec.ts",
+        ".agent/verification/round-218.md",
+        ".agent/DECISIONS.md"
+      ],
+      "note": "Round 218's compact impact rules make the visible More signals disclosure 28px high at Upgrades 393px normal and 200% text, violating the 44px target contract."
+    },
+    {
+      "id": "V-218-002",
+      "match": { "exact": ["V-218-002"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/App.tsx",
+        "src/ui/styles.css",
+        "tests/e2e/round-130-visual.spec.ts",
+        "tests/e2e/verifier-round-136-independent.spec.ts",
+        "tests/e2e/verifier-round-137-adversarial.spec.ts",
+        "tests/e2e/verifier-round-138-adversarial.spec.ts",
+        ".agent/verification/round-218.md",
+        ".agent/DECISIONS.md"
+      ],
+      "note": "The animated flow still breaks the fixed Build deck in retained desktop, large-text, reduced-motion, reload, and stage-expansion states. Controls are clipped under navigation or the region reports vertical overflow."
     }
   ],
   "supersededProbes": [
