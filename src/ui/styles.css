@@ -18506,6 +18506,9 @@ html[data-text-scale="large"] .laboratory-specialization-options button {
 
 html[data-text-scale="large"] .laboratory-specialization-preview {
   gap: 3px;
+  /* The action column is a deck control, not a text-scale band. A rem-based
+   * width would become 224px at 32px root text and starve the preview column. */
+  grid-template-columns: minmax(0, 1fr) 80px;
   font-size: 9px;
   line-height: 1.15;
 }

@@ -1,3 +1,84 @@
+# Candidate handoff — Round 213 Large-text Lab deck geometry
+
+Implementation base: `61a8155706791eb28a37aeecb4a45b05aad7e310`. Development
+candidate only; candidate SHA is assigned at commit. Independent Verifier review
+and publication remain pending.
+
+## Implemented behavior summary
+
+- Keeps the Machine Specialization preview action column at `80px` under the
+  large-text mode instead of scaling the `7rem` column with the `32px` root
+  font.
+- Preserves the existing Lab deck, Info disclosure, role controls, preview,
+  Apply hit target, keyboard semantics, and touch behavior without adding
+  scrolling or changing simulation state.
+
+## Plan requirements covered
+
+- D-126 / M7C-DENSITY-001: Lab controls remain inside the fixed portrait deck
+  at enlarged text, including the 320px viewport boundary.
+- Compact Lab and adjacent Research Teams / Auto Routing surfaces retain their
+  no-scroll, reachable control contract.
+
+## Verifier findings resolved
+
+- **V-212-001:** At 320x693 with enlarged text, `Apply` previously ended at
+  `655.75px`, below the fixed navigation top at `622px`. The fixed action
+  column keeps the preview and Apply control inside the clipping ancestor;
+  the repaired Round-205 probe now passes.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck
+npx prettier --check src/ui/styles.css
+npx vitest run --coverage=false src/simulation/laboratory.test.ts src/simulation/verifierRound206ResearchTeams.test.ts src/simulation/verifierRound207ResearchTeams.test.ts src/simulation/verifierRound208ResearchTeams.test.ts src/simulation/verifierRound209ResearchTeams.test.ts src/simulation/verifierRound210ResearchTeams.test.ts src/simulation/autoRouting.test.ts src/simulation/verifierRound177AutoRouting.test.ts src/simulation/verifierRound178AutoRouting.test.ts
+E2E_PORT=5545 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/verifier-round-205-machine-specialization.spec.ts --config=playwright.config.ts
+E2E_PORT=5546 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/laboratory.spec.ts tests/e2e/round-201-infrastructure.spec.ts tests/e2e/round-206-research-teams.spec.ts tests/e2e/round-207-research-teams.spec.ts tests/e2e/round-208-research-teams.spec.ts tests/e2e/verifier-round-204-machine-specialization.spec.ts tests/e2e/verifier-round-205-machine-specialization.spec.ts tests/e2e/compact-surfaces.spec.ts tests/e2e/verifier-round-177-auto-routing-boundaries.spec.ts tests/e2e/verifier-round-177-auto-routing-lifecycle.spec.ts tests/e2e/verifier-round-178-auto-routing.spec.ts --config=playwright.config.ts
+```
+
+Focused evidence from this turn:
+
+- TypeScript build check passed.
+- Prettier check and `git diff --check` passed.
+- Focused simulation lane: 9 files, 69 tests passed.
+- Impacted Chromium portrait lane: 36 tests passed, including 320px and 393px
+  normal/large text, Lab, Infrastructure, Research Teams, Compact, and Auto
+  Routing. Round-205 enlarged-text Apply geometry passed after the CSS change.
+
+The independent Verifier should run the full canonical development gate:
+
+```sh
+VERIFY_EVIDENCE_DIR=.cache/verification/round-213-independent \
+  npm_config_cache="$PWD/.cache/npm" \
+  PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  ./scripts/verify --profile=development
+```
+
+## Important architectural decisions
+
+- Only the large-text specialization preview rule changes its action-column
+  sizing; normal layout and all simulation/persistence code remain untouched.
+- The action column uses CSS pixels because it is a fixed deck control, while
+  labels and role controls continue to follow the existing text-scale rules.
+
+## Known limitations and risks
+
+- Full canonical verification and hosted publication remain pending independent
+  review.
+- Full-release M7B WebKit/native/performance/commercial lanes remain parked
+  under D-044.
+
+## Checks not run
+
+- Full `./scripts/verify --profile=development` intentionally deferred to the
+  independent Verifier because this turn was limited to the impacted focused
+  lanes and the canonical gate is extensive.
+- Full-release verification and hosted publication remain outside this
+  development candidate.
+
 # Candidate handoff — Round 212 Canonical seed isolation and Research Teams selector
 
 Implementation base: `a1dab429e6beafec3d9d7878a51250f663b26996`. Development
