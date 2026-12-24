@@ -1724,6 +1724,63 @@
         ".agent/DECISIONS.md"
       ],
       "note": "At 320px with enlarged text, the Machine Specialization Apply action extends below the fixed navigation rail; the Round-205 compact-deck resolution has regressed on the current candidate."
+    },
+    {
+      "id": "V-214-001",
+      "match": { "exact": ["V-214-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/progressionDisclosure.ts",
+        "src/simulation/research.ts",
+        "src/simulation/hypeFear.ts",
+        "src/ui/verifierRound214Progression.test.ts",
+        "tests/e2e/verifier-round-214-progression.spec.ts",
+        ".agent/DECISIONS.md"
+      ],
+      "note": "The progression map uses only jobs/reputation for First Recognition, while the engine also accepts competition submissions and product release. During onboarding it therefore keeps an actually unlocked Research gate locked and hides its label; product recognition also leaves both Research and World in the locked preview state."
+    },
+    {
+      "id": "V-214-002",
+      "match": { "exact": ["V-214-002"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/App.tsx",
+        "src/ui/styles.css",
+        "tests/e2e/verifier-round-126-hit-testing.spec.ts",
+        "tests/e2e/verifier-round-128-independent.spec.ts",
+        ".agent/DECISIONS.md"
+      ],
+      "note": "At 320px and 393px with 200% text, the new NEXT discovery summary overlays the workstation status/primary inspect control. Independent hit-testing reports pointer trials intercepted by the discovery subtree and the TUNING 3/3 status covered by the summary."
+    },
+    {
+      "id": "V-214-003",
+      "match": { "exact": ["V-214-003"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/ResearchView.tsx",
+        "src/ui/styles.css",
+        "tests/e2e/round-123-surface-sweep.spec.ts",
+        "tests/e2e/verifier-round-121-compact.spec.ts",
+        "tests/e2e/verifier-round-123-independent.spec.ts",
+        ".agent/DECISIONS.md"
+      ],
+      "note": "The locked Research preview adds a disabled Inspect-evidence action that extends below the fixed navigation at both 320px and 393px with 200% text. The retained compact and surface sweeps report that visible control as clipped."
+    },
+    {
+      "id": "V-214-004",
+      "match": { "exact": ["V-214-004"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-205-machine-specialization.spec.ts",
+        ".agent/verification/round-213.md",
+        ".agent/verification/round-214.md",
+        ".agent/DECISIONS.md"
+      ],
+      "note": "The previously accepted Machine Specialization 320px/32px Apply boundary regresses on this candidate: the Apply button ends 0.766 CSS pixels below the fixed navigation clearance asserted by the retained independent probe."
     }
   ],
   "supersededProbes": [
