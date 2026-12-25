@@ -1913,6 +1913,20 @@
         ".agent/DECISIONS.md"
       ],
       "note": "The opening funding shortcut adds a visible action row to the post-settlement Jobs deck. Retained 320px fixed-deck probes then place Clear waiting tasks below or under the fixed navigation, and the 393px minimal surface atlas loses hit-testing for that action."
+    },
+    {
+      "id": "V-223-001",
+      "match": { "exact": ["V-223-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/App.tsx",
+        "src/ui/styles.css",
+        "tests/e2e/verifier-round-223-adversarial.spec.ts",
+        ".agent/verification/round-223.md",
+        ".agent/DECISIONS.md"
+      ],
+      "note": "After the finite onboarding rail, a near-term GPU funding shortcut is rendered as an extra child in the fixed Jobs action grid. At 320/393px and normal/200% text it creates a third row, causing Queue 10, Pause, or Clear waiting tasks to fall below or under bottom navigation."
     }
   ],
   "supersededProbes": [
