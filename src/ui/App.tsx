@@ -219,6 +219,12 @@ type TabId =
   | "laboratory"
   | "world";
 
+const OPENING_TAB_LABELS = {
+  build: "Build",
+  jobs: "Jobs",
+  upgrades: "Upgrades",
+} as const;
+
 /** Model-tier requirement copy is a compact card disclosure, not accounting. */
 function formatModelTierRequirement(requirement: string): string {
   return requirement.replace(/\$(\d+(?:\.\d+)?)/g, (_, amount: string) =>
@@ -2463,11 +2469,11 @@ function BuildView({
               data-testid="opening-run-cue"
               data-opening-phase={openingCue.phase}
               data-opening-tab={openingCue.requiredTab}
-              aria-label={`${openingCue.title}. ${openingCue.body}`}
+              aria-label={`${openingCue.visibleLabel}. ${openingCue.body}. ${OPENING_TAB_LABELS[openingCue.requiredTab]} tab next.`}
             >
-              <b>Opening run · {openingCue.title}</b>
-              <span>{openingCue.body}</span>
-              <em>{openingCue.requiredTab} next</em>
+              <b>{openingCue.visibleLabel}</b>
+              <span className="visually-hidden">{openingCue.body}</span>
+              <em>{OPENING_TAB_LABELS[openingCue.requiredTab]} next</em>
             </small>
           ) : null}
         </div>
@@ -5501,6 +5507,7 @@ export function JobsView({
   reducedMotion,
   usefulTarget,
   onUsefulTargetChange,
+  investmentFocus,
   personalGoal,
   onPersonalGoalChange,
   timeSpeed = 1,
@@ -5514,6 +5521,7 @@ export function JobsView({
   reducedMotion: boolean;
   usefulTarget: string | null;
   onUsefulTargetChange: (targetId: string | null) => void;
+  investmentFocus?: InvestmentFocusId | null;
   personalGoal?: PersonalGoalId | null;
   onPersonalGoalChange?: (goal: PersonalGoalId | null) => void;
   timeSpeed?: TimeSpeed;
@@ -5546,6 +5554,9 @@ export function JobsView({
   });
   const selectedOffer = estimateWorkloadOffer(selectedMetrics, selectedQuote);
   const dispatchPlans = dispatchPlanOptions(state);
+  const openingDeliveryCue = onboarding.active
+    ? null
+    : selectOpeningRunCue(state, investmentFocus ?? null, personalGoal ?? null);
   const planSettlementEvents = dispatchedPlan
     ? state.ledger
         .slice(dispatchedPlan.ledgerStart)
@@ -5981,7 +5992,9 @@ export function JobsView({
                 aria-label={
                   guidingStarter
                     ? "Queue one safe Interactive Chat job"
-                    : undefined
+                    : openingDeliveryCue?.phase === "repeat-deliveries"
+                      ? "Queue next opening delivery"
+                      : undefined
                 }
                 data-testid={
                   queueOneIsPrimary &&
@@ -5997,6 +6010,8 @@ export function JobsView({
                       Queue one safe Interactive Chat job
                     </span>
                   </>
+                ) : openingDeliveryCue?.phase === "repeat-deliveries" ? (
+                  "Queue next delivery"
                 ) : (
                   "Queue 1"
                 )}
@@ -10585,6 +10600,7 @@ export function App() {
               reducedMotion={reducedMotion}
               usefulTarget={usefulTarget}
               onUsefulTargetChange={setUsefulTarget}
+              investmentFocus={investmentFocus}
               personalGoal={personalGoal}
               onPersonalGoalChange={setPersonalGoal}
               timeSpeed={timeSpeed}

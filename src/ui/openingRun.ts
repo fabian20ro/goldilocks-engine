@@ -1,3 +1,9 @@
+import { findModule } from "../simulation/catalog";
+import { formatCompactCurrency } from "../simulation/currency";
+import {
+  autoJobsUnlockProgress,
+  getSimulationAgeHours,
+} from "../simulation/engine";
 import type { SimulationState } from "../simulation/types";
 import {
   investmentFocusOptions,
@@ -9,12 +15,13 @@ export type OpeningRunPhase =
   | "repeat-deliveries"
   | "enable-automation"
   | "choose-investment"
-  | "fund-investment"
-  | "watch-impact";
+  | "fund-investment";
 
 export interface OpeningRunCue {
   phase: OpeningRunPhase;
   title: string;
+  /** Short, always-visible action label; detail remains in the accessible name. */
+  visibleLabel: string;
   body: string;
   requiredTab: "jobs" | "upgrades" | "build";
   progressPercent: number;
@@ -24,6 +31,16 @@ export interface OpeningRunCue {
 }
 
 const OPENING_JOB_TARGET = 3;
+// The engine advances about 17.5 simulated hours during a 15-minute real-time check
+// (70 ms simulation quanta). Keep the cue through that opening window, while
+// still removing it from genuinely advanced saves.
+const OPENING_WINDOW_HOURS = 18;
+
+function compactInvestmentName(targetName: string): string {
+  if (targetName.includes("Expansion")) return "Expansion I";
+  if (targetName.includes("GPU")) return "GPU";
+  return targetName;
+}
 
 /**
  * Presentation-only continuation after the finite first-session handoff.
@@ -36,14 +53,20 @@ export function selectOpeningRunCue(
   personalGoal: PersonalGoalId | null = null,
 ): OpeningRunCue | null {
   if (state.firstSession.step !== "complete") return null;
+  if (state.firstSession.purchasedModuleId === "legacy-session") return null;
+  if (getSimulationAgeHours(state) > OPENING_WINDOW_HOURS) return null;
 
   const completedJobs = state.jobs.completed;
+  const installedModuleName = state.firstSession.purchasedModuleId
+    ? findModule(state.firstSession.purchasedModuleId)?.name
+    : undefined;
   if (completedJobs < OPENING_JOB_TARGET) {
     const remaining = OPENING_JOB_TARGET - completedJobs;
     return {
       phase: "repeat-deliveries",
       title: `Run ${remaining} more ${remaining === 1 ? "delivery" : "deliveries"}`,
-      body: "Precision Cleaner is installed. Three successful deliveries unlock Auto Jobs and keep the rig earning between decisions.",
+      visibleLabel: `${remaining} ${remaining === 1 ? "delivery" : "deliveries"} → Auto Jobs`,
+      body: `${installedModuleName ?? "Your new module"} is installed. Three successful deliveries unlock Auto Jobs and keep the rig earning between decisions.`,
       requiredTab: "jobs",
       progressPercent: Math.min(
         100,
@@ -55,24 +78,13 @@ export function selectOpeningRunCue(
     };
   }
 
-  if (!state.autoJobs?.unlocked) {
+  const autoJobsUnlocked = autoJobsUnlockProgress(state).unlocked;
+  if (!autoJobsUnlocked) {
     return {
       phase: "enable-automation",
       title: "Complete the Auto Jobs gate",
+      visibleLabel: "Auto Jobs gate → Jobs",
       body: "Three successful deliveries are complete. Keep the next viable route running until reputation opens Auto Jobs.",
-      requiredTab: "jobs",
-      progressPercent: 100,
-      completedJobs,
-      targetJobs: OPENING_JOB_TARGET,
-      targetName: "Auto Jobs",
-    };
-  }
-
-  if (!state.autoJobs.enabled) {
-    return {
-      phase: "enable-automation",
-      title: "Turn on Auto Jobs",
-      body: "Automation is unlocked. Enable it in Jobs when you are ready to leave the rig operating between visits.",
       requiredTab: "jobs",
       progressPercent: 100,
       completedJobs,
@@ -91,7 +103,8 @@ export function selectOpeningRunCue(
     return {
       phase: "choose-investment",
       title: "Choose your next investment",
-      body: "Pick Expansion I for more pipeline positions or the used GPU for more compute. Your choice sets the next opening objective.",
+      visibleLabel: "Expand or GPU",
+      body: "Pick Expansion I for more pipeline positions or the used GPU for more compute. Auto Jobs is optional and stays off until you enable it.",
       requiredTab: "upgrades",
       progressPercent: 100,
       completedJobs,
@@ -108,6 +121,10 @@ export function selectOpeningRunCue(
     return {
       phase: "fund-investment",
       title: `Fund ${targetName}`,
+      visibleLabel:
+        remaining > 0
+          ? `${formatCompactCurrency(remaining)} → ${compactInvestmentName(targetName)}`
+          : `${compactInvestmentName(targetName)} ready`,
       body: `${targetName} is the next opening goal. ${remaining > 0 ? `Earn ${remaining.toFixed(2)} more, then make the purchase explicitly.` : "It is ready for your explicit purchase or equip action."}`,
       requiredTab: "upgrades",
       progressPercent: Math.min(100, target.fundedPercent),
@@ -117,14 +134,5 @@ export function selectOpeningRunCue(
     };
   }
 
-  return {
-    phase: "watch-impact",
-    title: "Watch the next bottleneck",
-    body: `${target.targetName} is active. Run one more delivery, then compare the bottleneck it changed in Build.`,
-    requiredTab: "build",
-    progressPercent: 100,
-    completedJobs,
-    targetJobs: OPENING_JOB_TARGET,
-    targetName: target.targetName,
-  };
+  return null;
 }

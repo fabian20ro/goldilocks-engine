@@ -3507,3 +3507,24 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   existing UI-only preferences. Deterministic 1× evidence records first payout,
   first module placement, and the three-delivery automation gate. No balance or
   simulation rule changes.
+
+## D-139 — Opening-run refinement uses finite engine time and explicit agency
+
+- **Cue lifetime:** Keep the continuation through 18 simulated hours, which is
+  the 900-second 1× opening measurement in this engine. Exclude the legacy
+  established-run marker and later saves; no new persistence field or wall-clock
+  pressure is introduced.
+- **Gate truth:** Use `autoJobsUnlockProgress(state)` for the Auto Jobs phase.
+  The raw `autoJobs.unlocked` bit is not sufficient because the engine also
+  validates manual provenance and reputation. Enabling Auto Jobs remains a
+  player command, never a presenter side effect.
+- **Visible density:** Show one compact action/count or funding amount and the
+  exact bottom-tab destination. Keep the explanatory sentence in the accessible
+  name/Info path. During the repeat-delivery phase, relabel the existing
+  explicit `Queue 1` action as `Queue next delivery`; do not enqueue on behalf
+  of the player.
+- **Measurement:** `balance:opening-run` runs actual `tick(state, 1)` calls for
+  900 elapsed seconds at 1× and reports simulated hours separately. Seed 4 is
+  retained because it reaches the first module and yields a non-empty opt-in
+  automation path. The comparison metric is explicit post-placement queue
+  commands, not a hidden productivity bonus.

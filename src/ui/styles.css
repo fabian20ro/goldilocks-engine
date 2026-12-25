@@ -3091,7 +3091,7 @@ body {
 
 .opening-run-cue {
   display: grid;
-  grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
   gap: 0.3rem;
   margin-top: 0.38rem;
@@ -3114,13 +3114,6 @@ body {
   white-space: nowrap;
 }
 
-.opening-run-cue span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .opening-run-cue em {
   color: #e7b45b;
   font-size: 0.5rem;
@@ -3133,7 +3126,6 @@ body {
 
 @media (max-width: 31rem) {
   .opening-run-cue {
-    grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.16rem 0.3rem;
   }
 
@@ -3145,23 +3137,6 @@ body {
     grid-column: 2;
     grid-row: 1;
   }
-
-  .opening-run-cue span {
-    grid-column: 1 / -1;
-    white-space: normal;
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 1;
-  }
-}
-
-html[data-text-scale="large"] .opening-run-cue span {
-  white-space: normal;
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
 }
 
 html[data-text-scale="large"] .opening-run-cue b {
@@ -3191,14 +3166,6 @@ html[data-text-scale="large"] .opening-run-cue b {
     overflow: hidden;
     font-size: 9px;
     line-height: 1;
-  }
-
-  html[data-text-scale="large"]
-    .build-content
-    > .mission-card
-    .opening-run-cue
-    span {
-    display: none;
   }
 
   html[data-text-scale="large"]

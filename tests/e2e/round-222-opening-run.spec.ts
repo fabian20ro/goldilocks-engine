@@ -5,6 +5,7 @@ import {
   sealSaveRecord,
   tick,
 } from "../../src/simulation/engine";
+import { chooseSimulationSpeed, dismissQuickStart } from "./helpers";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 
@@ -54,12 +55,12 @@ for (const viewport of [
         "data-opening-phase",
         "repeat-deliveries",
       );
-      await expect(page.getByTestId("opening-run-cue")).toContainText(
-        "Run 2 more deliveries",
+      await expect(page.getByTestId("opening-run-cue").locator("b")).toHaveText(
+        "2 deliveries → Auto Jobs",
       );
-      await expect(page.getByTestId("opening-run-cue")).toContainText(
-        "Auto Jobs",
-      );
+      await expect(
+        page.getByTestId("opening-run-cue").locator("em"),
+      ).toHaveText("Jobs next");
       await expect(page.getByTestId("opening-run-cue")).toHaveAttribute(
         "data-opening-tab",
         "jobs",
@@ -89,6 +90,11 @@ for (const viewport of [
       await page.screenshot({
         path: `output/playwright/round-222/opening-${viewport.width}.png`,
       });
+      await page.getByRole("button", { name: "Jobs", exact: true }).click();
+      await page.getByTestId("surface-pager").getByRole("tab").nth(0).click();
+      await expect(
+        page.getByRole("button", { name: "Queue next opening delivery" }),
+      ).toBeVisible();
     } finally {
       await context.close();
     }
@@ -119,7 +125,10 @@ test("opening run advances to explicit investment choice without auto-enabling",
     viewport: { width: 393, height: 742 },
   });
   await context.addInitScript(
-    ({ key, serialized }) => localStorage.setItem(key, serialized),
+    ({ key, serialized }) => {
+      localStorage.setItem(key, serialized);
+      localStorage.setItem("goldilocks-quick-start-dismissed-v1", "true");
+    },
     { key: SAVE_KEY, serialized: JSON.stringify(sealSaveRecord({ ...state })) },
   );
   const page = await context.newPage();
@@ -127,22 +136,86 @@ test("opening run advances to explicit investment choice without auto-enabling",
   try {
     await expect(page.getByTestId("opening-run-cue")).toHaveAttribute(
       "data-opening-phase",
-      "enable-automation",
+      "choose-investment",
     );
-    await expect(page.getByTestId("opening-run-cue")).toContainText(
-      "Turn on Auto Jobs",
+    await expect(page.getByTestId("opening-run-cue").locator("b")).toHaveText(
+      "Expand or GPU",
+    );
+    await expect(page.getByTestId("opening-run-cue").locator("em")).toHaveText(
+      "Upgrades next",
     );
     await expect(page.getByTestId("opening-run-cue")).toHaveAttribute(
       "data-opening-tab",
-      "jobs",
+      "upgrades",
     );
     await page.getByRole("button", { name: "Jobs", exact: true }).click();
     await page.getByTestId("surface-pager").getByRole("tab").nth(5).click();
     await expect(page.getByTestId("auto-jobs-enable")).toHaveText("Turn on");
+    await page.getByTestId("auto-jobs-enable").click();
+    await page.getByRole("button", { name: "Build", exact: true }).click();
+    await expect(page.getByTestId("opening-run-cue")).toHaveAttribute(
+      "data-opening-phase",
+      "choose-investment",
+    );
     await page.screenshot({
       path: "output/playwright/round-222/automation-next-action-393.png",
     });
   } finally {
     await context.close();
   }
+});
+
+test("fresh player journey reaches the first module through visible actions", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 393, height: 742 });
+  await page.goto("/");
+  await dismissQuickStart(page);
+  await page.getByRole("button", { name: "Jobs", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Queue one safe Interactive Chat job" })
+    .click();
+  await expect(page.getByTestId("first-session-guide")).toHaveAttribute(
+    "data-onboarding-action",
+    "observe-settlement",
+  );
+  await chooseSimulationSpeed(page, "64×");
+  await expect(page.getByTestId("first-session-guide")).toHaveAttribute(
+    "data-onboarding-action",
+    "earn-remainder",
+    { timeout: 10_000 },
+  );
+
+  const money = () =>
+    page.evaluate((key) => {
+      const serialized = localStorage.getItem(key);
+      return serialized
+        ? (JSON.parse(serialized) as { resources: { money: number } }).resources
+            .money
+        : 0;
+    }, SAVE_KEY);
+  for (let attempt = 0; attempt < 8 && (await money()) < 4; attempt += 1) {
+    await page.getByRole("button", { name: "Queue 1", exact: true }).click();
+    await page.waitForTimeout(100);
+  }
+  await expect.poll(money, { timeout: 10_000 }).toBeGreaterThanOrEqual(4);
+
+  await page.getByRole("button", { name: "Upgrades", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Buy Precision Cleaner for $4.00" })
+    .click();
+  await expect(page.getByTestId("first-session-guide")).toHaveAttribute(
+    "data-onboarding-action",
+    "start-placement",
+  );
+  await page
+    .getByRole("button", { name: "Place Precision Cleaner in Build" })
+    .click();
+  await page.getByRole("button", { name: "Build", exact: true }).click();
+  await page
+    .getByTestId("slot-prepare")
+    .getByRole("button", { name: "Snap here" })
+    .click();
+  await expect(page.getByTestId("first-session-guide")).toHaveCount(0);
+  await expect(page.getByTestId("opening-run-cue")).toBeVisible();
 });

@@ -1,42 +1,47 @@
-# Candidate handoff — Round 222 opening-run pacing
+# Candidate handoff — Round 222 opening-run pacing refinement
 
-Implementation base: `c5b4993b57e5d99a8a01b5452a85a328a7aa4894`. Development
-candidate; candidate SHA is assigned at commit. Independent Verifier review and
+Implementation base: `568c03edd54f5d9b384530853805c204e45870fc`. Development
+candidate; candidate SHA assigned at commit. Independent Verifier review and
 publication remain pending.
 
 ## Implemented behavior summary
 
-- Adds a presentation-only `Opening run` cue after the finite first-session
-  handoff. The cue keeps one next action visible through the first three
-  successful deliveries, Auto Jobs activation, and the next investment choice.
-- Uses durable state already produced by the Worker. It never queues a job,
-  enables automation, changes a target, spends money, or adds a save field.
-- The first post-module beat is explicit and measurable: complete three
-  successful deliveries to open Auto Jobs, then choose Expansion I or the used
-  GPU. A selected personal goal remains the player-directed lane.
-- The cue names the required bottom tab, preserves the existing objective and
-  investment panels, and remains compact at 320/393px with 200% text.
-- The finite first-session guide remains the owner of the starter, settlement,
-  purchase, and placement handoff. The new cue appears only after placement is
-  complete, so onboarding copy is not duplicated.
+- Reworked the opening cue into a short visible action/count or funding amount
+  plus the actual destination (`Jobs next`, `Upgrades next`). Full explanation
+  remains in the accessible name; no visible double ellipsis or long body.
+- Auto Jobs gating now uses `autoJobsUnlockProgress`, including provenance and
+  reputation, rather than the raw saved `unlocked` flag. Automation remains
+  opt-in; the cue explicitly says it is optional and does not steer players
+  away from manual work or a personal goal.
+- Cue lifetime is finite: complete fresh first-session saves only, through the
+  first 18 simulated hours (about the first 15 elapsed minutes at 1×). Legacy
+  established saves and advanced saves receive no stale continuation.
+- The installed-module name is derived from `purchasedModuleId`; no module is
+  hardcoded in the presenter. Jobs exposes `Queue next delivery` only during
+  the repeat-delivery beat; it is the existing explicit queue command with a
+  lower-friction label, never an auto-queue.
+- Added `balance:opening-run`: actual engine `tick(state, 1)` at 1× for 900
+  elapsed seconds, separate simulated-age reporting, first payout/module
+  purchase/placement, investment cue, and manual versus opt-in automation
+  later paths. Added a fresh browser journey through first module placement.
 
 ## Plan requirements covered
 
-- Plan §§7, 20, 20.2, 20.4, 20.5, 20.6, and 27 for first-session action
-  sequencing, visible next action, reduced copy, accessibility, and portrait
-  density.
-- D-132, D-136, and D-137 boundaries remain unchanged. No simulation command,
-  persistence schema, economy value, navigation destination, or automatic
-  purchase/queue was added.
-- Rule of Three coverage includes the normal repeat-delivery beat, the
-  Auto-Jobs unlock/disabled boundary, and 320/393 large-text reload-safe
-  presentation.
+- Plan §§7, 20, 20.2, 20.4, 20.5, 20.6, and 27: first-session sequencing,
+  one next action, reduced copy, accessibility, agency, and portrait density.
+- D-132, D-136, and D-137 boundaries remain unchanged. No economy value,
+  persistence field, navigation destination, hidden boost, or automatic spend/
+  queue was added.
+- Rule of Three: valid repeat-delivery cue; malformed/raw Auto Jobs flag and
+  manual-preference boundary; finite advanced-save/lifecycle boundary; fresh
+  UI, 320/393 portrait, large-text, and Jobs queue interaction.
 
 ## Verifier findings resolved
 
-- No unresolved verifier findings existed at the supplied accepted Round-221
-  base. This candidate adds focused regression coverage for the new opening
-  continuation seam.
+- No unresolved verifier findings at supplied Round-221 base. Refinement closes
+  the Round-222 handoff gaps: 900-second evidence, cue truncation, durable gate
+  predicate, manual agency, advanced-save finite lifetime, module derivation,
+  and explicit queue friction.
 
 ## Setup, startup, and verification commands
 
@@ -45,39 +50,45 @@ publication remain pending.
 ./scripts/run
 npm run typecheck
 npm run lint -- --max-warnings 0
-npx prettier --check src/ui/App.tsx src/ui/styles.css src/ui/openingRun.ts src/ui/openingRun.test.ts tests/e2e/round-222-opening-run.spec.ts
-npx vitest run --coverage=false src/ui/openingRun.test.ts src/ui/firstSessionPresentation.test.ts src/ui/investmentFocus.test.ts src/ui/editorial.test.ts
-E2E_PORT=4263 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-222-opening-run.spec.ts --config=playwright.config.ts --reporter=line
+npx prettier --check src/ui/App.tsx src/ui/styles.css src/ui/openingRun.ts src/ui/openingRun.test.ts src/simulation/openingRunBalance.ts src/simulation/openingRunBalance.test.ts src/simulation/runOpeningRunBalance.ts tests/e2e/round-222-opening-run.spec.ts package.json
+npx vitest run --coverage=false src/ui/openingRun.test.ts src/simulation/openingRunBalance.test.ts
+npm run balance:opening-run
 npm run balance:first-session
+E2E_PORT=4263 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-222-opening-run.spec.ts
 git diff --check
 ```
 
 Browser dependencies use the ignored repository-local Playwright cache. The
-focused lane uses the deterministic loopback startup from the pinned project
-configuration. The canonical development gate is deferred to the independent
+focused lane uses deterministic loopback startup from the pinned project
+configuration. Canonical development verification is deferred to the fresh
 Verifier.
 
 ## Important architectural decisions
 
-- `selectOpeningRunCue` is a pure presenter. It returns `null` while the finite
-  first-session guide is active and derives all later phases from `SimulationState`
-  plus existing UI-only investment preferences.
-- The three-delivery gate mirrors the existing Auto Jobs durable gate. The cue
-  does not infer a reward or grant a pacing bonus.
-- Large-text portraits use a local compact ribbon inside the existing mission
-  card. It is intentionally not a new overlay, scroll owner, or command.
+- `selectOpeningRunCue` remains a pure presenter. It reads engine-derived gate
+  progress, the persisted first-session module identity, and existing UI-only
+  investment/personal-goal preferences. It never mutates simulation state.
+- The 18-hour simulated-age cutoff maps to 900 elapsed seconds at 1× because
+  the engine runs 70ms simulation quanta. Legacy-session markers are excluded;
+  this avoids stale cues on restored established runs without adding a schema
+  field.
+- Jobs reuses the existing one-job command and changes only its label during
+  the repeat beat. Manual and automation routes therefore remain comparable.
+- The balance runner uses seed 4 because it deterministically reaches the
+  first module and produces a non-empty opt-in automation path; it reports the
+  seed and both clocks in JSON.
 
 ## Known limitations and risks
 
-- The opening cue describes the next useful beat. It does not force the player
-  to follow it and remains advisory when the player chooses another route.
-- WebKit, native accessibility, physical performance, and the parked full
-  release M7B gate remain outside the development profile under D-044.
-- The existing large Vite chunk advisory remains non-blocking.
+- Cue content is advisory; it does not force the player to follow Jobs or the
+  suggested investment. Personal goals remain authoritative when selected.
+- WebKit, native accessibility, physical performance, and parked full-release
+  M7B lanes remain outside development profile under D-044.
+- Existing large Vite chunk advisory remains non-blocking.
 
 ## Checks not run
 
-- `./scripts/verify --profile=development` was intentionally deferred for the
+- `./scripts/verify --profile=development` intentionally deferred to the
   independent Verifier under the sequential protocol.
 - Full-release commercial verification and hosted deployment remain out of
   scope under D-044.
@@ -86,17 +97,22 @@ Verifier.
 
 - `npm run typecheck` — passed.
 - `npm run lint -- --max-warnings 0` — passed.
-- Focused Vitest lane — 4 files, 15 tests passed.
-- Opening-run Chromium lane — 3 tests passed at 393px, 320px, and the
-  Auto-Jobs transition. It checks document width, fixed-navigation clearance,
-  readable next-action text, and explicit Auto Jobs controls.
-- First-session deterministic balance — 41 seeds, 0 failures.
-- Deterministic 1× journey measurement — first delivery at 9s, four deliveries
-  and first module placement at 36s, with the three-delivery automation gate
-  reached before the first module purchase. These are simulation-clock
-  measurements, not a wall-clock promise for every device.
-- Screenshots visually inspected —
-  `output/playwright/round-222/opening-393.png`,
+- Prettier focused check — passed.
+- Focused Vitest lane — 2 files, 6 tests passed.
+- `npm run balance:opening-run` — both manual and auto paths ran 900 elapsed
+  seconds at 1×; simulated age 17.5h. First payout 9s; first module purchase
+  and placement 36s after 4 completed jobs; investment cue at 36s. Manual path:
+  102 commands, 96 explicit post-placement queue commands, 90 completed/10
+  failed. Opt-in auto path: 7 commands, 0 explicit post-placement queue
+  commands, 17 auto-completed/1 failed, 18 accepted.
+- `node --import tsx src/simulation/runFirstSessionBalance.ts` — 41 seeds,
+  0 failures. The package `npm run balance:first-session` was blocked by the
+  sandbox's tsx IPC pipe; the equivalent dependency-local Node loader passed.
+- Opening-run Chromium lane — 4/4 passed: 393px, 320px with 200% text,
+  automation/manual-choice transition, and fresh player journey through
+  purchase + placement. Geometry checks show no horizontal overflow and the
+  cue clears fixed bottom navigation.
+- Screenshots visually inspected: `output/playwright/round-222/opening-393.png`,
   `output/playwright/round-222/opening-320.png`, and
   `output/playwright/round-222/automation-next-action-393.png`.
 

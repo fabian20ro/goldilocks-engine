@@ -31,6 +31,7 @@
     "validate:verification-catalog": "node scripts/validate-verification-catalog.mjs",
     "balance": "tsx src/simulation/runNumericPrototype.ts && npm run balance:first-session && npm run balance:upgrades && npm run balance:progression && npm run balance:career && npm run balance:evaluation && npm run balance:research && npm run balance:hype-fear && npm run balance:laboratory",
     "balance:first-session": "tsx src/simulation/runFirstSessionBalance.ts",
+    "balance:opening-run": "node --import tsx src/simulation/runOpeningRunBalance.ts",
     "balance:upgrades": "tsx src/simulation/runUpgradeBalance.ts",
     "balance:progression": "tsx src/simulation/runProgressionBalance.ts",
     "balance:career": "tsx src/simulation/runCareerBalance.ts",
