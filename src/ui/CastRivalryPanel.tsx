@@ -177,9 +177,10 @@ export function CastRivalryPanel({ state }: { state: SimulationState }) {
 }
 
 function cueLine(rival: ActiveRivalEvent): string {
-  if (rival.playerScore === null)
-    return `${rival.eventLabel} · ${rival.eventSummary} · answer in Career`;
-  return `${rival.eventLabel} · ${rival.eventSummary} · ${rival.statusLabel}`;
+  const firstName = rival.rivalName.split(" ", 1)[0] ?? rival.rivalName;
+  const rivalScore = rival.rivalScore.toFixed(0);
+  const playerScore = rival.playerScore?.toFixed(0) ?? "—";
+  return `${firstName} ${rivalScore} · You ${playerScore}`;
 }
 
 export function RivalEventCue({ state }: { state: SimulationState }) {
@@ -190,7 +191,7 @@ export function RivalEventCue({ state }: { state: SimulationState }) {
   return (
     <section
       className="rival-event-cue"
-      aria-label={`Rival event: ${line}`}
+      aria-label={`Rival event: ${event.eventLabel}; ${line}; ${event.statusLabel}`}
       data-testid="rival-event-cue"
     >
       <p data-testid={`rival-event-${event.id}`}>{line}</p>

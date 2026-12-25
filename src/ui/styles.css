@@ -597,7 +597,10 @@
  * discoverable in the normal shell, while the panel floats over the current
  * deck so it never creates a second page or a new scroll surface. */
 .app-header:has(.opportunity-dock) {
-  z-index: 20;
+  /* The Career cast lane leaves this beacon its own column. Keep the whole
+   * optional opportunity control above the heading so both native targets
+   * remain independently pointer-reachable when they share the header band. */
+  z-index: 50;
 }
 
 .opportunity-dock {
@@ -30113,7 +30116,12 @@ html[data-text-scale="large"]
 }
 
 .cast-member-reaction summary {
-  min-height: 30px;
+  display: flex;
+  min-height: 44px;
+  min-width: 44px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
   padding: 4px 2px 0;
   color: var(--cyan);
   cursor: pointer;
@@ -30132,7 +30140,10 @@ html[data-text-scale="large"]
 }
 
 .active-rival-card summary {
+  display: flex;
   min-height: 44px;
+  box-sizing: border-box;
+  align-items: center;
   padding: 5px 2px 0;
   color: var(--cyan);
   cursor: pointer;
@@ -30345,7 +30356,7 @@ html[data-text-scale="large"] .active-rival-values {
 }
 
 html[data-text-scale="large"] .active-rival-card summary {
-  min-height: 34px;
+  min-height: 44px;
   padding: 4px 2px 0;
 }
 
@@ -30375,7 +30386,7 @@ html[data-text-scale="large"] .active-rival-card summary {
   position: absolute;
   z-index: 12;
   top: 0;
-  right: 0;
+  right: 66px;
   left: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 44px;
@@ -30388,10 +30399,10 @@ html[data-text-scale="large"] .active-rival-card summary {
 .career-rival-header-tools > .rival-event-cue {
   grid-column: 1;
   justify-self: start;
-  width: clamp(120px, 42vw, 160px);
-  min-height: 32px;
-  margin: 0 0 0 48px;
-  padding: 4px 6px;
+  width: clamp(88px, 30vw, 128px);
+  min-height: 24px;
+  margin: 0 0 0 107px;
+  padding: 4px 3px;
   pointer-events: none;
 }
 
@@ -30474,6 +30485,14 @@ html[data-text-scale="large"]
   max-height: 44px;
   padding: 0;
   font-size: 0;
+}
+
+/* Nested Info disclosures are real controls, not decorative captions. Keep
+ * their target contract after the enlarged-text compacting rules above. */
+.cast-member-reaction summary,
+.active-rival-card summary {
+  min-height: 44px;
+  box-sizing: border-box;
 }
 
 /* The pager tabs own their horizontal rail. Career itself must never become a

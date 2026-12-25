@@ -97,7 +97,35 @@ async function assertCareerCastChrome(page: Page) {
     );
     const box = summary?.getBoundingClientRect();
     const navTop = nav?.getBoundingClientRect().top ?? Number.POSITIVE_INFINITY;
-    const hit = box
+    const castTrigger = document.querySelector<HTMLElement>(
+      ".career-rival-header-tools > .cast-rivalry-disclosure > summary",
+    );
+    const cue = document.querySelector<HTMLElement>(".rival-event-cue");
+    const cueText = cue?.querySelector<HTMLElement>("p");
+    const opportunity = document.querySelector<HTMLElement>(
+      ".opportunity-trigger",
+    );
+    const headingLabel = document.querySelector<HTMLElement>(
+      ".surface-pager-heading > .eyebrow",
+    );
+    const headingCount = document.querySelector<HTMLElement>(
+      ".surface-pager-count",
+    );
+    const intersects = (first: DOMRect, second: DOMRect) =>
+      first.left < second.right &&
+      first.right > second.left &&
+      first.top < second.bottom &&
+      first.bottom > second.top;
+    const isHit = (element: HTMLElement | null) => {
+      if (!element) return false;
+      const target = element.getBoundingClientRect();
+      const point = document.elementFromPoint(
+        target.left + target.width / 2,
+        target.top + target.height / 2,
+      );
+      return Boolean(point && (point === element || element.contains(point)));
+    };
+    const triggerHit = box
       ? document.elementFromPoint(
           box.left + box.width / 2,
           box.top + box.height / 2,
@@ -119,7 +147,41 @@ async function assertCareerCastChrome(page: Page) {
           box.top >= -1 &&
           box.bottom <= navTop + 1,
       ),
-      triggerHit: Boolean(hit && hit.closest("summary") === summary),
+      triggerHit: Boolean(
+        triggerHit && triggerHit.closest("summary") === summary,
+      ),
+      cueText: cueText?.textContent?.trim() ?? "",
+      cueFits: cueText ? cueText.scrollWidth <= cueText.clientWidth : false,
+      castCueOverlap:
+        cue && castTrigger
+          ? intersects(
+              cue.getBoundingClientRect(),
+              castTrigger.getBoundingClientRect(),
+            )
+          : true,
+      castOpportunityOverlap:
+        castTrigger && opportunity
+          ? intersects(
+              castTrigger.getBoundingClientRect(),
+              opportunity.getBoundingClientRect(),
+            )
+          : true,
+      castHeadingOverlap:
+        castTrigger && headingCount
+          ? intersects(
+              castTrigger.getBoundingClientRect(),
+              headingCount.getBoundingClientRect(),
+            )
+          : true,
+      cueHeadingOverlap:
+        cue && headingLabel
+          ? intersects(
+              cue.getBoundingClientRect(),
+              headingLabel.getBoundingClientRect(),
+            )
+          : true,
+      castHit: isHit(castTrigger),
+      opportunityHit: isHit(opportunity),
     };
   });
   expect(geometry.appScrollLeft).toBe(0);
@@ -130,6 +192,14 @@ async function assertCareerCastChrome(page: Page) {
   expect(geometry.triggerHeight).toBeGreaterThanOrEqual(44);
   expect(geometry.triggerContained).toBe(true);
   expect(geometry.triggerHit).toBe(true);
+  expect(geometry.cueText).toBe("Oren 70 · You 74");
+  expect(geometry.cueFits).toBe(true);
+  expect(geometry.castCueOverlap).toBe(false);
+  expect(geometry.castOpportunityOverlap).toBe(false);
+  expect(geometry.castHeadingOverlap).toBe(false);
+  expect(geometry.cueHeadingOverlap).toBe(false);
+  expect(geometry.castHit).toBe(true);
+  expect(geometry.opportunityHit).toBe(true);
 }
 
 async function assertBoardGeometry(page: Page) {
@@ -201,8 +271,12 @@ test("shows the cast, remembered branch, and one selected comparison lane", asyn
 
   await expect(page.getByTestId("cast-rivalry-panel")).toBeVisible();
   await expect(page.getByTestId("rival-event-cue")).toBeVisible();
+  await expect(page.getByTestId("rival-event-cue")).toHaveAttribute(
+    "aria-label",
+    /Cup round 1/,
+  );
   await expect(page.getByTestId("rival-event-oren-cup")).toContainText(
-    "Cup round",
+    "Oren 70 · You 74",
   );
   await expect(page.getByTestId("rival-event-cue")).not.toContainText(
     "Rivals moved",

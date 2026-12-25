@@ -3747,3 +3747,22 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   ellipsized so it cannot collide with the selected reaction Info control.
   Closed/open screenshots and browser assertions cover trigger containment,
   hit testing, scroll, and no added deck overflow at 320/393.
+
+## D-152 — Cast and opportunity chrome use separate pointer lanes
+
+- **Lane boundary:** The visible rival cue starts after the enlarged Career
+  label and uses a short score comparison (`Oren 70 · You 74` in the seeded
+  Cup state). CAST occupies a reserved middle slot before the pager count; the
+  optional opportunity beacon keeps its right-edge slot. None of these heading
+  elements overlap at 320px/200% or 393px.
+- **Stacking boundary:** A pending opportunity header sits above the Career
+  heading only in its own non-overlapping slot, so both its illustrated button
+  and the CAST summary remain independently pointer-reachable. The open cast
+  drawer remains a bounded fixed surface above the bottom rail.
+- **Target boundary:** The selected reaction Info summary and active-rival
+  next-move summary are visible native disclosures with at least 44 CSS pixels
+  in both dimensions at normal and enlarged text.
+- **Evidence boundary:** The retained cast lane asserts cue fit, heading and
+  opportunity non-overlap, dual pointer hit testing, and the 320px/200%
+  reload path; the independent round-229 probe covers every open-board button
+  and summary.

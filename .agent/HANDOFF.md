@@ -1,3 +1,103 @@
+# Current candidate handoff — Round 230 cast target and header lane repair
+
+Implementation base: `97426b34493067afcfab15549a7fe58d4c7b38ac`. Candidate SHA
+is assigned at commit; independent Verifier review and publication remain
+pending.
+
+## Implemented behavior summary
+
+- Resolves **V-229-001** by keeping both nested cast/rival native disclosure
+  summaries at visible, usable 44×44 CSS-pixel minimum targets at normal and
+  enlarged text. The reaction `Info` target also has a 44px minimum width.
+- Keeps the closed Career deck fixed while reserving separate heading lanes:
+  the cue now visibly compares the live scores (`Oren 70 · You 74` in the
+  seeded Cup state), CAST sits before the pager count, and the optional
+  opportunity beacon keeps its right-edge slot.
+- Raises the optional opportunity header stack only for its own pending beacon,
+  so CAST and the opportunity button are both independently pointer-reachable;
+  no cue/label, CAST/count, or CAST/opportunity overlap remains at 393px or
+  320px/200% text.
+- Updates the retained cast browser assertion to preserve the event identity in
+  the cue's accessible label while checking the shorter visible score line.
+
+## Plan requirements covered
+
+- Plan §§20, 22, and 27 fixed-deck/no-scroll, progressive disclosure,
+  44px-reachability, and portrait/reload browser evidence; D-147, D-148,
+  D-150, D-151, and D-152.
+- Rule of Three: normal 393px pointer lane; 320px/200% target and heading
+  boundary; reduced-motion/offline reload and retained Career navigation.
+
+## Verifier findings resolved
+
+- **V-229-001:** nested reaction and active-rival Info summaries are now
+  44px-high (and the reaction summary 44px-wide) at normal and large text;
+  independent round-229 geometry/hit-testing passed 4/4.
+- **Round 230 visual refinement:** score cue, CAST, pager count, and pending
+  opportunity beacon now have non-overlapping lanes and independent pointer
+  hits at 393px and 320px/200%; the enlarged Career label remains visible.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npx prettier --check .
+npm run typecheck
+npm run lint -- --max-warnings 0
+npx vitest run --coverage=false --maxWorkers=1 src/ui/careerView.test.tsx src/ui/castRivalry.test.ts
+npm run build:pages
+E2E_PORT=4328 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-226-cast-rivals.spec.ts --config=playwright.config.ts --reporter=line
+E2E_PORT=4329 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/verifier-round-229-adversarial.spec.ts --config=playwright.config.ts --reporter=line
+git diff --check
+```
+
+The focused Playwright lanes use the pinned repository-local browser cache and
+require local-process permission for loopback binding in this sandbox. Direct
+read-only probes also measured cue text fit, heading/non-overlap, and
+`elementFromPoint` hits for CAST and the opportunity beacon at 393px and
+320px/200%. Refreshed screenshots were inspected in
+`output/playwright/round-226/cast-rival-board-393-closed.png`,
+`cast-rival-board-320-large-closed.png`, `cast-rival-board-393.png`, and
+`cast-rival-board-320-large.png`.
+
+## Important architectural decisions
+
+- The simulation and routes remain unchanged. The visible cue is a compact
+  projection of the already-derived rival event; its accessible label retains
+  the round and outcome while the surface stays minimal.
+- The existing Career `SurfacePager` heading action remains the sole disclosure
+  entry. CSS reserves a fixed middle lane for it and gives the pending
+  opportunity header the higher stack only where the two controls are spatially
+  separate; the fixed cast drawer remains bounded above the bottom rail.
+- Native disclosure semantics are preserved. No new route, pager page,
+  command, save field, or simulation mutation was introduced.
+
+## Known limitations and risks
+
+- The open board remains a bounded visual drawer and may internally scroll only
+  if future authored cast content exceeds its viewport budget; current normal,
+  large-text, and offline evidence keeps every control above the bottom rail.
+- WebKit, native VoiceOver/TalkBack, physical performance, and the parked
+  full-release M7B gate remain outside the development profile under D-044.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` intentionally deferred to the fresh
+  independent Verifier under the sequential protocol.
+- Full-release commercial verification and hosted publication remain outside
+  this candidate.
+
+## Focused evidence
+
+- Independent V-229-001 adversarial lane — 4/4 passed, including 393px, 320px,
+  320px/200% offline reload, keyboard, and touch.
+- Retained cast/rival lane — 2/2 passed with refreshed screenshots and added
+  cue-fit, overlap, and dual pointer hit assertions.
+- Direct browser geometry probes — nested summaries 44px minimum; cue text fits;
+  CAST/opportunity and heading lanes do not overlap; both pointer centers hit
+  their intended controls at 393px and 320px/200%.
+
 # Current candidate handoff — Round 229 Career cast geometry refinement
 
 Implementation base: `085d788e2cfa7979dc5cd686eea6adb2b0d00d23`. Candidate SHA
