@@ -1,3 +1,102 @@
+# Candidate handoff — Round 224 fixed Jobs deck composition
+
+Implementation base: `fa43e96ff3cc2cf719d6caa3e332af205bb07321`. Development
+candidate; candidate SHA assigned at commit. Independent Verifier review and
+publication remain pending.
+
+## Implemented behavior summary
+
+- Moves the post-onboarding funding shortcut beside the selected workload's
+  Queue 1 action. The existing `.job-actions` deck now retains Queue 10, Pause,
+  and Clear only, so no target path can add a fifth button or third row.
+- Applies the same fixed-height Jobs composition to all short funding-target
+  states. The redundant metric strip yields its existing vertical band; all
+  retained controls stay 44px and above bottom navigation at 320/393px and
+  200% text.
+- Keeps the bounded GPU Queue N shortcut visible when the live 2–9 delivery
+  forecast qualifies. Expansion I remains a real personal target but does not
+  render an ineligible shortcut when its 45-credit forecast exceeds the bound.
+- Preserves Queue 1/Queue 10 contracts, onboarding comparison-row placement,
+  explicit player agency, reload persistence, and alternative market-choice
+  layouts. No economy, save schema, or automatic command changed.
+
+## Plan requirements covered
+
+- Plan §§7, 20, 20.2, 20.4, 20.5, 20.6, and 27: first-15-minute friction,
+  compact visual hierarchy, fixed portrait controls, accessibility, and agency.
+- V-223-001: post-onboarding GPU shortcut no longer adds a third Jobs action
+  row or pushes controls below the fixed navigation.
+- D-140, D-141, and D-142: bounded forecast, explicit Queue N, shared selected
+  workload footprint, no fake expansion cue, and no fifth button invariant.
+
+## Verifier findings resolved
+
+- V-223-001: the post-onboarding funding deck is compact and fixed for the
+  starter-target GPU path and the no-shortcut Expansion I path.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck
+npm run lint -- --max-warnings 0
+npx prettier --check src/ui/App.tsx src/ui/styles.css tests/e2e/verifier-round-223-adversarial.spec.ts tests/e2e/round-224-opening-deck.spec.ts .agent/DECISIONS.md .agent/HANDOFF.md
+npx vitest run --coverage=false src/ui/openingRun.test.ts src/ui/openingQueuePlan.test.ts src/simulation/openingRunBalance.test.ts
+E2E_PORT=5753 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/verifier-round-223-adversarial.spec.ts --config=playwright.config.ts --reporter=line
+E2E_PORT=5759 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-224-opening-deck.spec.ts --config=playwright.config.ts --reporter=line
+git diff --check
+```
+
+Browser dependencies use the ignored repository-local Playwright cache and
+deterministic loopback startup from the pinned project configuration.
+Canonical development verification remains deferred to the fresh Verifier.
+
+## Important architectural decisions
+
+- `openingFundingTarget` marks the target deck; `openingQueuePlan` still marks
+  the actual eligible shortcut. This separates compact layout from the
+  2–9-job forecast and prevents expansion from showing a misleading action.
+- The shortcut remains a normal `QUEUE_JOBS` command. Quote ranges, capacity,
+  failures, and explicit player intent remain unchanged.
+- Compact dimensions are scoped to `.jobs-primary-page` and the target deck;
+  starter/onboarding market-choice surfaces retain their existing layouts.
+
+## Known limitations and risks
+
+- Expected-net forecasts are not guarantees; a failed task can leave funding
+  short. Queue 1 remains available for finer control.
+- WebKit, native accessibility, physical performance, and parked full-release
+  M7B lanes remain outside development profile under D-044.
+- Existing large Vite chunk advisory remains non-blocking.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` intentionally deferred to the
+  independent Verifier under the sequential protocol.
+- Full-release commercial verification and hosted deployment remain out of
+  scope under D-044.
+
+## Focused evidence
+
+- Retained `verifier-round-223-adversarial.spec.ts` — 4/4 passed at 320/393px,
+  normal and 200% text; all controls remained above navigation and region
+  overflow was zero.
+- New `round-224-opening-deck.spec.ts` — 4/4 passed for GPU and Expansion I at
+  393px normal and 320px/200% text, including reload persistence, three
+  retained action buttons, target-specific shortcut presence/absence, and zero
+  region overflow.
+- Temporary geometry probe inspected the compact 320px normal and large-text
+  composition; no temporary test file remains tracked.
+- `npm run typecheck` — passed.
+- `npm run lint -- --max-warnings 0` — passed.
+- Focused Prettier check — passed.
+- Focused Vitest lane — 3 files, 9 tests passed.
+- Retained Round 222/223/first-session browser lane — 25/25 passed.
+- Retained Round 223 adversarial geometry lane — 4/4 passed.
+
+---
+
 # Candidate handoff — Round 223 fixed-deck funding shortcut repair
 
 Implementation base: `59a12c4df5ba8a1442091e24a1fafe36604ec51a`. Development

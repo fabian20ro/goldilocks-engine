@@ -3561,3 +3561,18 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   the shortcut's prior Jobs placement; the fixed first-settlement surface uses
   the shared row so reload and settlement rendering cannot hide Clear waiting
   tasks under bottom navigation.
+
+## D-142 — Post-onboarding funding deck keeps one bounded action composition
+
+- **Layout boundary:** After onboarding, the explicit funding cue shares the
+  selected workload's Queue 1 row. The global Jobs action deck retains only
+  Queue 10, Pause, and Clear; no path may add a fifth button or a third row to
+  the 2×2 deck.
+- **Forecast boundary:** GPU funding uses the bounded Queue N shortcut when
+  the live forecast is 2–9 jobs. Expansion I remains a valid selected goal but
+  keeps the normal single Queue 1 action when its 45-credit forecast is too
+  long; no fake guarantee or cue is rendered.
+- **Lifecycle boundary:** GPU and expansion target decks use the same compact
+  fixed-height composition at 320/393px and large text. Reload preserves the
+  target preference and action counts; starter/onboarding comparison rows and
+  market-choice layouts remain unchanged.

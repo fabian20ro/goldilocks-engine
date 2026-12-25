@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import {
   applyCommand,
   createInitialState,
@@ -30,7 +30,7 @@ function establishedFundingState() {
   return state;
 }
 
-async function assertFixedDeck(page: import("@playwright/test").Page) {
+async function assertFixedDeck(page: Page) {
   const report = await page.evaluate(() => {
     const region = document.querySelector<HTMLElement>(".app-scroll-region")!;
     const nav = document.querySelector<HTMLElement>(".bottom-nav")!;
@@ -40,7 +40,8 @@ async function assertFixedDeck(page: import("@playwright/test").Page) {
         ".app-scroll-region button, .app-scroll-region summary",
       ),
     ].filter((control) => {
-      if (control.closest(".header-settings, .simulation-context")) return false;
+      if (control.closest(".header-settings, .simulation-context"))
+        return false;
       const style = getComputedStyle(control);
       const box = control.getBoundingClientRect();
       return (
@@ -63,7 +64,14 @@ async function assertFixedDeck(page: import("@playwright/test").Page) {
           hit !== control &&
           !control.contains(hit);
         return box.bottom > navTop + 1 || covered
-          ? [{ text: control.textContent?.trim(), bottom: box.bottom, navTop, covered }]
+          ? [
+              {
+                text: control.textContent?.trim(),
+                bottom: box.bottom,
+                navTop,
+                covered,
+              },
+            ]
           : [];
       }),
       regionOverflow: region.scrollHeight - region.clientHeight,
@@ -111,13 +119,19 @@ for (const viewport of [
             document.documentElement.style.fontSize = "32px";
           });
           await expect
-            .poll(() => page.evaluate(() => document.documentElement.dataset.textScale))
+            .poll(() =>
+              page.evaluate(() => document.documentElement.dataset.textScale),
+            )
             .toBe("large");
         }
         await page.getByRole("button", { name: "Jobs", exact: true }).click();
         await page.getByTestId("surface-pager").getByRole("tab").nth(0).click();
-        await expect(page.getByTestId("opening-funding-shortcut")).toBeVisible();
-        await expect(page.getByRole("button", { name: /Clear waiting tasks/ })).toBeVisible();
+        await expect(
+          page.getByTestId("opening-funding-shortcut"),
+        ).toBeVisible();
+        await expect(
+          page.getByRole("button", { name: /Clear waiting tasks/ }),
+        ).toBeVisible();
         await assertFixedDeck(page);
       } finally {
         await context.close();

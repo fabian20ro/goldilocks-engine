@@ -5985,7 +5985,7 @@ export function JobsView({
   const primaryDeck = (
     <>
       <section
-        className={`panel workload-panel ${showMarketChoices ? "market-choice-deck" : ""}`}
+        className={`panel workload-panel ${showMarketChoices ? "market-choice-deck" : ""} ${!onboarding.active && openingFundingTarget ? "has-opening-funding-deck" : ""}`}
         aria-labelledby="workload-title"
       >
         <div className="section-heading">
@@ -6073,41 +6073,46 @@ export function JobsView({
                 cost, and outcome below before queue controls unlock.
               </p>
             ) : (
-              <button
-                type="button"
-                className={`${queueOneIsPrimary ? "primary-action" : "secondary-action"} queue-one`}
-                onClick={
-                  guidingStarter
-                    ? queueStarter
-                    : () => command({ type: "QUEUE_JOBS", count: 1 })
-                }
-                aria-label={
-                  guidingStarter
-                    ? "Queue one safe Interactive Chat job"
-                    : openingDeliveryCue?.phase === "repeat-deliveries"
-                      ? "Queue next opening delivery"
-                      : undefined
-                }
-                data-testid={
-                  queueOneIsPrimary &&
-                  (guidingStarter || earningRecommendedModule)
-                    ? "onboarding-primary-action"
-                    : undefined
-                }
+              <div
+                className={`selected-workload-actions${!onboarding.active && openingQueuePlan ? " has-opening-funding-shortcut" : ""}`}
               >
-                {guidingStarter ? (
-                  <>
-                    <span>Queue starter</span>
-                    <span className="visually-hidden">
-                      Queue one safe Interactive Chat job
-                    </span>
-                  </>
-                ) : openingDeliveryCue?.phase === "repeat-deliveries" ? (
-                  "Queue next delivery"
-                ) : (
-                  "Queue 1"
-                )}
-              </button>
+                <button
+                  type="button"
+                  className={`${queueOneIsPrimary ? "primary-action" : "secondary-action"} queue-one`}
+                  onClick={
+                    guidingStarter
+                      ? queueStarter
+                      : () => command({ type: "QUEUE_JOBS", count: 1 })
+                  }
+                  aria-label={
+                    guidingStarter
+                      ? "Queue one safe Interactive Chat job"
+                      : openingDeliveryCue?.phase === "repeat-deliveries"
+                        ? "Queue next opening delivery"
+                        : undefined
+                  }
+                  data-testid={
+                    queueOneIsPrimary &&
+                    (guidingStarter || earningRecommendedModule)
+                      ? "onboarding-primary-action"
+                      : undefined
+                  }
+                >
+                  {guidingStarter ? (
+                    <>
+                      <span>Queue starter</span>
+                      <span className="visually-hidden">
+                        Queue one safe Interactive Chat job
+                      </span>
+                    </>
+                  ) : openingDeliveryCue?.phase === "repeat-deliveries" ? (
+                    "Queue next delivery"
+                  ) : (
+                    "Queue 1"
+                  )}
+                </button>
+                {!onboarding.active ? openingFundingShortcut : null}
+              </div>
             )}
             <details>
               <summary>Quote, cost, and uncertainty details</summary>
@@ -6154,7 +6159,6 @@ export function JobsView({
           </>
         ) : null}
         <div className="job-actions">
-          {!onboarding.active ? openingFundingShortcut : null}
           {showMarketChoices ? (
             <button
               type="button"

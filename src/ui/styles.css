@@ -5954,6 +5954,24 @@ h2 {
   min-width: 0;
 }
 
+.selected-workload-actions {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.selected-workload-actions.has-opening-funding-shortcut {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.selected-workload-actions > .opening-funding-shortcut {
+  grid-column: auto;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
 .jobs-comparison-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -10802,6 +10820,117 @@ html[style*="font-size"] .offline-automation-body {
     min-height: 44px;
   }
 
+  /* A post-onboarding funding cue shares the selected workload row. The
+   * metric strip yields that existing vertical band so the cue and the three
+   * fixed queue controls stay above navigation without a new scroll owner. */
+  .jobs-content .jobs-primary-page .workload-panel.has-opening-funding-deck {
+    gap: 0;
+  }
+
+  .jobs-content
+    .jobs-primary-page
+    .workload-panel.has-opening-funding-deck
+    > .section-heading {
+    height: 36px;
+    min-height: 36px;
+    max-height: 36px;
+    margin: 0;
+    padding: 2px 6px;
+    overflow: hidden;
+  }
+
+  .jobs-content
+    .jobs-primary-page
+    .workload-panel.has-opening-funding-deck
+    > .selected-dispatch {
+    grid-template-rows: 36px 44px;
+    height: 84px;
+    min-height: 84px;
+    max-height: 84px;
+    margin: 0;
+    padding: 2px;
+    gap: 0;
+    overflow: hidden;
+  }
+
+  .jobs-content
+    .jobs-primary-page
+    .workload-panel.has-opening-funding-deck
+    > .selected-dispatch
+    > div:first-child {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    height: 36px;
+    min-height: 36px;
+    max-height: 36px;
+    gap: 4px;
+    overflow: hidden;
+  }
+
+  .jobs-content
+    .jobs-primary-page
+    .workload-panel.has-opening-funding-deck
+    > .selected-dispatch
+    > div:first-child
+    > .workload-art {
+    width: 36px;
+    height: 36px;
+  }
+
+  .jobs-content
+    .jobs-primary-page
+    .workload-panel.has-opening-funding-deck
+    > .selected-dispatch
+    > div:first-child
+    > .workload-art
+    > .semantic-glyph {
+    width: 24px;
+    height: 24px;
+    font-size: 0.8rem;
+  }
+
+  .jobs-content
+    .jobs-primary-page
+    .workload-panel.has-opening-funding-deck
+    > .selected-dispatch
+    > .selected-workload-actions {
+    grid-row: 2;
+  }
+
+  .jobs-content
+    .jobs-primary-page
+    .workload-panel.has-opening-funding-deck
+    > .jobs-metric-strip {
+    display: none;
+  }
+
+  .jobs-content
+    .jobs-primary-page
+    .workload-panel.has-opening-funding-deck
+    > .job-actions {
+    grid-template-rows: 44px 44px;
+    height: 90px;
+    min-height: 90px;
+    max-height: 90px;
+    margin: 0;
+    padding: 0;
+    gap: 2px;
+    overflow: hidden;
+  }
+
+  .jobs-content
+    .jobs-primary-page
+    .workload-panel.has-opening-funding-deck
+    > .job-actions
+    button {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    padding: 4px 8px;
+    overflow: hidden;
+    font-size: 0.72rem;
+    line-height: 1;
+  }
+
   .jobs-content .jobs-settlement-page .money-loop {
     max-height: calc(100dvh - 13rem);
   }
@@ -15190,6 +15319,68 @@ html[data-text-scale="large"]
   html[data-text-scale="large"]
     .jobs-content
     .jobs-primary-page
+    .selected-workload-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    height: 48px;
+    min-height: 48px;
+    max-height: 48px;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .selected-workload-actions
+    > .opening-funding-shortcut {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    height: 48px;
+    min-height: 48px;
+    max-height: 48px;
+    padding: 0;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .selected-workload-actions
+    > .queue-one,
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .selected-workload-actions
+    .opening-funding-shortcut
+    button {
+    height: 48px;
+    min-height: 48px;
+    max-height: 48px;
+    min-width: 0;
+    padding: 4px;
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 1;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .selected-workload-actions
+    .opening-funding-shortcut
+    button
+    small {
+    overflow: hidden;
+    font-size: 8px;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
     .destination-decision {
     display: flex;
     overflow-x: auto;
@@ -15248,6 +15439,115 @@ html[data-text-scale="large"]
     min-height: 48px;
     padding: 4px;
     font-size: 14px;
+  }
+
+  /* The post-onboarding funding cue is an alternate compact composition, not
+   * a fifth horizontally scrollable action. Reuse the selected-workload row,
+   * hide the redundant metric strip, and keep every retained action in view. */
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .workload-panel.has-opening-funding-deck {
+    gap: 0;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .workload-panel.has-opening-funding-deck
+    > .section-heading {
+    height: 36px;
+    min-height: 36px;
+    max-height: 36px;
+    margin: 0;
+    padding: 2px 6px;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .workload-panel.has-opening-funding-deck
+    > .selected-dispatch {
+    grid-template-rows: 40px 48px;
+    height: 88px;
+    min-height: 88px;
+    max-height: 88px;
+    margin: 0;
+    padding: 2px;
+    gap: 0;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .workload-panel.has-opening-funding-deck
+    > .selected-dispatch
+    > div:first-child {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    height: 40px;
+    min-height: 40px;
+    max-height: 40px;
+    gap: 4px;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .workload-panel.has-opening-funding-deck
+    > .selected-dispatch
+    > div:first-child
+    > .workload-art {
+    width: 36px;
+    height: 36px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .workload-panel.has-opening-funding-deck
+    > .selected-dispatch
+    > div:first-child
+    > .workload-art
+    > .semantic-glyph {
+    width: 24px;
+    height: 24px;
+    font-size: 16px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .workload-panel.has-opening-funding-deck
+    > .selected-dispatch
+    > .selected-workload-actions {
+    grid-row: 2;
+    height: 48px;
+    min-height: 48px;
+    max-height: 48px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .workload-panel.has-opening-funding-deck
+    > .jobs-metric-strip {
+    display: none;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .workload-panel.has-opening-funding-deck
+    > .job-actions {
+    height: 52px;
+    min-height: 52px;
+    max-height: 52px;
+    margin: 0;
+    padding: 0 4px 4px;
+    overflow: hidden;
   }
 
   html[data-text-scale="large"] .jobs-content .jobs-dispatch-page {
@@ -25529,6 +25829,71 @@ html:not([data-text-scale="large"])
     line-height: 1;
   }
 
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .selected-dispatch
+    > .selected-workload-actions {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px;
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .selected-dispatch
+    > .selected-workload-actions
+    > .opening-funding-shortcut {
+    display: grid;
+    grid-column: auto;
+    grid-template-columns: minmax(0, 1fr);
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    padding: 0;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .selected-dispatch
+    > .selected-workload-actions
+    > .queue-one,
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .selected-dispatch
+    > .selected-workload-actions
+    .opening-funding-shortcut
+    button {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    min-width: 0;
+    padding: 4px 8px;
+    overflow: hidden;
+    font-size: 0.72rem;
+    line-height: 1;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .selected-dispatch
+    > .selected-workload-actions
+    .opening-funding-shortcut
+    button
+    small {
+    overflow: hidden;
+    font-size: 0.55rem;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .jobs-content:has(> .workload-panel) > .workload-panel > .jobs-metric-strip {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -29204,4 +29569,87 @@ html[data-text-scale="large"]
   flex-basis: 100%;
   gap: 3px;
   line-height: 1.15;
+}
+
+/* Round 224: the post-onboarding funding cue uses the selected-workload row,
+ * so its primary page no longer needs the starter deck's tall pager slot.
+ * Bound that one alternate composition to its measured content; starter and
+ * onboarding pages keep their existing budgets. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  html:not([data-text-scale="large"])
+    .jobs-content:has(
+      .jobs-primary-page .workload-panel.has-opening-funding-deck
+    )
+    > .surface-pager {
+    height: 286px;
+    max-height: 286px;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  html:not([data-text-scale="large"])
+    .jobs-content:has(
+      .jobs-primary-page .workload-panel.has-opening-funding-deck
+    )
+    > .surface-pager
+    > .surface-pager-page,
+  html:not([data-text-scale="large"])
+    .jobs-content:has(
+      .jobs-primary-page .workload-panel.has-opening-funding-deck
+    )
+    .jobs-primary-page,
+  html:not([data-text-scale="large"])
+    .jobs-content:has(
+      .jobs-primary-page .workload-panel.has-opening-funding-deck
+    )
+    .jobs-primary-page
+    .workload-panel {
+    height: 212px;
+    min-height: 0;
+    max-height: 212px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(
+      .jobs-primary-page .workload-panel.has-opening-funding-deck
+    )
+    > .surface-pager {
+    height: 268px;
+    max-height: 268px;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(
+      .jobs-primary-page .workload-panel.has-opening-funding-deck
+    )
+    > .surface-pager
+    > .surface-pager-page,
+  html[data-text-scale="large"]
+    .jobs-content:has(
+      .jobs-primary-page .workload-panel.has-opening-funding-deck
+    )
+    .jobs-primary-page,
+  html[data-text-scale="large"]
+    .jobs-content:has(
+      .jobs-primary-page .workload-panel.has-opening-funding-deck
+    )
+    .jobs-primary-page
+    .workload-panel {
+    height: 176px;
+    min-height: 0;
+    max-height: 176px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(
+      .jobs-primary-page .workload-panel.has-opening-funding-deck
+    )
+    .jobs-primary-page
+    .workload-panel.has-opening-funding-deck
+    > .selected-dispatch
+    > .selected-workload-actions:not(.has-opening-funding-shortcut) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
