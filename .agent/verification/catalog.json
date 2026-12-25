@@ -1929,6 +1929,18 @@
         ".agent/DECISIONS.md"
       ],
       "note": "Resolved in Round 224. The post-onboarding shortcut shares the Queue 1 row for eligible GPU funding, while the global Jobs deck remains a bounded two-row composition for GPU and Expansion target states."
+    },
+    {
+      "id": "V-226-001",
+      "match": { "exact": ["V-226-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/App.tsx",
+        "tests/e2e/verifier-round-226-adversarial.spec.ts",
+        ".agent/verification/round-226.md"
+      ],
+      "note": "Round 226 development verification stopped at the repository-wide Prettier gate because src/ui/App.tsx is not formatted. The cast/rival focused and independent browser lanes pass, but the canonical gate is blocked until the production file is formatted."
     }
   ],
   "supersededProbes": [
