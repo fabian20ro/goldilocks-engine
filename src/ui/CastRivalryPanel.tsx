@@ -12,11 +12,7 @@ import {
 import { RelationshipPortrait } from "./relationshipIllustrations";
 
 function memberStageLabel(stage: number): string {
-  return (
-    ["new contact", "working trust", "trusted channel", "partner", "ally"][
-      stage
-    ] ?? "new contact"
-  );
+  return ["new", "working", "trusted", "partner", "ally"][stage] ?? "new";
 }
 
 function compactScore(value: number | null): string {
@@ -32,6 +28,7 @@ function CastMemberButton({
   selected: boolean;
   onSelect: () => void;
 }) {
+  const firstName = member.name.split(" ", 1)[0] ?? member.name;
   return (
     <button
       type="button"
@@ -43,7 +40,7 @@ function CastMemberButton({
       data-testid={`cast-member-${member.id}`}
     >
       <RelationshipPortrait id={member.id} expression={member.expression} />
-      <strong>{member.name}</strong>
+      <strong>{firstName}</strong>
     </button>
   );
 }
@@ -166,8 +163,8 @@ export function CastRivalryPanel({ state }: { state: SimulationState }) {
               </span>
             </div>
           </div>
-          <details className="cast-member-reaction">
-            <summary>Info · reaction</summary>
+          <details className="cast-member-reaction" aria-label="Reaction info">
+            <summary>Info</summary>
             <p>{selected.reaction}</p>
           </details>
         </article>

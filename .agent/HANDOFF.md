@@ -1,4 +1,95 @@
-# Current candidate handoff — Round 226 compact cast/rival density refinement
+# Current candidate handoff — Round 226 final portrait crop correction
+
+Implementation base: `c764eb20cffe9f7e76c746b31982de09ea51097a`. Candidate SHA
+is assigned at commit; independent Verifier review and publication remain
+pending.
+
+## Implemented behavior summary
+
+- Reframes every bundled neutral/focused portrait with an explicit 30%-from-top
+  SVG viewBox cover crop. Enlarged Oren, Sana, and Ivo faces now retain eyes,
+  mouth, chin, and the real focused expression.
+- Keeps cast tabs at their 44px target contract while showing first names only;
+  accessible labels/titles retain full names. Shortens the selected stage label
+  and reaction disclosure so trust and Info do not overlap at 320px/200% text.
+- Fixes the large-text meter marker to fixed pixel dimensions so it stops before
+  the Oren score row. Existing one-lane board, Info overlays, cue, selection,
+  Career↔Evening path, and collaborator behavior remain unchanged.
+- Browser evidence now captures refreshed Oren, Sana, and Ivo enlarged cards,
+  plus 320px/200% text and reload geometry.
+
+## Plan requirements covered
+
+- Plan §§5.6, 6, 7.3, 12.4, 21, 22, and 34: original local portrait identity,
+  reactive expression continuity, accessible compact cast presentation, and
+  visual consequence-led rivalry detail.
+- D-147 and D-148: fixed-viewport disclosure, 30% aspect-aware crop, first-name
+  tabs, separated trust/Info layout, fixed meter marker, and preserved 44px
+  targets.
+- Rule of Three: normal enlarged focused portraits; compact/neutral tab crops
+  and 320px large-text boundary; reload/offline-neighbor geometry plus
+  selected Sana/Ivo browser captures.
+
+## Verifier findings resolved
+
+- Resolved the portrait finding: the old top crop no longer removes the lower
+  face; the browser screenshots show full Oren, Sana, and Ivo faces.
+- Resolved the 320px visual overlaps: TRUSTED is compact, trust and Info are
+  separated, the meter marker does not cross the score, and tabs use first names
+  without shrinking their 44px targets.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck
+npm run lint -- --max-warnings 0
+npx prettier --check src/ui/relationshipIllustrations.tsx src/ui/CastRivalryPanel.tsx src/ui/styles.css tests/e2e/round-226-cast-rivals.spec.ts .agent/DECISIONS.md .agent/HANDOFF.md
+npx vitest run --coverage=false src/ui/castRivalry.test.ts
+E2E_PORT=4299 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-226-cast-rivals.spec.ts --config=playwright.config.ts --reporter=line
+npm run build:pages
+git diff --check
+```
+
+The focused Playwright lane uses the pinned repository-local browser cache and
+needs local-process permission for loopback binding in this sandbox. The
+canonical `./scripts/verify --profile=development` gate is intentionally
+deferred to the independent Verifier.
+
+## Important architectural decisions
+
+- Portrait assets remain unchanged local PWA files. Known source dimensions are
+  encoded in the presenter only to calculate a stable 30% crop; no network art,
+  new schema, command, or simulation behavior is introduced.
+- The selected card remains the existing disclosure/pager surface. First names
+  are visual shorthand only; full names remain in accessible labels and detail.
+
+## Known limitations and risks
+
+- WebKit, native VoiceOver/TalkBack, physical performance, and the parked
+  full-release M7B gate remain outside the development profile under D-044.
+- The existing large Vite chunk advisory remains non-blocking.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` intentionally deferred to the fresh
+  independent Verifier under the sequential protocol.
+- Full-release commercial verification and hosted publication remain outside
+  this candidate.
+
+## Focused evidence
+
+- `npm run typecheck` — passed.
+- `npm run lint -- --max-warnings 0` — passed.
+- Focused Playwright lane — 2/2 passed at 393px and 320px/200% text, including
+  refreshed Oren/Sana/Ivo screenshots, Info-open geometry, selection, reload,
+  and no horizontal overflow.
+- `output/playwright/round-226/cast-rival-board-393.png`,
+  `cast-rival-board-sana-393.png`, `cast-rival-board-ivo-393.png`, and
+  `cast-rival-board-320-large.png` were visually inspected.
+
+# Previous candidate handoff — Round 226 compact cast/rival density refinement
 
 Implementation base: `634714042b790933cf07656a912b42ed7161680a`. Candidate SHA
 is assigned at commit; independent Verifier review and publication remain

@@ -26,6 +26,23 @@ const portraitFocusedArtwork: Record<RelationshipId, string> = {
   "celia-maintainer": celiaFocusedPortrait,
 };
 
+/* The generated focused sheet is a 350×875 portrait strip; the neutral
+ * portraits are either 370×570 or 570×675. Keep the 30% cover crop explicit so
+ * the face, mouth, and chin survive the square UI frame at every size. */
+const portraitArtworkHeights: Record<
+  RelationshipId,
+  { neutral: number; focused: number }
+> = {
+  "mara-client": { neutral: (110 * 570) / 370, focused: (110 * 875) / 350 },
+  "oren-rival": { neutral: (110 * 570) / 370, focused: (110 * 875) / 350 },
+  "ivo-researcher": { neutral: (110 * 570) / 370, focused: (110 * 875) / 350 },
+  "sana-creator": { neutral: (110 * 675) / 570, focused: (110 * 875) / 350 },
+  "celia-maintainer": {
+    neutral: (110 * 675) / 570,
+    focused: (110 * 875) / 350,
+  },
+};
+
 type PortraitParts = {
   name: string;
   accent: string;
@@ -141,6 +158,11 @@ export function RelationshipPortrait({
   const portrait = portraits[id];
   const artwork =
     expression === "neutral" ? portraitArtwork[id] : portraitFocusedArtwork[id];
+  const imageHeight =
+    portraitArtworkHeights[id][
+      expression === "neutral" ? "neutral" : "focused"
+    ];
+  const cropTop = Math.max(0, (imageHeight - 110) * 0.3);
   const width = size === "large" ? 132 : 58;
   const height = size === "large" ? 132 : 58;
   return (
@@ -163,15 +185,25 @@ export function RelationshipPortrait({
         stroke={portrait.accent}
         strokeWidth="3"
       />
-      <image
-        href={artwork}
+      <svg
         x="3"
         y="3"
         width="110"
         height="110"
-        preserveAspectRatio="xMidYMin slice"
+        viewBox={`0 ${cropTop} 110 110`}
+        overflow="hidden"
         clipPath="inset(0 round 25px)"
-      />
+        aria-hidden="true"
+      >
+        <image
+          href={artwork}
+          x="0"
+          y="0"
+          width="110"
+          height={imageHeight}
+          preserveAspectRatio="none"
+        />
+      </svg>
       <rect
         x="3"
         y="3"

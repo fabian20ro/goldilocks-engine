@@ -167,6 +167,10 @@ test("shows the cast, remembered branch, and one selected comparison lane", asyn
   await page.getByTestId("cast-member-sana-creator").click();
   await expect(page.getByTestId("active-rival-sana-creator")).toBeVisible();
   await expect(page.getByTestId("active-rival-oren-rival")).not.toBeVisible();
+  await page.screenshot({
+    path: `${CAPTURE_DIR}/cast-rival-board-sana-393.png`,
+    animations: "disabled",
+  });
   await page.getByTestId("cast-member-oren-rival").click();
   await expect(page.getByTestId("active-rival-oren-rival")).toBeVisible();
 
@@ -177,6 +181,10 @@ test("shows the cast, remembered branch, and one selected comparison lane", asyn
 
   await page.getByTestId("cast-member-ivo-researcher").click();
   await expect(page.getByTestId("cast-member-detail")).toContainText("Ivo");
+  await page.screenshot({
+    path: `${CAPTURE_DIR}/cast-rival-board-ivo-393.png`,
+    animations: "disabled",
+  });
   await page.getByText("Info · next move").click();
   await expect(page.getByTestId("active-rival-oren-rival")).toContainText(
     "open branch",

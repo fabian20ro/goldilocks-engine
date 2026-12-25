@@ -30303,6 +30303,12 @@ html[data-text-scale="large"] .active-rival-meter {
   margin-top: 4px;
 }
 
+html[data-text-scale="large"] .active-rival-meter i {
+  top: -3px;
+  width: 3px;
+  height: 12px;
+}
+
 html[data-text-scale="large"] .active-rival-values {
   margin-top: 3px;
   font-size: 11px;

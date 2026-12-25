@@ -3685,3 +3685,18 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
 - **Language boundary:** Visible guidance names the concrete Career action and
   lead condition. Internal implementation terms such as rubber-banding and
   durable branches do not appear in the player-facing board.
+
+## D-148 — Portrait crop keeps the face readable at every board size
+
+- **Artwork boundary:** Existing bundled neutral/focused portrait files remain
+  unchanged. The SVG presenter maps each known asset aspect ratio into a
+  30%-from-top cover crop through a nested viewBox, keeping eyes, mouth, chin,
+  and the focused expression visible in compact tabs and enlarged detail.
+- **Density boundary:** Cast tabs show first names only while their full names
+  remain in the accessible label/title. The selected detail uses a short
+  `Info` disclosure; trust and the disclosure have separate space at 320px
+  large text. The meter marker uses fixed pixel dimensions so it cannot cross
+  the score row.
+- **Evidence boundary:** The focused browser lane captures refreshed Oren,
+  Sana, and Ivo enlarged portraits, plus 320px/200% layout and reload. The
+  existing 44px target contract remains unchanged.
