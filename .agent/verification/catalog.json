@@ -1938,9 +1938,36 @@
       "regressionEvidence": [
         "src/ui/App.tsx",
         "tests/e2e/verifier-round-226-adversarial.spec.ts",
-        ".agent/verification/round-226.md"
+        ".agent/verification/round-226.md",
+        ".agent/verification/round-227.md"
       ],
-      "note": "Round 226 development verification stopped at the repository-wide Prettier gate because src/ui/App.tsx is not formatted. The cast/rival focused and independent browser lanes pass, but the canonical gate is blocked until the production file is formatted."
+      "note": "The Round 227 candidate formats src/ui/App.tsx and the repository-wide Prettier gate passes, but the round remains FAIL on retained Career routing and cannot close this finding until a PASS report records the full canonical gate."
+    },
+    {
+      "id": "V-227-001",
+      "match": { "exact": ["V-227-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/App.tsx",
+        "src/ui/CastRivalryPanel.tsx",
+        "tests/e2e/career.spec.ts",
+        "tests/e2e/career-hierarchy.spec.ts",
+        ".agent/verification/round-227.md"
+      ],
+      "note": "The cast/rival Career page is inserted before the existing Career detail pages, shifting their stable section numbers. Retained unit and browser suites that select the established page 2 now open People & active rivals and cannot reach Career loop."
+    },
+    {
+      "id": "V-227-002",
+      "match": { "exact": ["V-227-002"] },
+      "status": "active",
+      "requirementId": "M7C-PROFILES-001",
+      "regressionEvidence": [
+        "src/simulation/openingRunBalance.test.ts",
+        ".cache/verification/round-227-final/unit.log",
+        ".agent/verification/round-227.md"
+      ],
+      "note": "The canonical coverage unit lane times out the 900-second opening balance test at the default 5-second Vitest timeout. The same test passes in a focused no-coverage run in 4.20 seconds, so the full-lane timing boundary remains unresolved."
     }
   ],
   "supersededProbes": [
