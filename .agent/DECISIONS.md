@@ -3576,3 +3576,22 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   fixed-height composition at 320/393px and large text. Reload preserves the
   target preference and action counts; starter/onboarding comparison rows and
   market-choice layouts remain unchanged.
+
+## D-143 — Earned world identity uses durable scene art and stage material
+
+- **Art boundary:** Bedroom, GPU Bench, Research Studio, and Local Laboratory
+  use four original local panorama assets with a continuous protagonist and
+  the original computer as a visual anchor. The room composition, equipment,
+  lighting, and scale change with the durable `selectWorkshopStage` result.
+- **Shell boundary:** Each earned stage supplies a restrained accent pair for
+  the app shell, resource strip, navigation active state, and hero treatment.
+  The palette stays navy, amber, muted teal, charcoal, and cream. No new route,
+  currency, simulation effect, or text-heavy panel is introduced.
+- **Motion boundary:** A stage change remounts the local art so its arrival
+  transition is visible. A slow ambient light sweep is presentation-only and
+  stops under reduced motion. The worker, pause state, save lifecycle, and
+  offline behavior remain authoritative and unchanged.
+- **Portrait boundary:** The panorama remains an inline bundled PWA asset with
+  safe central composition and no network dependency. Existing 320/393 layout,
+  large-text, reload, and stage-transition contracts remain the acceptance
+  boundary.

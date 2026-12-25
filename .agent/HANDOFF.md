@@ -10026,3 +10026,124 @@ recorded below.
   320/393 geometry rerun above passed after that repair. No second canonical
   gate was run after the final compact-nav/editorial edits. Independent
   verification remains required; this is not an acceptance verdict.
+
+# Candidate handoff — Round 225 earned world identity
+
+Implementation base: `c4f5eee0402805f6d51b3504be8a5b0054272f3a`. Development
+candidate; candidate SHA is assigned at commit. Independent Verifier review and
+publication remain pending.
+
+## Implemented behavior summary
+
+- Replaces the four workshop panoramas with original locally bundled artwork.
+  Bedroom stays intimate, GPU Bench becomes hands-on and expanded, Research
+  Studio adds professional analysis space, and Local Laboratory opens into a
+  larger staffed lab with server banks, instruments, and a robotic station.
+- Keeps the same protagonist and distinctive original computer visible as the
+  world grows. The durable `selectWorkshopStage` result remains the sole stage
+  selector, so a save cannot show a room it has not earned.
+- Adds stage-specific navy, amber, muted teal, charcoal, and cream material
+  accents to the shell, resource strip, navigation active state, and hero
+  treatment. Existing copy and bottom-tab routing stay unchanged.
+- Remounts the hero artwork when the stage changes for a short arrival
+  transition. A restrained ambient light sweep makes the room feel alive while
+  preserving the existing worker and pipeline presentation. Reduced motion
+  removes both animations while retaining every state and label.
+- Keeps each panorama as an inline Vite asset. The visual scene works after
+  reload and offline shell startup without a late network image request.
+
+## Plan requirements covered
+
+- Plan §§20–22 for art direction, emotional continuity, animated flows, and
+  portrait visual hierarchy.
+- D-040/D-045 presentation boundaries and D-143 earned room identity,
+  material accents, reduced motion, and offline asset boundaries.
+- Rule of Three coverage includes fresh Bedroom, each earned stage, and the
+  large-text/reduced-motion plus reload/offline lifecycle.
+
+## Verifier findings resolved
+
+- No unresolved verifier findings existed at the supplied accepted Round-224
+  base. This candidate adds stage-art, stage-shell, and lifecycle coverage.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck
+npm run lint -- --max-warnings 0
+npx prettier --check src/ui/App.tsx src/ui/styles.css tests/e2e/round-225-world-identity.spec.ts .agent/DECISIONS.md .agent/HANDOFF.md
+npx vitest run --coverage=false src/ui/workshopStage.test.ts
+E2E_PORT=4280 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-225-world-identity.spec.ts --config=playwright.config.ts --reporter=line
+E2E_PORT=4281 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-138-workshop-stages.spec.ts tests/e2e/round-136-visual-art.spec.ts tests/e2e/progression-disclosure.spec.ts --config=playwright.config.ts --reporter=line
+git diff --check
+```
+
+Browser dependencies use the ignored repository-local Playwright cache and
+deterministic loopback startup from the pinned project configuration. The
+sandboxed server bind required local-process escalation during focused runs.
+Canonical development verification remains deferred to the fresh Verifier.
+
+## Important architectural decisions
+
+- The four generated panoramas replace the previous same-family assets at the
+  same import paths and dimensions. `?inline` imports keep them in the PWA
+  bundle and avoid a new runtime fetch or cache contract.
+- `key={workshopStage.id}` on the existing hero image remounts only when the
+  durable stage changes. The worker, save schema, commands, economy, and stage
+  selectors remain untouched.
+- `.app-shell.world-stage-*` supplies stage identity through CSS variables. It
+  is presentation-only and does not change destination behavior or accounting.
+
+## Known limitations and risks
+
+- Browser screenshots cover the bundled local asset and portrait layouts. The
+  parked WebKit/native/performance M7B gate remains outside the development
+  profile under D-044.
+- The four panoramas are generated raster assets and add approximately 736 KB
+  compressed to the source bundle. The existing Vite chunk advisory remains
+  non-blocking.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` was intentionally deferred for the
+  independent Verifier under the sequential protocol.
+- Full-release commercial verification and hosted deployment remain out of
+  scope under D-044.
+
+## Focused evidence
+
+- `npm run typecheck` — passed.
+- `npm run lint -- --max-warnings 0` — passed.
+- `npx vitest run --coverage=false src/ui/workshopStage.test.ts` — 5 tests
+  passed.
+- New world-identity Playwright lane — 3/3 passed at 393px, 320px with 200%
+  text and reduced motion, plus reload/offline bundled-art coverage.
+- Retained stage/progression/art lanes — 13/13 passed across 320/393px,
+  reduced motion, reload, and all four durable stages.
+- Screenshots visually inspected under `output/playwright/round-225/` for
+  Bedroom, GPU Bench, Research Studio, Local Laboratory, and large portrait.
+
+# Current candidate handoff — Round 225 earned world identity
+
+Candidate base `c4f5eee0402805f6d51b3504be8a5b0054272f3a`. This candidate
+replaces the four local workshop panoramas with original Bedroom, GPU Bench,
+Research Studio, and Local Laboratory art, adds stage-specific shell accents,
+and remounts the hero art for a reduced-motion-aware stage arrival transition.
+The durable `selectWorkshopStage` selector, save schema, Worker, economy,
+navigation, and offline behavior remain unchanged.
+
+Commands and evidence are recorded in the full Round 225 handoff below.
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck
+npm run lint -- --max-warnings 0
+npx prettier --check src/ui/App.tsx src/ui/styles.css tests/e2e/round-225-world-identity.spec.ts .agent/DECISIONS.md .agent/HANDOFF.md
+npx vitest run --coverage=false src/ui/workshopStage.test.ts
+E2E_PORT=4280 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-225-world-identity.spec.ts --config=playwright.config.ts --reporter=line
+E2E_PORT=4281 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-138-workshop-stages.spec.ts tests/e2e/round-136-visual-art.spec.ts tests/e2e/progression-disclosure.spec.ts --config=playwright.config.ts --reporter=line
+git diff --check
+```

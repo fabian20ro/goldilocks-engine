@@ -14323,6 +14323,179 @@ html[data-text-scale="large"] .upgrade-impact-details summary {
   }
 }
 
+/* Earned world identity. Each room uses the same workstation language while
+ * changing its material, light, and ambient rhythm. The art remains the main
+ * reward, with these accents carrying the stage into the surrounding shell. */
+.app-shell {
+  --world-accent: #f6d58b;
+  --world-secondary: #8bc9d9;
+  --world-glow: rgb(246 213 139 / 15%);
+}
+
+.app-shell.world-stage-bedroom {
+  --world-accent: #f6d58b;
+  --world-secondary: #8bc9d9;
+  --world-glow: rgb(139 201 217 / 13%);
+}
+
+.app-shell.world-stage-expansion {
+  --world-accent: #f0c77b;
+  --world-secondary: #9dc7f2;
+  --world-glow: rgb(240 199 123 / 16%);
+}
+
+.app-shell.world-stage-research {
+  --world-accent: #b6dce4;
+  --world-secondary: #e8a65a;
+  --world-glow: rgb(182 220 228 / 16%);
+}
+
+.app-shell.world-stage-laboratory {
+  --world-accent: #a7d6c6;
+  --world-secondary: #f6d58b;
+  --world-glow: rgb(167 214 198 / 17%);
+}
+
+.app-shell[class*="world-stage-"] .app-header,
+.app-shell[class*="world-stage-"] .bottom-nav {
+  border-color: color-mix(in srgb, var(--world-accent) 48%, #40536d);
+}
+
+.app-shell[class*="world-stage-"] .bottom-nav button.active {
+  color: var(--world-accent);
+  box-shadow:
+    inset 0 2px 0 var(--world-accent),
+    0 0 18px var(--world-glow);
+}
+
+.app-shell[class*="world-stage-"] .resource-strip {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--world-secondary) 28%, transparent),
+    0 0.24rem 0 #050812;
+}
+
+.workstation-stage .workshop-art {
+  transform-origin: 50% 50%;
+  animation: world-stage-arrive 620ms ease both;
+}
+
+.workstation-stage .workshop-art-bay::after {
+  position: absolute;
+  inset: auto 8% 10% 8%;
+  height: 18%;
+  border-radius: 50%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--world-accent, #f6d58b) 20%, transparent),
+    transparent
+  );
+  content: "";
+  opacity: 0.55;
+  pointer-events: none;
+  transform: translateX(-8%);
+  animation: world-stage-breath 4.8s ease-in-out infinite;
+}
+
+.workstation-stage[data-workshop-stage="bedroom"] .workshop-art-shade,
+.workstation-header[data-workshop-stage="bedroom"] .workshop-art-shade {
+  background: linear-gradient(
+      90deg,
+      rgb(8 14 26 / 26%),
+      rgb(8 14 26 / 3%) 46%,
+      rgb(8 14 26 / 34%)
+    ),
+    linear-gradient(0deg, rgb(8 14 26 / 28%), transparent 58%);
+}
+
+.workstation-stage[data-workshop-stage="expansion"] .workshop-art-shade,
+.workstation-header[data-workshop-stage="expansion"] .workshop-art-shade {
+  background: linear-gradient(
+      90deg,
+      rgb(8 14 26 / 30%),
+      rgb(8 14 26 / 2%) 42%,
+      rgb(8 14 26 / 36%)
+    ),
+    linear-gradient(0deg, rgb(8 14 26 / 24%), transparent 60%);
+}
+
+.workstation-stage[data-workshop-stage="research"] .workshop-art-shade,
+.workstation-header[data-workshop-stage="research"] .workshop-art-shade {
+  background: linear-gradient(
+      90deg,
+      rgb(8 14 26 / 32%),
+      rgb(8 14 26 / 2%) 40%,
+      rgb(8 14 26 / 40%)
+    ),
+    linear-gradient(0deg, rgb(8 14 26 / 25%), transparent 58%);
+}
+
+.workstation-stage[data-workshop-stage="laboratory"] .workshop-art-shade,
+.workstation-header[data-workshop-stage="laboratory"] .workshop-art-shade {
+  background: linear-gradient(
+      90deg,
+      rgb(8 14 26 / 34%),
+      rgb(8 14 26 / 2%) 38%,
+      rgb(8 14 26 / 44%)
+    ),
+    linear-gradient(0deg, rgb(8 14 26 / 22%), transparent 58%);
+}
+
+.workstation-stage[data-workshop-stage="expansion"] .workshop-art,
+.workstation-header[data-workshop-stage="expansion"] .workshop-art {
+  filter: saturate(1.05) contrast(1.05) brightness(1.05);
+}
+
+.workstation-stage[data-workshop-stage="research"] .workshop-art,
+.workstation-header[data-workshop-stage="research"] .workshop-art {
+  filter: saturate(1.08) contrast(1.04) brightness(1.04);
+}
+
+.workstation-stage[data-workshop-stage="laboratory"] .workshop-art,
+.workstation-header[data-workshop-stage="laboratory"] .workshop-art {
+  filter: saturate(1.1) contrast(1.06) brightness(1.06);
+}
+
+.app-shell.world-stage-expansion .workstation-stage,
+.app-shell.world-stage-research .workstation-stage,
+.app-shell.world-stage-laboratory .workstation-stage {
+  border-color: color-mix(in srgb, var(--world-accent) 62%, #536b86);
+  box-shadow:
+    0 7px 0 #050812,
+    0 12px 30px rgb(0 0 0 / 52%),
+    inset 0 0 1.4rem var(--world-glow);
+}
+
+@keyframes world-stage-arrive {
+  from {
+    opacity: 0.58;
+    transform: scale(1.025);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes world-stage-breath {
+  0%,
+  100% {
+    opacity: 0.22;
+    transform: translateX(-8%) scaleX(0.86);
+  }
+  50% {
+    opacity: 0.58;
+    transform: translateX(8%) scaleX(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workstation-stage .workshop-art,
+  .workstation-stage .workshop-art-bay::after {
+    animation: none;
+  }
+}
+
 html[data-text-scale="large"] .build-content > .workstation-stage {
   display: block;
   height: 96px;

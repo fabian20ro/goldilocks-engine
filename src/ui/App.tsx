@@ -366,6 +366,7 @@ function WorkstationHero({
       <div className="bedroom-scene" aria-hidden="true">
         <span className="workshop-art-bay">
           <img
+            key={workshopStage.id}
             className="workshop-art"
             src={stageArt}
             alt=""
@@ -10542,6 +10543,7 @@ export function App() {
       !offlineAutomationEnabledOnReturn ||
       offlineAutomationAppliedOnReturn);
   const progressionNav = selectProgressionDisclosure(state);
+  const visualWorldStage = selectWorkshopStage(state);
   const compactNav = state.firstSession.step !== "complete";
   const lockedNavIds = new Set<TabId>(
     (["research", "laboratory", "world"] as const).filter((id) =>
@@ -10553,7 +10555,7 @@ export function App() {
 
   return (
     <div
-      className={`app-shell minimal-copy ${reducedMotion ? "motion-reduced" : ""} ${drag?.active ? "dragging" : ""} ${showReturnBriefing ? "has-return-briefing" : ""}`}
+      className={`app-shell minimal-copy world-stage-${visualWorldStage.id} ${reducedMotion ? "motion-reduced" : ""} ${drag?.active ? "dragging" : ""} ${showReturnBriefing ? "has-return-briefing" : ""}`}
       onPointerMoveCapture={onPointerMove}
       onPointerUpCapture={onPointerUp}
       onPointerCancelCapture={onPointerCancel}
