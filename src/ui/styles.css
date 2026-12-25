@@ -31718,4 +31718,300 @@ html[data-text-scale="large"]
     min-width: 0;
     white-space: nowrap;
   }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-card
+    > .upgrade-impact
+    .upgrade-impact-summary {
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-card
+    > .upgrade-impact
+    .upgrade-impact-summary
+    .upgrade-impact-context {
+    display: grid;
+    min-width: 0;
+    font-size: 9px;
+    line-height: 1;
+  }
+}
+
+/* Keep the post-onboarding funding deck truthful at 200% as well: the live
+ * metric strip remains visible, while the transient feedback row yields enough
+ * height for the selected offer and the full Queue/Pause/Clear action deck. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  html[data-text-scale="large"]
+    .jobs-content:has(
+      .jobs-primary-page .workload-panel.has-opening-funding-deck
+    ) {
+    grid-template-rows: 76px 77px minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(
+      .jobs-primary-page .workload-panel.has-opening-funding-deck
+    )
+    > .secondary-controls {
+    height: 76px;
+    min-height: 76px;
+    max-height: 76px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(
+      .jobs-primary-page .workload-panel.has-opening-funding-deck
+    )
+    > .upgrade-feedback {
+    height: 77px;
+    min-height: 77px;
+    max-height: 77px;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(
+      .jobs-primary-page .workload-panel.has-opening-funding-deck
+    )
+    > .surface-pager {
+    height: 100%;
+    max-height: 100%;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(
+      .jobs-primary-page .workload-panel.has-opening-funding-deck
+    )
+    > .surface-pager
+    > .surface-pager-page,
+  html[data-text-scale="large"]
+    .jobs-content:has(
+      .jobs-primary-page .workload-panel.has-opening-funding-deck
+    )
+    .jobs-primary-page {
+    height: 100%;
+    max-height: 100%;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(
+      .jobs-primary-page .workload-panel.has-opening-funding-deck
+    )
+    .jobs-primary-page
+    .workload-panel.has-opening-funding-deck {
+    display: grid;
+    grid-template-rows: 36px 88px 56px 90px;
+    gap: 0;
+    height: 100%;
+    max-height: 100%;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(
+      .jobs-primary-page .workload-panel.has-opening-funding-deck
+    )
+    .jobs-primary-page
+    .workload-panel.has-opening-funding-deck
+    > .jobs-metric-strip {
+    height: 56px !important;
+    min-height: 56px !important;
+    max-height: 56px !important;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(
+      .jobs-primary-page .workload-panel.has-opening-funding-deck
+    )
+    .jobs-primary-page
+    .workload-panel.has-opening-funding-deck
+    > .job-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 44px 44px;
+    gap: 2px;
+    height: 90px;
+    min-height: 90px;
+    max-height: 90px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(
+      .jobs-primary-page .workload-panel.has-opening-funding-deck
+    )
+    .jobs-primary-page
+    .workload-panel.has-opening-funding-deck
+    > .job-actions
+    button {
+    width: 100%;
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    min-width: 0;
+    padding: 3px 6px;
+    overflow: hidden;
+    font-size: 10px;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* The normal-scale 320px rig catalogue is a horizontal card rail. Give the
+ * card a bounded body so every Compare/purchase target stays above the fixed
+ * navigation band; detailed tradeoffs remain available through Compare. */
+@media (max-width: 350px) and (max-height: 48rem) {
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list {
+    height: 330px;
+    max-height: 330px;
+  }
+
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 72px minmax(0, 1fr) 44px;
+    height: 318px;
+    max-height: 318px;
+    min-width: 0;
+    overflow: hidden;
+    gap: 2px;
+    padding: 6px;
+  }
+
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-card-heading,
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-impact {
+    grid-column: 1 / -1;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-card-heading {
+    height: 72px;
+    overflow: hidden;
+  }
+
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > p {
+    display: none;
+  }
+
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-impact {
+    min-height: 0;
+    margin: 0;
+    overflow: hidden;
+  }
+
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-details {
+    grid-column: 1;
+    grid-row: 3;
+    width: 100%;
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    overflow: hidden;
+  }
+
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-details
+    summary,
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > button.purchase-action,
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > button.equip-action,
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > button.owned-action {
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    overflow: hidden;
+    padding: 4px;
+    font-size: 10px;
+    line-height: 1.05;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > button.purchase-action,
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > button.equip-action,
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > button.owned-action {
+    grid-column: 2;
+    grid-row: 3;
+  }
 }

@@ -14,6 +14,11 @@ pending.
 - Gives the selected workload action row its full width. The broad dispatch-card
   three-column rule no longer squeezes Queue 1 into a 48px strip; the funding
   shortcut remains a deliberate two-column exception.
+- Keeps the post-onboarding 200% funding deck bounded after transient upgrade
+  feedback: the live metric strip remains visible and Queue/Pause/Clear use a
+  two-row action deck above the fixed rail. The normal 320px rig catalogue uses
+  the same compact card grammar, with Compare and purchase targets kept inside
+  the viewport while prose remains in disclosure.
 - Compacts closed ROI to one bounded signal: payback status plus a signed
   `+$N/h` or `−$N/h` value. Full before/after net rates, price, quote, demand,
   failure, and cost context remain in Compare. Compare opens with ROI at the
@@ -45,9 +50,9 @@ pending.
 
 - **V-231-001:** dashboard now occupies the established heading band instead of
   adding a visual row; the changed market-choice/funding deck keeps its Jobs
-  actions reachable above navigation at 320/393px and 200% text. Retained
-  post-onboarding/legacy deck failures remain recorded below for independent
-  verification.
+  actions reachable above navigation at 320/393px and 200% text. The retained
+  Round128/217/222/223 fixed-deck neighbors are also repaired and covered by
+  the focused lane below.
 - Round 232 refinement: compact rig/module card hero, ROI, disclosure, and
   purchase controls are bounded and readable; module headings are no longer
   icon-clipped; legacy duplicate Compare marker is suppressed in the narrow
@@ -81,11 +86,9 @@ deferred to the fresh independent Verifier.
   metrics, compact positive ROI, Compare details, module heading/ROI order,
   no-NaN/no-horizontal-overflow checks, and card containment at 320/393px and
   16/32px roots.
-- Retained 217/218/222/223/128 + portrait lane — **45/48 passed**. The three
-  failures are the same fixed-deck regressions recorded by immutable Round 231
-  V-231-001 evidence (Round 128 Buy card at 320/16, Round 217 module preview
-  row count at 320/32, Round 223 post-onboarding 320/32 Queue/Pause/Clear); this
-  refinement changed only ROI presentation and settlement summary semantics.
+- Retained 217/218/222/223/128 + portrait lane — **50/50 passed**, including
+  the previously failing Round128 320/16 rig action, Round217 320/32 module
+  preview, and Round223 post-onboarding 320/32 Queue/Pause/Clear deck.
 - Inspected final screenshots:
   `output/playwright/round-232/jobs-market-320-32.png`,
   `jobs-market-393-32.png`, `roi-compact-320-32.png`,
