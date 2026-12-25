@@ -204,6 +204,8 @@ import workshopResearchArt from "../assets/workshop-stage-research.webp?inline";
 import workshopLaboratoryArt from "../assets/workshop-stage-laboratory.webp?inline";
 import { OpportunityIllustration } from "./opportunityIllustrations";
 import { RelationshipPortrait } from "./relationshipIllustrations";
+import { CastRivalryPanel } from "./CastRivalryPanel";
+import { selectCastRivalryBoard } from "./castRivalry";
 import {
   relationshipForOpportunity,
   relationshipRecord,
@@ -297,6 +299,11 @@ function WorkstationHero({
 }) {
   const workshopStage = selectWorkshopStage(state);
   const progression = selectProgressionDisclosure(state);
+  const castBoard = selectCastRivalryBoard(state);
+  const nearbyCollaborators = castBoard.collaborators
+    .map((id) => castBoard.cast.find((member) => member.id === id))
+    .filter((member): member is NonNullable<typeof member> => member != null)
+    .slice(0, 2);
   const stageArt = workshopStageArtwork(workshopStage.id);
   const processSlots = state.slots.filter(
     (slot) => getSlot(slot.slotId).type === "process",
@@ -378,6 +385,23 @@ function WorkstationHero({
           <span className="rig-layer-cable" />
           <span className="rig-layer-lab" />
         </span>
+        {nearbyCollaborators.length > 0 && workshopStage.rank >= 2 ? (
+          <div
+            className="workshop-collaborator-strip"
+            aria-label="Collaborators nearby"
+            data-testid="workshop-collaborators"
+          >
+            {nearbyCollaborators.map((member) => (
+              <span className="workshop-collaborator" key={member.id}>
+                <RelationshipPortrait
+                  id={member.id}
+                  expression={member.expression}
+                />
+                <small>{member.name.split(" ")[0]}</small>
+              </span>
+            ))}
+          </div>
+        ) : null}
         <span className="bedroom-window">
           <span className="window-stars" />
           <span className="window-skyline" />
@@ -8340,6 +8364,10 @@ export function CareerView({
           </div>
         ) : null}
       </section>
+
+      <CareerDisclosure eyebrow="Living cast" title="People & active rivals">
+        <CastRivalryPanel state={state} />
+      </CareerDisclosure>
 
       <section
         className="panel evening-panel career-composer"

@@ -29928,3 +29928,295 @@ html[data-text-scale="large"]
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* -------------------------------------------------------------------------
+   Cast and rival board
+   ------------------------------------------------------------------------- */
+.relationship-portrait-fallback {
+  display: none;
+}
+
+.relationship-expression-dot {
+  opacity: 0.48;
+}
+
+.relationship-expression-focused .relationship-expression-dot {
+  opacity: 1;
+  filter: drop-shadow(0 0 0.3rem currentColor);
+}
+
+.relationship-expression-warm .relationship-expression-dot {
+  opacity: 0.9;
+}
+
+.relationship-expression-guarded .relationship-expression-dot {
+  opacity: 0.65;
+  stroke-dasharray: 2 2;
+}
+
+.cast-rivalry-panel {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.cast-rivalry-heading,
+.cast-member-detail-topline,
+.active-rival-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.cast-rivalry-heading h3 {
+  margin: 0.08rem 0 0;
+  color: #fff5df;
+  font-size: 1rem;
+}
+
+.cast-rivalry-count,
+.cast-member-trust,
+.active-rival-status {
+  color: var(--muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cast-member-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.cast-member-button {
+  display: grid;
+  min-width: 0;
+  min-height: 4.5rem;
+  place-items: center;
+  gap: 0.18rem;
+  padding: 0.3rem;
+  border: 1px solid #536b86;
+  border-radius: 0.55rem;
+  color: #fff5df;
+  background: #101c2f;
+  cursor: pointer;
+}
+
+.cast-member-button.selected {
+  border-color: var(--world-accent, #e7b45b);
+  background: #172941;
+  box-shadow: inset 0 0 0 1px rgb(246 213 139 / 18%);
+}
+
+.cast-member-button .relationship-portrait {
+  width: 2rem;
+  height: 2rem;
+}
+
+.cast-member-button > span {
+  display: grid;
+  min-width: 0;
+  width: 100%;
+  gap: 0.04rem;
+  text-align: center;
+}
+
+.cast-member-button strong,
+.cast-member-button small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cast-member-button strong {
+  font-size: 0.58rem;
+}
+
+.cast-member-button small {
+  color: var(--muted);
+  font-size: 0.46rem;
+}
+
+.cast-member-detail,
+.active-rival-card {
+  min-width: 0;
+  padding: 0.65rem;
+  border: 1px solid #536b86;
+  border-radius: 0.65rem;
+  background: linear-gradient(135deg, #162940, #101b2d);
+}
+
+.cast-member-detail strong,
+.active-rival-card-head strong {
+  display: block;
+  color: #fff5df;
+  font-size: 0.82rem;
+}
+
+.cast-member-detail p,
+.active-rival-card p {
+  margin: 0.35rem 0 0;
+  color: #c6d5e0;
+  font-size: 0.68rem;
+  line-height: 1.35;
+}
+
+.cast-member-detail details,
+.active-rival-card details {
+  margin-top: 0.45rem;
+  border-top: 1px solid #3b506b;
+}
+
+.cast-member-detail summary,
+.active-rival-card summary {
+  min-height: 44px;
+  padding: 0.65rem 0.15rem;
+  color: var(--cyan);
+  cursor: pointer;
+  font-size: 0.68rem;
+}
+
+.cast-member-detail .relationship-portrait {
+  width: 2.4rem;
+  height: 2.4rem;
+}
+
+.active-rival-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.active-rival-card-head .relationship-portrait {
+  width: 2.6rem;
+  height: 2.6rem;
+  flex: 0 0 auto;
+}
+
+.active-rival-card-head > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.active-rival-card-head .eyebrow {
+  overflow: hidden;
+  color: var(--world-accent, var(--acid));
+  font-size: 0.45rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.active-rival-card.locked {
+  opacity: 0.72;
+}
+
+.active-rival-meter {
+  position: relative;
+  height: 0.42rem;
+  margin-top: 0.55rem;
+  overflow: visible;
+  border: 1px solid #49627c;
+  border-radius: 999px;
+  background: #0a1424;
+}
+
+.active-rival-meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #6e9fc6, #e7b45b);
+}
+
+.active-rival-meter i {
+  position: absolute;
+  top: -0.22rem;
+  width: 0.18rem;
+  height: 0.75rem;
+  border-radius: 999px;
+  background: #f5efe5;
+  box-shadow: 0 0 0 2px #0a1424;
+}
+
+.active-rival-values {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.3rem;
+  margin-top: 0.35rem;
+  color: var(--muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.5rem;
+}
+
+.active-rival-values span:last-child {
+  color: #d7eff0;
+  text-align: right;
+}
+
+.active-rival-locked-copy {
+  color: var(--muted) !important;
+}
+
+/* Compact presence markers sit on the earned scene and never become controls. */
+.build-content
+  > .workstation-stage
+  .bedroom-scene
+  > .workshop-collaborator-strip,
+.workstation-header .bedroom-scene > .workshop-collaborator-strip {
+  position: absolute;
+  z-index: 4;
+  right: 0.4rem;
+  bottom: 0.45rem;
+  display: flex;
+  gap: 0.22rem;
+  pointer-events: none;
+}
+
+.workshop-collaborator {
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  padding: 0.16rem;
+  border: 1px solid rgb(139 201 217 / 68%);
+  border-radius: 0.4rem;
+  background: rgb(8 16 29 / 78%);
+  box-shadow: 0 0.18rem 0 #07101a;
+}
+
+.workshop-collaborator .relationship-portrait {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+.workshop-collaborator small {
+  color: #fff5df;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.4rem;
+  line-height: 1;
+}
+
+@media (max-width: 36rem) {
+  .cast-member-grid {
+    grid-template-columns: repeat(5, minmax(3.2rem, 1fr));
+    overflow: hidden;
+  }
+
+  .cast-member-button {
+    min-height: 4.1rem;
+    padding: 0.22rem;
+  }
+
+  .active-rival-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+html[data-text-scale="large"] .cast-member-button {
+  min-height: 4.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cast-rivalry-panel * {
+    scroll-behavior: auto;
+  }
+}

@@ -3614,3 +3614,26 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   presentation-only and stop under the in-app motion toggle or reduced-motion
   media preference; the viewer itself does not animate or mutate simulation
   time.
+
+## D-145 — Cast memory and active rival projections
+
+- **Cast boundary:** The five existing relationship records remain the source of
+  truth for Mara, Oren, Ivo, Sana, and Celia. A compact Career disclosure shows
+  their generated local portraits, remembered branch reaction, trust, and
+  nearby collaborator presence. It adds no route, command, save field, or
+  hidden affinity effect.
+- **Rival boundary:** Oren's Cup lane and Sana's Deskflow launch lane expose a
+  deterministic presentation projection from the existing competition/product
+  progress, relationship branch, and engine clock. The comparison labels the
+  lead, next move, and branch consequence. It never submits, releases, queues,
+  spends, or mutates a rival state. Locked early saves show the requirement
+  instead of inventing progress.
+- **Visual boundary:** Five original generated portraits are bundled locally
+  through the PWA asset graph. Portrait expression rings reflect remembered
+  relationship state. Research collaborators with durable stage-two trust are
+  shown as small, non-interactive presence markers on earned Studio/Lab scenes.
+  Reduced motion and offline use preserve the same information.
+- **Lifecycle boundary:** Cast selection is UI-only and reload-safe. The rival
+  values derive from the current sealed state and deterministic simulation age,
+  so reload, offline resume, and prestige cannot create a second submission,
+  launch, reward, or relationship update.

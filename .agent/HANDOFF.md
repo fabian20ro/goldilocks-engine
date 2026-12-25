@@ -10220,3 +10220,103 @@ E2E_PORT=4280 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test 
 E2E_PORT=4281 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-138-workshop-stages.spec.ts tests/e2e/round-136-visual-art.spec.ts tests/e2e/progression-disclosure.spec.ts --config=playwright.config.ts --reporter=line
 git diff --check
 ```
+
+# Candidate handoff — Round 226 cast and active rivals
+
+Implementation base: `705ceb2ff598ec1e41655255bd5139e0cd8020f8`. Development
+candidate; candidate SHA is assigned at commit. Independent Verifier review and
+publication remain pending.
+
+## Implemented behavior summary
+
+- Adds a compact Career disclosure for the five existing relationship
+  characters. Each member has a locally bundled original anime portrait,
+  remembered trust stage, branch-sensitive reaction, and an optional detail
+  disclosure explaining the durable choice memory.
+- Adds two active comparison lanes using existing state only. Oren's
+  Bedroom Benchmark Cup lane compares current Cup progress against a
+  deterministic engine-clock projection. Sana's Deskflow launch lane compares
+  current product readiness against the same kind of projection. Each lane
+  names who leads, the next player-directed move, and the consequence of the
+  remembered public/private branch.
+- Locked early saves show the two lanes as waiting previews. No submission,
+  release, queue, purchase, reward, rival save state, new command, or schema
+  field was added. Existing competition, product, opportunity, and
+  relationship mechanics remain authoritative.
+- Research collaborators with durable stage-two trust appear as compact
+  non-interactive presence markers on earned Studio/Lab scenes. The cast board
+  and collaborator markers work after reload and from the bundled offline
+  asset graph. Reduced motion keeps the same labels and values.
+
+## Plan requirements covered
+
+- Plan §§5.6, 6, 7.3, 21, 22, and 34 for agents with memory, recurring rivals,
+  emotional continuity, visual identity, and decisions with consequences.
+- D-145 cast memory, deterministic rival projections, local art, collaborator
+  presence, reduced motion, accessibility, and lifecycle boundaries.
+- Rule of Three coverage includes a fresh locked cast, a remembered primary or
+  alternative relationship branch with both comparison lanes, and a reload /
+  320px / 200% text browser lifecycle with an earned collaborator.
+
+## Verifier findings resolved
+
+- No unresolved verifier findings existed at the supplied accepted Round-225
+  base. This candidate adds focused regression coverage for portraits, cast
+  branch memory, active rival comparison, collaborator presence, reload, and
+  large-text portrait layout.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck
+npm run lint -- --max-warnings 0
+npx prettier --check src/ui/App.tsx src/ui/styles.css src/ui/relationshipIllustrations.tsx src/ui/castRivalry.ts src/ui/castRivalry.test.ts src/ui/CastRivalryPanel.tsx tests/e2e/round-226-cast-rivals.spec.ts .agent/DECISIONS.md .agent/HANDOFF.md
+npx vitest run --coverage=false src/ui/castRivalry.test.ts src/ui/workshopStage.test.ts src/simulation/relationships.test.ts
+E2E_PORT=4291 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-226-cast-rivals.spec.ts --config=playwright.config.ts --reporter=line
+npm run build:pages
+git diff --check
+```
+
+Browser dependencies use the ignored repository-local Playwright cache and
+the pinned deterministic loopback startup. The canonical development gate is
+deferred to the independent Verifier.
+
+## Important architectural decisions
+
+- `selectCastRivalryBoard` is a pure presenter. It reads only durable
+  relationship records, existing Career competition/product fields, and the
+  engine clock. It does not create a new simulation actor or mutate state.
+- Branch-specific reactions use `relationshipBranch` and `lastUpdate`, which
+  means the same person can respond differently after the player's choice.
+- Oren and Sana are comparison projections with visible labels and no hidden
+  payoff. Their values do not become submissions, releases, or ledger events.
+- Existing `RelationshipPortrait` callers retain their accessible names and
+  compact dimensions while loading the generated local portrait artwork.
+
+## Art provenance and evidence
+
+- Original generated contact-sheet art was cropped into five local JPEG
+  portraits at `src/assets/portraits/`. No external or recognizable character
+  reference was used.
+- Browser evidence is in `output/playwright/round-226/`.
+  `cast-rival-board-393.png` covers the readable branch detail and active
+  comparison lanes. `cast-rival-board-320-large.png` covers portrait density,
+  large text, and fixed navigation clearance.
+
+## Known limitations and risks
+
+- Rival values are explicitly labeled comparisons derived from existing
+  progress and deterministic engine time. They do not simulate a hidden rival
+  save or alter competition/product outcomes.
+- WebKit, native VoiceOver/TalkBack, physical performance, and the parked
+  full-release M7B gate remain outside the development profile under D-044.
+- The existing large Vite chunk advisory remains non-blocking.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` was intentionally deferred for the
+  independent Verifier under the sequential protocol.
+- Full-release commercial verification and hosted deployment remain out of
+  scope under D-044.

@@ -1,4 +1,17 @@
 import type { RelationshipId } from "../simulation/types";
+import maraPortrait from "../assets/portraits/mara.jpg?inline";
+import orenPortrait from "../assets/portraits/oren.jpg?inline";
+import ivoPortrait from "../assets/portraits/ivo.jpg?inline";
+import sanaPortrait from "../assets/portraits/sana.jpg?inline";
+import celiaPortrait from "../assets/portraits/celia.jpg?inline";
+
+const portraitArtwork: Record<RelationshipId, string> = {
+  "mara-client": maraPortrait,
+  "oren-rival": orenPortrait,
+  "ivo-researcher": ivoPortrait,
+  "sana-creator": sanaPortrait,
+  "celia-maintainer": celiaPortrait,
+};
 
 type PortraitParts = {
   name: string;
@@ -106,21 +119,24 @@ const portraits: Record<RelationshipId, PortraitParts> = {
 export function RelationshipPortrait({
   id,
   size = "compact",
+  expression = "neutral",
 }: {
   id: RelationshipId;
   size?: "compact" | "large";
+  expression?: "neutral" | "focused" | "warm" | "guarded";
 }) {
   const portrait = portraits[id];
   const width = size === "large" ? 132 : 58;
   const height = size === "large" ? 132 : 58;
   return (
     <svg
-      className={`relationship-portrait relationship-portrait-${id}`}
+      className={`relationship-portrait relationship-portrait-${id} relationship-expression-${expression}`}
       width={width}
       height={height}
       viewBox="0 0 116 116"
       role="img"
       aria-label={`${portrait.name} portrait`}
+      data-expression={expression}
     >
       <rect
         x="3"
@@ -132,84 +148,117 @@ export function RelationshipPortrait({
         stroke={portrait.accent}
         strokeWidth="3"
       />
-      <path d={portrait.backHairPath} fill={portrait.hair} />
-      <path d={portrait.collarPath} fill={portrait.outfit} />
-      <path d="M35 73c3 7 11 12 23 12s20-5 23-12v25H35z" fill={portrait.skin} />
-      <ellipse cx="58" cy="50" rx="25" ry="29" fill={portrait.skin} />
-      <path d={portrait.hairPath} fill={portrait.hair} />
-      <path
-        d={portrait.browPath}
-        stroke="#2b1f2c"
-        strokeWidth="2.5"
+      <image
+        href={portraitArtwork[id]}
+        x="3"
+        y="3"
+        width="110"
+        height="110"
+        preserveAspectRatio="xMidYMid slice"
+        clipPath="inset(0 round 25px)"
+      />
+      <rect
+        x="3"
+        y="3"
+        width="110"
+        height="110"
+        rx="25"
         fill="none"
-        strokeLinecap="round"
+        stroke={portrait.accent}
+        strokeWidth="3"
       />
-      <path
-        d={portrait.eyePath}
-        fill="#f8efe2"
-        stroke="#2b1f2c"
-        strokeWidth="1.5"
-      />
-      <path
-        d={portrait.eyeHighlight}
+      <circle
+        className="relationship-expression-dot"
+        cx="99"
+        cy="99"
+        r="7"
         fill={portrait.accent}
-        stroke="#2b1f2c"
-        strokeWidth="1.5"
-      />
-      <path
-        d={portrait.mouthPath}
-        stroke="#6e3840"
+        stroke="#08101d"
         strokeWidth="2"
-        fill="none"
-        strokeLinecap="round"
       />
-      {id === "mara-client" ? (
+      <g className="relationship-portrait-fallback" aria-hidden="true">
+        <path d={portrait.backHairPath} fill={portrait.hair} />
+        <path d={portrait.collarPath} fill={portrait.outfit} />
         <path
-          d="M27 42l-8 16 10 4M89 42l8 16-10 4"
-          stroke={portrait.hair}
-          strokeWidth="5"
-          fill="none"
+          d="M35 73c3 7 11 12 23 12s20-5 23-12v25H35z"
+          fill={portrait.skin}
         />
-      ) : null}
-      {id === "oren-rival" ? (
+        <ellipse cx="58" cy="50" rx="25" ry="29" fill={portrait.skin} />
+        <path d={portrait.hairPath} fill={portrait.hair} />
         <path
-          d="M35 47h22v11H35zM61 47h22v11H61zM57 51h4"
-          stroke={portrait.accent}
+          d={portrait.browPath}
+          stroke="#2b1f2c"
           strokeWidth="2.5"
           fill="none"
+          strokeLinecap="round"
         />
-      ) : null}
-      {id === "ivo-researcher" ? (
         <path
-          d="M35 47h22v15H35zM61 47h22v15H61zM57 53h4"
-          stroke={portrait.accent}
-          strokeWidth="2.5"
-          fill="none"
-        />
-      ) : null}
-      {id === "sana-creator" ? (
-        <path
-          d="M90 28l9 9-9 9-9-9zM25 79l6-6 6 6-6 6z"
-          fill={portrait.accent}
-          stroke="#f1d8da"
+          d={portrait.eyePath}
+          fill="#f8efe2"
+          stroke="#2b1f2c"
           strokeWidth="1.5"
         />
-      ) : null}
-      {id === "celia-maintainer" ? (
         <path
-          d="M58 14v15M50.5 21.5h15M45 90h26l4 14H41z"
-          stroke={portrait.accent}
-          strokeWidth="4"
-          strokeLinecap="round"
-          fill="none"
+          d={portrait.eyeHighlight}
+          fill={portrait.accent}
+          stroke="#2b1f2c"
+          strokeWidth="1.5"
         />
-      ) : null}
-      <path
-        d="M16 99h84"
-        stroke={portrait.accent}
-        strokeWidth="2"
-        opacity=".55"
-      />
+        <path
+          d={portrait.mouthPath}
+          stroke="#6e3840"
+          strokeWidth="2"
+          fill="none"
+          strokeLinecap="round"
+        />
+        {id === "mara-client" ? (
+          <path
+            d="M27 42l-8 16 10 4M89 42l8 16-10 4"
+            stroke={portrait.hair}
+            strokeWidth="5"
+            fill="none"
+          />
+        ) : null}
+        {id === "oren-rival" ? (
+          <path
+            d="M35 47h22v11H35zM61 47h22v11H61zM57 51h4"
+            stroke={portrait.accent}
+            strokeWidth="2.5"
+            fill="none"
+          />
+        ) : null}
+        {id === "ivo-researcher" ? (
+          <path
+            d="M35 47h22v15H35zM61 47h22v15H61zM57 53h4"
+            stroke={portrait.accent}
+            strokeWidth="2.5"
+            fill="none"
+          />
+        ) : null}
+        {id === "sana-creator" ? (
+          <path
+            d="M90 28l9 9-9 9-9-9zM25 79l6-6 6 6-6 6z"
+            fill={portrait.accent}
+            stroke="#f1d8da"
+            strokeWidth="1.5"
+          />
+        ) : null}
+        {id === "celia-maintainer" ? (
+          <path
+            d="M58 14v15M50.5 21.5h15M45 90h26l4 14H41z"
+            stroke={portrait.accent}
+            strokeWidth="4"
+            strokeLinecap="round"
+            fill="none"
+          />
+        ) : null}
+        <path
+          d="M16 99h84"
+          stroke={portrait.accent}
+          strokeWidth="2"
+          opacity=".55"
+        />
+      </g>
     </svg>
   );
 }
