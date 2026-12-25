@@ -102,6 +102,58 @@ describe("live economy dashboard", () => {
     expect(summary.sourceLabel).toContain("elapsed time");
   });
 
+  it("keeps adversarial settlement payloads out of the observed rate", () => {
+    const source = createInitialState(23106);
+    const malformed = (overrides: Record<string, unknown>): LedgerEvent =>
+      ({
+        ...settlement("malformed", 50, "success", {
+          gross: 2,
+          configuredCost: 0.4,
+          paidCost: 0.4,
+          cashNet: 1.6,
+        }),
+        ...overrides,
+      }) as LedgerEvent;
+    const state = {
+      ...source,
+      ledger: [
+        settlement("baseline", 100, "success", {
+          gross: 1,
+          configuredCost: 0.1,
+          paidCost: 0.1,
+          cashNet: 0.9,
+        }),
+        malformed({
+          id: "purchase",
+          tick: 200,
+          capitalPurchaseId: "precision-cleaner",
+        }),
+        malformed({
+          id: "routing",
+          tick: 300,
+          routingAction: "switch",
+          routingSwitchCost: 0.25,
+        }),
+        malformed({ id: "nan", tick: Number.NaN }),
+        malformed({ id: "negative", tick: 400, settlementOperatingCost: -1 }),
+        settlement("interval", 1_000, "failure", {
+          gross: 0,
+          configuredCost: 0.2,
+          paidCost: 0.05,
+          cashNet: -0.05,
+        }),
+      ],
+    };
+
+    const summary = summarizeEconomy(state);
+    expect(selectSettlementSamples(state)).toHaveLength(2);
+    expect(summary.samples.map((sample) => sample.tick)).toEqual([100, 1_000]);
+    expect(summary.economicNet).toBeCloseTo(0.7);
+    expect(summary.paidCost).toBeCloseTo(0.15);
+    expect(summary.successRate).toBe(0);
+    expect(summary.economicNetPerHour).toBeCloseTo(-0.2 / (900 / 3_600_000));
+  });
+
   it("does not turn a single or same-tick settlement into a misleading rate", () => {
     const source = createInitialState(23102);
     const one = {

@@ -2009,6 +2009,19 @@
         ".agent/verification/round-229.md"
       ],
       "note": "Resolved in Round 230. Cast reaction and active-rival Info summaries are 44px targets at normal and large text."
+    },
+    {
+      "id": "V-231-001",
+      "match": { "exact": ["V-231-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/styles.css",
+        "tests/e2e/jobs-portrait-margin.spec.ts",
+        "tests/e2e/verifier-round-134-independent.spec.ts",
+        ".agent/verification/round-231.md"
+      ],
+      "note": "The live economy dashboard expands the Jobs metric band without preserving the fixed command-deck budget; retained Queue, Pause, and Clear actions fall below or behind bottom navigation at supported portrait widths and text scale."
     }
   ],
   "supersededProbes": [
