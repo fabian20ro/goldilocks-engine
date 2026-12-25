@@ -167,18 +167,14 @@ export function summarizeEconomy(
         (observationHours! * 60)
       : null;
   const successRate =
-    hasRateWindow && rateSamples.length > 0
-      ? (rateSamples.filter((sample) => sample.success).length /
-          rateSamples.length) *
-        100
-      : null;
+    samples.length > 0 ? (successes / samples.length) * 100 : null;
   let sourceLabel: string;
   if (samples.length === 0) {
     sourceLabel = "No settlements yet · waiting for a completed job";
   } else if (!hasRateWindow) {
     sourceLabel =
       samples.length === 1
-        ? "1 settlement · rates wait for a second result"
+        ? "1 settlement · elapsed rates wait for a second result"
         : `${samples.length} settlements · rates need distinct elapsed time`;
   } else {
     sourceLabel = `${samples.length} settlements · 1× elapsed time`;

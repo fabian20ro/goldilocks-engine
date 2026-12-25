@@ -98,7 +98,7 @@ describe("live economy dashboard", () => {
     expect(summary.successes).toBe(1);
     expect(summary.failures).toBe(1);
     expect(summary.hasRateWindow).toBe(true);
-    expect(summary.successRate).toBe(0);
+    expect(summary.successRate).toBe(50);
     expect(summary.sourceLabel).toContain("elapsed time");
   });
 
@@ -150,7 +150,7 @@ describe("live economy dashboard", () => {
     expect(summary.samples.map((sample) => sample.tick)).toEqual([100, 1_000]);
     expect(summary.economicNet).toBeCloseTo(0.7);
     expect(summary.paidCost).toBeCloseTo(0.15);
-    expect(summary.successRate).toBe(0);
+    expect(summary.successRate).toBe(50);
     expect(summary.economicNetPerHour).toBeCloseTo(-0.2 / (900 / 3_600_000));
   });
 
@@ -171,7 +171,7 @@ describe("live economy dashboard", () => {
       hasRateWindow: false,
       economicNetPerHour: null,
       deliveriesPerMinute: null,
-      successRate: null,
+      successRate: 100,
     });
 
     const sameTick = {
@@ -194,6 +194,7 @@ describe("live economy dashboard", () => {
     expect(summarizeEconomy(sameTick).sourceLabel).toContain(
       "distinct elapsed time",
     );
+    expect(summarizeEconomy(sameTick).successRate).toBe(100);
   });
 
   it("uses the same 1× elapsed-hour unit as ROI and excludes the baseline tick from rates", () => {

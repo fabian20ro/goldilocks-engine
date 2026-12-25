@@ -6,17 +6,25 @@ pending.
 
 ## Implemented behavior summary
 
-- Resolves **V-231-001** by reusing the existing market-choice heading band for
-  the live economy dashboard. The dashboard no longer creates an implicit grid
-  row; Queue 1, Queue 10, Pause, and Clear remain inside the bounded Jobs deck
-  with an 8px bottom-navigation reserve at 320/393px and normal/large text.
+- Addresses **V-231-001** on the changed market-choice surface by reusing the
+  existing heading band for the live economy dashboard. The dashboard no longer
+  creates an implicit grid row; Queue 1, Queue 10, Pause, and Clear remain
+  inside that bounded Jobs deck with an 8px bottom-navigation reserve at
+  320/393px and normal/large text.
 - Gives the selected workload action row its full width. The broad dispatch-card
   three-column rule no longer squeezes Queue 1 into a 48px strip; the funding
   shortcut remains a deliberate two-column exception.
-- Compacts closed ROI to one bounded signal: payback status plus signed
-  `Uplift Δ …/h`. Full before/after net rates, price, quote, demand, failure and
-  cost context remain in Compare. Rig/module headings, Compare, and `Buy · $N`
-  stay legible in the narrow 200% rail; module ROI stays within card bounds.
+- Compacts closed ROI to one bounded signal: payback status plus a signed
+  `+$N/h` or `−$N/h` value. Full before/after net rates, price, quote, demand,
+  failure, and cost context remain in Compare. Compare opens with ROI at the
+  top, followed by projected impact; remaining compatibility rows stay
+  reachable in the existing bounded drawer. Rig/module headings, Compare, and
+  `Buy · $N` stay legible in the narrow 200% rail; module ROI stays within card
+  bounds.
+- Counts Success-rate across every retained settlement, including the baseline;
+  Net/hour and Deliveries/minute alone use the elapsed `(first,last]` interval.
+  Info copy names this distinction and keeps gross, full cost, paid cost, net,
+  cash change, and quote uncertainty behind the existing disclosure.
 - Adds a real 44px Close control inside the fixed economy Info popover. Native
   Info disclosure remains one primary control and now closes reliably even when
   the popover overlays its summary at large text.
@@ -27,8 +35,8 @@ pending.
   upgrade comparison, progressive disclosure, compact fixed portrait layout,
   accessibility, and preserved no-new-page/no-scroll deck behavior.
 - D-153/D-154: dashboard and ROI retain the common 1× elapsed half-open rate
-  math; compact preview is bounded disclosure, while Compare retains accounting
-  detail and uncertainty.
+  math; Success-rate is sample-based and dimensionless; compact preview is
+  bounded disclosure, while Compare retains accounting detail and uncertainty.
 - Rule of Three: market-choice normal and large text, post-settlement selected
   workload, and reload/funding shortcut neighbors; closed ROI, expanded
   Compare, module ROI, and Info open/close at both portrait widths.
@@ -36,11 +44,14 @@ pending.
 ## Verifier findings resolved
 
 - **V-231-001:** dashboard now occupies the established heading band instead of
-  adding a visual row; all Jobs actions remain reachable above navigation at
-  320/393px and 200% text.
+  adding a visual row; the changed market-choice/funding deck keeps its Jobs
+  actions reachable above navigation at 320/393px and 200% text. Retained
+  post-onboarding/legacy deck failures remain recorded below for independent
+  verification.
 - Round 232 refinement: compact rig/module card hero, ROI, disclosure, and
-  purchase controls are bounded and readable; legacy duplicate Compare marker
-  is suppressed in the narrow disclosure cascade.
+  purchase controls are bounded and readable; module headings are no longer
+  icon-clipped; legacy duplicate Compare marker is suppressed in the narrow
+  disclosure cascade; Compare ROI is first and remains horizontally contained.
 
 ## Setup, startup, and verification commands
 
@@ -50,9 +61,9 @@ pending.
 npx prettier --check .
 npm run typecheck
 npm run lint -- --max-warnings 0
-npx vitest run --coverage=false --maxWorkers=1 src/ui/economyDashboard.test.ts src/ui/pipelineExperience.test.ts
-E2E_PORT=4200 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-232-economy-layout.spec.ts --config=playwright.config.ts --reporter=line
-E2E_PORT=4202 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-231-economy.spec.ts tests/e2e/jobs-portrait-margin.spec.ts tests/e2e/verifier-round-134-independent.spec.ts --config=playwright.config.ts --reporter=line
+npx vitest run --coverage=false --maxWorkers=1 src/ui/economyDashboard.test.ts
+E2E_PORT=4210 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-231-economy.spec.ts tests/e2e/round-232-economy-layout.spec.ts --config=playwright.config.ts --reporter=line
+E2E_PORT=4205 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-217-pipeline-impact.spec.ts tests/e2e/round-218-fixed-deck.spec.ts tests/e2e/round-222-opening-run.spec.ts tests/e2e/verifier-round-128-independent.spec.ts tests/e2e/verifier-round-217-adversarial.spec.ts tests/e2e/verifier-round-222-adversarial.spec.ts tests/e2e/verifier-round-223-adversarial.spec.ts tests/e2e/jobs-portrait-margin.spec.ts tests/e2e/round-231-economy.spec.ts tests/e2e/round-232-economy-layout.spec.ts --config=playwright.config.ts --reporter=line
 git diff --check
 ```
 
@@ -65,15 +76,21 @@ deferred to the fresh independent Verifier.
 
 - TypeScript typecheck — passed.
 - ESLint with zero warnings — passed.
-- Round 232 committed browser contract — **8/8 passed**: market-choice deck
-  geometry, 44px controls, Info open/Close, compact positive ROI, Compare
-  details, and card containment at 320/393px and 16/32px roots.
-- Retained economy, portrait-margin, and reload lane — **18/18 passed**.
-- Temporary direct module geometry probe — **1/1 passed** at 320/393px large
-  text; removed before commit. Inspected screenshots:
+- Round 231 + Round 232 committed browser contract — **20/20 passed**:
+  market-choice deck geometry, 44px controls, Info open/Close, switchable
+  metrics, compact positive ROI, Compare details, module heading/ROI order,
+  no-NaN/no-horizontal-overflow checks, and card containment at 320/393px and
+  16/32px roots.
+- Retained 217/218/222/223/128 + portrait lane — **45/48 passed**. The three
+  failures are the same fixed-deck regressions recorded by immutable Round 231
+  V-231-001 evidence (Round 128 Buy card at 320/16, Round 217 module preview
+  row count at 320/32, Round 223 post-onboarding 320/32 Queue/Pause/Clear); this
+  refinement changed only ROI presentation and settlement summary semantics.
+- Inspected final screenshots:
   `output/playwright/round-232/jobs-market-320-32.png`,
-  `jobs-market-info-320-32.png`, `roi-compact-320-32.png`,
-  `roi-compare-320-32.png`, `module-probe-320-32.png`, plus 393px variants.
+  `jobs-market-393-32.png`, `roi-compact-320-32.png`,
+  `roi-compare-320-32.png`, `module-compact-320-32.png`,
+  `module-compare-320-32.png`, and 393px variants.
 - Canonical full verification was not run; independent Verifier owns that gate.
 
 ## Important architectural decisions
@@ -83,15 +100,20 @@ deferred to the fresh independent Verifier.
   action controls remain in the existing command deck.
 - Closed ROI is intentionally one line because the card already has a fixed
   44px action row. Compare remains the only place for detailed net/hour,
-  accounting, and uncertainty text.
+  accounting, and uncertainty text; its ROI block is deliberately first so the
+  important decision signal survives the bounded drawer viewport.
+- Success-rate is computed from all retained structured settlements; rate-based
+  economic net and deliveries exclude the first baseline and use one common
+  elapsed-hour unit with ROI.
 - Info closes by removing the native `details[open]` state and restoring focus
   to its summary; it does not add a page or scroll container.
 
 ## Known limitations and risks
 
 - The dashboard rate window and quote-bounded ROI limitations described in the
-  Round 231 handoff remain unchanged. Closed ROI can ellipsize an unusually long
-  no-payback status, while full reason text remains in Compare.
+  Round 231 handoff remain unchanged. Compare is a bounded scrollable drawer for
+  the full compatibility table; ROI and projected impact are intentionally
+  above the fold.
 - Full release, WebKit/native, physical performance, and the parked commercial
   gate remain outside this candidate.
 

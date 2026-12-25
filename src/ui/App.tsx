@@ -3670,6 +3670,13 @@ function roiStatusLabel(roi: UpgradeRoiProjection): string {
   return "ROI unavailable";
 }
 
+function roiCompactStatusLabel(roi: UpgradeRoiProjection): string {
+  if (roi.status === "payback")
+    return `${formatPaybackHours(roi.paybackHours)} payback`;
+  if (roi.status === "invalid") return "ROI unavailable";
+  return "No payback";
+}
+
 function UpgradeRoiSummary({
   roi,
   details = false,
@@ -3703,8 +3710,8 @@ function UpgradeRoiSummary({
         </>
       ) : (
         <div className="upgrade-roi-compact-line">
-          <span>{roiStatusLabel(roi)}</span>
-          <strong>Uplift Δ {formatCompactSignedRate(roi.upliftPerHour)}</strong>
+          <span>{roiCompactStatusLabel(roi)}</span>
+          <strong>{formatCompactSignedRate(roi.upliftPerHour)}</strong>
         </div>
       )}
     </div>
@@ -3723,6 +3730,7 @@ function UpgradeImpactDetails({
       className="upgrade-impact-details"
       aria-label="Full projected pipeline impact"
     >
+      {roi ? <UpgradeRoiSummary roi={roi} details /> : null}
       <div className="upgrade-impact-details-heading">
         <span className="eyebrow">Projected impact</span>
         <strong>Same workload · {projection.targetSlotName}</strong>
@@ -3730,7 +3738,6 @@ function UpgradeImpactDetails({
       <div className="upgrade-impact-details-rows">
         {getImpactRows(projection).map(renderImpactRow)}
       </div>
-      {roi ? <UpgradeRoiSummary roi={roi} details /> : null}
       <small>
         {projection.replacedModuleId
           ? "Replaces the current module in this position."
@@ -5333,7 +5340,9 @@ function JobsMetricStrip({
           </dl>
           <p className="economy-info-method">
             Full cost is configured economic cost; paid cost is cash deducted.
-            Economic net and cash change can differ at the cash floor.
+            Economic net and cash change can differ at the cash floor. Success
+            rate counts every retained settlement; Net and Delivery use the
+            elapsed interval after the first baseline.
           </p>
           <p className="economy-info-quote">
             Current quote estimate: {formatExactCurrency(net)} expected net ·{" "}

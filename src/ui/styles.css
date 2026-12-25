@@ -31562,3 +31562,160 @@ html[data-text-scale="large"]
     max-height: 170px;
   }
 }
+
+/* Round 232 refinement: keep module names and full Compare accounting inside
+ * the fixed 200% drawer. Closed ROI is intentionally a short status/value
+ * pair; Compare owns the detailed net, quote, and uncertainty copy. */
+html[data-text-scale="large"]
+  .upgrades-content
+  .upgrade-inventory-section
+  .upgrade-card-heading
+  > div:first-child {
+  grid-template-rows: 12px 16px;
+  min-height: 32px;
+  padding-left: 56px;
+}
+
+html[data-text-scale="large"]
+  .upgrades-content
+  .upgrade-inventory-section
+  .upgrade-card-heading
+  .upgrade-art {
+  width: 48px;
+  height: 48px;
+}
+
+html[data-text-scale="large"]
+  .upgrades-content
+  .upgrade-inventory-section
+  .upgrade-card-heading
+  h3 {
+  max-height: 16px;
+  font-size: 10px;
+  line-height: 1;
+}
+
+html[data-text-scale="large"]
+  .upgrades-content
+  .upgrade-inventory-section
+  .upgrade-card-heading
+  h3
+  .semantic-glyph {
+  display: none;
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .upgrades-content .upgrade-details-body .upgrade-impact-details {
+    gap: 6px;
+    padding: 6px;
+    overflow: hidden;
+  }
+
+  .upgrades-content
+    .upgrade-details-body
+    .upgrade-impact-details
+    > .upgrade-roi {
+    order: -1;
+    gap: 3px;
+    padding: 5px 6px;
+  }
+
+  .upgrades-content
+    .upgrade-details-body
+    .upgrade-impact-details
+    > .upgrade-roi
+    .upgrade-roi-heading {
+    flex-wrap: wrap;
+    gap: 2px 4px;
+  }
+
+  .upgrades-content
+    .upgrade-details-body
+    .upgrade-impact-details
+    > .upgrade-roi
+    .upgrade-roi-heading
+    .eyebrow {
+    font-size: 9px;
+    line-height: 1;
+  }
+
+  .upgrades-content
+    .upgrade-details-body
+    .upgrade-impact-details
+    > .upgrade-roi
+    .upgrade-roi-heading
+    strong {
+    font-size: 11px;
+    line-height: 1.05;
+  }
+
+  .upgrades-content
+    .upgrade-details-body
+    .upgrade-impact-details
+    > .upgrade-roi
+    .upgrade-roi-rates {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px;
+  }
+
+  .upgrades-content
+    .upgrade-details-body
+    .upgrade-impact-details
+    > .upgrade-roi
+    .upgrade-roi-rates
+    span,
+  .upgrades-content
+    .upgrade-details-body
+    .upgrade-impact-details
+    > .upgrade-roi
+    .upgrade-roi-rates
+    strong {
+    min-width: 0;
+    font-size: 9px;
+    line-height: 1.1;
+  }
+
+  .upgrades-content
+    .upgrade-details-body
+    .upgrade-impact-details
+    > .upgrade-roi
+    p {
+    font-size: 9px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .upgrades-content .upgrade-impact-details-rows {
+    gap: 3px;
+  }
+
+  .upgrades-content .upgrade-impact-details-rows .upgrade-impact-row {
+    grid-template-columns: minmax(58px, 0.44fr) minmax(0, 1fr) auto;
+    gap: 3px;
+    min-width: 0;
+    font-size: 9px;
+    line-height: 1.1;
+  }
+
+  .upgrades-content
+    .upgrade-impact-details-rows
+    .upgrade-impact-row
+    > span:first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .upgrades-content .upgrade-impact-details-rows .upgrade-impact-values {
+    min-width: 0;
+    gap: 2px;
+    overflow: visible;
+    white-space: nowrap;
+  }
+
+  .upgrades-content .upgrade-impact-details-rows .upgrade-impact-row > strong {
+    min-width: 0;
+    white-space: nowrap;
+  }
+}

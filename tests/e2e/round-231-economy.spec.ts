@@ -183,7 +183,7 @@ test.describe("round 231 live economy and ROI", () => {
 
     const roi = page.getByTestId("upgrade-roi").first();
     await expect(roi).toBeVisible();
-    await expect(roi).toContainText("Uplift");
+    await expect(roi).toContainText(/(?:\+|−)\$.*\/h/);
     await expect(roi).toContainText(/payback|No payback/);
 
     const card = page
@@ -243,7 +243,7 @@ test.describe("round 231 live economy and ROI", () => {
         await rigCard.scrollIntoViewIfNeeded();
         const compactRoi = rigCard.getByTestId("upgrade-roi").first();
         await expect(compactRoi).toContainText("payback");
-        await expect(compactRoi).toContainText("Uplift");
+        await expect(compactRoi).toContainText(/(?:\+|−)\$.*\/h/);
         const compare = rigCard.getByText("Compare rig details and tradeoffs", {
           exact: true,
         });

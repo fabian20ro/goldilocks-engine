@@ -25,6 +25,14 @@ function positiveRoiScenario() {
   });
 }
 
+function moduleScenario() {
+  const state = createEstablishedScenarioState(232_232);
+  return sealSaveRecord({
+    ...state,
+    resources: { ...state.resources, money: 20 },
+  });
+}
+
 async function seed(page: Page, serialized: string) {
   await page.addInitScript(
     ({ key, value }) => {
@@ -143,7 +151,7 @@ test.describe("round 232 economy layout contract", () => {
         await card.scrollIntoViewIfNeeded();
         const roi = card.getByTestId("upgrade-roi").first();
         await expect(roi).toContainText("payback");
-        await expect(roi).toContainText("Uplift");
+        await expect(roi).toContainText(/(?:\+|−)\$.*\/h/);
         await expect(card.locator(".disclosure-summary-compact")).toHaveText(
           "Compare",
         );
@@ -196,11 +204,101 @@ test.describe("round 232 economy layout contract", () => {
         await expect(card.locator(".upgrade-impact-details")).toContainText(
           "Net /h",
         );
+        await expect(card.locator(".upgrade-details-body")).not.toContainText(
+          "NaN",
+        );
+        const compareGeometry = await card.evaluate((element) => {
+          const body = element.querySelector<HTMLElement>(
+            ".upgrade-details-body",
+          );
+          const roi = element.querySelector<HTMLElement>(
+            ".upgrade-details-body .upgrade-roi",
+          );
+          const impact = element.querySelector<HTMLElement>(
+            ".upgrade-details-body .upgrade-impact-details-heading",
+          );
+          if (!body || !roi || !impact) return null;
+          return {
+            horizontalOverflow: body.scrollWidth - body.clientWidth,
+            verticalOverflow: body.scrollHeight - body.clientHeight,
+            roiBeforeImpact:
+              roi.getBoundingClientRect().top <
+              impact.getBoundingClientRect().top,
+          };
+        });
+        expect(compareGeometry).not.toBeNull();
+        expect(compareGeometry?.horizontalOverflow).toBeLessThanOrEqual(1);
+        expect(compareGeometry?.verticalOverflow).toBeGreaterThanOrEqual(0);
+        expect(compareGeometry?.roiBeforeImpact).toBe(true);
         await page.screenshot({
           path: `output/playwright/round-232/roi-compare-${viewport.width}-${rootSize}.png`,
           animations: "disabled",
         });
       });
     }
+  }
+
+  for (const viewport of [
+    { width: 320, height: 693 },
+    { width: 393, height: 742 },
+  ]) {
+    test(`keeps module heading and Compare ROI readable at ${viewport.width}px/200%`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await seed(page, JSON.stringify(moduleScenario()));
+      await page.goto("/");
+      await setTextScale(page, 32);
+      await page.getByRole("button", { name: "Upgrades", exact: true }).click();
+      await page
+        .getByRole("tab", { name: "Upgrades section 5", exact: true })
+        .click();
+
+      const card = page
+        .locator(".upgrade-inventory-section.available .upgrade-card")
+        .first();
+      await expect(card).toBeVisible();
+      await card.scrollIntoViewIfNeeded();
+      const heading = card.locator(".upgrade-card-heading h3");
+      await expect(heading).toContainText("Precision Cleaner");
+      const headingGeometry = await heading.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        return {
+          right: box.right,
+          viewport: window.innerWidth,
+          horizontalOverflow: element.scrollWidth - element.clientWidth,
+        };
+      });
+      expect(headingGeometry.right).toBeLessThanOrEqual(
+        headingGeometry.viewport + 1,
+      );
+      expect(headingGeometry.horizontalOverflow).toBeLessThanOrEqual(1);
+      await page.screenshot({
+        path: `output/playwright/round-232/module-compact-${viewport.width}-32.png`,
+        animations: "disabled",
+      });
+
+      await card.locator(".upgrade-details > summary").click();
+      const body = card.locator(".upgrade-details-body");
+      await expect(body).toContainText("ROI · same quote");
+      await expect(body).toContainText("Net /h");
+      await expect(body).not.toContainText("NaN");
+      const bodyGeometry = await body.evaluate((element) => ({
+        horizontalOverflow:
+          element.scrollWidth - element.getBoundingClientRect().width,
+        roiBeforeImpact:
+          (element.querySelector(".upgrade-roi")?.getBoundingClientRect().top ??
+            Infinity) <
+          (element
+            .querySelector(".upgrade-impact-details-heading")
+            ?.getBoundingClientRect().top ?? Infinity),
+      }));
+      expect(bodyGeometry.horizontalOverflow).toBeLessThanOrEqual(1);
+      expect(bodyGeometry.roiBeforeImpact).toBe(true);
+      await page.screenshot({
+        path: `output/playwright/round-232/module-compare-${viewport.width}-32.png`,
+        animations: "disabled",
+      });
+    });
   }
 });
