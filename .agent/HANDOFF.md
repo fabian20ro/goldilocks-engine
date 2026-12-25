@@ -1,3 +1,129 @@
+# Current candidate handoff — Round 226 active rivals refinement
+
+Implementation base: `00fb8d29a67d75693519b0c37d4f2b0a73714ae0`. Candidate SHA
+is assigned at commit; independent Verifier review and publication remain
+pending.
+
+## Implemented behavior summary
+
+- Replaces capped time/progress rival meters with deterministic recurring Cup
+  and Deskflow launch rounds. Oren submits a discrete score every six simulated
+  hours; Sana releases a discrete score every eight simulated hours. The cue
+  and board show round, event, personal best/launch result, clear lead, next
+  move, and branch consequence.
+- Uses actual durable player results: Oren compares `bestScore` and submission
+  count; Sana's launch result derives from released product revenue/releases,
+  service debt, distribution-shift risk, and current reliability. Existing
+  Career actions remain the only way to answer a round; no fake rival state,
+  penalty, command, reward, ledger entry, or save field was added.
+- Adds a compact Live bracket cue above the Career pager, so events remain
+  visible while the full cast/rival board stays inside the existing disclosure.
+  Locked early saves show the real unlock requirement.
+- Derives scene collaborators from `research.recruitedResearcherIds` and
+  `researchCatalog` names. Earned Studio/Lab presence now shows real recruited
+  names (for example Mira Voss), not a trust-stage proxy.
+- Adds five locally bundled original expression-variant portraits generated
+  through the imagegen skill. Non-neutral remembered expressions visibly swap
+  to the second sheet in cast, rival, and scene-presence views.
+
+## Plan requirements covered
+
+- Plan §§5.6, 6, 7.3, 12.4, 21, 22, and 34: agents with memory, recurring
+  rivals/collaborators, emotional continuity, original visual identity, and
+  consequences that remain legible through actual player results.
+- D-145 and D-146: pure deterministic round events, locked-lane disclosure,
+  real best-score/launch-result comparison, branch-sensitive consequence,
+  true recruited collaborator names, local expression variants, and lifecycle
+  safety without a new command/schema.
+- Rule of Three: normal winning/losing event comparison; locked/no-result and
+  malformed/unknown collaborator filtering; late simulated rounds plus cloned
+  reload-safe state and 320/393 portrait browser coverage.
+
+## Verifier findings resolved
+
+- The pre-verification Round 226 gap is addressed: Career navigation reaches
+  the board at 320/393, the committed 393 screenshot is captured with Career
+  and the disclosure open, and the active cue is visible outside the pager.
+- Capped 23h/49h projections are replaced by changing discrete rounds and
+  actual player score/result comparisons; no permanent late-game tie formula.
+- Stage-two trust-only collaborator presence is replaced with validated
+  recruited researcher IDs and catalogue names.
+- Expression rings alone are no longer the visual variant: focused/warm/
+  guarded portraits use the second original generated sheet.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck
+npm run lint -- --max-warnings 0
+npx prettier --check src/ui/styles.css src/ui/relationshipIllustrations.tsx src/ui/activeRivalEvents.ts src/ui/castRivalry.ts src/ui/castRivalry.test.ts src/ui/CastRivalryPanel.tsx tests/e2e/round-226-cast-rivals.spec.ts .agent/DECISIONS.md .agent/HANDOFF.md
+npx vitest run --coverage=false src/ui/castRivalry.test.ts src/ui/workshopStage.test.ts src/simulation/relationships.test.ts
+E2E_PORT=4299 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-226-cast-rivals.spec.ts --config=playwright.config.ts --reporter=line
+npm run build:pages
+git diff --check
+```
+
+The focused Playwright lane used the pinned repository-local browser cache and
+needed local-process permission for loopback binding in this sandbox. The
+canonical `./scripts/verify --profile=development` gate is intentionally
+deferred to the independent Verifier.
+
+## Important architectural decisions
+
+- `selectActiveRivalEvents` is a pure simulation-clock presenter. Round scores
+  use seed, round, relationship branch/stage, and the current durable player
+  state; the engine Worker and persistence schema remain unchanged.
+- `selectCastRivalryBoard` maps event snapshots into the existing Career
+  disclosure and derives collaborators through `findResearcher`. Unknown IDs
+  are filtered, so malformed researcher lists cannot invent a visible name.
+- The Live bracket cue is a read-only shell-level presentation surface outside
+  the `SurfacePager`, while `CastRivalryPanel` remains progressively disclosed.
+
+## Art provenance and evidence
+
+- Original generated expression contact sheet was cropped into
+  `src/assets/portraits/{mara,oren,ivo,sana,celia}-focused.jpg`. No external IP,
+  logos, readable third-party text, or remote runtime asset is used.
+- `output/playwright/round-226/cast-rival-board-393.png` shows Career page 2,
+  the Live bracket cue, open People & active rivals disclosure, selected Oren,
+  and Mira Voss collaborator text. `cast-rival-board-320-large.png` covers
+  320px/200% text, reduced visual density, reload, and no horizontal overflow.
+
+## Known limitations and risks
+
+- Rival event history is reproducibly derived from sealed age/seed and durable
+  player totals rather than stored as a new event ledger; no hidden rival save
+  exists. Sana's player score remains pending until Deskflow is actually
+  released.
+- WebKit, native VoiceOver/TalkBack, physical performance, and the parked
+  full-release M7B gate remain outside the development profile under D-044.
+- The existing large Vite chunk advisory remains non-blocking.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` intentionally deferred to the
+  independent Verifier under the sequential protocol.
+- Full-release commercial verification and hosted publication remain outside
+  this candidate.
+
+## Focused evidence
+
+- `npm run typecheck` — passed.
+- `npm run lint -- --max-warnings 0` — passed.
+- Focused Prettier — passed after final source/test edits.
+- Focused Vitest lane — 3 files, 31 tests passed.
+- New rival browser lane — 2/2 passed at 393px and 320px/200% text, including
+  Career navigation, visible cue, explicit cast selection, reload, collaborator
+  name, and no horizontal overflow.
+- Screenshots visually inspected from `output/playwright/round-226/`.
+
+`npx prettier --check src/ui/App.tsx` was also probed and reports existing
+baseline formatting differences in that legacy file. No whole-file formatter
+rewrite was retained; the functional App diff is 27 lines, and `git diff
+--check` passes.
+
 # Current candidate handoff — Round 225 world identity refinement
 
 Implementation base: `be580a1886daa3b72c38b77266c28becf2c0c016`. Candidate SHA

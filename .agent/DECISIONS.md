@@ -3637,3 +3637,33 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   values derive from the current sealed state and deterministic simulation age,
   so reload, offline resume, and prestige cannot create a second submission,
   launch, reward, or relationship update.
+
+## D-146 — Active rivals use discrete derived round events
+
+- **Event boundary:** Oren's Cup and Sana's Deskflow lanes now derive recurring
+  round events from the authoritative simulation clock. Each round has a
+  deterministic rival submission/release score, event tick, outcome, next
+  player move, and branch-sensitive consequence. No rival save record, Worker
+  command, reward, ledger entry, or schema field is introduced.
+- **Player-result boundary:** Oren is compared with the durable competition
+  `bestScore` and submission count. Sana is compared with a launch result
+  derived only from the released product's durable releases, lifetime revenue,
+  service debt, distribution-shift risk, and current reliability. Unreleased or
+  unsubmitted lanes show an awaiting result rather than a fabricated zero.
+- **Progression boundary:** Existing relationship/progress gates continue to
+  decide whether a lane is available. Locked saves show the real requirement;
+  available saves show the current round even when the player has not answered
+  it. Existing Career Submit Cup and Release Deskflow actions remain the only
+  player actions, so a player can win, lose, or retake the lead through actual
+  competition/product mechanics.
+- **Collaborator boundary:** Earned scene presence is derived from
+  `research.recruitedResearcherIds` and the research catalogue's true names.
+  Relationship trust can change reactions, but cannot invent a collaborator.
+- **Visual boundary:** A second original local portrait sheet supplies visible
+  non-neutral face variants for remembered expressions. A compact Live bracket
+  cue sits above Career's pager so current events remain discoverable while the
+  full cast/rival board stays progressively disclosed.
+- **Lifecycle boundary:** Event rounds, scores, and outcomes are pure functions
+  of sealed state, seed, relationship branch, and engine age. Reload/offline or
+  a cloned state cannot duplicate an event; later simulation time advances the
+  round and changes the opponent without rubber-banding the player's result.

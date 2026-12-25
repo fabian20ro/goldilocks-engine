@@ -1,9 +1,14 @@
 import type { RelationshipId } from "../simulation/types";
 import maraPortrait from "../assets/portraits/mara.jpg?inline";
+import maraFocusedPortrait from "../assets/portraits/mara-focused.jpg?inline";
 import orenPortrait from "../assets/portraits/oren.jpg?inline";
+import orenFocusedPortrait from "../assets/portraits/oren-focused.jpg?inline";
 import ivoPortrait from "../assets/portraits/ivo.jpg?inline";
+import ivoFocusedPortrait from "../assets/portraits/ivo-focused.jpg?inline";
 import sanaPortrait from "../assets/portraits/sana.jpg?inline";
+import sanaFocusedPortrait from "../assets/portraits/sana-focused.jpg?inline";
 import celiaPortrait from "../assets/portraits/celia.jpg?inline";
+import celiaFocusedPortrait from "../assets/portraits/celia-focused.jpg?inline";
 
 const portraitArtwork: Record<RelationshipId, string> = {
   "mara-client": maraPortrait,
@@ -11,6 +16,14 @@ const portraitArtwork: Record<RelationshipId, string> = {
   "ivo-researcher": ivoPortrait,
   "sana-creator": sanaPortrait,
   "celia-maintainer": celiaPortrait,
+};
+
+const portraitFocusedArtwork: Record<RelationshipId, string> = {
+  "mara-client": maraFocusedPortrait,
+  "oren-rival": orenFocusedPortrait,
+  "ivo-researcher": ivoFocusedPortrait,
+  "sana-creator": sanaFocusedPortrait,
+  "celia-maintainer": celiaFocusedPortrait,
 };
 
 type PortraitParts = {
@@ -126,6 +139,8 @@ export function RelationshipPortrait({
   expression?: "neutral" | "focused" | "warm" | "guarded";
 }) {
   const portrait = portraits[id];
+  const artwork =
+    expression === "neutral" ? portraitArtwork[id] : portraitFocusedArtwork[id];
   const width = size === "large" ? 132 : 58;
   const height = size === "large" ? 132 : 58;
   return (
@@ -149,7 +164,7 @@ export function RelationshipPortrait({
         strokeWidth="3"
       />
       <image
-        href={portraitArtwork[id]}
+        href={artwork}
         x="3"
         y="3"
         width="110"

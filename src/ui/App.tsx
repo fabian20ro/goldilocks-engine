@@ -204,7 +204,7 @@ import workshopResearchArt from "../assets/workshop-stage-research.webp?inline";
 import workshopLaboratoryArt from "../assets/workshop-stage-laboratory.webp?inline";
 import { OpportunityIllustration } from "./opportunityIllustrations";
 import { RelationshipPortrait } from "./relationshipIllustrations";
-import { CastRivalryPanel } from "./CastRivalryPanel";
+import { CastRivalryPanel, RivalEventCue } from "./CastRivalryPanel";
 import { selectCastRivalryBoard } from "./castRivalry";
 import {
   relationshipForOpportunity,
@@ -300,10 +300,7 @@ function WorkstationHero({
   const workshopStage = selectWorkshopStage(state);
   const progression = selectProgressionDisclosure(state);
   const castBoard = selectCastRivalryBoard(state);
-  const nearbyCollaborators = castBoard.collaborators
-    .map((id) => castBoard.cast.find((member) => member.id === id))
-    .filter((member): member is NonNullable<typeof member> => member != null)
-    .slice(0, 2);
+  const nearbyCollaborators = castBoard.collaborators.slice(0, 2);
   const stageArt = workshopStageArtwork(workshopStage.id);
   const processSlots = state.slots.filter(
     (slot) => getSlot(slot.slotId).type === "process",
@@ -391,13 +388,16 @@ function WorkstationHero({
             aria-label="Collaborators nearby"
             data-testid="workshop-collaborators"
           >
-            {nearbyCollaborators.map((member) => (
-              <span className="workshop-collaborator" key={member.id}>
+            {nearbyCollaborators.map((collaborator) => (
+              <span
+                className="workshop-collaborator"
+                key={collaborator.researcherId}
+              >
                 <RelationshipPortrait
-                  id={member.id}
-                  expression={member.expression}
+                  id={collaborator.portraitId}
+                  expression="warm"
                 />
-                <small>{member.name.split(" ")[0]}</small>
+                <small>{collaborator.name.split(" ")[0]}</small>
               </span>
             ))}
           </div>
@@ -8243,7 +8243,9 @@ export function CareerView({
   const activePrestigeSignal = prestigeLessonSignal(state);
 
   return (
-    <SurfacePager label="Career" initialPage={1}>
+    <>
+      <RivalEventCue state={state} />
+      <SurfacePager label="Career" initialPage={1}>
       <section className="panel career-overview" aria-labelledby="career-title">
         <div className="section-heading career-overview-heading">
           <div>
@@ -9378,7 +9380,8 @@ export function CareerView({
       >
         <DiagnosticMemory state={state} />
       </CareerDisclosure>
-    </SurfacePager>
+      </SurfacePager>
+    </>
   );
 }
 

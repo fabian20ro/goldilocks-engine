@@ -58,7 +58,11 @@ function castState(): SimulationState {
       },
       product: {
         ...state.career.product,
-        buildProgress: 4.3,
+        buildProgress: 8,
+        released: true,
+        releases: 1,
+        lifetimeRevenue: 2.4,
+        serviceDebt: 0.1,
       },
     },
     relationships,
@@ -92,6 +96,10 @@ test("shows the cast, remembered branch, and two active comparison lanes", async
     .click();
 
   await expect(page.getByTestId("cast-rivalry-panel")).toBeVisible();
+  await expect(page.getByTestId("rival-event-cue")).toBeVisible();
+  await expect(page.getByTestId("rival-event-oren-cup")).toContainText(
+    "Cup round",
+  );
   await expect(page.getByTestId("cast-member-oren-rival")).toContainText(
     "Oren",
   );
@@ -102,7 +110,16 @@ test("shows the cast, remembered branch, and two active comparison lanes", async
   await expect(page.getByTestId("active-rival-sana-creator")).toContainText(
     "Sana",
   );
-  await expect(page.getByTestId("active-rival-grid")).toContainText("You lead");
+  await expect(page.getByTestId("active-rival-grid")).toContainText(
+    "Oren Vale leads",
+  );
+
+  await page.getByTestId("cast-member-oren-rival").click();
+  await expect(page.getByTestId("cast-member-detail")).toContainText("Oren");
+  await page.screenshot({
+    path: `${CAPTURE_DIR}/cast-rival-board-393.png`,
+    animations: "disabled",
+  });
 
   await page.getByTestId("cast-member-ivo-researcher").click();
   await expect(page.getByTestId("cast-member-detail")).toContainText("Ivo");
@@ -111,11 +128,9 @@ test("shows the cast, remembered branch, and two active comparison lanes", async
     "durable branch",
   );
   await page.getByRole("button", { name: "Build", exact: true }).click();
-  await expect(page.getByTestId("workshop-collaborators")).toContainText("Ivo");
-  await page.screenshot({
-    path: `${CAPTURE_DIR}/cast-rival-board-393.png`,
-    animations: "disabled",
-  });
+  await expect(page.getByTestId("workshop-collaborators")).toContainText(
+    "Mira",
+  );
 });
 
 test("keeps the board usable at 320px with large text and after reload", async ({
@@ -133,6 +148,7 @@ test("keeps the board usable at 320px with large text and after reload", async (
     .filter({ hasText: "People & active rivals" })
     .click();
   await expect(page.getByTestId("cast-rivalry-panel")).toBeVisible();
+  await expect(page.getByTestId("rival-event-cue")).toBeVisible();
   await expect(page.getByTestId("active-rival-grid")).toBeVisible();
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,

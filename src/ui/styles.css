@@ -29958,6 +29958,71 @@ html[data-text-scale="large"]
   gap: 0.65rem;
 }
 
+.rival-event-cue {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.65rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid #536b86;
+  border-left: 3px solid var(--world-accent, #e7b45b);
+  border-radius: 0.65rem;
+  background: linear-gradient(135deg, #162940, #101b2d);
+}
+
+.rival-event-cue-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.rival-event-cue-heading strong {
+  display: block;
+  color: #fff5df;
+  font-size: 0.78rem;
+}
+
+.rival-event-cue-clock {
+  color: var(--muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.52rem;
+  text-transform: uppercase;
+}
+
+.rival-event-cue-lines {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.rival-event-cue-lines p {
+  margin: 0;
+  overflow: hidden;
+  color: #c6d5e0;
+  font-size: 0.66rem;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rival-event-cue details {
+  border-top: 1px solid #3b506b;
+}
+
+.rival-event-cue summary {
+  min-height: 40px;
+  padding: 0.55rem 0.15rem 0.1rem;
+  color: var(--cyan);
+  cursor: pointer;
+  font-size: 0.62rem;
+}
+
+.rival-event-cue details p {
+  margin: 0.1rem 0 0;
+  color: #c6d5e0;
+  font-size: 0.66rem;
+  line-height: 1.35;
+}
+
 .cast-rivalry-heading,
 .cast-member-detail-topline,
 .active-rival-card-head {
@@ -30062,6 +30127,22 @@ html[data-text-scale="large"]
   line-height: 1.35;
 }
 
+.cast-collaborator-line,
+.active-rival-event-summary {
+  margin: 0;
+  color: #c6d5e0;
+  font-size: 0.66rem;
+  line-height: 1.35;
+}
+
+.active-rival-event-summary {
+  margin-top: 0.42rem;
+}
+
+.active-rival-event-summary strong {
+  color: #fff5df;
+}
+
 .cast-member-detail details,
 .active-rival-card details {
   margin-top: 0.45rem;
@@ -30151,6 +30232,15 @@ html[data-text-scale="large"]
 .active-rival-values span:last-child {
   color: #d7eff0;
   text-align: right;
+}
+
+.active-rival-history {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.48rem;
+  line-height: 1.35;
 }
 
 .active-rival-locked-copy {

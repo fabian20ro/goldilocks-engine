@@ -1,4 +1,3 @@
-import { getSimulationAgeHours } from "../simulation/engine";
 import type {
   RelationshipId,
   RelationshipRecord,
@@ -9,6 +8,11 @@ import {
   relationshipRecord,
   relationshipSpec,
 } from "../simulation/relationships";
+import {
+  recruitedCollaborators,
+  selectActiveRivalEvents,
+  type ActiveRivalEvent,
+} from "./activeRivalEvents";
 
 export type CastExpression = "neutral" | "focused" | "warm" | "guarded";
 export type RivalLane = "cup" | "launch";
@@ -31,7 +35,7 @@ export interface RivalSnapshot {
   lane: RivalLane;
   laneLabel: string;
   available: boolean;
-  playerValue: number;
+  playerValue: number | null;
   rivalValue: number;
   maximum: number;
   unit: string;
@@ -40,16 +44,25 @@ export interface RivalSnapshot {
   nextMove: string;
   consequence: string;
   expression: CastExpression;
+  round: number;
+  eventLabel: string;
+  eventSummary: string;
+  requirement: string;
+  historyLabel: string;
+}
+
+export interface CollaboratorSnapshot {
+  researcherId: string;
+  name: string;
+  role: string;
+  portraitId: "ivo-researcher";
 }
 
 export interface CastRivalryBoard {
   cast: readonly CastMemberSnapshot[];
   rivals: readonly RivalSnapshot[];
-  collaborators: readonly RelationshipId[];
+  collaborators: readonly CollaboratorSnapshot[];
 }
-
-const clamp = (value: number, min: number, max: number) =>
-  Math.max(min, Math.min(max, value));
 
 function safeRecord(
   state: SimulationState,
@@ -103,107 +116,40 @@ function reactionFor(
   }
 }
 
-function compareStatus(playerValue: number, rivalValue: number): RivalStatus {
-  if (Math.abs(playerValue - rivalValue) < 0.35) return "tied";
-  return playerValue > rivalValue ? "ahead" : "behind";
+function eventStatus(event: ActiveRivalEvent): RivalStatus {
+  if (event.outcome === "won") return "ahead";
+  if (event.outcome === "lost") return "behind";
+  if (event.outcome === "tied") return "tied";
+  return "watching";
 }
 
-function rivalStatusLabel(status: RivalStatus): string {
-  if (status === "ahead") return "You lead";
-  if (status === "behind") return "They lead";
-  if (status === "tied") return "Within reach";
-  return "Watching";
-}
-
-function activeRival(
-  state: SimulationState,
-  id: "oren-rival" | "sana-creator",
+function eventToRivalSnapshot(
+  event: ActiveRivalEvent,
+  record: RelationshipRecord,
 ): RivalSnapshot {
-  const record = safeRecord(state, id);
-  const hours = getSimulationAgeHours(state);
-  const branchBias = record.relationshipBranch === "primary" ? 0.28 : -0.12;
-
-  if (id === "oren-rival") {
-    const available =
-      record.stage > 0 ||
-      state.career.competition.progress > 0 ||
-      state.career.competition.submissions > 0;
-    const playerValue = clamp(state.career.competition.progress, 0, 8);
-    const rivalValue = clamp(
-      1.65 + hours * 0.28 + record.stage * 0.42 + branchBias,
-      0,
-      8,
-    );
-    const status = available
-      ? compareStatus(playerValue, rivalValue)
-      : "watching";
-    return {
-      id,
-      name: relationshipSpec(id).name,
-      lane: "cup",
-      laneLabel: "Bedroom Benchmark Cup",
-      available,
-      playerValue,
-      rivalValue,
-      maximum: 8,
-      unit: "Cup progress",
-      status,
-      statusLabel: available
-        ? rivalStatusLabel(status)
-        : "First Cup opens this lane",
-      nextMove:
-        status === "ahead"
-          ? "Submit a stronger entry or inspect the private result."
-          : "Oren is preparing the next hard case.",
-      consequence:
-        record.relationshipBranch === "alternative"
-          ? "A private rematch protects evidence and slows public momentum."
-          : "An open rematch raises the bar and makes the evidence reusable.",
-      expression: expressionFor(record),
-    };
-  }
-
-  const available =
-    record.stage > 0 ||
-    state.career.product.buildProgress > 0 ||
-    state.career.product.released;
-  const playerValue = clamp(
-    state.career.product.buildProgress +
-      (state.career.product.released ? 3 : 0),
-    0,
-    11,
-  );
-  const rivalValue = clamp(
-    1.25 + hours * 0.2 + record.stage * 0.36 + branchBias,
-    0,
-    11,
-  );
-  const status = available
-    ? compareStatus(playerValue, rivalValue)
-    : "watching";
   return {
-    id,
-    name: relationshipSpec(id).name,
-    lane: "launch",
-    laneLabel: "Deskflow launch readiness",
-    available,
-    playerValue,
-    rivalValue,
-    maximum: 11,
-    unit: "launch readiness",
-    status,
-    statusLabel: available
-      ? rivalStatusLabel(status)
-      : "A product opens this lane",
-    nextMove:
-      status === "ahead"
-        ? "Show the rough edges before the next demo."
-        : "Sana is testing whether your result survives outside the rig.",
-    consequence:
-      record.relationshipBranch === "alternative"
-        ? "A quiet pilot buys validation time and delays public reach."
-        : "A public demo earns reach while making reliability visible.",
+    id: event.relationshipId,
+    name: event.rivalName,
+    lane: event.lane,
+    laneLabel:
+      event.lane === "cup"
+        ? "Bedroom Benchmark Cup"
+        : "Deskflow launch bracket",
+    available: event.available,
+    playerValue: event.playerScore,
+    rivalValue: event.rivalScore,
+    maximum: event.maximum,
+    unit: event.scoreUnit,
+    status: eventStatus(event),
+    statusLabel: event.statusLabel,
+    nextMove: event.nextAction,
+    consequence: event.consequence,
     expression: expressionFor(record),
+    round: event.round,
+    eventLabel: event.eventLabel,
+    eventSummary: event.eventSummary,
+    requirement: event.requirement,
+    historyLabel: event.historyLabel,
   };
 }
 
@@ -212,6 +158,7 @@ export function selectCastRivalryBoard(
 ): CastRivalryBoard {
   const relationshipState =
     state.relationships ?? createInitialRelationshipState();
+  const collaborators = recruitedCollaborators(state);
   const cast = relationshipState.records.map((record) => {
     const spec = relationshipSpec(record.id);
     return {
@@ -222,24 +169,19 @@ export function selectCastRivalryBoard(
       stage: record.stage,
       affinity: record.affinity,
       presence:
-        record.stage >= 2 &&
-        (record.id === "ivo-researcher" ||
-          record.id === "sana-creator" ||
-          record.id === "celia-maintainer")
+        record.id === "ivo-researcher" && collaborators.length > 0
           ? "nearby"
           : "offstage",
       reaction: reactionFor(state, record),
     } satisfies CastMemberSnapshot;
   });
-  const collaborators = cast
-    .filter((member) => member.presence === "nearby")
-    .map((member) => member.id);
-  return {
-    cast,
-    rivals: [
-      activeRival(state, "oren-rival"),
-      activeRival(state, "sana-creator"),
-    ],
-    collaborators,
-  };
+  const events = selectActiveRivalEvents(state);
+  const eventByRelationship = new Map(
+    events.map((event) => [event.relationshipId, event]),
+  );
+  const rivals = (["oren-rival", "sana-creator"] as const).map((id) =>
+    eventToRivalSnapshot(eventByRelationship.get(id)!, safeRecord(state, id)),
+  );
+
+  return { cast, rivals, collaborators };
 }
