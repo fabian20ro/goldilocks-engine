@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   applyCommand,
   createEstablishedScenarioState,
+  createInitialState,
   sealSaveRecord,
   tick,
 } from "../../src/simulation/engine";
@@ -15,6 +16,24 @@ function settledScenario() {
   return sealSaveRecord({
     ...state,
     resources: { ...state.resources, money: 20 },
+  });
+}
+
+function freshAfterStarterScenario() {
+  let state = createInitialState(231_230);
+  state = applyCommand(state, { type: "QUEUE_JOBS", count: 1 });
+  while (state.jobs.completed + state.jobs.failed === 0) {
+    state = tick(state, 1);
+  }
+  return sealSaveRecord({ ...state });
+}
+
+function positiveRoiScenario() {
+  const state = createEstablishedScenarioState(231_232);
+  return sealSaveRecord({
+    ...state,
+    workloadId: "competition-run",
+    resources: { ...state.resources, money: 0 },
   });
 }
 
@@ -51,12 +70,13 @@ test.describe("round 231 live economy and ROI", () => {
         if (rootSize !== 16)
           await page.evaluate((size) => {
             document.documentElement.style.fontSize = `${size}px`;
+            document.documentElement.dataset.textScale = "large";
           }, rootSize);
         await openJobsPrimary(page);
 
         const strip = page.getByTestId("jobs-metric-strip");
         await expect(strip).toBeVisible();
-        for (const label of ["Cost", "Net", "Delivery"]) {
+        for (const label of ["Net", "Delivery", "Success"]) {
           await expect(strip.getByText(label, { exact: true })).toBeVisible();
         }
         for (const control of await strip.locator("button, summary").all()) {
@@ -73,6 +93,10 @@ test.describe("round 231 live economy and ROI", () => {
           .getAttribute("points");
         expect(sparklinePoints).toBeTruthy();
         expect(sparklinePoints).not.toBe("2,16 58,16");
+        await page.screenshot({
+          path: `output/playwright/round-231/economy-dashboard-${viewport.width}-${rootSize}.png`,
+          animations: "disabled",
+        });
         await page.getByTestId("economy-metric-deliveries").click();
         await expect(
           page.getByTestId("economy-metric-deliveries"),
@@ -113,6 +137,29 @@ test.describe("round 231 live economy and ROI", () => {
       });
     }
   }
+
+  test("fresh Jobs keeps the live dashboard beside the funding shortcut", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 393, height: 742 });
+    await page.addInitScript(
+      ({ key, serialized }) => {
+        localStorage.setItem(key, serialized);
+        localStorage.setItem("goldilocks-quick-start-dismissed-v1", "true");
+      },
+      {
+        key: SAVE_KEY,
+        serialized: JSON.stringify(freshAfterStarterScenario()),
+      },
+    );
+    await page.goto("/");
+    await openJobsPrimary(page);
+
+    await expect(page.getByTestId("jobs-metric-strip")).toBeVisible();
+    await expect(page.getByTestId("opening-funding-shortcut")).toBeVisible();
+    await expect(page.getByTestId("economy-metric-net")).toBeVisible();
+    await expect(page.getByTestId("economy-metric-deliveries")).toBeVisible();
+  });
 
   test("exposes comparable ROI in the module Compare details", async ({
     page,
@@ -155,4 +202,72 @@ test.describe("round 231 live economy and ROI", () => {
       animations: "disabled",
     });
   });
+
+  for (const viewport of [
+    { width: 320, height: 693 },
+    { width: 393, height: 742 },
+  ]) {
+    for (const rootSize of [16, 32]) {
+      test(`shows a compact positive ROI cue before affordability at ${viewport.width}px/${rootSize}px`, async ({
+        page,
+      }) => {
+        await page.setViewportSize(viewport);
+        await page.addInitScript(
+          ({ key, serialized }) => {
+            localStorage.setItem(key, serialized);
+            localStorage.setItem("goldilocks-quick-start-dismissed-v1", "true");
+          },
+          {
+            key: SAVE_KEY,
+            serialized: JSON.stringify(positiveRoiScenario()),
+          },
+        );
+        await page.goto("/");
+        if (rootSize !== 16)
+          await page.evaluate((size) => {
+            document.documentElement.style.fontSize = `${size}px`;
+            document.documentElement.dataset.textScale = "large";
+          }, rootSize);
+        await page
+          .getByRole("button", { name: "Upgrades", exact: true })
+          .click();
+        await page
+          .getByRole("tab", { name: "Upgrades section 4", exact: true })
+          .click();
+
+        const rigCard = page.locator(".upgrade-card").filter({
+          hasText: "Used 12 GB GPU",
+        });
+        await expect(rigCard).toBeVisible();
+        await expect(rigCard).toHaveClass(/locked/);
+        await rigCard.scrollIntoViewIfNeeded();
+        const compactRoi = rigCard.getByTestId("upgrade-roi").first();
+        await expect(compactRoi).toContainText("payback");
+        await expect(compactRoi).toContainText("Net /h");
+        const compare = rigCard.getByText("Compare rig details and tradeoffs", {
+          exact: true,
+        });
+        await expect(compare).toBeVisible();
+        await expect(rigCard.locator("details")).toHaveCount(1);
+        await expect(rigCard.locator("details")).not.toHaveAttribute("open");
+        const purchase = rigCard.getByRole("button", {
+          name: /Buy Used 12 GB GPU/,
+        });
+        for (const control of [compare, purchase]) {
+          const box = await control.boundingBox();
+          expect(box?.width).toBeGreaterThanOrEqual(44);
+          expect(box?.height).toBeGreaterThanOrEqual(44);
+        }
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= window.innerWidth,
+          ),
+        ).toBe(true);
+        await page.screenshot({
+          path: `output/playwright/round-231/roi-card-${viewport.width}-${rootSize}.png`,
+          animations: "disabled",
+        });
+      });
+    }
+  }
 });

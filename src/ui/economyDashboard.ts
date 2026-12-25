@@ -1,8 +1,4 @@
-import {
-  estimateWorkloadOffer,
-  getWorkloadQuote,
-  SIMULATION_TIME_SCALE,
-} from "../simulation/engine";
+import { estimateWorkloadOffer, getWorkloadQuote } from "../simulation/engine";
 import type {
   LedgerEvent,
   PipelineMetrics,
@@ -126,9 +122,10 @@ function sum(values: readonly number[]): number {
 }
 
 /**
- * Summarizes observed settlement economics using simulated time between the
- * first and last retained settlement. Idle wall-clock time is intentionally
- * excluded, and a single/zero-span result never becomes a rate.
+ * Summarizes observed settlement economics using 1× elapsed time between the
+ * first and last retained settlement. The first tick is a baseline marker:
+ * totals include it, while rates use the half-open interval (first,last].
+ * A single/zero-span result never becomes a rate.
  */
 export function summarizeEconomy(
   state: Pick<SimulationState, "ledger">,
@@ -139,9 +136,14 @@ export function summarizeEconomy(
   const observationTicks =
     first && last && last.tick > first.tick ? last.tick - first.tick : null;
   const observationHours = observationTicks
-    ? (observationTicks * SIMULATION_TIME_SCALE) / MILLIS_PER_HOUR
+    ? observationTicks / MILLIS_PER_HOUR
     : null;
   const hasRateWindow = observationHours !== null && observationHours > 0;
+  const firstTick = first?.tick;
+  const rateSamples =
+    firstTick === undefined
+      ? []
+      : samples.filter((sample) => sample.tick > firstTick);
   const gross = sum(samples.map((sample) => sample.gross));
   const configuredCost = sum(samples.map((sample) => sample.configuredCost));
   const paidCost = sum(samples.map((sample) => sample.paidCost));
@@ -149,14 +151,27 @@ export function summarizeEconomy(
   const cashNet = sum(samples.map((sample) => sample.cashNet));
   const successes = samples.filter((sample) => sample.success).length;
   const failures = samples.length - successes;
-  const economicNetPerHour = hasRateWindow
-    ? economicNet / observationHours!
-    : null;
-  const cashNetPerHour = hasRateWindow ? cashNet / observationHours! : null;
-  const deliveriesPerMinute = hasRateWindow
-    ? successes / (observationHours! * 60)
-    : null;
-  const successRate = hasRateWindow ? (successes / samples.length) * 100 : null;
+  const rateEconomicNet = sum(rateSamples.map((sample) => sample.economicNet));
+  const rateCashNet = sum(rateSamples.map((sample) => sample.cashNet));
+  const economicNetPerHour =
+    hasRateWindow && rateSamples.length > 0
+      ? rateEconomicNet / observationHours!
+      : null;
+  const cashNetPerHour =
+    hasRateWindow && rateSamples.length > 0
+      ? rateCashNet / observationHours!
+      : null;
+  const deliveriesPerMinute =
+    hasRateWindow && rateSamples.length > 0
+      ? rateSamples.filter((sample) => sample.success).length /
+        (observationHours! * 60)
+      : null;
+  const successRate =
+    hasRateWindow && rateSamples.length > 0
+      ? (rateSamples.filter((sample) => sample.success).length /
+          rateSamples.length) *
+        100
+      : null;
   let sourceLabel: string;
   if (samples.length === 0) {
     sourceLabel = "No settlements yet · waiting for a completed job";
@@ -164,9 +179,9 @@ export function summarizeEconomy(
     sourceLabel =
       samples.length === 1
         ? "1 settlement · rates wait for a second result"
-        : `${samples.length} settlements · rates need distinct simulated time`;
+        : `${samples.length} settlements · rates need distinct elapsed time`;
   } else {
-    sourceLabel = `${samples.length} settlements · simulated time only`;
+    sourceLabel = `${samples.length} settlements · 1× elapsed time`;
   }
   return {
     samples,

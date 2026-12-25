@@ -3793,3 +3793,24 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   bottom-tab routing, 320/393 targets, large text, reduced motion, reload, and
   offline behavior remain unchanged; the presentation-only helper is pure and
   no simulation/economy/save behavior is modified.
+
+## D-154 — Economy rates use one-times elapsed half-open settlement intervals
+
+- **Supersession:** This decision supersedes D-153's time-basis wording and its
+  unaffordable-card display restriction. The dashboard and ROI now share the
+  engine's one-times elapsed-time unit; the earlier simulated-hours ×70
+  presentation is not used. Eligible, time-ready, unowned cards show a bounded
+  ROI estimate before affordability; purchase availability remains unchanged.
+- **Rate boundary:** Retained settlement totals include every displayed
+  settlement. Rate metrics use the half-open interval `(first,last]`, excluding
+  every settlement at the first retained tick so two results over one interval
+  cannot be reported as two intervals of throughput.
+- **Unit contract:** A tick is elapsed milliseconds for this presentation
+  contract. Dashboard observation hours are elapsed milliseconds divided by
+  3,600,000, matching ROI's per-job throughput × 60 per elapsed hour. Idle
+  wall-clock time and simulation-age acceleration are excluded.
+- **Disclosure/payback:** Info names elapsed hours and the baseline anchor
+  without exposing tick math in the compact dashboard. Positive sub-minute
+  payback renders in seconds (never `0m`); no payback is fabricated for
+  invalid, negative/zero, owned, locked, structural-only, or unavailable
+  comparisons.

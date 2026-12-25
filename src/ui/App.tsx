@@ -3641,10 +3641,25 @@ function formatSignedRate(value: number): string {
   return `${value >= 0 ? "+" : "−"}${formatExactCurrency(Math.abs(value))}/h`;
 }
 
+function formatCompactSignedRate(value: number): string {
+  if (!Number.isFinite(value)) return "—";
+  const magnitude = Math.abs(value);
+  const precision = magnitude >= 100 ? 0 : magnitude >= 10 ? 1 : 2;
+  return (value >= 0 ? "+" : "−") + "$" + magnitude.toFixed(precision) + "/h";
+}
+
 function formatPaybackHours(value: number | null): string {
   if (value === null || !Number.isFinite(value) || value <= 0) return "—";
-  if (value < 1) return `${formatNumber(value * 60, 0)}m`;
+  if (value < 1 / 60) return `${Math.max(1, Math.round(value * 3600))}s`;
+  if (value < 1) return `${Math.max(1, Math.round(value * 60))}m`;
   return `${formatNumber(value, value >= 10 ? 0 : 1)}h`;
+}
+
+function formatObservationHours(value: number | null): string {
+  if (value === null || !Number.isFinite(value) || value <= 0) return "partial";
+  return value < 0.005
+    ? "< 0.01 elapsed h"
+    : `${formatNumber(value, 2)} elapsed h`;
 }
 
 function roiStatusLabel(roi: UpgradeRoiProjection): string {
@@ -3811,7 +3826,7 @@ function RigUpgradeCard({
   const current = getHardware(state.hardwareId);
   const impact = projectHardwareImpact(state, item.id);
   const roi =
-    !equipped && !owned && affordable && impact
+    !equipped && !owned && timeReady && impact
       ? projectUpgradeRoi(state, impact, item.purchaseCost)
       : null;
   const reasonId = `rig-reason-${item.id}`;
@@ -3878,10 +3893,10 @@ function RigUpgradeCard({
           roi={roi}
         />
       ) : null}
-      {!equipped && !owned && impact && !affordable ? (
+      {!equipped && !owned && impact && !timeReady ? (
         <p className="upgrade-roi-locked">
-          ROI unlocks when this rig is available and affordable; Compare shows
-          the installed preview only.
+          ROI unlocks when this rig is available; Compare shows the installed
+          preview only.
         </p>
       ) : null}
       <ItemDetailsDisclosure
@@ -4000,7 +4015,7 @@ function ModuleUpgradeCard({
     .find((candidate) => candidate.role === item.role);
   const impact = !equipped ? projectModuleImpact(state, item.id) : null;
   const roi =
-    !equipped && !owned && !item.projectRewardOnly && entry.affordable && impact
+    !equipped && !owned && !item.projectRewardOnly && impact
       ? projectUpgradeRoi(state, impact, item.purchaseCost)
       : null;
   const reasonId = `module-reason-${item.id}`;
@@ -4086,16 +4101,6 @@ function ModuleUpgradeCard({
           itemId={`module-${item.id}`}
           roi={roi}
         />
-      ) : null}
-      {!equipped &&
-      !owned &&
-      !item.projectRewardOnly &&
-      !entry.affordable &&
-      impact ? (
-        <p className="upgrade-roi-locked">
-          ROI unlocks when this module is affordable; Compare keeps the same
-          workload preview without a payback promise.
-        </p>
       ) : null}
       <ItemDetailsDisclosure
         summary="Compare module details and tradeoffs"
@@ -4942,7 +4947,10 @@ function UpgradesView({
           {...detailProps("expansion:workstation-expansion-i")}
         />
       </section>
-      <section className="panel" aria-labelledby="rig-store-title">
+      <section
+        className="panel rig-store-panel"
+        aria-labelledby="rig-store-title"
+      >
         <div className="section-heading compact">
           <div>
             <span className="eyebrow">Capacity with consequences</span>
@@ -5163,7 +5171,7 @@ function JobsMetricStrip({
     if (id === "net-rate")
       return summary.economicNetPerHour === null
         ? "—"
-        : formatSignedRate(summary.economicNetPerHour);
+        : formatCompactSignedRate(summary.economicNetPerHour);
     if (id === "deliveries")
       return summary.deliveriesPerMinute === null
         ? "—"
@@ -5249,7 +5257,7 @@ function JobsMetricStrip({
           >
             {metricValue("deliveries")}
           </strong>
-          <small>successes / simulated min</small>
+          <small>successes / elapsed min</small>
         </button>
         <button
           type="button"
@@ -5274,17 +5282,13 @@ function JobsMetricStrip({
         <div className="economy-info-popover">
           <p data-testid="economy-source">
             {summary.sourceLabel}. Settlements only; purchases/deposits
-            excluded. Rate window = tick delta × 70 ÷ 3,600,000 simulated hours;
-            idle wall-clock time excluded.
+            excluded. Rates use 1× elapsed hours between the first and last
+            retained result; the first result anchors the window.
           </p>
           <dl>
             <div>
               <dt>Window</dt>
-              <dd>
-                {summary.observationHours === null
-                  ? "partial"
-                  : `${formatNumber(summary.observationHours, 2)} simulated h`}
-              </dd>
+              <dd>{formatObservationHours(summary.observationHours)}</dd>
             </div>
             <div>
               <dt>Gross / Full cost / Paid cost</dt>
@@ -6487,14 +6491,12 @@ export function JobsView({
             </details>
           </article>
         )}
-        {showMarketChoices ? null : (
-          <JobsMetricStrip
-            state={state}
-            cost={selectedMetrics.operatingCost}
-            net={selectedOffer.expectedNet}
-            delivery={selectedMetrics.reliability}
-          />
-        )}
+        <JobsMetricStrip
+          state={state}
+          cost={selectedMetrics.operatingCost}
+          net={selectedOffer.expectedNet}
+          delivery={selectedMetrics.reliability}
+        />
         {onboarding.active ? (
           <>
             {!guidingStarter ? (

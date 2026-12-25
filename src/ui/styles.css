@@ -30815,3 +30815,387 @@ html[style*="font-size"] .economy-info-method,
 html[style*="font-size"] .economy-info-quote {
   display: none;
 }
+
+/* Keep the new ROI signal readable in the existing narrow Rigs rail at 200%
+ * text. The card keeps its 44px Compare/purchase actions; low-signal prose is
+ * disclosed by the existing details surface instead of being clipped into the
+ * live card. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list {
+    height: 224px;
+    max-height: 224px;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 58px minmax(0, 1fr) 44px;
+    height: 220px;
+    max-height: 220px;
+    gap: 4px;
+    padding: 6px;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > * {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > .upgrade-card-heading,
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > .upgrade-impact {
+    grid-column: 1 / -1;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > .upgrade-card-heading {
+    height: 58px;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card-heading
+    > div:first-child {
+    min-height: 50px;
+    padding-left: 58px;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card-heading
+    .upgrade-art {
+    width: 48px;
+    height: 48px;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card-heading
+    h3 {
+    max-height: 28px;
+    overflow: hidden;
+    font-size: 13px;
+    line-height: 1.05;
+    text-overflow: ellipsis;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card-heading
+    .equipment-state,
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card-heading
+    .upgrade-price {
+    font-size: 9px;
+    line-height: 1;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > p:not(.decision-deltas):not(.purchase-reason),
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > .decision-deltas,
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > .purchase-reason {
+    display: none;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > .upgrade-impact {
+    min-height: 0;
+    margin: 2px 3px;
+    padding: 3px;
+    gap: 2px;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > .upgrade-impact
+    .upgrade-impact-summary
+    .upgrade-impact-row {
+    display: none;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > .upgrade-impact
+    figcaption
+    strong,
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > .upgrade-impact
+    .upgrade-impact-row,
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > .upgrade-impact
+    .upgrade-roi-heading
+    strong,
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > .upgrade-impact
+    .upgrade-roi-rates
+    strong {
+    font-size: 9px;
+    line-height: 1.05;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > .upgrade-impact
+    .upgrade-roi
+    .eyebrow,
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > .upgrade-impact
+    .upgrade-roi-rates
+    span,
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > .upgrade-impact
+    .upgrade-roi
+    small {
+    font-size: 9px;
+    line-height: 1.05;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > .upgrade-impact
+    .upgrade-impact-details,
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > .upgrade-impact
+    > small {
+    display: none;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > .upgrade-details {
+    grid-column: 1;
+    grid-row: 3;
+    position: static;
+    width: 100%;
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > .upgrade-details
+    summary,
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > button.purchase-action,
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > button.equip-action,
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > button.owned-action {
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    overflow: hidden;
+    padding: 4px;
+    font-size: 10px;
+    line-height: 1.05;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > .upgrade-details
+    summary {
+    padding: 4px;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > button.purchase-action,
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > button.equip-action,
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > button.owned-action {
+    grid-column: 2;
+    grid-row: 3;
+  }
+}
+
+/* Final Round 231 dashboard/accessibility pass. Keep the primary readout
+ * compact; accounting detail remains in Info. */
+.economy-dashboard-tabs > button small {
+  display: none;
+}
+
+.economy-info > summary {
+  font-size: 0;
+}
+
+.jobs-content .jobs-metric-strip + .job-actions {
+  margin-top: 5px;
+}
+
+.jobs-content .workload-panel.has-opening-funding-deck > .jobs-metric-strip,
+html[data-text-scale="large"]
+  .jobs-content
+  .workload-panel.has-opening-funding-deck
+  > .jobs-metric-strip {
+  display: grid !important;
+}
+
+@media (min-width: 351px) and (max-width: 31rem) {
+  .jobs-content .selected-dispatch > div:first-child {
+    grid-template-columns: 4rem minmax(0, 1fr) auto;
+    gap: 0.7rem;
+  }
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) {
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .selected-dispatch {
+    grid-template-rows: 54px 48px;
+    height: 110px;
+    min-height: 110px;
+    max-height: 110px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .selected-dispatch
+    > div:first-child {
+    grid-template-areas:
+      "glyph summary"
+      "glyph price";
+    grid-template-columns: 40px minmax(0, 1fr);
+    grid-template-rows: 32px 20px;
+    height: 54px;
+    min-height: 54px;
+    max-height: 54px;
+    gap: 0 6px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .selected-dispatch
+    > div:first-child
+    > .workload-art {
+    grid-area: glyph;
+    width: 36px;
+    height: 36px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .selected-dispatch
+    > div:first-child
+    > span:not(.workload-art) {
+    grid-area: summary;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .selected-dispatch
+    > div:first-child
+    > b {
+    grid-area: price;
+    justify-self: start;
+    font-size: 14px;
+    line-height: 1;
+  }
+}

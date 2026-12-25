@@ -98,8 +98,8 @@ describe("live economy dashboard", () => {
     expect(summary.successes).toBe(1);
     expect(summary.failures).toBe(1);
     expect(summary.hasRateWindow).toBe(true);
-    expect(summary.successRate).toBe(50);
-    expect(summary.sourceLabel).toContain("simulated time");
+    expect(summary.successRate).toBe(0);
+    expect(summary.sourceLabel).toContain("elapsed time");
   });
 
   it("does not turn a single or same-tick settlement into a misleading rate", () => {
@@ -140,8 +140,43 @@ describe("live economy dashboard", () => {
       ],
     };
     expect(summarizeEconomy(sameTick).sourceLabel).toContain(
-      "distinct simulated time",
+      "distinct elapsed time",
     );
+  });
+
+  it("uses the same 1× elapsed-hour unit as ROI and excludes the baseline tick from rates", () => {
+    const source = createInitialState(23105);
+    const impact = projection(
+      source,
+      { throughputPerMinute: 1, reliability: 1, operatingCost: 0 },
+      { throughputPerMinute: 1, reliability: 1, operatingCost: 0 },
+    );
+    const roi = projectUpgradeRoi(source, impact, 1);
+    const perJob = roi.baselineExpectedNetPerJob;
+    const state = {
+      ...source,
+      ledger: [
+        settlement("baseline", 0, "success", {
+          gross: perJob,
+          configuredCost: 0,
+          paidCost: 0,
+          cashNet: perJob,
+        }),
+        settlement("interval", 60_000, "success", {
+          gross: perJob,
+          configuredCost: 0,
+          paidCost: 0,
+          cashNet: perJob,
+        }),
+      ],
+    };
+
+    const summary = summarizeEconomy(state);
+    expect(summary.gross).toBeCloseTo(perJob * 2);
+    expect(summary.observationHours).toBeCloseTo(1 / 60);
+    expect(summary.economicNetPerHour).toBeCloseTo(roi.baselineNetPerHour);
+    expect(summary.cashNetPerHour).toBeCloseTo(roi.baselineNetPerHour);
+    expect(summary.successRate).toBe(100);
   });
 
   it("calculates ROI from the same quote and refuses a payback on a loss-making projection", () => {

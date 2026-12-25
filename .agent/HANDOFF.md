@@ -8,31 +8,41 @@ pending.
 
 - Converts the existing Jobs metric band into a compact, immediately visible
   settlement dashboard with switchable Net/hour, Deliveries/minute, and
-  Success-rate controls. The economic-net sparkline uses retained structured
-  settlement records, not forecast text.
+  Success-rate controls. Net/hour uses a compact currency label and the
+  economic-net sparkline uses retained structured settlement records, not
+  forecast text. Secondary cost/unit copy stays behind Info so the band does
+  not collide with queue actions.
 - Adds a fixed Info disclosure with gross, full configured economic cost, paid
-  cash cost, economic net, cash change, observation window, source, and the
-  tick-to-simulated-hours normalization. Purchases, deposits, routing costs,
-  warnings, and partial/same-tick history cannot become a misleading rate.
+  cash cost, economic net, cash change, elapsed-hour observation window, and
+  source. All retained totals remain visible; rate metrics use the 1× elapsed
+  half-open interval `(first,last]`, excluding first-tick baseline totals.
+  Purchases, deposits, routing costs, warnings, and partial/same-tick history
+  cannot become a misleading rate.
 - Adds quote-bounded ROI to eligible unowned rig/module cards and their Compare
   details: same-workload before/after net/hour, signed uplift, price, payback or
   explicit no-payback reason, demand/trend, quote source, failure/cost math,
-  and demand-saturation uncertainty. Locked, owned, unaffordable,
+  and demand-saturation uncertainty. Time-ready unowned cards expose the
+  bounded estimate before affordability; owned, time-locked,
   guaranteed-failure, invalid, and structural-only cases do not receive a
   fabricated payback.
 - Keeps the prior fixed deck, bottom-tab routing, simulation/economy/save
   contracts, local palette, accessibility target sizes, and no-new-page
-  boundary intact.
+  boundary intact. The fresh market-choice/funding shortcut keeps the live
+  band visible; the selected workload title, quote, Queue 1, and Queue 10 now
+  occupy separate compact rows at 320/393 and 200% text. Info is one glyph,
+  not duplicate label/icon copy.
 
 ## Plan requirements covered
 
 - Plan §§7, 10, 20, and 27: visible settlement accounting, deterministic
   upgrade comparison, progressive disclosure, compact fixed portrait layout,
   accessibility, reload/offline lifecycle, and reduced-motion regression.
-- D-133/D-135 and D-153: live accounting is ledger-correlated; ROI uses engine
-  offer math and a locked/current quote with explicit uncertainty.
-- Rule of Three: normal settlement history; partial/failed/locked and invalid
-  ROI boundaries; reload plus narrow/large-text existing deck neighbors.
+- D-133/D-135, D-153, and superseding D-154: live accounting is
+  ledger-correlated; dashboard and ROI share 1× elapsed-hour math, while ROI
+  uses engine offer math and a locked/current quote with explicit uncertainty.
+- Rule of Three: normal settlement history with a known equal interval;
+  partial/failed/locked and invalid ROI boundaries; fresh funding shortcut plus
+  post-onboarding Jobs, reload, and narrow/large-text existing deck neighbors.
 
 ## Verifier findings resolved
 
@@ -64,14 +74,23 @@ fresh independent Verifier.
 
 - TypeScript typecheck — passed.
 - ESLint with zero warnings — passed.
-- Economy/impact unit lane — 7/7 passed, including settlement filtering,
-  full-vs-paid accounting, failed jobs, partial/same-tick suppression,
-  locked active/waiting quotes, invalid/negative/guaranteed-failure ROI.
-- Pinned Playwright changed-surface lane — retained 23/23 regression tests
-  passed at 320/393px; the round-231 journey is 5/5 at 320/393px and 200%
-  text, including hit targets, Info accounting, reload, and Compare details.
-  Inspected screenshots are under output/playwright/round-231/economy-320-16.png,
-  economy-320-32.png, economy-393-16.png, economy-393-32.png, and roi-393.png.
+- Economy/impact unit lane — 8/8 passed, including settlement filtering,
+  full-vs-paid accounting, failed jobs, partial/same-tick suppression, the
+  equal 1× elapsed-hour unit against ROI, locked active/waiting quotes, and
+  invalid/negative/guaranteed-failure ROI.
+- Pinned Playwright changed-surface lane — round-231 journey 10/10 passed at
+  320/393px and normal/200% text: closed dashboard, switchable metrics, Info
+  accounting, reload, fresh funding shortcut, Compare details, and positive
+  pre-affordability ROI. The compact rig card keeps its closed Compare and Buy
+  targets reachable at 200%; refreshed Jobs screenshots show no artwork/title,
+  quote/action, sparkline/currency, or metric/Queue 10 collision. Inspected
+  screenshots are under
+  `output/playwright/round-231/economy-dashboard-{320,393}-{16,32}.png`,
+  `economy-{320,393}-{16,32}.png`, `roi-card-{320,393}-{16,32}.png`, and
+  `roi-393.png`.
+- The retained round-230 regression lane was 23/23 on the preceding candidate;
+  it was not rerun after this focused refinement and remains part of the fresh
+  independent verifier gate.
 
 ## Important architectural decisions
 
@@ -79,9 +98,14 @@ fresh independent Verifier.
   structured LedgerEvent settlement fields and calls the existing
   estimateWorkloadOffer / getWorkloadQuote engine helpers; no Worker,
   simulation, save schema, command, or economy balance changed.
-- The dashboard occupies the existing 48px Jobs metric band. Metric buttons
-  and Info summary remain 44px targets; Info opens a bounded fixed disclosure
-  rather than adding a page or changing the deck's scroll model.
+- The dashboard occupies the existing 48px Jobs metric band even while the
+  fresh market-choice/funding shortcut is visible. Metric buttons and Info
+  summary remain 44px targets; Info opens a bounded fixed disclosure rather
+  than adding a page or changing the deck's scroll model.
+- At 200% text the existing narrow Rigs rail hides low-signal description and
+  delta prose in the closed card, retains the visible ROI rates and payback,
+  and preserves 44px Compare/purchase actions; full detail remains in the
+  existing disclosure.
 - ROI is deliberately an estimate for the current queue/locked quote, based on
   incremental expected net/hour under the same workload. It is not a forecast
   promise and says so beside demand/trend.
@@ -89,8 +113,8 @@ fresh independent Verifier.
 ## Known limitations and risks
 
 - The dashboard's rate window uses the retained settlement sample (last 12
-  records); it excludes idle gaps by design and reports partial history until
-  distinct settlement ticks exist.
+  records); it excludes idle gaps by design, excludes the first-tick baseline
+  from rates, and reports partial history until distinct elapsed ticks exist.
 - The ROI projection uses current pipeline throughput as the repeat-demand
   workload capacity; demand can saturate, so payback remains a bounded quote
   estimate. Full release, WebKit/native, physical performance, and the parked
