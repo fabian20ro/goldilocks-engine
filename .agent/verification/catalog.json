@@ -2022,6 +2022,34 @@
         ".agent/verification/round-231.md"
       ],
       "note": "The live economy dashboard expands the Jobs metric band without preserving the fixed command-deck budget; retained Queue, Pause, and Clear actions fall below or behind bottom navigation at supported portrait widths and text scale."
+    },
+    {
+      "id": "V-232-001",
+      "match": { "exact": ["V-232-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/App.tsx",
+        "src/ui/styles.css",
+        "tests/e2e/round-123-surface-sweep.spec.ts",
+        "tests/e2e/verifier-round-122-adversarial.spec.ts",
+        "tests/e2e/verifier-round-123-independent.spec.ts",
+        "tests/e2e/verifier-round-130-independent.spec.ts",
+        ".agent/verification/round-232.md"
+      ],
+      "note": "The closed economy Info disclosure leaves its fixed overflow:auto popover and Close control in the Jobs surface, producing a nested scroll owner and clipped/offscreen control at supported portrait text scales."
+    },
+    {
+      "id": "V-232-002",
+      "match": { "exact": ["V-232-002"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/styles.css",
+        "tests/e2e/command-deck.spec.ts",
+        ".agent/verification/round-232.md"
+      ],
+      "note": "The compact Jobs metric contract hides the retained Cost readout, so the canonical command-deck assertion sees no visible Cost value at 320px or 393px."
     }
   ],
   "supersededProbes": [
