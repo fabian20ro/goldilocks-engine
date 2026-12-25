@@ -3766,3 +3766,30 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   opportunity non-overlap, dual pointer hit testing, and the 320px/200%
   reload path; the independent round-229 probe covers every open-board button
   and summary.
+
+## D-153 — Live economy is settlement-observed and ROI is quote-bounded
+
+- **Dashboard boundary:** The existing Jobs metric band becomes a compact live
+  settlement dashboard with switchable Net/hour, successful Deliveries/minute,
+  and Success-rate tabs plus a real economic-net sparkline. It never creates a
+  route, save field, command, or new scroll owner.
+- **Accounting boundary:** Only structured success/failure settlement ledger
+  events enter the dashboard. Capital purchases, routing costs, deposits, and
+  prose events are excluded. Full configured economic cost, paid cash cost,
+  economic net, and cash change remain distinct in the accessible Info
+  disclosure. A single or zero-span settlement history shows no rate.
+- **Time boundary:** Rates use the simulation tick delta normalized as
+  tick delta x 70 / 3,600,000 simulated hours between retained settlements;
+  idle wall-clock time is excluded. The source label names partial history and
+  the Info surface names the source and units.
+- **ROI boundary:** Rig/module Compare uses the same active/queued workload and
+  locked task quote when available, otherwise the current queue quote. It calls
+  the engine's offer math for reliability and full operating cost, then shows
+  before/after net/hour, signed incremental rate, price, payback, demand/trend,
+  and current-quote uncertainty. Payback is withheld for invalid, zero/negative,
+  guaranteed-failure, owned, time-locked, unaffordable, or structural-only
+  cases.
+- **Portrait/lifecycle boundary:** Existing fixed Jobs and Upgrades decks,
+  bottom-tab routing, 320/393 targets, large text, reduced motion, reload, and
+  offline behavior remain unchanged; the presentation-only helper is pure and
+  no simulation/economy/save behavior is modified.

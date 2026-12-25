@@ -30513,3 +30513,305 @@ html[data-text-scale="large"] .cast-member-trust {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Round 231: live settlement dashboard and compact ROI. The dashboard owns
+ * the existing Jobs metric band; it does not add a route or a scroll region. */
+.jobs-metric-strip {
+  position: relative;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 44px !important;
+  gap: 3px !important;
+  height: 48px !important;
+  min-height: 48px !important;
+  max-height: 48px !important;
+  margin: 0 !important;
+  padding: 2px !important;
+  overflow: visible !important;
+  border-color: #40536d;
+}
+
+.economy-dashboard-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-width: 0;
+  gap: 2px;
+}
+
+.economy-dashboard-tabs > button {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 44px;
+  align-content: center;
+  justify-items: start;
+  gap: 0;
+  overflow: hidden;
+  padding: 2px 4px;
+  border: 1px solid #40536d;
+  border-radius: 0.3rem;
+  background: #162438;
+  color: #b6dce4;
+  text-align: left;
+}
+
+.economy-dashboard-tabs > button.is-selected {
+  border-color: #e7b45b;
+  background: #242a2c;
+  color: #f5efe5;
+  box-shadow: inset 0 -2px #e7b45b;
+}
+
+.economy-dashboard-tabs > button .eyebrow {
+  display: block;
+  font-size: 0.5rem;
+  line-height: 1;
+}
+
+.economy-dashboard-tabs > button strong {
+  min-width: 0;
+  overflow: hidden;
+  color: #f5efe5;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.64rem;
+  line-height: 1.05;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.economy-dashboard-tabs > button small {
+  min-width: 0;
+  overflow: hidden;
+  color: #8fa4ba;
+  font-size: 0.42rem;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.economy-sparkline {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 30px;
+  height: 10px;
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+.economy-sparkline polyline {
+  fill: none;
+  stroke: #e7b45b;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.economy-info {
+  position: relative;
+  z-index: 20;
+  min-width: 0;
+}
+
+.economy-info > summary {
+  display: grid;
+  min-width: 44px;
+  min-height: 44px;
+  max-height: 44px;
+  box-sizing: border-box;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #40536d;
+  border-radius: 0.3rem;
+  background: #182436;
+  color: #b6dce4;
+  font-size: 0.58rem;
+  font-weight: 800;
+  list-style: none;
+}
+
+.economy-info > summary::-webkit-details-marker {
+  display: none;
+}
+
+.economy-info > summary::after {
+  content: "i";
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 1rem;
+}
+
+.economy-info[open] > summary,
+.economy-info > summary:hover,
+.economy-info > summary:focus-visible {
+  border-color: #e7b45b;
+  color: #f5efe5;
+}
+
+.economy-info-popover {
+  position: fixed;
+  z-index: 80;
+  right: max(0.5rem, calc((100vw - 31rem) / 2 + 0.5rem));
+  bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  left: max(0.5rem, calc((100vw - 31rem) / 2 + 0.5rem));
+  max-height: min(60dvh, 24rem);
+  overflow: auto;
+  padding: 0.6rem;
+  border: 1px solid #718eaa;
+  border-radius: 0.55rem;
+  background: #0e1725;
+  box-shadow: 0 1rem 2rem #000b;
+  color: #f5efe5;
+  font-size: 0.68rem;
+  line-height: 1.35;
+}
+
+.economy-info-popover p {
+  margin: 0 0 0.45rem;
+}
+
+.economy-info-popover dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem 0.5rem;
+  margin: 0 0 0.45rem;
+}
+
+.economy-info-popover dl > div {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  border-bottom: 1px solid #26384d;
+}
+
+.economy-info-popover dt {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: #8fa4ba;
+}
+
+.economy-info-popover dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  margin: 0;
+  color: #f6d58b;
+  font-family: "IBM Plex Mono", monospace;
+  text-align: right;
+}
+
+.upgrade-roi {
+  display: grid;
+  min-width: 0;
+  gap: 0.2rem;
+  padding: 0.32rem 0.4rem;
+  border-left: 2px solid #8bc9d9;
+  background: #101e20;
+}
+
+.upgrade-roi-heading,
+.upgrade-roi-rates {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.upgrade-roi-heading strong,
+.upgrade-roi-rates strong {
+  min-width: 0;
+  overflow: hidden;
+  color: #f6d58b;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.58rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upgrade-roi-rates span,
+.upgrade-roi p,
+.upgrade-roi small {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: #c4ccd7;
+  font-size: 0.55rem;
+  line-height: 1.25;
+}
+
+.upgrade-roi p,
+.upgrade-roi small {
+  margin: 0;
+}
+
+.upgrade-roi-loss-making {
+  border-left-color: #d88976;
+  background: #251817;
+}
+
+.upgrade-roi-no-uplift,
+.upgrade-roi-invalid {
+  border-left-color: #718eaa;
+  background: #141d2a;
+}
+
+.upgrade-roi-locked {
+  margin: 0.15rem 0.35rem;
+  color: #9eafc4;
+  font-size: 0.55rem;
+  line-height: 1.25;
+}
+
+@media (max-width: 31rem) {
+  .economy-dashboard-tabs > button {
+    padding-inline: 3px;
+  }
+
+  .economy-dashboard-tabs > button .eyebrow {
+    font-size: 0.46rem;
+  }
+
+  .economy-dashboard-tabs > button strong {
+    font-size: 0.56rem;
+  }
+
+  .economy-dashboard-tabs > button small {
+    font-size: 0.37rem;
+  }
+}
+
+html[data-text-scale="large"] .jobs-metric-strip {
+  height: 64px !important;
+  min-height: 64px !important;
+  max-height: 64px !important;
+  grid-template-columns: minmax(0, 1fr) 48px !important;
+}
+
+html[data-text-scale="large"] .economy-dashboard-tabs > button,
+html[data-text-scale="large"] .economy-info > summary {
+  min-height: 48px;
+  max-height: 48px;
+}
+
+html[data-text-scale="large"] .economy-dashboard-tabs > button .eyebrow {
+  font-size: 0.65rem;
+}
+
+html[data-text-scale="large"] .economy-dashboard-tabs > button strong {
+  font-size: 0.78rem;
+}
+
+html[data-text-scale="large"] .economy-dashboard-tabs > button small {
+  font-size: 0.48rem;
+}
+
+html[data-text-scale="large"] .economy-info-popover,
+html[style*="font-size"] .economy-info-popover {
+  font-size: 0.58rem;
+}
+
+html[data-text-scale="large"] .economy-info-method,
+html[data-text-scale="large"] .economy-info-quote,
+html[style*="font-size"] .economy-info-method,
+html[style*="font-size"] .economy-info-quote {
+  display: none;
+}

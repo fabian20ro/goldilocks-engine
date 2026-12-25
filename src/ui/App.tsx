@@ -121,6 +121,13 @@ import {
   type PipelineImpactProjection,
 } from "./pipelineExperience";
 import {
+  projectUpgradeRoi,
+  summarizeEconomy,
+  type EconomyMetricId,
+  type EconomySummary,
+  type UpgradeRoiProjection,
+} from "./economyDashboard";
+import {
   investmentFocusOptions,
   loadInvestmentFocus,
   persistInvestmentFocus,
@@ -3629,10 +3636,71 @@ function renderImpactRow(row: ImpactRow) {
   );
 }
 
+function formatSignedRate(value: number): string {
+  if (!Number.isFinite(value)) return "—";
+  return `${value >= 0 ? "+" : "−"}${formatExactCurrency(Math.abs(value))}/h`;
+}
+
+function formatPaybackHours(value: number | null): string {
+  if (value === null || !Number.isFinite(value) || value <= 0) return "—";
+  if (value < 1) return `${formatNumber(value * 60, 0)}m`;
+  return `${formatNumber(value, value >= 10 ? 0 : 1)}h`;
+}
+
+function roiStatusLabel(roi: UpgradeRoiProjection): string {
+  if (roi.status === "payback")
+    return `${formatPaybackHours(roi.paybackHours)} payback`;
+  if (roi.status === "loss-making") return "No payback · loss-making";
+  if (roi.status === "no-uplift") return "No payback · no uplift";
+  return "ROI unavailable";
+}
+
+function UpgradeRoiSummary({
+  roi,
+  details = false,
+}: {
+  roi: UpgradeRoiProjection;
+  details?: boolean;
+}) {
+  return (
+    <div
+      className={`upgrade-roi upgrade-roi-${roi.status}`}
+      data-testid="upgrade-roi"
+    >
+      <div className="upgrade-roi-heading">
+        <span className="eyebrow">ROI · same quote</span>
+        <strong>{roiStatusLabel(roi)}</strong>
+      </div>
+      <div className="upgrade-roi-rates">
+        <span>
+          Net /h {formatSignedRate(roi.baselineNetPerHour)} →{" "}
+          {formatSignedRate(roi.projectedNetPerHour)}
+        </span>
+        <strong>Δ {formatSignedRate(roi.upliftPerHour)}</strong>
+      </div>
+      {details ? (
+        <p>
+          Price {formatExactCurrency(roi.price)} · quote{" "}
+          {formatExactCurrency(roi.quoteGross)} ({roi.quoteSource}) · demand{" "}
+          {roi.demandPercent}% {roi.demandTrend}. {roi.reason}
+        </p>
+      ) : (
+        <small>
+          {roi.status === "payback"
+            ? `Price ${formatExactCurrency(roi.price)} · current quote estimate`
+            : roi.reason}
+        </small>
+      )}
+    </div>
+  );
+}
+
 function UpgradeImpactDetails({
   projection,
+  roi,
 }: {
   projection: PipelineImpactProjection;
+  roi?: UpgradeRoiProjection | null;
 }) {
   return (
     <section
@@ -3646,6 +3714,7 @@ function UpgradeImpactDetails({
       <div className="upgrade-impact-details-rows">
         {getImpactRows(projection).map(renderImpactRow)}
       </div>
+      {roi ? <UpgradeRoiSummary roi={roi} details /> : null}
       <small>
         {projection.replacedModuleId
           ? "Replaces the current module in this position."
@@ -3659,10 +3728,12 @@ function UpgradeImpactPreview({
   projection,
   label,
   itemId,
+  roi,
 }: {
   projection: PipelineImpactProjection;
   label: string;
   itemId: string;
+  roi?: UpgradeRoiProjection | null;
 }) {
   const rows = getImpactRows(projection);
   const primary =
@@ -3705,6 +3776,7 @@ function UpgradeImpactPreview({
           <span className="upgrade-impact-values">Same workload</span>
           <strong className="flat">Compare</strong>
         </div>
+        {roi ? <UpgradeRoiSummary roi={roi} /> : null}
       </div>
       <small>Full impact in Compare</small>
       <span className="visually-hidden">
@@ -3738,6 +3810,10 @@ function RigUpgradeCard({
   const affordable = state.resources.money >= item.purchaseCost && timeReady;
   const current = getHardware(state.hardwareId);
   const impact = projectHardwareImpact(state, item.id);
+  const roi =
+    !equipped && !owned && affordable && impact
+      ? projectUpgradeRoi(state, impact, item.purchaseCost)
+      : null;
   const reasonId = `rig-reason-${item.id}`;
   return (
     <article
@@ -3799,7 +3875,14 @@ function RigUpgradeCard({
           projection={impact}
           label={item.name}
           itemId={`hardware-${item.id}`}
+          roi={roi}
         />
+      ) : null}
+      {!equipped && !owned && impact && !affordable ? (
+        <p className="upgrade-roi-locked">
+          ROI unlocks when this rig is available and affordable; Compare shows
+          the installed preview only.
+        </p>
       ) : null}
       <ItemDetailsDisclosure
         summary="Compare rig details and tradeoffs"
@@ -3808,7 +3891,7 @@ function RigUpgradeCard({
         onOpen={onOpenDetails}
         onClose={onCloseDetails}
       >
-        {impact ? <UpgradeImpactDetails projection={impact} /> : null}
+        {impact ? <UpgradeImpactDetails projection={impact} roi={roi} /> : null}
         <dl className="stat-grid">
           <div>
             <dt>Compute</dt>
@@ -3916,6 +3999,10 @@ function ModuleUpgradeCard({
     .flatMap((slot) => (slot.moduleId ? [getModule(slot.moduleId)] : []))
     .find((candidate) => candidate.role === item.role);
   const impact = !equipped ? projectModuleImpact(state, item.id) : null;
+  const roi =
+    !equipped && !owned && !item.projectRewardOnly && entry.affordable && impact
+      ? projectUpgradeRoi(state, impact, item.purchaseCost)
+      : null;
   const reasonId = `module-reason-${item.id}`;
   return (
     <article
@@ -3997,7 +4084,18 @@ function ModuleUpgradeCard({
           projection={impact}
           label={item.name}
           itemId={`module-${item.id}`}
+          roi={roi}
         />
+      ) : null}
+      {!equipped &&
+      !owned &&
+      !item.projectRewardOnly &&
+      !entry.affordable &&
+      impact ? (
+        <p className="upgrade-roi-locked">
+          ROI unlocks when this module is affordable; Compare keeps the same
+          workload preview without a payback promise.
+        </p>
       ) : null}
       <ItemDetailsDisclosure
         summary="Compare module details and tradeoffs"
@@ -4006,7 +4104,7 @@ function ModuleUpgradeCard({
         onOpen={onOpenDetails}
         onClose={onCloseDetails}
       >
-        {impact ? <UpgradeImpactDetails projection={impact} /> : null}
+        {impact ? <UpgradeImpactDetails projection={impact} roi={roi} /> : null}
         <dl className="stat-grid module-stats">
           <div>
             <dt>Compatibility</dt>
@@ -5046,35 +5144,181 @@ function DispatchPlans({
 }
 
 function JobsMetricStrip({
+  state,
   cost,
   net,
   delivery,
 }: {
+  state: SimulationState;
   cost: number;
   net: number;
   delivery: number;
 }) {
+  const [metric, setMetric] = useState<EconomyMetricId>("net-rate");
+  const summary = useMemo<EconomySummary>(
+    () => summarizeEconomy({ ledger: state.ledger }),
+    [state.ledger],
+  );
+  const metricValue = (id: EconomyMetricId): string => {
+    if (id === "net-rate")
+      return summary.economicNetPerHour === null
+        ? "—"
+        : formatSignedRate(summary.economicNetPerHour);
+    if (id === "deliveries")
+      return summary.deliveriesPerMinute === null
+        ? "—"
+        : `${formatNumber(summary.deliveriesPerMinute, 2)}/m`;
+    return summary.successRate === null
+      ? "—"
+      : `${formatNumber(summary.successRate, 0)}%`;
+  };
+  const sparkline = summary.sparkline;
+  const sparklinePoints = useMemo(
+    () =>
+      sparkline.length
+        ? sparkline
+            .map((value, index) => {
+              const min = Math.min(...sparkline);
+              const max = Math.max(...sparkline);
+              const range = Math.max(0.001, max - min);
+              const x =
+                sparkline.length === 1
+                  ? 2
+                  : (index / (sparkline.length - 1)) * 56 + 2;
+              const y = 16 - ((value - min) / range) * 12;
+              return `${x.toFixed(1)},${y.toFixed(1)}`;
+            })
+            .join(" ")
+        : "2,16 58,16",
+    [sparkline],
+  );
   return (
     <section
       className="jobs-metric-strip"
       aria-label="Jobs live metrics"
       data-testid="jobs-metric-strip"
     >
-      <div>
-        <span className="eyebrow">Cost</span>
-        <strong>{formatExactCurrency(cost)}</strong>
+      <div
+        className="economy-dashboard-tabs"
+        role="group"
+        aria-label="Dominant economy metric"
+      >
+        <button
+          type="button"
+          className={metric === "net-rate" ? "is-selected" : undefined}
+          aria-pressed={metric === "net-rate"}
+          onClick={() => setMetric("net-rate")}
+          data-testid="economy-metric-net"
+        >
+          <span className="eyebrow">Net</span>
+          <strong
+            data-testid={
+              metric === "net-rate" ? "economy-dominant-value" : undefined
+            }
+          >
+            {metricValue("net-rate")}
+          </strong>
+          <small>
+            <span>Cost</span> {formatExactCurrency(cost)}/job
+          </small>
+          <svg
+            className="economy-sparkline"
+            viewBox="0 0 60 18"
+            role="img"
+            aria-label={
+              sparkline.length > 1
+                ? "Observed economic net trend"
+                : "Economic net trend waiting for more settlements"
+            }
+          >
+            <polyline points={sparklinePoints} />
+          </svg>
+        </button>
+        <button
+          type="button"
+          className={metric === "deliveries" ? "is-selected" : undefined}
+          aria-pressed={metric === "deliveries"}
+          onClick={() => setMetric("deliveries")}
+          data-testid="economy-metric-deliveries"
+        >
+          <span className="eyebrow">Delivery</span>
+          <strong
+            data-testid={
+              metric === "deliveries" ? "economy-dominant-value" : undefined
+            }
+          >
+            {metricValue("deliveries")}
+          </strong>
+          <small>successes / simulated min</small>
+        </button>
+        <button
+          type="button"
+          className={metric === "success-rate" ? "is-selected" : undefined}
+          aria-pressed={metric === "success-rate"}
+          onClick={() => setMetric("success-rate")}
+          data-testid="economy-metric-success"
+        >
+          <span className="eyebrow">Success</span>
+          <strong
+            data-testid={
+              metric === "success-rate" ? "economy-dominant-value" : undefined
+            }
+          >
+            {metricValue("success-rate")}
+          </strong>
+          <small>completed / all settlements</small>
+        </button>
       </div>
-      <div>
-        <span className="eyebrow">Net</span>
-        <strong>
-          {net >= 0 ? "+" : "−"}
-          {formatExactCurrency(Math.abs(net))}
-        </strong>
-      </div>
-      <div>
-        <span className="eyebrow">Delivery</span>
-        <strong>{Math.round(delivery * 100)}%</strong>
-      </div>
+      <details className="economy-info">
+        <summary>Info</summary>
+        <div className="economy-info-popover">
+          <p data-testid="economy-source">
+            {summary.sourceLabel}. Settlements only; purchases/deposits
+            excluded. Rate window = tick delta × 70 ÷ 3,600,000 simulated hours;
+            idle wall-clock time excluded.
+          </p>
+          <dl>
+            <div>
+              <dt>Window</dt>
+              <dd>
+                {summary.observationHours === null
+                  ? "partial"
+                  : `${formatNumber(summary.observationHours, 2)} simulated h`}
+              </dd>
+            </div>
+            <div>
+              <dt>Gross / Full cost / Paid cost</dt>
+              <dd>
+                {formatExactCurrency(summary.gross)} /{" "}
+                {formatExactCurrency(summary.configuredCost)} /{" "}
+                {formatExactCurrency(summary.paidCost)}
+              </dd>
+            </div>
+            <div>
+              <dt>Economic net / Cash change</dt>
+              <dd>
+                {formatSignedRate(summary.economicNet).replace(/\/h$/, "")} /{" "}
+                {formatSignedRate(summary.cashNet).replace(/\/h$/, "")}
+              </dd>
+            </div>
+            <div>
+              <dt>Results</dt>
+              <dd>
+                {summary.successes} ok · {summary.failures} failed
+              </dd>
+            </div>
+          </dl>
+          <p className="economy-info-method">
+            Full cost is configured economic cost; paid cost is cash deducted.
+            Economic net and cash change can differ at the cash floor.
+          </p>
+          <p className="economy-info-quote">
+            Current quote estimate: {formatExactCurrency(net)} expected net ·{" "}
+            {formatNumber(delivery * 100, 0)}% modeled delivery. Existing jobs
+            keep their locked quote.
+          </p>
+        </div>
+      </details>
     </section>
   );
 }
@@ -6245,6 +6489,7 @@ export function JobsView({
         )}
         {showMarketChoices ? null : (
           <JobsMetricStrip
+            state={state}
             cost={selectedMetrics.operatingCost}
             net={selectedOffer.expectedNet}
             delivery={selectedMetrics.reliability}

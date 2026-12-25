@@ -1,3 +1,114 @@
+# Current candidate handoff — Round 231 Live Economy Dashboard + Upgrade ROI
+
+Implementation base: b03e024c1bb392a50762cbf7ba5741ed8a8dbec5. Candidate SHA
+is assigned at commit; independent Verifier review and publication remain
+pending.
+
+## Implemented behavior summary
+
+- Converts the existing Jobs metric band into a compact, immediately visible
+  settlement dashboard with switchable Net/hour, Deliveries/minute, and
+  Success-rate controls. The economic-net sparkline uses retained structured
+  settlement records, not forecast text.
+- Adds a fixed Info disclosure with gross, full configured economic cost, paid
+  cash cost, economic net, cash change, observation window, source, and the
+  tick-to-simulated-hours normalization. Purchases, deposits, routing costs,
+  warnings, and partial/same-tick history cannot become a misleading rate.
+- Adds quote-bounded ROI to eligible unowned rig/module cards and their Compare
+  details: same-workload before/after net/hour, signed uplift, price, payback or
+  explicit no-payback reason, demand/trend, quote source, failure/cost math,
+  and demand-saturation uncertainty. Locked, owned, unaffordable,
+  guaranteed-failure, invalid, and structural-only cases do not receive a
+  fabricated payback.
+- Keeps the prior fixed deck, bottom-tab routing, simulation/economy/save
+  contracts, local palette, accessibility target sizes, and no-new-page
+  boundary intact.
+
+## Plan requirements covered
+
+- Plan §§7, 10, 20, and 27: visible settlement accounting, deterministic
+  upgrade comparison, progressive disclosure, compact fixed portrait layout,
+  accessibility, reload/offline lifecycle, and reduced-motion regression.
+- D-133/D-135 and D-153: live accounting is ledger-correlated; ROI uses engine
+  offer math and a locked/current quote with explicit uncertainty.
+- Rule of Three: normal settlement history; partial/failed/locked and invalid
+  ROI boundaries; reload plus narrow/large-text existing deck neighbors.
+
+## Verifier findings resolved
+
+- No new immutable verifier finding was assigned in this round. The candidate
+  adds unit and browser evidence for the requested seam and preserves all
+  retained round-230 controls.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npx prettier --check .
+npm run typecheck
+npm run lint -- --max-warnings 0
+npx vitest run --coverage=false src/ui/economyDashboard.test.ts src/ui/pipelineExperience.test.ts
+E2E_PORT=4173 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-231-economy.spec.ts
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-231-economy.spec.ts tests/e2e/command-deck.spec.ts tests/e2e/round-218-fixed-deck.spec.ts tests/e2e/verifier-round-219-adversarial.spec.ts
+git diff --check
+```
+
+The scripts/run and Playwright loopback web server require local-process
+permission in this sandbox. The browser lane uses the pinned
+repository-local .cache/ms-playwright browsers. The canonical
+./scripts/verify --profile=development gate is intentionally deferred to the
+fresh independent Verifier.
+
+## Focused evidence
+
+- TypeScript typecheck — passed.
+- ESLint with zero warnings — passed.
+- Economy/impact unit lane — 7/7 passed, including settlement filtering,
+  full-vs-paid accounting, failed jobs, partial/same-tick suppression,
+  locked active/waiting quotes, invalid/negative/guaranteed-failure ROI.
+- Pinned Playwright changed-surface lane — retained 23/23 regression tests
+  passed at 320/393px; the round-231 journey is 5/5 at 320/393px and 200%
+  text, including hit targets, Info accounting, reload, and Compare details.
+  Inspected screenshots are under output/playwright/round-231/economy-320-16.png,
+  economy-320-32.png, economy-393-16.png, economy-393-32.png, and roi-393.png.
+
+## Important architectural decisions
+
+- src/ui/economyDashboard.ts is pure presentation math. It consumes only
+  structured LedgerEvent settlement fields and calls the existing
+  estimateWorkloadOffer / getWorkloadQuote engine helpers; no Worker,
+  simulation, save schema, command, or economy balance changed.
+- The dashboard occupies the existing 48px Jobs metric band. Metric buttons
+  and Info summary remain 44px targets; Info opens a bounded fixed disclosure
+  rather than adding a page or changing the deck's scroll model.
+- ROI is deliberately an estimate for the current queue/locked quote, based on
+  incremental expected net/hour under the same workload. It is not a forecast
+  promise and says so beside demand/trend.
+
+## Known limitations and risks
+
+- The dashboard's rate window uses the retained settlement sample (last 12
+  records); it excludes idle gaps by design and reports partial history until
+  distinct settlement ticks exist.
+- The ROI projection uses current pipeline throughput as the repeat-demand
+  workload capacity; demand can saturate, so payback remains a bounded quote
+  estimate. Full release, WebKit/native, physical performance, and the parked
+  M7B commercial gate remain outside this candidate.
+
+## Checks not run
+
+- ./scripts/verify --profile=development intentionally deferred to the fresh
+  independent Verifier under the sequential protocol.
+- Full-release commercial verification and hosted publication remain outside
+  this candidate.
+
+## Exact candidate handoff
+
+- Candidate SHA: assigned by the semantic commit below.
+- Worktree must be clean after commit; parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Current candidate handoff — Round 230 cast target and header lane repair
 
 Implementation base: `97426b34493067afcfab15549a7fe58d4c7b38ac`. Candidate SHA
