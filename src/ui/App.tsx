@@ -6768,16 +6768,18 @@ function RunEndingView({
 }
 
 function CareerDisclosure({
+  className = "career-disclosure",
   eyebrow,
   title,
   children,
 }: {
+  className?: string;
   eyebrow: string;
   title: string;
   children: ReactNode;
 }) {
   return (
-    <details className="career-disclosure">
+    <details className={className}>
       <summary aria-label={`Show ${title}`}>
         <span>
           <span className="eyebrow">{eyebrow}</span>
@@ -8245,6 +8247,13 @@ export function CareerView({
   return (
     <>
       <RivalEventCue state={state} />
+      <CareerDisclosure
+        className="cast-rivalry-disclosure"
+        eyebrow="Living cast"
+        title="People & active rivals"
+      >
+        <CastRivalryPanel state={state} />
+      </CareerDisclosure>
       <SurfacePager label="Career" initialPage={1}>
         <section
           className="panel career-overview"
@@ -8371,10 +8380,6 @@ export function CareerView({
             </div>
           ) : null}
         </section>
-
-        <CareerDisclosure eyebrow="Living cast" title="People & active rivals">
-          <CastRivalryPanel state={state} />
-        </CareerDisclosure>
 
         <section
           className="panel evening-panel career-composer"

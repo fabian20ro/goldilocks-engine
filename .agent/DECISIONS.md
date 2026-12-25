@@ -3700,3 +3700,17 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
 - **Evidence boundary:** The focused browser lane captures refreshed Oren,
   Sana, and Ivo enlarged portraits, plus 320px/200% layout and reload. The
   existing 44px target contract remains unchanged.
+
+## D-149 — Rival disclosure stays outside the retained Career pager
+
+- **Routing boundary:** The People & active rivals disclosure remains a visible
+  native details control immediately above Career's existing `SurfacePager`,
+  but uses a distinct presentation class. It therefore adds no pager page and
+  does not alter any retained Career section index or hierarchy selector.
+- **Reachability boundary:** The event cue and cast summary are visible in the
+  normal Career surface; opening the summary exposes the board without a new
+  route, command, or hidden shortcut. The original evening composer and every
+  retained disclosure remain reachable through their existing tabs.
+- **Timing boundary:** The deterministic opening-run balance test keeps every
+  assertion and receives a 15-second test-local timeout, narrowly above its
+  measured coverage runtime; no assertion, seed, or simulation loop is reduced.

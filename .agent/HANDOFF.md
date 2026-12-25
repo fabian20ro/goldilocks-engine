@@ -1,4 +1,103 @@
-# Current candidate handoff — Round 227 V-226-001 formatting repair
+# Current candidate handoff — Round 228 Career pager stability repair
+
+Implementation base: `cbfc1de0ffc3bfbcb05b31f6c9b196b13fef7923`. Candidate SHA
+is assigned at commit; independent Verifier review and publication remain
+pending.
+
+## Implemented behavior summary
+
+- Moves the visible People & active rivals disclosure outside the existing
+  Career `SurfacePager`, preserving every retained Career section index and
+  native disclosure hierarchy while keeping normal visible access immediately
+  above the pager.
+- Gives the cast disclosure a distinct presentation class so retained
+  `.career-disclosure` selectors and ordered Career tests continue to describe
+  only the original seven detail sections.
+- Keeps the event cue and compact cast board layout unchanged. The retained
+  Career composer, evening controls, route details, and recovery actions remain
+  reachable above the fixed rail at 320px and 393px.
+- Raises only the opening-run deterministic test's local timeout to 15 seconds;
+  all existing balance assertions and simulation work remain intact.
+
+## Plan requirements covered
+
+- Plan §20 stable Career presentation/navigation and §27 retained regression
+  coverage; D-045, D-147, D-148, and D-149.
+- Rule of Three: normal board disclosure via visible summary; retained Career
+  page-index/hierarchy boundary; lifecycle/adversarial cast browser, reload,
+  reduced-motion, touch, and opening-balance timing coverage.
+
+## Verifier findings resolved
+
+- **V-227-001:** the cast page no longer occupies a `SurfacePager` slot. Career
+  section 2 remains the original evening composer and all retained section
+  labels/actions remain at their prior indices.
+- **V-227-002:** `openingRunBalance.test.ts` has a narrow 15-second test-local
+  timeout, preserving every assertion while allowing the measured deterministic
+  run to complete under canonical coverage scheduling.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npx prettier --check .
+npm run typecheck
+npm run lint -- --max-warnings 0
+npx vitest run --coverage=false --maxWorkers=1 src/ui/careerView.test.tsx src/simulation/openingRunBalance.test.ts src/ui/castRivalry.test.ts
+npm run build:pages
+E2E_PORT=4343 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/career.spec.ts --config=playwright.config.ts --reporter=line
+E2E_PORT=4344 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-168-relationships.spec.ts --config=playwright.config.ts --reporter=line
+E2E_PORT=4342 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/career-hierarchy.spec.ts tests/e2e/round-226-cast-rivals.spec.ts tests/e2e/verifier-round-226-adversarial.spec.ts --config=playwright.config.ts --reporter=line
+git diff --check
+```
+
+The focused Playwright lanes use the pinned repository-local browser cache and
+need local-process permission for loopback binding in this sandbox. The
+canonical `./scripts/verify --profile=development` gate is intentionally
+deferred to the independent Verifier.
+
+## Important architectural decisions
+
+- The existing `SurfacePager` remains unchanged; only the cast disclosure's
+  placement changes. A class override reuses the established details styling
+  without polluting retained `.career-disclosure` hierarchy queries.
+- The test timeout is local to the expensive deterministic test. No production
+  timeout, balance formula, assertion, seed, or simulation loop changed.
+
+## Known limitations and risks
+
+- The combined Career/relationship browser lane can retain the known timing
+  sensitivity in the relationship `totalEarned` assertion; the relationship
+  suite was rerun independently and passed 3/3.
+- WebKit, native VoiceOver/TalkBack, physical performance, and the parked
+  full-release M7B gate remain outside the development profile under D-044.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` intentionally deferred to the fresh
+  independent Verifier under the sequential protocol.
+- Full-release commercial verification and hosted publication remain outside
+  this candidate.
+
+## Focused evidence
+
+- Repo-wide Prettier, typecheck, and lint — passed.
+- Career, opening balance, and cast presenter unit tests — 18/18 passed with
+  coverage disabled for this focused lane.
+- Production pages build — passed.
+- Career acceptance E2E — 17/17 passed.
+- Relationship E2E isolated — 3/3 passed.
+- Career hierarchy, Round 226 cast board, and adversarial E2E — 7/7 passed.
+- Round 226 browser evidence confirms normal board access, unchanged Evening
+  navigation, 320px/200% hit geometry, reload, touch, and reduced motion.
+
+The focused coverage-instrumented unit attempt also executed all 18 tests
+successfully, then exited on the repository-wide global coverage thresholds
+because only three files were selected; the canonical full coverage gate is
+deferred to the independent Verifier.
+
+# Previous candidate handoff — Round 227 V-226-001 formatting repair
 
 Implementation base: `357711ac97c9c9d14111e6b585a2c7e126694231`. Candidate SHA
 is assigned at commit; independent Verifier review and publication remain

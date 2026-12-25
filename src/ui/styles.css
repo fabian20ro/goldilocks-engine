@@ -8779,14 +8779,16 @@ html[data-text-scale="large"] .auto-upgrades-preview {
   line-height: 1.42;
 }
 
-.career-disclosure {
+.career-disclosure,
+.cast-rivalry-disclosure {
   overflow: clip;
   border: 1px solid var(--line);
   border-radius: 0.55rem;
   background: var(--panel);
 }
 
-.career-disclosure > summary {
+.career-disclosure > summary,
+.cast-rivalry-disclosure > summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -8798,35 +8800,42 @@ html[data-text-scale="large"] .auto-upgrades-preview {
   list-style: none;
 }
 
-.career-disclosure > summary::-webkit-details-marker {
+.career-disclosure > summary::-webkit-details-marker,
+.cast-rivalry-disclosure > summary::-webkit-details-marker {
   display: none;
 }
 
-.career-disclosure > summary > span:first-child {
+.career-disclosure > summary > span:first-child,
+.cast-rivalry-disclosure > summary > span:first-child {
   display: grid;
   gap: 0.1rem;
 }
 
-.career-disclosure > summary > span:last-child {
+.career-disclosure > summary > span:last-child,
+.cast-rivalry-disclosure > summary > span:last-child {
   color: var(--muted);
   font-family: "SFMono-Regular", Consolas, monospace;
   font-size: 0.58rem;
 }
 
-.career-disclosure[open] > summary {
+.career-disclosure[open] > summary,
+.cast-rivalry-disclosure[open] > summary {
   border-bottom: 1px solid var(--line);
   background: #1d293b;
 }
 
-.career-disclosure[open] > summary > span:last-child::before {
+.career-disclosure[open] > summary > span:last-child::before,
+.cast-rivalry-disclosure[open] > summary > span:last-child::before {
   content: "Hide ";
 }
 
-.career-disclosure[open] > summary > span:last-child {
+.career-disclosure[open] > summary > span:last-child,
+.cast-rivalry-disclosure[open] > summary > span:last-child {
   font-size: 0;
 }
 
-.career-disclosure[open] > summary > span:last-child::before {
+.career-disclosure[open] > summary > span:last-child::before,
+.cast-rivalry-disclosure[open] > summary > span:last-child::before {
   font-size: 0.58rem;
 }
 
@@ -11689,7 +11698,8 @@ html[style*="font-size"] .surface-pager-page {
     overflow: hidden;
   }
 
-  .career-content .career-disclosure {
+  .career-content .career-disclosure,
+  .career-content .cast-rivalry-disclosure {
     max-height: 24rem;
     overflow: hidden;
   }
@@ -16379,14 +16389,19 @@ html[data-text-scale="large"]
     line-height: 1.1;
   }
 
-  html[data-text-scale="large"] .career-content .career-disclosure {
+  html[data-text-scale="large"] .career-content .career-disclosure,
+  html[data-text-scale="large"] .career-content .cast-rivalry-disclosure {
     height: 100%;
     max-height: 100%;
     overflow: hidden;
     padding: 0;
   }
 
-  html[data-text-scale="large"] .career-content .career-disclosure > summary {
+  html[data-text-scale="large"] .career-content .career-disclosure > summary,
+  html[data-text-scale="large"]
+    .career-content
+    .cast-rivalry-disclosure
+    > summary {
     min-height: 58px;
     padding: 6px;
     font-size: 14px;
@@ -16395,6 +16410,11 @@ html[data-text-scale="large"]
   html[data-text-scale="large"]
     .career-content
     .career-disclosure
+    > summary
+    .eyebrow,
+  html[data-text-scale="large"]
+    .career-content
+    .cast-rivalry-disclosure
     > summary
     .eyebrow {
     display: block;
@@ -16408,6 +16428,10 @@ html[data-text-scale="large"]
   html[data-text-scale="large"]
     .career-content
     .career-disclosure:not([open])
+    > :not(summary),
+  html[data-text-scale="large"]
+    .career-content
+    .cast-rivalry-disclosure:not([open])
     > :not(summary) {
     display: none;
   }
@@ -16415,6 +16439,11 @@ html[data-text-scale="large"]
   html[data-text-scale="large"]
     .career-content
     .career-disclosure
+    > summary
+    strong,
+  html[data-text-scale="large"]
+    .career-content
+    .cast-rivalry-disclosure
     > summary
     strong {
     display: block;

@@ -192,13 +192,6 @@ test("shows the cast, remembered branch, and one selected comparison lane", asyn
   await assertBoardGeometry(page);
   await page.locator('button[data-surface-label="Evening"]').click();
   await expect(page.getByTestId("career-unallocated")).toBeVisible();
-  await page
-    .locator('button[data-surface-label="People & active rivals"]')
-    .click();
-  await page
-    .locator("summary")
-    .filter({ hasText: "People & active rivals" })
-    .click();
   await expect(page.getByTestId("cast-rivalry-panel")).toBeVisible();
   await page.getByRole("button", { name: "Build", exact: true }).click();
   await expect(page.getByTestId("workshop-collaborators")).toContainText(
