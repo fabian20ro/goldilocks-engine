@@ -3682,29 +3682,30 @@ function UpgradeRoiSummary({
       className={`upgrade-roi upgrade-roi-${roi.status}`}
       data-testid="upgrade-roi"
     >
-      <div className="upgrade-roi-heading">
-        <span className="eyebrow">ROI · same quote</span>
-        <strong>{roiStatusLabel(roi)}</strong>
-      </div>
-      <div className="upgrade-roi-rates">
-        <span>
-          Net /h {formatSignedRate(roi.baselineNetPerHour)} →{" "}
-          {formatSignedRate(roi.projectedNetPerHour)}
-        </span>
-        <strong>Δ {formatSignedRate(roi.upliftPerHour)}</strong>
-      </div>
       {details ? (
-        <p>
-          Price {formatExactCurrency(roi.price)} · quote{" "}
-          {formatExactCurrency(roi.quoteGross)} ({roi.quoteSource}) · demand{" "}
-          {roi.demandPercent}% {roi.demandTrend}. {roi.reason}
-        </p>
+        <>
+          <div className="upgrade-roi-heading">
+            <span className="eyebrow">ROI · same quote</span>
+            <strong>{roiStatusLabel(roi)}</strong>
+          </div>
+          <div className="upgrade-roi-rates">
+            <span>
+              Net /h {formatSignedRate(roi.baselineNetPerHour)} →{" "}
+              {formatSignedRate(roi.projectedNetPerHour)}
+            </span>
+            <strong>Δ {formatSignedRate(roi.upliftPerHour)}</strong>
+          </div>
+          <p>
+            Price {formatExactCurrency(roi.price)} · quote{" "}
+            {formatExactCurrency(roi.quoteGross)} ({roi.quoteSource}) · demand{" "}
+            {roi.demandPercent}% {roi.demandTrend}. {roi.reason}
+          </p>
+        </>
       ) : (
-        <small>
-          {roi.status === "payback"
-            ? `Price ${formatExactCurrency(roi.price)} · current quote estimate`
-            : roi.reason}
-        </small>
+        <div className="upgrade-roi-compact-line">
+          <span>{roiStatusLabel(roi)}</span>
+          <strong>Uplift Δ {formatCompactSignedRate(roi.upliftPerHour)}</strong>
+        </div>
       )}
     </div>
   );
@@ -3948,13 +3949,16 @@ function RigUpgradeCard({
           type="button"
           className="purchase-action"
           disabled={!affordable}
+          aria-label={`Buy ${item.name} for ${formatCompactCurrency(item.purchaseCost)}`}
           aria-describedby={reasonId}
           onClick={() => {
             onCloseDetails();
             command({ type: "BUY_HARDWARE", hardwareId: item.id });
           }}
         >
-          Buy {item.name} for {formatCompactCurrency(item.purchaseCost)}
+          <span aria-hidden="true">
+            Buy · {formatCompactCurrency(item.purchaseCost)}
+          </span>
         </button>
       ) : equipped ? (
         <button type="button" className="owned-action" disabled>
@@ -4170,6 +4174,7 @@ function ModuleUpgradeCard({
           type="button"
           className={`${recommended ? "primary-action " : ""}purchase-action`}
           disabled={!affordable}
+          aria-label={`Buy ${item.name} for ${formatCompactCurrency(item.purchaseCost)}`}
           aria-describedby={reasonId}
           onClick={() => {
             onCloseDetails();
@@ -4177,7 +4182,9 @@ function ModuleUpgradeCard({
           }}
           data-testid={recommended ? "onboarding-primary-action" : undefined}
         >
-          Buy {item.name} for {formatCompactCurrency(item.purchaseCost)}
+          <span aria-hidden="true">
+            Buy · {formatCompactCurrency(item.purchaseCost)}
+          </span>
         </button>
       ) : placementPending ? (
         <p
@@ -5280,6 +5287,18 @@ function JobsMetricStrip({
       <details className="economy-info">
         <summary>Info</summary>
         <div className="economy-info-popover">
+          <button
+            type="button"
+            className="economy-info-close"
+            aria-label="Close economy details"
+            onClick={(event) => {
+              const details = event.currentTarget.closest("details");
+              details?.removeAttribute("open");
+              details?.querySelector<HTMLElement>("summary")?.focus();
+            }}
+          >
+            Close
+          </button>
           <p data-testid="economy-source">
             {summary.sourceLabel}. Settlements only; purchases/deposits
             excluded. Rates use 1× elapsed hours between the first and last

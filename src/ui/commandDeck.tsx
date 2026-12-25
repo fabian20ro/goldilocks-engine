@@ -234,6 +234,7 @@ export function ItemDetailsDisclosure({
   children: ReactNode;
 }) {
   const summaryRef = useRef<HTMLElement>(null);
+  const compactSummary = summary.startsWith("Compare ") ? "Compare" : null;
   const closeAndRestore = useCallback(() => {
     onClose();
     requestAnimationFrame(() => summaryRef.current?.focus());
@@ -273,7 +274,16 @@ export function ItemDetailsDisclosure({
           else onOpen();
         }}
       >
-        {summary}
+        {compactSummary ? (
+          <>
+            <span className="disclosure-summary-compact">{compactSummary}</span>
+            <span className="visually-hidden">
+              {summary.slice(compactSummary.length)}
+            </span>
+          </>
+        ) : (
+          summary
+        )}
       </summary>
       <div className="upgrade-details-body" aria-label={`${title} details`}>
         {children}

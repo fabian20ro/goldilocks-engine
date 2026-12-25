@@ -1,3 +1,113 @@
+# Current candidate handoff — Round 232 dense Jobs deck and ROI refinement
+
+Implementation base: `a492c26ea3bde57c8060725d3fa2c15ef4a33217`. Candidate SHA
+is assigned at final commit; independent Verifier review and publication remain
+pending.
+
+## Implemented behavior summary
+
+- Resolves **V-231-001** by reusing the existing market-choice heading band for
+  the live economy dashboard. The dashboard no longer creates an implicit grid
+  row; Queue 1, Queue 10, Pause, and Clear remain inside the bounded Jobs deck
+  with an 8px bottom-navigation reserve at 320/393px and normal/large text.
+- Gives the selected workload action row its full width. The broad dispatch-card
+  three-column rule no longer squeezes Queue 1 into a 48px strip; the funding
+  shortcut remains a deliberate two-column exception.
+- Compacts closed ROI to one bounded signal: payback status plus signed
+  `Uplift Δ …/h`. Full before/after net rates, price, quote, demand, failure and
+  cost context remain in Compare. Rig/module headings, Compare, and `Buy · $N`
+  stay legible in the narrow 200% rail; module ROI stays within card bounds.
+- Adds a real 44px Close control inside the fixed economy Info popover. Native
+  Info disclosure remains one primary control and now closes reliably even when
+  the popover overlays its summary at large text.
+
+## Plan requirements covered
+
+- Plan §§7, 10, 20, and 27: visible settlement accounting, deterministic
+  upgrade comparison, progressive disclosure, compact fixed portrait layout,
+  accessibility, and preserved no-new-page/no-scroll deck behavior.
+- D-153/D-154: dashboard and ROI retain the common 1× elapsed half-open rate
+  math; compact preview is bounded disclosure, while Compare retains accounting
+  detail and uncertainty.
+- Rule of Three: market-choice normal and large text, post-settlement selected
+  workload, and reload/funding shortcut neighbors; closed ROI, expanded
+  Compare, module ROI, and Info open/close at both portrait widths.
+
+## Verifier findings resolved
+
+- **V-231-001:** dashboard now occupies the established heading band instead of
+  adding a visual row; all Jobs actions remain reachable above navigation at
+  320/393px and 200% text.
+- Round 232 refinement: compact rig/module card hero, ROI, disclosure, and
+  purchase controls are bounded and readable; legacy duplicate Compare marker
+  is suppressed in the narrow disclosure cascade.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npx prettier --check .
+npm run typecheck
+npm run lint -- --max-warnings 0
+npx vitest run --coverage=false --maxWorkers=1 src/ui/economyDashboard.test.ts src/ui/pipelineExperience.test.ts
+E2E_PORT=4200 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-232-economy-layout.spec.ts --config=playwright.config.ts --reporter=line
+E2E_PORT=4202 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-231-economy.spec.ts tests/e2e/jobs-portrait-margin.spec.ts tests/e2e/verifier-round-134-independent.spec.ts --config=playwright.config.ts --reporter=line
+git diff --check
+```
+
+The focused Playwright lanes use the pinned repository-local browser cache and
+require local-process permission for loopback binding in this sandbox. The
+canonical `./scripts/verify --profile=development` gate is intentionally
+deferred to the fresh independent Verifier.
+
+## Focused evidence
+
+- TypeScript typecheck — passed.
+- ESLint with zero warnings — passed.
+- Round 232 committed browser contract — **8/8 passed**: market-choice deck
+  geometry, 44px controls, Info open/Close, compact positive ROI, Compare
+  details, and card containment at 320/393px and 16/32px roots.
+- Retained economy, portrait-margin, and reload lane — **18/18 passed**.
+- Temporary direct module geometry probe — **1/1 passed** at 320/393px large
+  text; removed before commit. Inspected screenshots:
+  `output/playwright/round-232/jobs-market-320-32.png`,
+  `jobs-market-info-320-32.png`, `roi-compact-320-32.png`,
+  `roi-compare-320-32.png`, `module-probe-320-32.png`, plus 393px variants.
+- Canonical full verification was not run; independent Verifier owns that gate.
+
+## Important architectural decisions
+
+- No simulation, economy, save, command, or route changes. CSS uses the existing
+  market-choice legacy probe's reserved heading footprint and explicit rows;
+  action controls remain in the existing command deck.
+- Closed ROI is intentionally one line because the card already has a fixed
+  44px action row. Compare remains the only place for detailed net/hour,
+  accounting, and uncertainty text.
+- Info closes by removing the native `details[open]` state and restoring focus
+  to its summary; it does not add a page or scroll container.
+
+## Known limitations and risks
+
+- The dashboard rate window and quote-bounded ROI limitations described in the
+  Round 231 handoff remain unchanged. Closed ROI can ellipsize an unusually long
+  no-payback status, while full reason text remains in Compare.
+- Full release, WebKit/native, physical performance, and the parked commercial
+  gate remain outside this candidate.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` intentionally deferred to the fresh
+  independent Verifier under the sequential protocol.
+- Full-release commercial verification and hosted publication remain outside
+  this candidate.
+
+## Exact candidate handoff
+
+- Candidate SHA: assigned by the final semantic commit and returned separately.
+- Worktree must be clean after commit; parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Current candidate handoff — Round 231 Live Economy Dashboard + Upgrade ROI
 
 Implementation base: b03e024c1bb392a50762cbf7ba5741ed8a8dbec5. Candidate SHA

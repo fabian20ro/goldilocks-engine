@@ -30664,6 +30664,26 @@ html[data-text-scale="large"] .cast-member-trust {
   line-height: 1.35;
 }
 
+.economy-info-close {
+  display: block;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0 0 0.45rem auto;
+  padding: 4px 10px;
+  border: 1px solid #536b86;
+  border-radius: 0.35rem;
+  background: #162438;
+  color: #f5efe5;
+  font: inherit;
+  cursor: pointer;
+}
+
+.economy-info-close:hover,
+.economy-info-close:focus-visible {
+  border-color: #e7b45b;
+  color: #fff5df;
+}
+
 .economy-info-popover p {
   margin: 0 0 0.45rem;
 }
@@ -31197,5 +31217,348 @@ html[data-text-scale="large"]
     justify-self: start;
     font-size: 14px;
     line-height: 1;
+  }
+}
+
+/* Round 232: keep the live dashboard inside the established compact deck.
+ * Market-choice Jobs has a hidden legacy dispatch probe, so the dashboard is
+ * a heading-band readout rather than an extra grid row. Queue actions keep the
+ * full selected-card width; the broad dispatch-card column rule must not make
+ * Queue 1 a 48px sliver. */
+.jobs-content .jobs-metric-strip + .job-actions {
+  margin-top: 0;
+}
+
+.selected-dispatch > .selected-workload-actions {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.selected-dispatch > .selected-workload-actions.has-opening-funding-shortcut {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.selected-dispatch > .selected-workload-actions > .queue-one {
+  width: 100%;
+  min-width: 0;
+}
+
+.disclosure-summary-compact {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upgrade-roi-compact-line {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem;
+}
+
+.upgrade-roi-compact-line span {
+  min-width: 0;
+  overflow: hidden;
+  color: #9eafc4;
+  font-size: 0.52rem;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upgrade-roi-compact-line strong {
+  min-width: 0;
+  overflow: hidden;
+  color: #f6d58b;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.58rem;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upgrade-impact-summary .upgrade-impact-context {
+  display: none;
+}
+
+.upgrade-impact-summary .upgrade-impact-primary {
+  display: grid !important;
+}
+
+.upgrade-card .purchase-action > span {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .jobs-content > .workload-panel.market-choice-deck {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 48px 168px 76px 44px 90px;
+    gap: 0;
+  }
+
+  .jobs-content > .workload-panel.market-choice-deck > .section-heading {
+    grid-row: 1;
+    grid-column: 1;
+    height: 48px;
+    min-height: 48px;
+    max-height: 48px;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 2px 6px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .jobs-content > .workload-panel.market-choice-deck > .jobs-metric-strip {
+    grid-row: 1;
+    grid-column: 1;
+    z-index: 2;
+    height: 48px;
+    min-height: 48px;
+    max-height: 48px;
+    margin: 0;
+    padding: 2px;
+    background: #101a2a;
+  }
+
+  .jobs-content > .workload-panel.market-choice-deck > .market-choice-panel {
+    height: 168px;
+    max-height: 168px;
+  }
+
+  .jobs-content
+    > .workload-panel.market-choice-deck
+    > .jobs-onboarding-settlement,
+  .jobs-content
+    > .workload-panel.market-choice-deck
+    > .jobs-onboarding-settlement
+    .money-loop {
+    height: 76px;
+    min-height: 76px;
+    max-height: 76px;
+  }
+
+  .jobs-content
+    > .workload-panel.market-choice-deck
+    > .jobs-onboarding-settlement
+    .money-loop {
+    grid-template-rows: 58px 18px;
+  }
+
+  .jobs-content
+    > .workload-panel.market-choice-deck
+    > .jobs-onboarding-settlement
+    .money-loop-copy,
+  .jobs-content
+    > .workload-panel.market-choice-deck
+    > .jobs-onboarding-settlement
+    .settlement {
+    height: 58px;
+    min-height: 58px;
+    max-height: 58px;
+  }
+
+  .upgrades-content .upgrade-details > summary {
+    font-size: 0 !important;
+  }
+
+  .upgrades-content .upgrade-details > summary::after {
+    display: none !important;
+    content: none !important;
+  }
+
+  .upgrades-content .upgrade-details > summary .disclosure-summary-compact {
+    color: #f0efe8;
+    font-size: 10px;
+    line-height: 1;
+  }
+
+  .upgrades-content .upgrade-impact-summary {
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .upgrades-content .upgrade-impact-summary .upgrade-roi {
+    min-height: 0;
+  }
+
+  .upgrades-content .upgrade-impact-summary .upgrade-roi {
+    gap: 0;
+    padding: 2px 6px;
+  }
+
+  .upgrades-content .upgrade-impact-summary .upgrade-roi-compact-line {
+    height: 12px;
+    min-height: 12px;
+    max-height: 12px;
+    align-items: center;
+    overflow: hidden;
+  }
+
+  .upgrades-content .upgrade-impact-summary .upgrade-roi-compact-line > span,
+  .upgrades-content .upgrade-impact-summary .upgrade-roi-compact-line > strong {
+    font-size: 10px !important;
+    line-height: 10px !important;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .upgrade-impact-summary
+    .upgrade-roi-compact-line,
+  html[data-text-scale="large"]
+    .upgrades-content
+    .upgrade-impact-summary
+    .upgrade-roi-compact-line
+    span,
+  html[data-text-scale="large"]
+    .upgrades-content
+    .upgrade-impact-summary
+    .upgrade-roi-compact-line
+    strong {
+    font-size: 9px;
+    line-height: 1;
+  }
+
+  .upgrades-content .upgrade-card .purchase-action {
+    font-size: 10px;
+    line-height: 1;
+  }
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) and (min-width: 351px) {
+  .jobs-content .selected-dispatch > .selected-workload-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .jobs-content
+    .selected-dispatch
+    > .selected-workload-actions.has-opening-funding-shortcut {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+html[data-text-scale="large"]
+  .upgrades-content
+  .rig-store-panel
+  .upgrade-card-heading
+  > div:first-child {
+  display: grid;
+  grid-template-rows: 16px 20px;
+  align-content: center;
+  min-height: 50px;
+  overflow: hidden;
+}
+
+html[data-text-scale="large"]
+  .upgrades-content
+  .rig-store-panel
+  .upgrade-card-heading
+  .equipment-state {
+  overflow: hidden;
+  font-size: 9px;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-text-scale="large"]
+  .upgrades-content
+  .rig-store-panel
+  .upgrade-card-heading
+  h3 {
+  max-height: 20px;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.05;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-text-scale="large"]
+  .upgrades-content
+  .upgrade-inventory-section
+  .upgrade-card-heading
+  > div:first-child {
+  display: grid;
+  grid-template-rows: 13px 18px;
+  align-content: center;
+  min-height: 32px;
+  overflow: hidden;
+}
+
+html[data-text-scale="large"]
+  .upgrades-content
+  .upgrade-inventory-section
+  .upgrade-card-heading
+  .equipment-state {
+  overflow: hidden;
+  font-size: 8px;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-text-scale="large"]
+  .upgrades-content
+  .upgrade-inventory-section
+  .upgrade-card-heading
+  h3 {
+  max-height: 18px;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.05;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) {
+  html[data-text-scale="large"]
+    .jobs-content
+    > .workload-panel.market-choice-deck {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 64px 170px 82px 44px 90px;
+    gap: 0;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    > .workload-panel.market-choice-deck
+    > .section-heading {
+    grid-column: 1;
+    height: 64px;
+    min-height: 64px;
+    max-height: 64px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    > .workload-panel.market-choice-deck
+    > .jobs-metric-strip {
+    grid-column: 1;
+    height: 64px;
+    min-height: 64px;
+    max-height: 64px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    > .workload-panel.market-choice-deck
+    > .jobs-onboarding-settlement {
+    height: 82px;
+    min-height: 82px;
+    max-height: 82px;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    > .workload-panel.market-choice-deck
+    > .market-choice-panel {
+    height: 170px;
+    max-height: 170px;
   }
 }
