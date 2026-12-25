@@ -1992,6 +1992,18 @@
         ".agent/verification/round-228.md"
       ],
       "note": "The cast/rival disclosure is visible above the retained Career pager on every Career state. At 320/393px it adds 42/38px of fixed-deck region overflow and places Career Run/Apply controls below the bottom navigation."
+    },
+    {
+      "id": "V-229-001",
+      "match": { "exact": ["V-229-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/styles.css",
+        "tests/e2e/verifier-round-229-adversarial.spec.ts",
+        ".agent/verification/round-229.md"
+      ],
+      "note": "Round 229 restores the fixed Career deck, but the cast Info summary remains 30px and the active-rival Info disclosure is 34px at large text, below the 44 CSS-pixel actionable-control contract."
     }
   ],
   "supersededProbes": [
