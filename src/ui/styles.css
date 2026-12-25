@@ -14496,6 +14496,108 @@ html[data-text-scale="large"] .upgrade-impact-details summary {
   }
 }
 
+/* Full scene view uses the existing hero click as its optional discovery
+ * surface. It is a temporary viewer, so it never changes the command deck or
+ * adds a permanent action row. */
+.workshop-art-viewer {
+  position: fixed;
+  z-index: 120;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: max(0.75rem, env(safe-area-inset-top))
+    max(0.75rem, env(safe-area-inset-right))
+    max(0.75rem, env(safe-area-inset-bottom))
+    max(0.75rem, env(safe-area-inset-left));
+  background: rgb(5 8 18 / 88%);
+  backdrop-filter: blur(0.22rem);
+}
+
+.workshop-art-viewer-card {
+  display: grid;
+  width: min(1120px, 100%);
+  max-height: calc(100vh - 1.5rem);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--world-accent) 70%, #40536d);
+  border-radius: 0.75rem;
+  background: #0e1726;
+  box-shadow:
+    0 0.35rem 0 #050812,
+    0 1.5rem 4rem rgb(0 0 0 / 54%),
+    inset 0 0 1.5rem var(--world-glow);
+}
+
+.workshop-art-viewer-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.62rem 0.75rem;
+  border-bottom: 1px solid #40536d;
+}
+
+.workshop-art-viewer-heading h2 {
+  margin: 0.1rem 0 0;
+  color: #f5efe5;
+  font-size: clamp(0.9rem, 3vw, 1.25rem);
+  line-height: 1;
+}
+
+.workshop-art-viewer-close {
+  flex: 0 0 auto;
+  min-width: 4.5rem;
+  min-height: 2.75rem;
+}
+
+.workshop-art-viewer-figure {
+  display: grid;
+  min-height: 0;
+  margin: 0;
+  padding: 0.65rem;
+  gap: 0.4rem;
+  background: #07111f;
+}
+
+.workshop-art-viewer-figure img {
+  display: block;
+  width: 100%;
+  max-height: calc(100vh - 8rem);
+  object-fit: contain;
+  border: 1px solid #40536d;
+  border-radius: 0.45rem;
+  background: #0c1422;
+}
+
+.workshop-art-viewer-figure figcaption {
+  color: #b6dce4;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.58rem;
+  line-height: 1.25;
+  text-align: center;
+}
+
+@media (max-width: 31rem) {
+  .workshop-art-viewer {
+    padding: max(0.35rem, env(safe-area-inset-top))
+      max(0.35rem, env(safe-area-inset-right))
+      max(0.35rem, env(safe-area-inset-bottom))
+      max(0.35rem, env(safe-area-inset-left));
+  }
+
+  .workshop-art-viewer-heading {
+    padding: 0.5rem;
+  }
+
+  .workshop-art-viewer-figure {
+    padding: 0.35rem;
+  }
+
+  .workshop-art-viewer-figure img {
+    max-height: calc(100vh - 7.5rem);
+  }
+}
+
 html[data-text-scale="large"] .build-content > .workstation-stage {
   display: block;
   height: 96px;

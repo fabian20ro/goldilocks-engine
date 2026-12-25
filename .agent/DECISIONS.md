@@ -3595,3 +3595,22 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   safe central composition and no network dependency. Existing 320/393 layout,
   large-text, reload, and stage-transition contracts remain the acceptance
   boundary.
+
+## D-144 — Round 225 refinement keeps scene inspection optional and legible
+
+- **Art boundary:** Research Studio visibly includes a collaborator at the
+  second workstation; Local Laboratory visibly includes researchers, server
+  banks, and a test station. The protagonist and distinctive cream/dark tower
+  with orange front fan remain foreground anchors. Both are original local
+  imagegen edits of the Round 225 scene direction; no external IP, logos, or
+  readable third-party text is introduced.
+- **Viewer boundary:** The existing workstation Inspect button is also the
+  optional full-art discovery surface. It opens a temporary shell-level dialog
+  with the earned stage label and one short caption; no permanent CTA row,
+  route, spoiler, save field, or simulation command is added. Close, Escape,
+  backdrop touch, and focus return are the only exits.
+- **Motion/lifecycle boundary:** The viewer uses the same local bundled asset
+  after reload/offline startup. Stage arrival and ambient light motion remain
+  presentation-only and stop under the in-app motion toggle or reduced-motion
+  media preference; the viewer itself does not animate or mutate simulation
+  time.

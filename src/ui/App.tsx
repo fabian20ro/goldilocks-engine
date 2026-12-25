@@ -193,7 +193,7 @@ import {
 import { ResearchView } from "./ResearchView";
 import { LaboratoryView } from "./LaboratoryView";
 import { WorldView } from "./WorldView";
-import { selectWorkshopStage } from "./workshopStage";
+import { selectWorkshopStage, type WorkshopStageId } from "./workshopStage";
 import { selectProgressionDisclosure } from "./progressionDisclosure";
 import { ProgressionDiscoveryMap } from "./progressionDiscoveryMap";
 // Inline the small local hero so the offline shell never depends on a late
@@ -287,22 +287,17 @@ function readInitialPwaUpdate(): PwaUpdateAvailableDetail | null {
 function WorkstationHero({
   state,
   onInspect,
+  onOpenArtwork,
   variant = "stage",
 }: {
   state: SimulationState;
   onInspect: () => void;
+  onOpenArtwork: () => void;
   variant?: "header" | "stage";
 }) {
   const workshopStage = selectWorkshopStage(state);
   const progression = selectProgressionDisclosure(state);
-  const stageArt =
-    workshopStage.id === "bedroom"
-      ? workshopArt
-      : workshopStage.id === "expansion"
-        ? workshopExpansionArt
-        : workshopStage.id === "research"
-          ? workshopResearchArt
-          : workshopLaboratoryArt;
+  const stageArt = workshopStageArtwork(workshopStage.id);
   const processSlots = state.slots.filter(
     (slot) => getSlot(slot.slotId).type === "process",
   );
@@ -414,8 +409,12 @@ function WorkstationHero({
       <button
         type="button"
         className="workstation-visual-button"
-        onClick={onInspect}
+        onClick={() => {
+          onInspect();
+          onOpenArtwork();
+        }}
         aria-label="Inspect workstation state"
+        title="Open full scene"
       >
         <span className="workshop-art-status" aria-hidden="true">
           <i>{phase}</i>
@@ -521,6 +520,91 @@ function WorkstationHero({
         </span>
       </div>
     </section>
+  );
+}
+
+function workshopStageArtwork(stageId: WorkshopStageId): string {
+  switch (stageId) {
+    case "bedroom":
+      return workshopArt;
+    case "expansion":
+      return workshopExpansionArt;
+    case "research":
+      return workshopResearchArt;
+    case "laboratory":
+      return workshopLaboratoryArt;
+  }
+}
+
+function WorkshopArtViewer({
+  state,
+  onClose,
+}: {
+  state: SimulationState;
+  onClose: () => void;
+}) {
+  const stage = selectWorkshopStage(state);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    closeRef.current?.focus();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      onClose();
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
+  return (
+    <div
+      className={`workshop-art-viewer viewer-stage-${stage.id}`}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="workshop-art-viewer-title"
+      aria-describedby="workshop-art-viewer-caption"
+      data-testid="workshop-art-viewer"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div className="workshop-art-viewer-card">
+        <div className="workshop-art-viewer-heading">
+          <div>
+            <span className="eyebrow">Earned scene</span>
+            <h2 id="workshop-art-viewer-title">{stage.label}</h2>
+          </div>
+          <button
+            ref={closeRef}
+            type="button"
+            className="secondary-action workshop-art-viewer-close"
+            onClick={onClose}
+            aria-label="Close full scene"
+          >
+            Close
+          </button>
+        </div>
+        <figure className="workshop-art-viewer-figure">
+          <img
+            src={workshopStageArtwork(stage.id)}
+            alt={`Goldilocks Engine ${stage.label} scene`}
+            width="2172"
+            height="724"
+            decoding="async"
+          />
+          <figcaption id="workshop-art-viewer-caption">
+            {stage.id === "bedroom"
+              ? "The original desk and computer begin the run."
+              : stage.id === "expansion"
+                ? "The rig grows into a hands-on GPU bench."
+                : stage.id === "research"
+                  ? "Research turns the room into a working studio."
+                  : "The local lab makes the original computer part of a larger system."}
+          </figcaption>
+        </figure>
+      </div>
+    </div>
   );
 }
 
@@ -2311,6 +2395,7 @@ function BuildView({
   onCancelPlacement,
   onDragStart,
   onInstall,
+  onOpenArtwork,
   reducedMotion,
   timeSpeed,
   secondaryControls,
@@ -2334,6 +2419,7 @@ function BuildView({
     fromSlotId?: string,
   ) => void;
   onInstall: (slotId: string) => void;
+  onOpenArtwork: () => void;
   reducedMotion: boolean;
   timeSpeed: TimeSpeed;
   secondaryControls: ReactNode;
@@ -2427,6 +2513,7 @@ function BuildView({
       <WorkstationHero
         state={state}
         onInspect={() => onSelectStage(selectedStageId)}
+        onOpenArtwork={onOpenArtwork}
       />
       <FirstSessionGuide presentation={onboarding} currentTab="build" />
       <section
@@ -9720,8 +9807,27 @@ export function App() {
   const [pwaUpdate, setPwaUpdate] = useState<PwaUpdateAvailableDetail | null>(
     readInitialPwaUpdate,
   );
+  const [workshopArtViewerOpen, setWorkshopArtViewerOpen] = useState(false);
   const progressToastTimerRef = useRef<number | null>(null);
   const progressStateRef = useRef<SimulationState | null>(null);
+  const workshopArtViewerOriginRef = useRef<HTMLElement | null>(null);
+
+  const openWorkshopArtViewer = useCallback(() => {
+    workshopArtViewerOriginRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    setWorkshopArtViewerOpen(true);
+  }, []);
+
+  const closeWorkshopArtViewer = useCallback(() => {
+    setWorkshopArtViewerOpen(false);
+    const origin = workshopArtViewerOriginRef.current;
+    workshopArtViewerOriginRef.current = null;
+    requestAnimationFrame(() => {
+      if (origin?.isConnected) origin.focus();
+    });
+  }, []);
 
   useEffect(() => {
     const onPwaUpdateState = (event: Event): void => {
@@ -10689,6 +10795,7 @@ export function App() {
               onCancelPlacement={() => clearPlacement(true)}
               onDragStart={onDragStart}
               onInstall={onInstall}
+              onOpenArtwork={openWorkshopArtViewer}
               reducedMotion={reducedMotion}
               timeSpeed={timeSpeed}
               secondaryControls={secondaryControls}
@@ -10788,6 +10895,10 @@ export function App() {
           ) : null}
         </main>
       </div>
+
+      {workshopArtViewerOpen ? (
+        <WorkshopArtViewer state={state} onClose={closeWorkshopArtViewer} />
+      ) : null}
 
       <span id="primary-nav-overflow-hint" className="visually-hidden">
         The eight primary destinations stay in a stable order. On narrow

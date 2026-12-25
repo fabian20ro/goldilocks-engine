@@ -1,3 +1,76 @@
+# Current candidate handoff — Round 225 world identity refinement
+
+Implementation base: `be580a1886daa3b72c38b77266c28becf2c0c016`. Candidate SHA
+is assigned at commit; independent Verifier review and publication remain
+pending.
+
+## Implemented behavior summary
+
+- Refines the earned-world panorama set with original locally generated art:
+  Bedroom rig, GPU bench, Research studio with a visible collaborator, and
+  Local lab with two researchers, server banks, and the original computer
+  visibly retained in-frame at every stage.
+- Adds a temporary unobstructed full-scene viewer from the existing hero
+  Inspect control. It has a stage label, one minimal caption, local bundled
+  art, Escape/backdrop/Close touch exits, and focus return to the originating
+  control. No permanent CTA row, route, spoiler, save field, or economy path.
+- Moves the viewer to the shell stacking context so the header and bottom rail
+  cannot cover the scene. Existing stage shell accents, arrival art remount,
+  ambient sweep, reduced-motion behavior, offline asset bundling, and all
+  command-deck contracts remain intact.
+
+## Plan requirements covered
+
+- Plan §§20–22: unmistakable earned visual identity, larger staffed world,
+  readable portrait composition, progressive disclosure, and restrained
+  presentation motion.
+- D-040/D-045/D-143 plus the Round 225 refinement boundary: original art,
+  continuous protagonist/computer anchor, no purple/neon-green/emoji surface,
+  optional art inspection without navigation regression, and no locked-stage
+  spoilers.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck
+npm run lint -- --max-warnings 0
+npx prettier --check src/ui/App.tsx src/ui/styles.css tests/e2e/round-225-world-identity.spec.ts .agent/DECISIONS.md .agent/HANDOFF.md
+npx vitest run --coverage=false src/ui/workshopStage.test.ts
+E2E_PORT=4285 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-225-world-identity.spec.ts --config=playwright.config.ts --reporter=line
+E2E_PORT=4286 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-138-workshop-stages.spec.ts tests/e2e/round-136-visual-art.spec.ts tests/e2e/progression-disclosure.spec.ts --config=playwright.config.ts --reporter=line
+npm run build:pages
+git diff --check
+```
+
+The focused Playwright server needed local-process escalation for loopback
+binding in this sandbox. Browser files use the ignored repository-local cache.
+Canonical development verification remains deferred to the fresh Verifier.
+
+## Art provenance and evidence
+
+- Bedroom and GPU bench are the original Round 225 local imagegen outputs.
+- Research studio and Local lab are original imagegen edits of the Round 225
+  scene direction, regenerated to make the collaborator/researchers and the
+  distinctive cream/dark/orange-fan computer unmistakable. No external IP,
+  logos, or readable third-party text is used.
+- Art-only, full art-viewer, and full interface captures for all four stages
+  are in `output/playwright/round-225/world-{bedroom,expansion,research,laboratory}-art-393.png`,
+  `world-{bedroom,expansion,research,laboratory}-viewer-393.png`, and
+  `world-{bedroom,expansion,research,laboratory}-393.png`; the
+  320px/200%/reduced-motion capture is
+  `world-laboratory-320-large-reduced.png`.
+
+## Known limitations and checks not run
+
+- `./scripts/verify --profile=development` is intentionally deferred to the
+  independent Verifier under the sequential protocol.
+- WebKit/native/performance M7B lanes and hosted publication remain outside
+  this development candidate under D-044.
+
+---
+
 # Candidate handoff — Round 224 fixed Jobs deck composition
 
 Implementation base: `fa43e96ff3cc2cf719d6caa3e332af205bb07321`. Development

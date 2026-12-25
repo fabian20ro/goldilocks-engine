@@ -120,6 +120,34 @@ test("each earned stage has its own local artwork and shell identity", async ({
         ),
     );
     await expect(hero.locator(".workshop-art-bay")).toBeVisible();
+    const sceneTrigger = hero.getByRole("button", {
+      name: "Inspect workstation state",
+    });
+    await sceneTrigger.focus();
+    await sceneTrigger.click();
+    const viewer = page.getByTestId("workshop-art-viewer");
+    await expect(viewer).toBeVisible();
+    await expect(viewer.locator("img")).toHaveAttribute(
+      "alt",
+      /Goldilocks Engine .* scene/,
+    );
+    await viewer.locator("img").screenshot({
+      path: `output/playwright/round-225/world-${id}-art-393.png`,
+      animations: "disabled",
+    });
+    await page.screenshot({
+      path: `output/playwright/round-225/world-${id}-viewer-393.png`,
+      animations: "disabled",
+    });
+    if (id === "expansion") {
+      await viewer.getByRole("button", { name: "Close full scene" }).click();
+    } else if (id === "research") {
+      await viewer.click({ position: { x: 1, y: 1 } });
+    } else {
+      await page.keyboard.press("Escape");
+    }
+    await expect(viewer).toHaveCount(0);
+    await expect(sceneTrigger).toBeFocused();
     await page.screenshot({
       path: `output/playwright/round-225/world-${id}-393.png`,
       animations: "disabled",
