@@ -8246,1140 +8246,1166 @@ export function CareerView({
     <>
       <RivalEventCue state={state} />
       <SurfacePager label="Career" initialPage={1}>
-      <section className="panel career-overview" aria-labelledby="career-title">
-        <div className="section-heading career-overview-heading">
-          <div>
-            <span className="eyebrow">Bedroom Developer / finite evenings</span>
-            <h2 id="career-title">Career loop</h2>
-          </div>
-          <div className="career-overview-heading-actions">
-            <span
-              className={career.exitAchieved ? "equipment-state" : "counter"}
-            >
-              {career.exitAchieved
-                ? "EXIT READY"
-                : `Night ${career.schedule.day}`}
-            </span>
-            <div
-              className="career-specialization-banner"
-              aria-label="Career path"
-              data-testid="career-specialization-banner"
-            >
-              <span className="career-path-chip-label">
-                {currentSpecialization?.name ?? "Generalist"}
-              </span>
-              <button
-                ref={specializationTriggerRef}
-                type="button"
-                className="secondary-action career-specialization-trigger"
-                disabled={currentSpecialization !== null}
-                aria-expanded={specializationOverlayOpen}
-                aria-label={
-                  currentSpecialization
-                    ? `Career path locked to ${currentSpecialization.name} for this run`
-                    : specializationAvailable
-                      ? "Choose your path"
-                      : `Path locked until ${CAREER_SPECIALIZATION_UNLOCK_EVENINGS} completed evenings`
-                }
-                title={
-                  currentSpecialization
-                    ? `${currentSpecialization.name} · locked this run`
-                    : specializationAvailable
-                      ? "Choose your path"
-                      : `Unlocks after ${CAREER_SPECIALIZATION_UNLOCK_EVENINGS} completed evenings`
-                }
-                onClick={() => setSpecializationOverlayOpen(true)}
-              >
-                <span aria-hidden="true">Path</span>
-                <span className="visually-hidden">
-                  {currentSpecialization
-                    ? "Locked this run"
-                    : specializationAvailable
-                      ? "Choose your path"
-                      : "Path locked"}
-                </span>
-              </button>
-            </div>
-          </div>
-        </div>
-        <p className="career-objective" data-testid="career-objective">
-          <strong>Tonight:</strong> draft up to four hours; idle time earns
-          nothing.
-          <span className="visually-hidden">
-            Spend one four-hour evening on cash, a Cup entry, Deskflow, or
-            maintenance. Idle time creates no career income or progress.
-          </span>
-        </p>
-        {activePrestigeSignal ? (
-          <p className="prestige-signal" role="status">
-            <strong>Lesson lens:</strong> {activePrestigeSignal}
-          </p>
-        ) : null}
-        <dl
-          className="career-quick-resources"
-          aria-label="Tonight's Career resources"
+        <section
+          className="panel career-overview"
+          aria-labelledby="career-title"
         >
-          <div>
-            <dt>Cash</dt>
-            <dd>{compactMoney(state.resources.money)}</dd>
-          </div>
-          <div>
-            <dt>Savings</dt>
-            <dd>{compactMoney(career.savings)}</dd>
-          </div>
-          <div>
-            <dt>Tonight</dt>
-            <dd>{scheduledDraftHours.toFixed(2)} / 4.00h</dd>
-          </div>
-          <div>
-            <dt>Constraint</dt>
-            <dd>{state.metrics.dominantBottleneck}</dd>
-          </div>
-        </dl>
-        <DecisionSummary
-          decision={presentCareerDecision(
-            state,
-            scheduledDraftHours,
-            eveningProjection,
-            isRunBlocked,
-          )}
-        />
-        {specializationOverlayOpen ? (
-          <div className="career-strategy-overlay">
-            <DetailsSurface
-              title="Choose your Career path"
-              glyph={careerGlyph("product")}
-              onClose={() => {
-                setSpecializationOverlayOpen(false);
-                requestAnimationFrame(() =>
-                  specializationTriggerRef.current?.focus(),
-                );
-              }}
-              returnFocus={specializationTriggerRef}
-            >
-              <CareerSpecializationChooser
-                state={state}
-                command={command}
-                onClose={() => setSpecializationOverlayOpen(false)}
-              />
-            </DetailsSurface>
-          </div>
-        ) : null}
-      </section>
-
-      <CareerDisclosure eyebrow="Living cast" title="People & active rivals">
-        <CastRivalryPanel state={state} />
-      </CareerDisclosure>
-
-      <section
-        className="panel evening-panel career-composer"
-        aria-labelledby="evening-title"
-      >
-        <div className="section-heading">
-          <div>
-            <span className="eyebrow">Player-authored schedule</span>
-            <h2 id="evening-title">Career loop</h2>
-            <p className="section-note">Tonight's four hours</p>
-          </div>
-          <strong className="store-money" data-testid="career-unallocated">
-            {Math.max(0, 4 - scheduledDraftHours).toFixed(2)}h open
-          </strong>
-        </div>
-        <div className="career-route-list">
-          {bedroomCareerRoutes.map((route, index) => {
-            const projection = routeProjections[index]!;
-            return (
-              <div className="career-route" key={route.id}>
-                <div className="career-route-summary">
-                  <span>
-                    <strong>
-                      <DecorativeGlyph>{careerGlyph(route.id)}</DecorativeGlyph>{" "}
-                      {route.name}
-                    </strong>
-                    <span className="career-allocation">
-                      {scheduleDraft[route.id].toFixed(2)}h allocated
-                    </span>
-                  </span>
-                  <p>
-                    <strong>Benefit:</strong> {route.primaryBenefit}
-                  </p>
-                  <p>
-                    <strong>Tradeoff:</strong> {route.opportunityCost}
-                  </p>
-                  <button
-                    type="button"
-                    className="secondary-action career-details-action"
-                    aria-expanded={detailRoute?.id === route.id}
-                    onClick={(event) => {
-                      routeDetailsOriginRef.current = event.currentTarget;
-                      setRouteDetails(route.id);
-                    }}
-                  >
-                    {route.name} details
-                  </button>
-                </div>
-                <p
-                  className="career-route-projection"
-                  data-testid={`career-projection-${route.id}`}
-                >
-                  <strong>Estimate · {projection.hours.toFixed(2)}h:</strong>{" "}
-                  {careerProjectionOutcome(route.id, projection, (amount) =>
-                    formatCareerProjectionCurrency(projection, amount),
-                  )}
-                  {projection.hours > 0
-                    ? ` · ${formatCareerProjectionCurrency(
-                        projection,
-                        projection.configuredCost,
-                      )} configured cost`
-                    : " · assign time to estimate costs"}
-                </p>
-                <span className="career-route-constraint">
-                  <DecorativeGlyph>{glyphs.status.warning}</DecorativeGlyph>{" "}
-                  {projection.constraint}
-                </span>
-                <span className="career-hours-control">
-                  <span
-                    className="hour-tokens"
-                    aria-label={`${route.name} hour allocation tokens`}
-                  >
-                    {[1, 2, 3, 4].map((hour) => (
-                      <button
-                        key={hour}
-                        type="button"
-                        className={
-                          scheduleDraft[route.id] >= hour ? "filled" : ""
-                        }
-                        aria-label={`Allocate ${hour} hours to ${route.name}`}
-                        aria-pressed={scheduleDraft[route.id] === hour}
-                        onClick={() => onScheduleDraftChange(route.id, hour)}
-                      >
-                        {scheduleDraft[route.id] >= hour ? "●" : "○"}
-                      </button>
-                    ))}
-                  </span>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min="0"
-                    max="4"
-                    step="0.25"
-                    value={scheduleDraft[route.id]}
-                    aria-label={`${route.name} evening hours`}
-                    onChange={(event) =>
-                      onScheduleDraftChange(
-                        route.id,
-                        event.currentTarget.valueAsNumber,
-                      )
-                    }
-                  />
-                </span>
-              </div>
-            );
-          })}
-        </div>
-        {detailRoute && detailProjection && detailMetrics ? (
-          <DetailsSurface
-            title={detailRoute.name}
-            glyph={careerGlyph(detailRoute.id)}
-            onClose={() => setRouteDetails(null)}
-            returnFocus={routeDetailsOriginRef}
-          >
-            <p>{detailRoute.description}</p>
-            <dl className="career-detail-grid">
-              <div>
-                <dt>Primary benefit</dt>
-                <dd>{detailRoute.primaryBenefit}</dd>
-              </div>
-              <div>
-                <dt>Opportunity cost</dt>
-                <dd>{detailRoute.opportunityCost}</dd>
-              </div>
-              <div>
-                <dt>Availability / unlock</dt>
-                <dd>{careerRouteRequirement(detailRoute.id)}</dd>
-              </div>
-              <div>
-                <dt>Exact estimate at {detailProjection.hours.toFixed(2)}h</dt>
-                <dd>
-                  {exactMoney(detailProjection.gross)} gross ·{" "}
-                  {exactMoney(detailProjection.operatingCost)} operating ·{" "}
-                  {exactMoney(detailProjection.electricityCost)} electricity ·{" "}
-                  {exactMoney(detailProjection.economicNet)} economic net
-                </dd>
-              </div>
-              <div>
-                <dt>Rig / model effect</dt>
-                <dd>
-                  {getHardware(state.hardwareId).name} · {activeTier.name} ·{" "}
-                  {career.quantization.toUpperCase()} ·{" "}
-                  {detailMetrics.latencySeconds.toFixed(2)}s latency ·{" "}
-                  {(detailMetrics.reliability * 100).toFixed(1)}% reliability
-                </dd>
-              </div>
-              <div>
-                <dt>Evidence qualification</dt>
-                <dd>
-                  {detailRoute.id === "competition"
-                    ? `${(career.evaluation.coverage * 100).toFixed(0)}% private coverage; ${career.evaluation.privateAssessment} assessment. Coverage narrows risk but never guarantees a private result.`
-                    : detailRoute.id === "product"
-                      ? `${(career.evaluation.distributionShiftRisk * 100).toFixed(0)}% modeled shift risk; released service can still add debt or a reliability incident.`
-                      : "This is a configuration-derived estimate. Exact configured costs and settled amounts remain in Inspect and the ledger."}
-                </dd>
-              </div>
-            </dl>
-          </DetailsSurface>
-        ) : null}
-        <div className="career-actions">
-          <button
-            type="button"
-            className="primary-action career-run-action"
-            disabled={isRunBlocked}
-            aria-busy={isRunBlocked || undefined}
-            aria-describedby={
-              hasDurablePersistenceFailure
-                ? "career-persistence-recovery"
-                : undefined
-            }
-            onClick={onRunScheduledEvening}
-          >
-            Run scheduled evening
-          </button>
-          <button
-            type="button"
-            className="secondary-action career-offline-action"
-            onClick={onApplySafeOfflinePolicyNow}
-          >
-            Apply safe offline policy now
-          </button>
-          <p className="career-run-status" data-testid="career-run-status">
-            <strong>
-              Scheduled: {scheduledDraftHours.toFixed(2)}h / 4.00h.
-            </strong>{" "}
-            {Math.max(0, 4 - scheduledDraftHours).toFixed(2)}h unallocated.{" "}
-            {runStatus}
-          </p>
-        </div>
-        {hasDurablePersistenceFailure ? (
-          <p
-            id="career-persistence-recovery"
-            className="career-schedule-feedback"
-            role="status"
-          >
-            <strong>Saving is temporarily unavailable.</strong> This tab is
-            retrying the latest Worker state. Keep it open and free storage; a
-            submitted evening stays locked until its result is stored.
-          </p>
-        ) : null}
-        {workerScheduleRejection ? (
-          <p className="career-schedule-feedback" role="status">
-            <strong>Worker rejected the scheduled evening:</strong>{" "}
-            {workerScheduleRejection}
-          </p>
-        ) : null}
-        {completionFeedback ? (
-          <section
-            className="career-completion-feedback"
-            aria-label="Latest evening result"
-            role="status"
-          >
-            <div className="section-heading compact">
-              <div>
-                <span className="eyebrow">Completed locally</span>
-                <h2>Night {completionFeedback.evening} result</h2>
-              </div>
-              <span className="equipment-state">READY</span>
-            </div>
-            <dl>
-              <div>
-                <dt>Hours</dt>
-                <dd>{completionFeedback.projection.hours.toFixed(2)}h used</dd>
-              </div>
-              <div>
-                <dt>Money / progress</dt>
-                <dd>
-                  {completionFeedback.projection.cashChange >= 0 ? "+" : ""}
-                  {completionMoney(
-                    completionFeedback.projection.cashChange,
-                  )} ·{" "}
-                  {careerProgressSummary(
-                    completionFeedback.projection,
-                    completionMoney,
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt>Electricity / operating</dt>
-                <dd>
-                  {completionMoney(
-                    completionFeedback.projection.electricityCost,
-                  )}{" "}
-                  electricity ·{" "}
-                  {completionMoney(completionFeedback.projection.operatingCost)}{" "}
-                  operating
-                </dd>
-              </div>
-              <div>
-                <dt>Constraint</dt>
-                <dd>{completionConstraint}</dd>
-              </div>
-              <div>
-                <dt>Next decision</dt>
-                <dd>{completionFeedback.nextDecision}</dd>
-              </div>
-            </dl>
-          </section>
-        ) : null}
-      </section>
-
-      <CareerDisclosure
-        eyebrow="Current progress and lifetime totals"
-        title="Career progress and route actions"
-      >
-        <section className="panel" aria-labelledby="funding-title">
-          <div className="section-heading compact">
+          <div className="section-heading career-overview-heading">
             <div>
-              <span className="eyebrow">Three funding routes</span>
-              <h2 id="funding-title">
-                Persistent work, not parallel pipelines
-              </h2>
+              <span className="eyebrow">
+                Bedroom Developer / finite evenings
+              </span>
+              <h2 id="career-title">Career loop</h2>
             </div>
-            <button
-              ref={strategyTriggerRef}
-              type="button"
-              className="secondary-action career-strategy-trigger"
-              aria-expanded={strategyOverlayOpen}
-              onClick={() => setStrategyOverlayOpen(true)}
-            >
-              Plan 3 nights
-            </button>
+            <div className="career-overview-heading-actions">
+              <span
+                className={career.exitAchieved ? "equipment-state" : "counter"}
+              >
+                {career.exitAchieved
+                  ? "EXIT READY"
+                  : `Night ${career.schedule.day}`}
+              </span>
+              <div
+                className="career-specialization-banner"
+                aria-label="Career path"
+                data-testid="career-specialization-banner"
+              >
+                <span className="career-path-chip-label">
+                  {currentSpecialization?.name ?? "Generalist"}
+                </span>
+                <button
+                  ref={specializationTriggerRef}
+                  type="button"
+                  className="secondary-action career-specialization-trigger"
+                  disabled={currentSpecialization !== null}
+                  aria-expanded={specializationOverlayOpen}
+                  aria-label={
+                    currentSpecialization
+                      ? `Career path locked to ${currentSpecialization.name} for this run`
+                      : specializationAvailable
+                        ? "Choose your path"
+                        : `Path locked until ${CAREER_SPECIALIZATION_UNLOCK_EVENINGS} completed evenings`
+                  }
+                  title={
+                    currentSpecialization
+                      ? `${currentSpecialization.name} · locked this run`
+                      : specializationAvailable
+                        ? "Choose your path"
+                        : `Unlocks after ${CAREER_SPECIALIZATION_UNLOCK_EVENINGS} completed evenings`
+                  }
+                  onClick={() => setSpecializationOverlayOpen(true)}
+                >
+                  <span aria-hidden="true">Path</span>
+                  <span className="visually-hidden">
+                    {currentSpecialization
+                      ? "Locked this run"
+                      : specializationAvailable
+                        ? "Choose your path"
+                        : "Path locked"}
+                  </span>
+                </button>
+              </div>
+            </div>
           </div>
-          {strategyOverlayOpen ? (
+          <p className="career-objective" data-testid="career-objective">
+            <strong>Tonight:</strong> draft up to four hours; idle time earns
+            nothing.
+            <span className="visually-hidden">
+              Spend one four-hour evening on cash, a Cup entry, Deskflow, or
+              maintenance. Idle time creates no career income or progress.
+            </span>
+          </p>
+          {activePrestigeSignal ? (
+            <p className="prestige-signal" role="status">
+              <strong>Lesson lens:</strong> {activePrestigeSignal}
+            </p>
+          ) : null}
+          <dl
+            className="career-quick-resources"
+            aria-label="Tonight's Career resources"
+          >
+            <div>
+              <dt>Cash</dt>
+              <dd>{compactMoney(state.resources.money)}</dd>
+            </div>
+            <div>
+              <dt>Savings</dt>
+              <dd>{compactMoney(career.savings)}</dd>
+            </div>
+            <div>
+              <dt>Tonight</dt>
+              <dd>{scheduledDraftHours.toFixed(2)} / 4.00h</dd>
+            </div>
+            <div>
+              <dt>Constraint</dt>
+              <dd>{state.metrics.dominantBottleneck}</dd>
+            </div>
+          </dl>
+          <DecisionSummary
+            decision={presentCareerDecision(
+              state,
+              scheduledDraftHours,
+              eveningProjection,
+              isRunBlocked,
+            )}
+          />
+          {specializationOverlayOpen ? (
             <div className="career-strategy-overlay">
               <DetailsSurface
-                title="Three-night Career strategy"
+                title="Choose your Career path"
                 glyph={careerGlyph("product")}
                 onClose={() => {
-                  setStrategyOverlayOpen(false);
+                  setSpecializationOverlayOpen(false);
                   requestAnimationFrame(() =>
-                    strategyTriggerRef.current?.focus(),
+                    specializationTriggerRef.current?.focus(),
                   );
                 }}
-                returnFocus={strategyTriggerRef}
+                returnFocus={specializationTriggerRef}
               >
-                <CareerStrategyPanel
+                <CareerSpecializationChooser
                   state={state}
                   command={command}
-                  scheduleDraft={scheduleDraft}
-                  scheduledDraftHours={scheduledDraftHours}
-                  onScheduleDraftChange={onScheduleDraftChange}
-                  personalGoalId={personalGoalId}
+                  onClose={() => setSpecializationOverlayOpen(false)}
                 />
               </DetailsSurface>
             </div>
           ) : null}
-          <div className="career-project-grid">
-            <article>
-              <span className="eyebrow">Freelance / cash now</span>
-              <strong>
-                {compactMoney(career.freelanceGross)} gross from{" "}
-                {career.freelanceHours.toFixed(2)}h
-              </strong>
-              <p>
-                Sensitive to the pipeline's latency and reliability. This is the
-                fastest cash route, but it does not build product progress or a
-                Cup entry.
-              </p>
-            </article>
-            <article>
-              <span className="eyebrow">One competition / reputation</span>
-              <strong>
-                {career.competition.progress.toFixed(2)} / 8.00 progress · best{" "}
-                {career.competition.bestScore.toFixed(1)}
-              </strong>
-              <p>
-                Bedroom Benchmark Cup has{" "}
-                {career.competition.overfitRisk.toFixed(2)} overfit risk. Better
-                evaluation lowers the score penalty; submitting clears the
-                current entry work without destroying the run.
-              </p>
-              <button
-                type="button"
-                className="secondary-action"
-                onClick={() => command({ type: "SUBMIT_COMPETITION" })}
-              >
-                Submit Cup entry
-              </button>
-            </article>
-            <article>
-              <span className="eyebrow">One product / durable revenue</span>
-              <strong>
-                {career.product.released
-                  ? `Released · ${compactMoney(career.product.lifetimeRevenue)} revenue`
-                  : `${career.product.buildProgress.toFixed(2)} / 8.00 build`}
-              </strong>
-              <p>
-                Deskflow Local has {career.product.serviceDebt.toFixed(2)}{" "}
-                service debt. Product hours before release build it; after
-                release they earn revenue but can add debt. Maintenance pays
-                debt down.
-              </p>
-              <button
-                type="button"
-                className="secondary-action"
-                onClick={() => command({ type: "RELEASE_PRODUCT" })}
-              >
-                Release Deskflow Local
-              </button>
-            </article>
-          </div>
         </section>
-      </CareerDisclosure>
 
-      <CareerDisclosure
-        eyebrow="Public proxy / private evidence"
-        title="Evaluation discipline"
-      >
+        <CareerDisclosure eyebrow="Living cast" title="People & active rivals">
+          <CastRivalryPanel state={state} />
+        </CareerDisclosure>
+
         <section
-          className="panel evaluation-panel"
-          aria-labelledby="evaluation-title"
+          className="panel evening-panel career-composer"
+          aria-labelledby="evening-title"
         >
-          <div className="section-heading compact">
+          <div className="section-heading">
             <div>
-              <span className="eyebrow">Public proxy / private evidence</span>
-              <h2 id="evaluation-title">Evaluation discipline</h2>
+              <span className="eyebrow">Player-authored schedule</span>
+              <h2 id="evening-title">Career loop</h2>
+              <p className="section-note">Tonight's four hours</p>
             </div>
-            <span className="counter">
-              {(career.evaluation.coverage * 100).toFixed(0)}% covered
-            </span>
+            <strong className="store-money" data-testid="career-unallocated">
+              {Math.max(0, 4 - scheduledDraftHours).toFixed(2)}h open
+            </strong>
           </div>
-          <p className="concept-note">
-            Public previews are visible benchmark proxies. Private evaluation
-            costs cash and returns an evidence band, not an exact
-            actual-capability number. Coverage reduces leakage and shifted-input
-            uncertainty but does not guarantee a result.
-          </p>
-          <dl className="evaluation-stat-grid" aria-label="Evaluation evidence">
-            <div>
-              <dt>Public score</dt>
-              <dd>
-                {career.evaluation.publicScore === null
-                  ? "Not run"
-                  : career.evaluation.publicScore.toFixed(1)}
-              </dd>
-            </div>
-            <div>
-              <dt>Private assessment</dt>
-              <dd>{career.evaluation.privateAssessment}</dd>
-            </div>
-            <div>
-              <dt>Leakage risk</dt>
-              <dd>{(career.evaluation.leakageRisk * 100).toFixed(0)}%</dd>
-            </div>
-            <div>
-              <dt>Shift risk</dt>
-              <dd>
-                {(career.evaluation.distributionShiftRisk * 100).toFixed(0)}%
-              </dd>
-            </div>
-            <div>
-              <dt>Reliability incidents</dt>
-              <dd>{career.evaluation.reliabilityIncidents}</dd>
-            </div>
-            <div>
-              <dt>Paid evidence</dt>
-              <dd>{exactMoney(career.evaluation.evaluationSpend)}</dd>
-            </div>
-          </dl>
-          <div className="career-actions evaluation-actions">
-            <button
-              type="button"
-              className="secondary-action"
-              aria-label="Run public benchmark preview"
-              onClick={() => command({ type: "RUN_PUBLIC_EVALUATION" })}
-            >
-              Run public preview
-            </button>
-            <button
-              type="button"
-              className="primary-action"
-              aria-label="Run paid private evaluation"
-              onClick={() => command({ type: "RUN_PRIVATE_EVALUATION" })}
-            >
-              Run private evaluation ·{" "}
-              {formatCompactCurrency(PRIVATE_EVALUATION_COST)}
-            </button>
-            <p>
-              {career.evaluation.publicEvaluations} public preview
-              {career.evaluation.publicEvaluations === 1 ? "" : "s"} ·{" "}
-              {career.evaluation.privateEvaluations} paid private sample
-              {career.evaluation.privateEvaluations === 1 ? "" : "s"}. Warnings
-              remain evidence in the causal ledger; ignoring an escalating
-              warning is a durable run decision.
-            </p>
-          </div>
-        </section>
-      </CareerDisclosure>
-
-      <CareerDisclosure eyebrow="Explicit reserves" title="Savings and costs">
-        <section className="panel" aria-labelledby="savings-title">
-          <div className="section-heading compact">
-            <div>
-              <span className="eyebrow">Explicit reserves</span>
-              <h2 id="savings-title">Savings and costs</h2>
-            </div>
-          </div>
-          <p className="concept-note">
-            All route costs are charged as configured operating cost plus local
-            electricity at $0.24/kWh. Cash cannot go below zero; unpaid costs
-            stay visible and future route income pays them first.
-          </p>
-          <div className="savings-controls">
-            <label>
-              Amount
-              <input
-                type="number"
-                inputMode="decimal"
-                min="0.001"
-                step="0.25"
-                value={savingsAmount}
-                aria-label="Savings transfer amount"
-                onChange={(event) =>
-                  setSavingsAmount(event.currentTarget.valueAsNumber)
-                }
-              />
-            </label>
-            <button
-              type="button"
-              className="secondary-action"
-              onClick={() =>
-                command({ type: "DEPOSIT_SAVINGS", amount: savingsAmount })
-              }
-            >
-              Deposit savings
-            </button>
-            <button
-              type="button"
-              className="secondary-action"
-              onClick={() =>
-                command({ type: "WITHDRAW_SAVINGS", amount: savingsAmount })
-              }
-            >
-              Withdraw savings
-            </button>
-          </div>
-        </section>
-      </CareerDisclosure>
-
-      <CareerDisclosure
-        eyebrow="Durable local models"
-        title="Model tiers and quantization"
-      >
-        <section className="panel" aria-labelledby="model-tier-title">
-          <div className="section-heading compact">
-            <div>
-              <span className="eyebrow">Durable local models</span>
-              <h2 id="model-tier-title">Model tiers and quantization</h2>
-            </div>
-          </div>
-          <p className="concept-note">
-            A tier modifies a model stage in the one current pipeline. It is not
-            a new work queue, vendor countdown, or second pipeline.
-          </p>
-          <div className="career-model-list">
-            {localModelTiers.map((tier) => {
-              const unlock = localModelTierUnlockProgress(state, tier.id);
-              const active = career.activeModelTierId === tier.id;
+          <div className="career-route-list">
+            {bedroomCareerRoutes.map((route, index) => {
+              const projection = routeProjections[index]!;
               return (
-                <button
-                  type="button"
-                  key={tier.id}
-                  className={`${active ? "choice-card selected" : "choice-card"} ${unlock.unlocked ? "" : "locked"}`}
-                  aria-pressed={active}
-                  onClick={() =>
-                    command({
-                      type: "SELECT_LOCAL_MODEL_TIER",
-                      modelTierId: tier.id,
-                    })
-                  }
-                >
-                  <span>
-                    <strong>
-                      {tier.name} · {tier.shortName}
-                    </strong>
-                    <small>
-                      {tier.description}{" "}
-                      {formatModelTierRequirement(unlock.requirement)}
-                    </small>
+                <div className="career-route" key={route.id}>
+                  <div className="career-route-summary">
+                    <span>
+                      <strong>
+                        <DecorativeGlyph>
+                          {careerGlyph(route.id)}
+                        </DecorativeGlyph>{" "}
+                        {route.name}
+                      </strong>
+                      <span className="career-allocation">
+                        {scheduleDraft[route.id].toFixed(2)}h allocated
+                      </span>
+                    </span>
+                    <p>
+                      <strong>Benefit:</strong> {route.primaryBenefit}
+                    </p>
+                    <p>
+                      <strong>Tradeoff:</strong> {route.opportunityCost}
+                    </p>
+                    <button
+                      type="button"
+                      className="secondary-action career-details-action"
+                      aria-expanded={detailRoute?.id === route.id}
+                      onClick={(event) => {
+                        routeDetailsOriginRef.current = event.currentTarget;
+                        setRouteDetails(route.id);
+                      }}
+                    >
+                      {route.name} details
+                    </button>
+                  </div>
+                  <p
+                    className="career-route-projection"
+                    data-testid={`career-projection-${route.id}`}
+                  >
+                    <strong>Estimate · {projection.hours.toFixed(2)}h:</strong>{" "}
+                    {careerProjectionOutcome(route.id, projection, (amount) =>
+                      formatCareerProjectionCurrency(projection, amount),
+                    )}
+                    {projection.hours > 0
+                      ? ` · ${formatCareerProjectionCurrency(
+                          projection,
+                          projection.configuredCost,
+                        )} configured cost`
+                      : " · assign time to estimate costs"}
+                  </p>
+                  <span className="career-route-constraint">
+                    <DecorativeGlyph>{glyphs.status.warning}</DecorativeGlyph>{" "}
+                    {projection.constraint}
                   </span>
-                  <span className="choice-stat">
-                    {unlock.unlocked
-                      ? active
-                        ? "ACTIVE"
-                        : "SELECT"
-                      : "LOCKED"}
+                  <span className="career-hours-control">
+                    <span
+                      className="hour-tokens"
+                      aria-label={`${route.name} hour allocation tokens`}
+                    >
+                      {[1, 2, 3, 4].map((hour) => (
+                        <button
+                          key={hour}
+                          type="button"
+                          className={
+                            scheduleDraft[route.id] >= hour ? "filled" : ""
+                          }
+                          aria-label={`Allocate ${hour} hours to ${route.name}`}
+                          aria-pressed={scheduleDraft[route.id] === hour}
+                          onClick={() => onScheduleDraftChange(route.id, hour)}
+                        >
+                          {scheduleDraft[route.id] >= hour ? "●" : "○"}
+                        </button>
+                      ))}
+                    </span>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      max="4"
+                      step="0.25"
+                      value={scheduleDraft[route.id]}
+                      aria-label={`${route.name} evening hours`}
+                      onChange={(event) =>
+                        onScheduleDraftChange(
+                          route.id,
+                          event.currentTarget.valueAsNumber,
+                        )
+                      }
+                    />
                   </span>
-                </button>
+                </div>
               );
             })}
           </div>
-          <div
-            className="quantization-controls"
-            role="group"
-            aria-label="Local model quantization"
-          >
-            {(["q4", "q8"] as const).map((profile) => (
-              <button
-                type="button"
-                key={profile}
-                aria-pressed={career.quantization === profile}
-                className={
-                  career.quantization === profile
-                    ? "primary-action"
-                    : "secondary-action"
-                }
-                onClick={() => command({ type: "SET_QUANTIZATION", profile })}
-              >
-                {profile.toUpperCase()}{" "}
-                {profile === "q4"
-                  ? "fast / lower memory"
-                  : "quality / higher memory"}
-              </button>
-            ))}
-          </div>
-        </section>
-      </CareerDisclosure>
-
-      <CareerDisclosure
-        eyebrow="Bounded offline policy"
-        title="Safe freelance-only automation"
-      >
-        <section className="panel" aria-labelledby="offline-policy-title">
-          <div className="section-heading compact">
-            <div>
-              <span className="eyebrow">Bounded offline policy</span>
-              <h2 id="offline-policy-title">Safe freelance-only automation</h2>
-            </div>
-          </div>
-          <p className="concept-note">
-            Player-authored only. It can perform bounded freelance work when
-            safe; it can never buy, submit, release, schedule
-            product/competition work, or create unpaid cost. A pending player
-            schedule always wins.
-          </p>
-          <div className="offline-policy-form">
-            <label className="policy-toggle">
-              <input
-                type="checkbox"
-                checked={offlineDraft.enabled}
-                onChange={(event) => {
-                  const enabled = event.currentTarget.checked;
-                  setOfflineDraft((draft) => ({
-                    ...draft,
-                    enabled,
-                  }));
-                }}
-              />
-              Enable safe offline freelance
-            </label>
-            <label>
-              Maximum hours
-              <input
-                type="number"
-                min="0"
-                max="4"
-                step="0.25"
-                value={offlineDraft.maxHours}
-                aria-label="Offline maximum hours"
-                onChange={(event) => {
-                  const maxHours = event.currentTarget.valueAsNumber;
-                  setOfflineDraft((draft) => ({
-                    ...draft,
-                    maxHours,
-                  }));
-                }}
-              />
-            </label>
-            <label>
-              Max electricity cost
-              <input
-                type="number"
-                min="0"
-                max="5"
-                step="0.01"
-                value={offlineDraft.maxElectricityCost}
-                aria-label="Offline maximum electricity cost"
-                onChange={(event) => {
-                  const maxElectricityCost = event.currentTarget.valueAsNumber;
-                  setOfflineDraft((draft) => ({
-                    ...draft,
-                    maxElectricityCost,
-                  }));
-                }}
-              />
-            </label>
-            <label>
-              Max operating cost
-              <input
-                type="number"
-                min="0"
-                max="5"
-                step="0.01"
-                value={offlineDraft.maxOperatingCost}
-                aria-label="Offline maximum operating cost"
-                onChange={(event) => {
-                  const maxOperatingCost = event.currentTarget.valueAsNumber;
-                  setOfflineDraft((draft) => ({
-                    ...draft,
-                    maxOperatingCost,
-                  }));
-                }}
-              />
-            </label>
-            <label>
-              Minimum reliability
-              <input
-                type="number"
-                min="0.7"
-                max="0.999"
-                step="0.001"
-                value={offlineDraft.minReliability}
-                aria-label="Offline minimum reliability"
-                onChange={(event) => {
-                  const minReliability = event.currentTarget.valueAsNumber;
-                  setOfflineDraft((draft) => ({
-                    ...draft,
-                    minReliability,
-                  }));
-                }}
-              />
-            </label>
-          </div>
+          {detailRoute && detailProjection && detailMetrics ? (
+            <DetailsSurface
+              title={detailRoute.name}
+              glyph={careerGlyph(detailRoute.id)}
+              onClose={() => setRouteDetails(null)}
+              returnFocus={routeDetailsOriginRef}
+            >
+              <p>{detailRoute.description}</p>
+              <dl className="career-detail-grid">
+                <div>
+                  <dt>Primary benefit</dt>
+                  <dd>{detailRoute.primaryBenefit}</dd>
+                </div>
+                <div>
+                  <dt>Opportunity cost</dt>
+                  <dd>{detailRoute.opportunityCost}</dd>
+                </div>
+                <div>
+                  <dt>Availability / unlock</dt>
+                  <dd>{careerRouteRequirement(detailRoute.id)}</dd>
+                </div>
+                <div>
+                  <dt>
+                    Exact estimate at {detailProjection.hours.toFixed(2)}h
+                  </dt>
+                  <dd>
+                    {exactMoney(detailProjection.gross)} gross ·{" "}
+                    {exactMoney(detailProjection.operatingCost)} operating ·{" "}
+                    {exactMoney(detailProjection.electricityCost)} electricity ·{" "}
+                    {exactMoney(detailProjection.economicNet)} economic net
+                  </dd>
+                </div>
+                <div>
+                  <dt>Rig / model effect</dt>
+                  <dd>
+                    {getHardware(state.hardwareId).name} · {activeTier.name} ·{" "}
+                    {career.quantization.toUpperCase()} ·{" "}
+                    {detailMetrics.latencySeconds.toFixed(2)}s latency ·{" "}
+                    {(detailMetrics.reliability * 100).toFixed(1)}% reliability
+                  </dd>
+                </div>
+                <div>
+                  <dt>Evidence qualification</dt>
+                  <dd>
+                    {detailRoute.id === "competition"
+                      ? `${(career.evaluation.coverage * 100).toFixed(0)}% private coverage; ${career.evaluation.privateAssessment} assessment. Coverage narrows risk but never guarantees a private result.`
+                      : detailRoute.id === "product"
+                        ? `${(career.evaluation.distributionShiftRisk * 100).toFixed(0)}% modeled shift risk; released service can still add debt or a reliability incident.`
+                        : "This is a configuration-derived estimate. Exact configured costs and settled amounts remain in Inspect and the ledger."}
+                  </dd>
+                </div>
+              </dl>
+            </DetailsSurface>
+          ) : null}
           <div className="career-actions">
             <button
               type="button"
-              className="secondary-action"
-              onClick={() =>
-                command({ type: "SET_OFFLINE_POLICY", ...offlineDraft })
+              className="primary-action career-run-action"
+              disabled={isRunBlocked}
+              aria-busy={isRunBlocked || undefined}
+              aria-describedby={
+                hasDurablePersistenceFailure
+                  ? "career-persistence-recovery"
+                  : undefined
               }
+              onClick={onRunScheduledEvening}
             >
-              Save safe offline policy
+              Run scheduled evening
             </button>
             <button
               type="button"
-              className="primary-action"
+              className="secondary-action career-offline-action"
               onClick={onApplySafeOfflinePolicyNow}
             >
               Apply safe offline policy now
             </button>
+            <p className="career-run-status" data-testid="career-run-status">
+              <strong>
+                Scheduled: {scheduledDraftHours.toFixed(2)}h / 4.00h.
+              </strong>{" "}
+              {Math.max(0, 4 - scheduledDraftHours).toFixed(2)}h unallocated.{" "}
+              {runStatus}
+            </p>
           </div>
-          {career.offlinePolicy.lastReport ? (
-            <p className="offline-report" role="status">
-              Offline report:{" "}
-              {career.offlinePolicy.lastReport.appliedHours.toFixed(2)}h applied
-              · {exactMoney(career.offlinePolicy.lastReport.gross)} gross ·{" "}
-              {exactMoney(career.offlinePolicy.lastReport.configuredCost)}{" "}
-              configured cost ·{" "}
-              {exactMoney(
-                career.offlinePolicy.lastReport.gross -
-                  career.offlinePolicy.lastReport.configuredCost,
-              )}{" "}
-              net · {career.offlinePolicy.lastReport.stoppedReason}. Next:
-              review the return or adjust policy.
+          {hasDurablePersistenceFailure ? (
+            <p
+              id="career-persistence-recovery"
+              className="career-schedule-feedback"
+              role="status"
+            >
+              <strong>Saving is temporarily unavailable.</strong> This tab is
+              retrying the latest Worker state. Keep it open and free storage; a
+              submitted evening stays locked until its result is stored.
             </p>
           ) : null}
-          <div className="offline-automation-disclosure">
-            <button
-              type="button"
-              className="offline-automation-toggle"
-              aria-expanded={offlineAutomationOpen}
-              onClick={() => setOfflineAutomationOpen((open) => !open)}
+          {workerScheduleRejection ? (
+            <p className="career-schedule-feedback" role="status">
+              <strong>Worker rejected the scheduled evening:</strong>{" "}
+              {workerScheduleRejection}
+            </p>
+          ) : null}
+          {completionFeedback ? (
+            <section
+              className="career-completion-feedback"
+              aria-label="Latest evening result"
+              role="status"
             >
-              Offline Automation · Jobs / Routing / Upgrades
-            </button>
-            {offlineAutomationOpen ? (
-              <div className="offline-automation-body">
-                <div className="offline-automation-heading">
-                  <p className="concept-note">
-                    Delegates only the policies you already enabled. It never
-                    equips, activates, publishes, or resolves a sensitive
-                    decision while you are away.
-                  </p>
+              <div className="section-heading compact">
+                <div>
+                  <span className="eyebrow">Completed locally</span>
+                  <h2>Night {completionFeedback.evening} result</h2>
+                </div>
+                <span className="equipment-state">READY</span>
+              </div>
+              <dl>
+                <div>
+                  <dt>Hours</dt>
+                  <dd>
+                    {completionFeedback.projection.hours.toFixed(2)}h used
+                  </dd>
+                </div>
+                <div>
+                  <dt>Money / progress</dt>
+                  <dd>
+                    {completionFeedback.projection.cashChange >= 0 ? "+" : ""}
+                    {completionMoney(
+                      completionFeedback.projection.cashChange,
+                    )}{" "}
+                    ·{" "}
+                    {careerProgressSummary(
+                      completionFeedback.projection,
+                      completionMoney,
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Electricity / operating</dt>
+                  <dd>
+                    {completionMoney(
+                      completionFeedback.projection.electricityCost,
+                    )}{" "}
+                    electricity ·{" "}
+                    {completionMoney(
+                      completionFeedback.projection.operatingCost,
+                    )}{" "}
+                    operating
+                  </dd>
+                </div>
+                <div>
+                  <dt>Constraint</dt>
+                  <dd>{completionConstraint}</dd>
+                </div>
+                <div>
+                  <dt>Next decision</dt>
+                  <dd>{completionFeedback.nextDecision}</dd>
+                </div>
+              </dl>
+            </section>
+          ) : null}
+        </section>
+
+        <CareerDisclosure
+          eyebrow="Current progress and lifetime totals"
+          title="Career progress and route actions"
+        >
+          <section className="panel" aria-labelledby="funding-title">
+            <div className="section-heading compact">
+              <div>
+                <span className="eyebrow">Three funding routes</span>
+                <h2 id="funding-title">
+                  Persistent work, not parallel pipelines
+                </h2>
+              </div>
+              <button
+                ref={strategyTriggerRef}
+                type="button"
+                className="secondary-action career-strategy-trigger"
+                aria-expanded={strategyOverlayOpen}
+                onClick={() => setStrategyOverlayOpen(true)}
+              >
+                Plan 3 nights
+              </button>
+            </div>
+            {strategyOverlayOpen ? (
+              <div className="career-strategy-overlay">
+                <DetailsSurface
+                  title="Three-night Career strategy"
+                  glyph={careerGlyph("product")}
+                  onClose={() => {
+                    setStrategyOverlayOpen(false);
+                    requestAnimationFrame(() =>
+                      strategyTriggerRef.current?.focus(),
+                    );
+                  }}
+                  returnFocus={strategyTriggerRef}
+                >
+                  <CareerStrategyPanel
+                    state={state}
+                    command={command}
+                    scheduleDraft={scheduleDraft}
+                    scheduledDraftHours={scheduledDraftHours}
+                    onScheduleDraftChange={onScheduleDraftChange}
+                    personalGoalId={personalGoalId}
+                  />
+                </DetailsSurface>
+              </div>
+            ) : null}
+            <div className="career-project-grid">
+              <article>
+                <span className="eyebrow">Freelance / cash now</span>
+                <strong>
+                  {compactMoney(career.freelanceGross)} gross from{" "}
+                  {career.freelanceHours.toFixed(2)}h
+                </strong>
+                <p>
+                  Sensitive to the pipeline's latency and reliability. This is
+                  the fastest cash route, but it does not build product progress
+                  or a Cup entry.
+                </p>
+              </article>
+              <article>
+                <span className="eyebrow">One competition / reputation</span>
+                <strong>
+                  {career.competition.progress.toFixed(2)} / 8.00 progress ·
+                  best {career.competition.bestScore.toFixed(1)}
+                </strong>
+                <p>
+                  Bedroom Benchmark Cup has{" "}
+                  {career.competition.overfitRisk.toFixed(2)} overfit risk.
+                  Better evaluation lowers the score penalty; submitting clears
+                  the current entry work without destroying the run.
+                </p>
+                <button
+                  type="button"
+                  className="secondary-action"
+                  onClick={() => command({ type: "SUBMIT_COMPETITION" })}
+                >
+                  Submit Cup entry
+                </button>
+              </article>
+              <article>
+                <span className="eyebrow">One product / durable revenue</span>
+                <strong>
+                  {career.product.released
+                    ? `Released · ${compactMoney(career.product.lifetimeRevenue)} revenue`
+                    : `${career.product.buildProgress.toFixed(2)} / 8.00 build`}
+                </strong>
+                <p>
+                  Deskflow Local has {career.product.serviceDebt.toFixed(2)}{" "}
+                  service debt. Product hours before release build it; after
+                  release they earn revenue but can add debt. Maintenance pays
+                  debt down.
+                </p>
+                <button
+                  type="button"
+                  className="secondary-action"
+                  onClick={() => command({ type: "RELEASE_PRODUCT" })}
+                >
+                  Release Deskflow Local
+                </button>
+              </article>
+            </div>
+          </section>
+        </CareerDisclosure>
+
+        <CareerDisclosure
+          eyebrow="Public proxy / private evidence"
+          title="Evaluation discipline"
+        >
+          <section
+            className="panel evaluation-panel"
+            aria-labelledby="evaluation-title"
+          >
+            <div className="section-heading compact">
+              <div>
+                <span className="eyebrow">Public proxy / private evidence</span>
+                <h2 id="evaluation-title">Evaluation discipline</h2>
+              </div>
+              <span className="counter">
+                {(career.evaluation.coverage * 100).toFixed(0)}% covered
+              </span>
+            </div>
+            <p className="concept-note">
+              Public previews are visible benchmark proxies. Private evaluation
+              costs cash and returns an evidence band, not an exact
+              actual-capability number. Coverage reduces leakage and
+              shifted-input uncertainty but does not guarantee a result.
+            </p>
+            <dl
+              className="evaluation-stat-grid"
+              aria-label="Evaluation evidence"
+            >
+              <div>
+                <dt>Public score</dt>
+                <dd>
+                  {career.evaluation.publicScore === null
+                    ? "Not run"
+                    : career.evaluation.publicScore.toFixed(1)}
+                </dd>
+              </div>
+              <div>
+                <dt>Private assessment</dt>
+                <dd>{career.evaluation.privateAssessment}</dd>
+              </div>
+              <div>
+                <dt>Leakage risk</dt>
+                <dd>{(career.evaluation.leakageRisk * 100).toFixed(0)}%</dd>
+              </div>
+              <div>
+                <dt>Shift risk</dt>
+                <dd>
+                  {(career.evaluation.distributionShiftRisk * 100).toFixed(0)}%
+                </dd>
+              </div>
+              <div>
+                <dt>Reliability incidents</dt>
+                <dd>{career.evaluation.reliabilityIncidents}</dd>
+              </div>
+              <div>
+                <dt>Paid evidence</dt>
+                <dd>{exactMoney(career.evaluation.evaluationSpend)}</dd>
+              </div>
+            </dl>
+            <div className="career-actions evaluation-actions">
+              <button
+                type="button"
+                className="secondary-action"
+                aria-label="Run public benchmark preview"
+                onClick={() => command({ type: "RUN_PUBLIC_EVALUATION" })}
+              >
+                Run public preview
+              </button>
+              <button
+                type="button"
+                className="primary-action"
+                aria-label="Run paid private evaluation"
+                onClick={() => command({ type: "RUN_PRIVATE_EVALUATION" })}
+              >
+                Run private evaluation ·{" "}
+                {formatCompactCurrency(PRIVATE_EVALUATION_COST)}
+              </button>
+              <p>
+                {career.evaluation.publicEvaluations} public preview
+                {career.evaluation.publicEvaluations === 1 ? "" : "s"} ·{" "}
+                {career.evaluation.privateEvaluations} paid private sample
+                {career.evaluation.privateEvaluations === 1 ? "" : "s"}.
+                Warnings remain evidence in the causal ledger; ignoring an
+                escalating warning is a durable run decision.
+              </p>
+            </div>
+          </section>
+        </CareerDisclosure>
+
+        <CareerDisclosure eyebrow="Explicit reserves" title="Savings and costs">
+          <section className="panel" aria-labelledby="savings-title">
+            <div className="section-heading compact">
+              <div>
+                <span className="eyebrow">Explicit reserves</span>
+                <h2 id="savings-title">Savings and costs</h2>
+              </div>
+            </div>
+            <p className="concept-note">
+              All route costs are charged as configured operating cost plus
+              local electricity at $0.24/kWh. Cash cannot go below zero; unpaid
+              costs stay visible and future route income pays them first.
+            </p>
+            <div className="savings-controls">
+              <label>
+                Amount
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min="0.001"
+                  step="0.25"
+                  value={savingsAmount}
+                  aria-label="Savings transfer amount"
+                  onChange={(event) =>
+                    setSavingsAmount(event.currentTarget.valueAsNumber)
+                  }
+                />
+              </label>
+              <button
+                type="button"
+                className="secondary-action"
+                onClick={() =>
+                  command({ type: "DEPOSIT_SAVINGS", amount: savingsAmount })
+                }
+              >
+                Deposit savings
+              </button>
+              <button
+                type="button"
+                className="secondary-action"
+                onClick={() =>
+                  command({ type: "WITHDRAW_SAVINGS", amount: savingsAmount })
+                }
+              >
+                Withdraw savings
+              </button>
+            </div>
+          </section>
+        </CareerDisclosure>
+
+        <CareerDisclosure
+          eyebrow="Durable local models"
+          title="Model tiers and quantization"
+        >
+          <section className="panel" aria-labelledby="model-tier-title">
+            <div className="section-heading compact">
+              <div>
+                <span className="eyebrow">Durable local models</span>
+                <h2 id="model-tier-title">Model tiers and quantization</h2>
+              </div>
+            </div>
+            <p className="concept-note">
+              A tier modifies a model stage in the one current pipeline. It is
+              not a new work queue, vendor countdown, or second pipeline.
+            </p>
+            <div className="career-model-list">
+              {localModelTiers.map((tier) => {
+                const unlock = localModelTierUnlockProgress(state, tier.id);
+                const active = career.activeModelTierId === tier.id;
+                return (
                   <button
                     type="button"
-                    className="secondary-action offline-automation-close"
-                    onClick={() => setOfflineAutomationOpen(false)}
-                  >
-                    Close
-                  </button>
-                </div>
-                <div className="offline-policy-form">
-                  <label className="policy-toggle">
-                    <input
-                      type="checkbox"
-                      checked={offlineAutomationDraft.enabled}
-                      onChange={(event) => {
-                        const enabled = event.currentTarget.checked;
-                        setOfflineAutomationDraft((draft) => ({
-                          ...draft,
-                          enabled,
-                        }));
-                      }}
-                    />
-                    Enable delegated automation
-                  </label>
-                  <label>
-                    Maximum hours
-                    <input
-                      type="number"
-                      min="0"
-                      max="8"
-                      step="0.25"
-                      value={offlineAutomationDraft.maxHours}
-                      aria-label="Offline automation maximum hours"
-                      onChange={(event) => {
-                        const maxHours = event.currentTarget.valueAsNumber;
-                        setOfflineAutomationDraft((draft) => ({
-                          ...draft,
-                          maxHours,
-                        }));
-                      }}
-                    />
-                  </label>
-                  <label>
-                    Spending cap
-                    <input
-                      type="number"
-                      min="0"
-                      max="100"
-                      step="0.25"
-                      value={offlineAutomationDraft.spendingCap}
-                      aria-label="Offline automation spending cap"
-                      onChange={(event) => {
-                        const spendingCap = event.currentTarget.valueAsNumber;
-                        setOfflineAutomationDraft((draft) => ({
-                          ...draft,
-                          spendingCap,
-                        }));
-                      }}
-                    />
-                  </label>
-                  <label>
-                    Cash reserve
-                    <input
-                      type="number"
-                      min="0"
-                      max="1000"
-                      step="0.25"
-                      value={offlineAutomationDraft.reserveCash}
-                      aria-label="Offline automation cash reserve"
-                      onChange={(event) => {
-                        const reserveCash = event.currentTarget.valueAsNumber;
-                        setOfflineAutomationDraft((draft) => ({
-                          ...draft,
-                          reserveCash,
-                        }));
-                      }}
-                    />
-                  </label>
-                  <label>
-                    Failure retries
-                    <input
-                      type="number"
-                      min="0"
-                      max="3"
-                      step="1"
-                      value={offlineAutomationDraft.maxRetries}
-                      aria-label="Offline automation retry limit"
-                      onChange={(event) => {
-                        const maxRetries = event.currentTarget.valueAsNumber;
-                        setOfflineAutomationDraft((draft) => ({
-                          ...draft,
-                          maxRetries,
-                        }));
-                      }}
-                    />
-                  </label>
-                  <label>
-                    Max risk
-                    <input
-                      type="number"
-                      min="0"
-                      max="1"
-                      step="0.01"
-                      value={offlineAutomationDraft.maxRisk}
-                      aria-label="Offline automation maximum risk"
-                      onChange={(event) => {
-                        const maxRisk = event.currentTarget.valueAsNumber;
-                        setOfflineAutomationDraft((draft) => ({
-                          ...draft,
-                          maxRisk,
-                        }));
-                      }}
-                    />
-                  </label>
-                  <label>
-                    Minimum coverage
-                    <input
-                      type="number"
-                      min="0"
-                      max="1"
-                      step="0.01"
-                      value={offlineAutomationDraft.minEvaluationCoverage}
-                      aria-label="Offline automation minimum evaluation coverage"
-                      onChange={(event) => {
-                        const minEvaluationCoverage =
-                          event.currentTarget.valueAsNumber;
-                        setOfflineAutomationDraft((draft) => ({
-                          ...draft,
-                          minEvaluationCoverage,
-                        }));
-                      }}
-                    />
-                  </label>
-                </div>
-                <div className="career-actions">
-                  <button
-                    type="button"
-                    className="secondary-action"
+                    key={tier.id}
+                    className={`${active ? "choice-card selected" : "choice-card"} ${unlock.unlocked ? "" : "locked"}`}
+                    aria-pressed={active}
                     onClick={() =>
                       command({
-                        type: "SET_OFFLINE_AUTOMATION",
-                        ...offlineAutomationDraft,
+                        type: "SELECT_LOCAL_MODEL_TIER",
+                        modelTierId: tier.id,
                       })
                     }
                   >
-                    Save delegation
+                    <span>
+                      <strong>
+                        {tier.name} · {tier.shortName}
+                      </strong>
+                      <small>
+                        {tier.description}{" "}
+                        {formatModelTierRequirement(unlock.requirement)}
+                      </small>
+                    </span>
+                    <span className="choice-stat">
+                      {unlock.unlocked
+                        ? active
+                          ? "ACTIVE"
+                          : "SELECT"
+                        : "LOCKED"}
+                    </span>
                   </button>
-                  <button
-                    type="button"
-                    className="primary-action"
-                    onClick={() => setOfflineAutomationPreviewVisible(true)}
-                  >
-                    Preview offline automation
-                  </button>
+                );
+              })}
+            </div>
+            <div
+              className="quantization-controls"
+              role="group"
+              aria-label="Local model quantization"
+            >
+              {(["q4", "q8"] as const).map((profile) => (
+                <button
+                  type="button"
+                  key={profile}
+                  aria-pressed={career.quantization === profile}
+                  className={
+                    career.quantization === profile
+                      ? "primary-action"
+                      : "secondary-action"
+                  }
+                  onClick={() => command({ type: "SET_QUANTIZATION", profile })}
+                >
+                  {profile.toUpperCase()}{" "}
+                  {profile === "q4"
+                    ? "fast / lower memory"
+                    : "quality / higher memory"}
+                </button>
+              ))}
+            </div>
+          </section>
+        </CareerDisclosure>
+
+        <CareerDisclosure
+          eyebrow="Bounded offline policy"
+          title="Safe freelance-only automation"
+        >
+          <section className="panel" aria-labelledby="offline-policy-title">
+            <div className="section-heading compact">
+              <div>
+                <span className="eyebrow">Bounded offline policy</span>
+                <h2 id="offline-policy-title">
+                  Safe freelance-only automation
+                </h2>
+              </div>
+            </div>
+            <p className="concept-note">
+              Player-authored only. It can perform bounded freelance work when
+              safe; it can never buy, submit, release, schedule
+              product/competition work, or create unpaid cost. A pending player
+              schedule always wins.
+            </p>
+            <div className="offline-policy-form">
+              <label className="policy-toggle">
+                <input
+                  type="checkbox"
+                  checked={offlineDraft.enabled}
+                  onChange={(event) => {
+                    const enabled = event.currentTarget.checked;
+                    setOfflineDraft((draft) => ({
+                      ...draft,
+                      enabled,
+                    }));
+                  }}
+                />
+                Enable safe offline freelance
+              </label>
+              <label>
+                Maximum hours
+                <input
+                  type="number"
+                  min="0"
+                  max="4"
+                  step="0.25"
+                  value={offlineDraft.maxHours}
+                  aria-label="Offline maximum hours"
+                  onChange={(event) => {
+                    const maxHours = event.currentTarget.valueAsNumber;
+                    setOfflineDraft((draft) => ({
+                      ...draft,
+                      maxHours,
+                    }));
+                  }}
+                />
+              </label>
+              <label>
+                Max electricity cost
+                <input
+                  type="number"
+                  min="0"
+                  max="5"
+                  step="0.01"
+                  value={offlineDraft.maxElectricityCost}
+                  aria-label="Offline maximum electricity cost"
+                  onChange={(event) => {
+                    const maxElectricityCost =
+                      event.currentTarget.valueAsNumber;
+                    setOfflineDraft((draft) => ({
+                      ...draft,
+                      maxElectricityCost,
+                    }));
+                  }}
+                />
+              </label>
+              <label>
+                Max operating cost
+                <input
+                  type="number"
+                  min="0"
+                  max="5"
+                  step="0.01"
+                  value={offlineDraft.maxOperatingCost}
+                  aria-label="Offline maximum operating cost"
+                  onChange={(event) => {
+                    const maxOperatingCost = event.currentTarget.valueAsNumber;
+                    setOfflineDraft((draft) => ({
+                      ...draft,
+                      maxOperatingCost,
+                    }));
+                  }}
+                />
+              </label>
+              <label>
+                Minimum reliability
+                <input
+                  type="number"
+                  min="0.7"
+                  max="0.999"
+                  step="0.001"
+                  value={offlineDraft.minReliability}
+                  aria-label="Offline minimum reliability"
+                  onChange={(event) => {
+                    const minReliability = event.currentTarget.valueAsNumber;
+                    setOfflineDraft((draft) => ({
+                      ...draft,
+                      minReliability,
+                    }));
+                  }}
+                />
+              </label>
+            </div>
+            <div className="career-actions">
+              <button
+                type="button"
+                className="secondary-action"
+                onClick={() =>
+                  command({ type: "SET_OFFLINE_POLICY", ...offlineDraft })
+                }
+              >
+                Save safe offline policy
+              </button>
+              <button
+                type="button"
+                className="primary-action"
+                onClick={onApplySafeOfflinePolicyNow}
+              >
+                Apply safe offline policy now
+              </button>
+            </div>
+            {career.offlinePolicy.lastReport ? (
+              <p className="offline-report" role="status">
+                Offline report:{" "}
+                {career.offlinePolicy.lastReport.appliedHours.toFixed(2)}h
+                applied · {exactMoney(career.offlinePolicy.lastReport.gross)}{" "}
+                gross ·{" "}
+                {exactMoney(career.offlinePolicy.lastReport.configuredCost)}{" "}
+                configured cost ·{" "}
+                {exactMoney(
+                  career.offlinePolicy.lastReport.gross -
+                    career.offlinePolicy.lastReport.configuredCost,
+                )}{" "}
+                net · {career.offlinePolicy.lastReport.stoppedReason}. Next:
+                review the return or adjust policy.
+              </p>
+            ) : null}
+            <div className="offline-automation-disclosure">
+              <button
+                type="button"
+                className="offline-automation-toggle"
+                aria-expanded={offlineAutomationOpen}
+                onClick={() => setOfflineAutomationOpen((open) => !open)}
+              >
+                Offline Automation · Jobs / Routing / Upgrades
+              </button>
+              {offlineAutomationOpen ? (
+                <div className="offline-automation-body">
+                  <div className="offline-automation-heading">
+                    <p className="concept-note">
+                      Delegates only the policies you already enabled. It never
+                      equips, activates, publishes, or resolves a sensitive
+                      decision while you are away.
+                    </p>
+                    <button
+                      type="button"
+                      className="secondary-action offline-automation-close"
+                      onClick={() => setOfflineAutomationOpen(false)}
+                    >
+                      Close
+                    </button>
+                  </div>
+                  <div className="offline-policy-form">
+                    <label className="policy-toggle">
+                      <input
+                        type="checkbox"
+                        checked={offlineAutomationDraft.enabled}
+                        onChange={(event) => {
+                          const enabled = event.currentTarget.checked;
+                          setOfflineAutomationDraft((draft) => ({
+                            ...draft,
+                            enabled,
+                          }));
+                        }}
+                      />
+                      Enable delegated automation
+                    </label>
+                    <label>
+                      Maximum hours
+                      <input
+                        type="number"
+                        min="0"
+                        max="8"
+                        step="0.25"
+                        value={offlineAutomationDraft.maxHours}
+                        aria-label="Offline automation maximum hours"
+                        onChange={(event) => {
+                          const maxHours = event.currentTarget.valueAsNumber;
+                          setOfflineAutomationDraft((draft) => ({
+                            ...draft,
+                            maxHours,
+                          }));
+                        }}
+                      />
+                    </label>
+                    <label>
+                      Spending cap
+                      <input
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="0.25"
+                        value={offlineAutomationDraft.spendingCap}
+                        aria-label="Offline automation spending cap"
+                        onChange={(event) => {
+                          const spendingCap = event.currentTarget.valueAsNumber;
+                          setOfflineAutomationDraft((draft) => ({
+                            ...draft,
+                            spendingCap,
+                          }));
+                        }}
+                      />
+                    </label>
+                    <label>
+                      Cash reserve
+                      <input
+                        type="number"
+                        min="0"
+                        max="1000"
+                        step="0.25"
+                        value={offlineAutomationDraft.reserveCash}
+                        aria-label="Offline automation cash reserve"
+                        onChange={(event) => {
+                          const reserveCash = event.currentTarget.valueAsNumber;
+                          setOfflineAutomationDraft((draft) => ({
+                            ...draft,
+                            reserveCash,
+                          }));
+                        }}
+                      />
+                    </label>
+                    <label>
+                      Failure retries
+                      <input
+                        type="number"
+                        min="0"
+                        max="3"
+                        step="1"
+                        value={offlineAutomationDraft.maxRetries}
+                        aria-label="Offline automation retry limit"
+                        onChange={(event) => {
+                          const maxRetries = event.currentTarget.valueAsNumber;
+                          setOfflineAutomationDraft((draft) => ({
+                            ...draft,
+                            maxRetries,
+                          }));
+                        }}
+                      />
+                    </label>
+                    <label>
+                      Max risk
+                      <input
+                        type="number"
+                        min="0"
+                        max="1"
+                        step="0.01"
+                        value={offlineAutomationDraft.maxRisk}
+                        aria-label="Offline automation maximum risk"
+                        onChange={(event) => {
+                          const maxRisk = event.currentTarget.valueAsNumber;
+                          setOfflineAutomationDraft((draft) => ({
+                            ...draft,
+                            maxRisk,
+                          }));
+                        }}
+                      />
+                    </label>
+                    <label>
+                      Minimum coverage
+                      <input
+                        type="number"
+                        min="0"
+                        max="1"
+                        step="0.01"
+                        value={offlineAutomationDraft.minEvaluationCoverage}
+                        aria-label="Offline automation minimum evaluation coverage"
+                        onChange={(event) => {
+                          const minEvaluationCoverage =
+                            event.currentTarget.valueAsNumber;
+                          setOfflineAutomationDraft((draft) => ({
+                            ...draft,
+                            minEvaluationCoverage,
+                          }));
+                        }}
+                      />
+                    </label>
+                  </div>
+                  <div className="career-actions">
+                    <button
+                      type="button"
+                      className="secondary-action"
+                      onClick={() =>
+                        command({
+                          type: "SET_OFFLINE_AUTOMATION",
+                          ...offlineAutomationDraft,
+                        })
+                      }
+                    >
+                      Save delegation
+                    </button>
+                    <button
+                      type="button"
+                      className="primary-action"
+                      onClick={() => setOfflineAutomationPreviewVisible(true)}
+                    >
+                      Preview offline automation
+                    </button>
+                  </div>
+                  {offlineAutomationPreviewVisible ? (
+                    <p className="offline-report" role="status">
+                      Preview only: up to{" "}
+                      {offlineAutomationDraft.maxHours.toFixed(2)}h within the
+                      saved spending cap. No time, jobs, spend, or clock
+                      progress is committed here; an actual return uses only
+                      elapsed time since the last durable save.
+                    </p>
+                  ) : null}
+                  {career.offlineAutomation?.lastReport ? (
+                    <p className="offline-report" role="status">
+                      Return report:{" "}
+                      {career.offlineAutomation.lastReport.appliedHours.toFixed(
+                        2,
+                      )}
+                      h · {career.offlineAutomation.lastReport.completedJobs}{" "}
+                      jobs ·{" "}
+                      {exactMoney(
+                        career.offlineAutomation.lastReport.totalSpend,
+                      )}{" "}
+                      spent ·{" "}
+                      {career.offlineAutomation.lastReport.stoppedReason}.
+                    </p>
+                  ) : null}
                 </div>
-                {offlineAutomationPreviewVisible ? (
-                  <p className="offline-report" role="status">
-                    Preview only: up to{" "}
-                    {offlineAutomationDraft.maxHours.toFixed(2)}h within the
-                    saved spending cap. No time, jobs, spend, or clock progress
-                    is committed here; an actual return uses only elapsed time
-                    since the last durable save.
-                  </p>
-                ) : null}
-                {career.offlineAutomation?.lastReport ? (
-                  <p className="offline-report" role="status">
-                    Return report:{" "}
-                    {career.offlineAutomation.lastReport.appliedHours.toFixed(
-                      2,
-                    )}
-                    h · {career.offlineAutomation.lastReport.completedJobs} jobs
-                    ·{" "}
-                    {exactMoney(career.offlineAutomation.lastReport.totalSpend)}{" "}
-                    spent · {career.offlineAutomation.lastReport.stoppedReason}.
-                  </p>
+              ) : null}
+            </div>
+          </section>
+        </CareerDisclosure>
+
+        <CareerDisclosure
+          eyebrow="Exit checklist and irreversible conclusion"
+          title="Independent conclusion"
+        >
+          <section
+            className="panel conclusion-panel"
+            aria-labelledby="conclusion-title"
+          >
+            <div className="section-heading compact">
+              <div>
+                <span className="eyebrow">Explicit success condition</span>
+                <h2 id="conclusion-title">Independent conclusion</h2>
+              </div>
+              <span
+                className={conclusion.ready ? "equipment-state" : "counter"}
+              >
+                {conclusion.ready ? "READY" : "EVIDENCE NEEDED"}
+              </span>
+            </div>
+            <p className="concept-note">
+              The honest ending is never a hidden roll. It requires the existing
+              Bedroom Developer exit plus credible private evidence, adequate
+              coverage, paid costs, and restrained incident history.
+            </p>
+            {conclusion.reasons.length ? (
+              <ul className="conclusion-reasons">
+                {conclusion.reasons.map((reason) => (
+                  <li key={reason}>{reason}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="conclusion-ready" role="status">
+                Evidence is sufficient for a deliberate independent conclusion.
+              </p>
+            )}
+            <div className="career-actions">
+              <button
+                type="button"
+                className="primary-action"
+                disabled={!conclusion.ready}
+                aria-describedby="conclusion-status"
+                onClick={() => command({ type: "CONCLUDE_INDEPENDENT_RUN" })}
+              >
+                Conclude independent run
+              </button>
+              <p id="conclusion-status">
+                {conclusion.ready
+                  ? "This irreversible conclusion opens its recorded postmortem and diagnostic unlock."
+                  : "The listed evidence gaps keep this conclusion unavailable; no progress is lost."}
+              </p>
+            </div>
+            <p className="career-exit" role="status">
+              Bedroom Developer exit: save{" "}
+              {compactMoney(BEDROOM_EXIT_SAVINGS_REQUIRED)}, submit one Cup
+              entry, release Deskflow Local, and unlock Kiln 13B. Current:{" "}
+              {exactMoney(career.savings)} · {career.competition.submissions}/1
+              submission ·{" "}
+              {career.product.released
+                ? "product released"
+                : "product unreleased"}{" "}
+              ·{" "}
+              {career.unlockedModelTierIds.includes("kiln-13b")
+                ? "Kiln unlocked"
+                : "Kiln locked"}
+              .
+            </p>
+            {career.exitAchieved ? (
+              <div className="prestige-inline-disclosure">
+                <button
+                  type="button"
+                  className="prestige-inline-toggle"
+                  aria-expanded={prestigeOpen}
+                  aria-label={`${prestigeOpen ? "Hide" : "Show"} Prestige`}
+                  onClick={() => setPrestigeOpen((open) => !open)}
+                >
+                  <span>
+                    <span className="eyebrow">Voluntary restart</span>
+                    <strong>Prestige</strong>
+                  </span>
+                  <span aria-hidden="true">
+                    {prestigeOpen ? "Hide" : "Details"}
+                  </span>
+                </button>
+                {prestigeOpen ? (
+                  <PrestigePanel state={state} command={command} />
                 ) : null}
               </div>
             ) : null}
-          </div>
-        </section>
-      </CareerDisclosure>
+          </section>
+        </CareerDisclosure>
 
-      <CareerDisclosure
-        eyebrow="Exit checklist and irreversible conclusion"
-        title="Independent conclusion"
-      >
-        <section
-          className="panel conclusion-panel"
-          aria-labelledby="conclusion-title"
+        <CareerDisclosure
+          eyebrow="Information-only replay memory"
+          title="Diagnostics"
         >
-          <div className="section-heading compact">
-            <div>
-              <span className="eyebrow">Explicit success condition</span>
-              <h2 id="conclusion-title">Independent conclusion</h2>
-            </div>
-            <span className={conclusion.ready ? "equipment-state" : "counter"}>
-              {conclusion.ready ? "READY" : "EVIDENCE NEEDED"}
-            </span>
-          </div>
-          <p className="concept-note">
-            The honest ending is never a hidden roll. It requires the existing
-            Bedroom Developer exit plus credible private evidence, adequate
-            coverage, paid costs, and restrained incident history.
-          </p>
-          {conclusion.reasons.length ? (
-            <ul className="conclusion-reasons">
-              {conclusion.reasons.map((reason) => (
-                <li key={reason}>{reason}</li>
-              ))}
-            </ul>
-          ) : (
-            <p className="conclusion-ready" role="status">
-              Evidence is sufficient for a deliberate independent conclusion.
-            </p>
-          )}
-          <div className="career-actions">
-            <button
-              type="button"
-              className="primary-action"
-              disabled={!conclusion.ready}
-              aria-describedby="conclusion-status"
-              onClick={() => command({ type: "CONCLUDE_INDEPENDENT_RUN" })}
-            >
-              Conclude independent run
-            </button>
-            <p id="conclusion-status">
-              {conclusion.ready
-                ? "This irreversible conclusion opens its recorded postmortem and diagnostic unlock."
-                : "The listed evidence gaps keep this conclusion unavailable; no progress is lost."}
-            </p>
-          </div>
-          <p className="career-exit" role="status">
-            Bedroom Developer exit: save{" "}
-            {compactMoney(BEDROOM_EXIT_SAVINGS_REQUIRED)}, submit one Cup entry,
-            release Deskflow Local, and unlock Kiln 13B. Current:{" "}
-            {exactMoney(career.savings)} · {career.competition.submissions}/1
-            submission ·{" "}
-            {career.product.released
-              ? "product released"
-              : "product unreleased"}{" "}
-            ·{" "}
-            {career.unlockedModelTierIds.includes("kiln-13b")
-              ? "Kiln unlocked"
-              : "Kiln locked"}
-            .
-          </p>
-          {career.exitAchieved ? (
-            <div className="prestige-inline-disclosure">
-              <button
-                type="button"
-                className="prestige-inline-toggle"
-                aria-expanded={prestigeOpen}
-                aria-label={`${prestigeOpen ? "Hide" : "Show"} Prestige`}
-                onClick={() => setPrestigeOpen((open) => !open)}
-              >
-                <span>
-                  <span className="eyebrow">Voluntary restart</span>
-                  <strong>Prestige</strong>
-                </span>
-                <span aria-hidden="true">
-                  {prestigeOpen ? "Hide" : "Details"}
-                </span>
-              </button>
-              {prestigeOpen ? (
-                <PrestigePanel state={state} command={command} />
-              ) : null}
-            </div>
-          ) : null}
-        </section>
-      </CareerDisclosure>
-
-      <CareerDisclosure
-        eyebrow="Information-only replay memory"
-        title="Diagnostics"
-      >
-        <DiagnosticMemory state={state} />
-      </CareerDisclosure>
+          <DiagnosticMemory state={state} />
+        </CareerDisclosure>
       </SurfacePager>
     </>
   );

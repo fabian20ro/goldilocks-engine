@@ -1,4 +1,84 @@
-# Current candidate handoff — Round 226 final portrait crop correction
+# Current candidate handoff — Round 227 V-226-001 formatting repair
+
+Implementation base: `357711ac97c9c9d14111e6b585a2c7e126694231`. Candidate SHA
+is assigned at commit; independent Verifier review and publication remain
+pending.
+
+## Implemented behavior summary
+
+- Applies the repository's pinned Prettier output to `src/ui/App.tsx`, the sole
+  production file reported by V-226-001. No simulation, UI, text, asset, test,
+  or configuration behavior was intentionally changed.
+- Keeps the prior Round 226 cast/rival implementation intact; this candidate is
+  a formatting-only repair so the repository-wide canonical format gate can
+  proceed.
+
+## Plan requirements covered
+
+- V-226-001 / plan §27 / D-045, D-147, and D-148: every tracked source file
+  satisfies the repository formatter before independent verification.
+- Rule of Three regression: formatter-only source repair; cast presenter unit
+  lane; cast/rival normal, adversarial, and lifecycle browser lanes.
+
+## Verifier findings resolved
+
+- **V-226-001:** `npx prettier --check .` now passes, including
+  `src/ui/App.tsx`; the prior canonical format-gate failure is resolved without
+  authored semantic changes.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npx prettier --write src/ui/App.tsx
+npx prettier --check .
+npm run typecheck
+npm run lint -- --max-warnings 0
+npx vitest run --coverage=false src/ui/castRivalry.test.ts
+E2E_PORT=4335 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-226-cast-rivals.spec.ts tests/e2e/verifier-round-226-adversarial.spec.ts --config=playwright.config.ts --reporter=line
+git diff --check
+```
+
+The focused Playwright lane uses the pinned repository-local browser cache and
+needs local-process permission for loopback binding in this sandbox. The
+canonical `./scripts/verify --profile=development` gate is intentionally
+deferred to the independent Verifier.
+
+## Important architectural decisions
+
+- No production architecture or behavior decision was made. Prettier is the
+  only writer applied to `App.tsx`; the diff is the formatter's JSX/indentation
+  normalization of the existing CareerView block.
+- Existing engine, Worker, save schema, navigation, assets, and browser setup
+  remain unchanged.
+
+## Known limitations and risks
+
+- The retained relationship suite has a timing-sensitive assertion documented
+  in Round 226; it is outside this formatting-only seam.
+- WebKit, native VoiceOver/TalkBack, physical performance, and the parked
+  full-release M7B gate remain outside the development profile under D-044.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` intentionally deferred to the fresh
+  independent Verifier under the sequential protocol.
+- Full-release commercial verification and hosted publication remain outside
+  this candidate.
+
+## Focused evidence
+
+- Repo-wide `npx prettier --check .` — passed.
+- `npm run typecheck` — passed.
+- `npm run lint -- --max-warnings 0` — passed.
+- Cast presenter unit lane — 8 tests passed.
+- Impacted Playwright lane — 5 tests passed: 2 cast-board tests plus 3
+  verifier adversarial tests covering locked state, zero-score/changed-seed,
+  reload, Sana selection, touch, reduced motion, large portrait geometry, and
+  horizontal overflow.
+
+# Previous candidate handoff — Round 226 final portrait crop correction
 
 Implementation base: `c764eb20cffe9f7e76c746b31982de09ea51097a`. Candidate SHA
 is assigned at commit; independent Verifier review and publication remain
