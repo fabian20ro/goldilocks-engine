@@ -5954,8 +5954,33 @@ h2 {
   min-width: 0;
 }
 
+.jobs-comparison-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.jobs-comparison-row > .jobs-comparison-trigger,
+.jobs-comparison-row > .opening-funding-shortcut {
+  min-width: 0;
+  width: 100%;
+}
+
+.jobs-comparison-row > .opening-funding-shortcut {
+  grid-column: auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.jobs-comparison-row:not(:has(.opening-funding-shortcut))
+  > .jobs-comparison-trigger {
+  grid-column: 1 / -1;
+}
+
 .opening-funding-shortcut button {
   display: grid;
+  width: 100%;
+  min-height: 44px;
   gap: 0.1rem;
   align-content: center;
   min-width: 0;
@@ -25682,13 +25707,69 @@ html:not([data-text-scale="large"])
 
   .jobs-content:has(> .workload-panel)
     > .workload-panel
-    > .jobs-comparison-trigger {
+    > .jobs-comparison-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px;
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-comparison-row
+    > .jobs-comparison-trigger,
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-comparison-row
+    > .opening-funding-shortcut {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    min-width: 0;
+    width: 100%;
+    padding: 4px 8px;
+    font-size: 0.78rem;
+    line-height: 1;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-comparison-row
+    > .opening-funding-shortcut {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-comparison-row
+    .opening-funding-shortcut
+    button {
     height: 44px;
     min-height: 44px;
     max-height: 44px;
     padding: 4px 8px;
-    font-size: 0.78rem;
+    overflow: hidden;
+    font-size: 0.72rem;
     line-height: 1;
+  }
+
+  .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-comparison-row
+    .opening-funding-shortcut
+    button
+    small {
+    overflow: hidden;
+    font-size: 0.55rem;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .jobs-content:has(> .workload-panel) > .workload-panel > .job-actions {
@@ -25987,11 +26068,21 @@ html:not([data-text-scale="large"])
   html[data-text-scale="large"]
     .jobs-content:has(> .workload-panel)
     > .workload-panel
+    > .jobs-comparison-row
     > .jobs-comparison-trigger {
     height: 44px;
     min-height: 44px;
     max-height: 44px;
     font-size: 0.82rem;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-comparison-row
+    .opening-funding-shortcut
+    button {
+    font-size: 0.72rem;
   }
 
   html[data-text-scale="large"]
@@ -27402,12 +27493,29 @@ html[data-text-scale="large"]
   html[data-text-scale="large"]
     .jobs-content
     > .workload-panel.market-choice-deck
-    > .jobs-comparison-trigger {
+    > .jobs-comparison-row
+    > .jobs-comparison-trigger,
+  html[data-text-scale="large"]
+    .jobs-content
+    > .workload-panel.market-choice-deck
+    > .jobs-comparison-row
+    > .opening-funding-shortcut
+    button {
     height: 44px;
     min-height: 44px;
     max-height: 44px;
     padding: 3px 6px;
     font-size: 10px !important;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    > .workload-panel.market-choice-deck
+    > .jobs-comparison-row
+    > .opening-funding-shortcut
+    button
+    small {
+    font-size: 8px !important;
   }
 }
 

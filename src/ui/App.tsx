@@ -5612,6 +5612,43 @@ export function JobsView({
   const openingQueuePlan = selectOpeningQueuePlan(state, openingFundingTarget);
   const openingDeliveryCue =
     openingCue?.phase === "repeat-deliveries" ? openingCue : null;
+  const openingFundingShortcut = openingQueuePlan ? (
+    <div className="opening-funding-shortcut">
+      <button
+        type="button"
+        className="secondary-action"
+        data-testid="opening-funding-shortcut"
+        aria-label={
+          "Queue " +
+          openingQueuePlan.count +
+          " explicit " +
+          openingQueuePlanWorkloadName(openingQueuePlan) +
+          " jobs toward " +
+          openingQueuePlan.target.name +
+          "; estimated only, failures can leave funding short. Current locked quote range " +
+          formatCompactCurrency(openingQueuePlan.quoteFirst) +
+          " to " +
+          formatCompactCurrency(openingQueuePlan.quoteLast) +
+          "."
+        }
+        onClick={() =>
+          command({
+            type: "QUEUE_JOBS",
+            count: openingQueuePlan.count,
+          })
+        }
+      >
+        <span>
+          Queue {openingQueuePlan.count} →{" "}
+          {compactOpeningFundingTarget(openingQueuePlan.target)}
+        </span>
+        <small data-testid="opening-funding-shortcut-note">
+          locks {formatCompactCurrency(openingQueuePlan.quoteFirst)} →{" "}
+          {formatCompactCurrency(openingQueuePlan.quoteLast)}
+        </small>
+      </button>
+    </div>
+  ) : null;
   const planSettlementEvents = dispatchedPlan
     ? state.ledger
         .slice(dispatchedPlan.ledgerStart)
@@ -6101,56 +6138,23 @@ export function JobsView({
             {!guidingStarter ? (
               <div className="jobs-onboarding-settlement">{moneyLoop}</div>
             ) : null}
-            <button
-              type="button"
-              className="secondary-action jobs-comparison-trigger"
-              onClick={() => {
-                setComparisonPage(0);
-                setComparisonOpen(true);
-              }}
-            >
-              Open workload comparison
-            </button>
+            <div className="jobs-comparison-row">
+              <button
+                type="button"
+                className="secondary-action jobs-comparison-trigger"
+                onClick={() => {
+                  setComparisonPage(0);
+                  setComparisonOpen(true);
+                }}
+              >
+                Open workload comparison
+              </button>
+              {openingFundingShortcut}
+            </div>
           </>
         ) : null}
         <div className="job-actions">
-          {openingQueuePlan ? (
-            <div className="opening-funding-shortcut">
-              <button
-                type="button"
-                className="secondary-action"
-                data-testid="opening-funding-shortcut"
-                aria-label={
-                  "Queue " +
-                  openingQueuePlan.count +
-                  " explicit " +
-                  openingQueuePlanWorkloadName(openingQueuePlan) +
-                  " jobs toward " +
-                  openingQueuePlan.target.name +
-                  "; estimated only, failures can leave funding short. Current locked quote range " +
-                  formatCompactCurrency(openingQueuePlan.quoteFirst) +
-                  " to " +
-                  formatCompactCurrency(openingQueuePlan.quoteLast) +
-                  "."
-                }
-                onClick={() =>
-                  command({
-                    type: "QUEUE_JOBS",
-                    count: openingQueuePlan.count,
-                  })
-                }
-              >
-                <span>
-                  Queue {openingQueuePlan.count} →{" "}
-                  {compactOpeningFundingTarget(openingQueuePlan.target)}
-                </span>
-                <small data-testid="opening-funding-shortcut-note">
-                  locks {formatCompactCurrency(openingQueuePlan.quoteFirst)} →{" "}
-                  {formatCompactCurrency(openingQueuePlan.quoteLast)}
-                </small>
-              </button>
-            </div>
-          ) : null}
+          {!onboarding.active ? openingFundingShortcut : null}
           {showMarketChoices ? (
             <button
               type="button"

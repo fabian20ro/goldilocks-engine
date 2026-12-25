@@ -1,6 +1,6 @@
-# Candidate handoff — Round 222 opening-run funding shortcut
+# Candidate handoff — Round 223 fixed-deck funding shortcut repair
 
-Implementation base: `9d15782b37f9924af9e0a9fb3ce7a0ee254fb401`. Development
+Implementation base: `59a12c4df5ba8a1442091e24a1fafe36604ec51a`. Development
 candidate; candidate SHA assigned at commit. Independent Verifier review and
 publication remain pending.
 
@@ -20,6 +20,9 @@ publication remain pending.
 - Opening funding cues now point to Jobs while short and Upgrades once
   affordable. If both focus investments are already active, the investment cue
   disappears instead of inventing another objective.
+- Moves the first-session funding shortcut beside `Open workload comparison` in
+  the existing 44px comparison row. Queue 1, Queue 10, Pause, and Clear keep
+  their original 2×44px fixed deck; no third row or scroll owner is introduced.
 - `balance:opening-run` now compares the same fresh route: manual singles vs
   the explicit forecast batch, including locked quote differences, alongside
   the opt-in automation path.
@@ -29,6 +32,9 @@ publication remain pending.
 - Plan §§7, 20, 20.2, 20.4, 20.5, 20.6, and 27: first-session sequencing,
   one next action, reduced copy, accessibility, agency, portrait density, and
   practical first-15-minute friction reduction.
+- V-222-001: the opening shortcut no longer expands the fixed Jobs action deck;
+  retained Clear waiting tasks hit-testing is restored after settlement/reload
+  at 320/393px and normal/200% text.
 - D-132, D-136, and D-137 boundaries remain unchanged. No economy value,
   persistence field, navigation destination, hidden boost, or automatic spend/
   queue was added.
@@ -38,10 +44,8 @@ publication remain pending.
 
 ## Verifier findings resolved
 
-- No unresolved verifier findings at supplied Round-221 base. This refinement
-  closes the Round-222 gaps around unreachable natural repeat copy, practical
-  funding friction, live quote disclosure, destination correctness, and
-  real-time cutoff provenance.
+- V-222-001: the funding shortcut now shares the fixed comparison row instead
+  of adding a visible action row that pushed Clear under bottom navigation.
 
 ## Setup, startup, and verification commands
 
@@ -55,6 +59,8 @@ npx vitest run --coverage=false src/ui/openingRun.test.ts src/ui/openingQueuePla
 npm run balance:opening-run
 E2E_PORT=4175 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-222-opening-run.spec.ts
 E2E_PORT=4175 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/first-session.spec.ts
+E2E_PORT=5667 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/verifier-round-134-independent.spec.ts tests/e2e/round-133-minimal-info.spec.ts --config=playwright.config.ts --reporter=line
+E2E_PORT=5668 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-222-opening-run.spec.ts tests/e2e/verifier-round-222-adversarial.spec.ts --config=playwright.config.ts --reporter=line
 git diff --check
 ```
 
@@ -71,6 +77,9 @@ Verifier.
 - The action remains a normal `QUEUE_JOBS` command. The quote range is visible
   because each accepted task locks its current quote; the aria label says the
   funding result is estimated and failures can leave a shortfall.
+- The first-session shortcut is rendered in a shared comparison row. The
+  existing action deck remains a fixed two-row grid, so all four retained
+  controls stay 44px and above the bottom navigation.
 - `selectOpeningRunCue` derives its cutoff from elapsed 1× seconds and
   `SIMULATION_TIME_SCALE`. Legacy markers, advanced saves, and completed focus
   investments remain outside the continuation.
@@ -96,6 +105,14 @@ Verifier.
 
 ## Focused evidence
 
+- Retained fixed-deck/minimal-surface browser lane — 8/8 passed, including
+  320/393px normal and 200% text, reload, hit-testing, and Clear reachability.
+- Opening-run plus Round-222 adversarial lane — 6/6 passed, including the
+  fresh funding shortcut, 320px/200% text, reload no-replay, and capacity
+  recovery boundary. Visually inspected
+  `output/playwright/round-222/fresh-funding-shortcut-393.png`; the comparison
+  and funding actions share one row while Queue 1/10, Pause, and Clear remain
+  visible as 44px controls.
 - `npm run typecheck` — passed.
 - `npm run lint -- --max-warnings 0` — passed.
 - Prettier focused check — passed.

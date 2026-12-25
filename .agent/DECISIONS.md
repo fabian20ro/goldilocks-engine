@@ -3547,3 +3547,17 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   share the same elapsed-seconds constant. The balance comparison keeps manual
   singles and the shortcut on the same seed/route and reports their command and
   locked-quote differences.
+
+## D-141 — Opening funding shortcut shares the fixed comparison footprint
+
+- **Layout boundary:** When the first-session funding shortcut is available,
+  place it beside the existing `Open workload comparison` control in that
+  already-budgeted 44px row. Keep Queue 1, Queue 10, Pause, and Clear in their
+  original two-row action deck; do not add a third row or a new scroll owner.
+- **Accessibility boundary:** Both comparison-row controls remain explicit
+  44px targets with visible compact labels and the shortcut's locked quote
+  range. The existing action deck remains 2×44px at 320/393px and 200% text.
+- **Lifecycle boundary:** Opening states without the comparison surface retain
+  the shortcut's prior Jobs placement; the fixed first-settlement surface uses
+  the shared row so reload and settlement rendering cannot hide Clear waiting
+  tasks under bottom navigation.
