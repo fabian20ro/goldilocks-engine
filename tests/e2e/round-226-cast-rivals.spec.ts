@@ -87,6 +87,51 @@ async function setLargeText(page: Page) {
   });
 }
 
+async function assertCareerCastChrome(page: Page) {
+  const geometry = await page.evaluate(() => {
+    const region = document.querySelector<HTMLElement>(".app-scroll-region");
+    const main = document.querySelector<HTMLElement>(".main-content");
+    const nav = document.querySelector<HTMLElement>(".bottom-nav");
+    const summary = [...document.querySelectorAll("summary")].find((item) =>
+      item.textContent?.includes("People & active rivals"),
+    );
+    const box = summary?.getBoundingClientRect();
+    const navTop = nav?.getBoundingClientRect().top ?? Number.POSITIVE_INFINITY;
+    const hit = box
+      ? document.elementFromPoint(
+          box.left + box.width / 2,
+          box.top + box.height / 2,
+        )
+      : null;
+    return {
+      appScrollLeft: region?.scrollLeft ?? Number.POSITIVE_INFINITY,
+      mainScrollLeft: main?.scrollLeft ?? Number.POSITIVE_INFINITY,
+      regionOverflow: region
+        ? region.scrollHeight - region.clientHeight
+        : Number.POSITIVE_INFINITY,
+      documentOverflow: document.documentElement.scrollWidth - innerWidth,
+      triggerWidth: box?.width ?? 0,
+      triggerHeight: box?.height ?? 0,
+      triggerContained: Boolean(
+        box &&
+          box.left >= -1 &&
+          box.right <= innerWidth + 1 &&
+          box.top >= -1 &&
+          box.bottom <= navTop + 1,
+      ),
+      triggerHit: Boolean(hit && hit.closest("summary") === summary),
+    };
+  });
+  expect(geometry.appScrollLeft).toBe(0);
+  expect(geometry.mainScrollLeft).toBe(0);
+  expect(geometry.regionOverflow).toBeLessThanOrEqual(0);
+  expect(geometry.documentOverflow).toBeLessThanOrEqual(0);
+  expect(geometry.triggerWidth).toBeGreaterThanOrEqual(44);
+  expect(geometry.triggerHeight).toBeGreaterThanOrEqual(44);
+  expect(geometry.triggerContained).toBe(true);
+  expect(geometry.triggerHit).toBe(true);
+}
+
 async function assertBoardGeometry(page: Page) {
   const geometry = await page.evaluate(() => {
     const bottomNav = document.querySelector<HTMLElement>(".bottom-nav");
@@ -141,10 +186,18 @@ test("shows the cast, remembered branch, and one selected comparison lane", asyn
   await page.setViewportSize({ width: 393, height: 742 });
   await seed(page);
   await page.getByRole("button", { name: "Career", exact: true }).click();
-  await page
+  const castSummary = page
     .locator("summary")
     .filter({ hasText: "People & active rivals" })
-    .click();
+    .first();
+  await expect(castSummary).toBeVisible();
+  await assertCareerCastChrome(page);
+  await page.screenshot({
+    path: `${CAPTURE_DIR}/cast-rival-board-393-closed.png`,
+    animations: "disabled",
+  });
+  await castSummary.click();
+  await assertCareerCastChrome(page);
 
   await expect(page.getByTestId("cast-rivalry-panel")).toBeVisible();
   await expect(page.getByTestId("rival-event-cue")).toBeVisible();
@@ -190,9 +243,12 @@ test("shows the cast, remembered branch, and one selected comparison lane", asyn
     "open branch",
   );
   await assertBoardGeometry(page);
+  await castSummary.click();
+  await expect(page.getByTestId("cast-rivalry-panel")).toBeHidden();
+  await assertCareerCastChrome(page);
   await page.locator('button[data-surface-label="Evening"]').click();
   await expect(page.getByTestId("career-unallocated")).toBeVisible();
-  await expect(page.getByTestId("cast-rivalry-panel")).toBeVisible();
+  await expect(page.getByTestId("cast-rivalry-panel")).toBeHidden();
   await page.getByRole("button", { name: "Build", exact: true }).click();
   await expect(page.getByTestId("workshop-collaborators")).toContainText(
     "Mira",
@@ -206,10 +262,18 @@ test("keeps the board usable at 320px with large text and after reload", async (
   await seed(page);
   await setLargeText(page);
   await page.getByRole("button", { name: "Career", exact: true }).click();
-  await page
+  const castSummary = page
     .locator("summary")
     .filter({ hasText: "People & active rivals" })
-    .click();
+    .first();
+  await expect(castSummary).toBeVisible();
+  await assertCareerCastChrome(page);
+  await page.screenshot({
+    path: `${CAPTURE_DIR}/cast-rival-board-320-large-closed.png`,
+    animations: "disabled",
+  });
+  await castSummary.click();
+  await assertCareerCastChrome(page);
   await expect(page.getByTestId("cast-rivalry-panel")).toBeVisible();
   await expect(page.getByTestId("rival-event-cue")).toBeVisible();
   await expect(page.getByTestId("active-rival-grid")).toBeVisible();
@@ -226,10 +290,14 @@ test("keeps the board usable at 320px with large text and after reload", async (
   await page.reload();
   await setLargeText(page);
   await page.getByRole("button", { name: "Career", exact: true }).click();
-  await page
+  const reloadedCastSummary = page
     .locator("summary")
     .filter({ hasText: "People & active rivals" })
-    .click();
+    .first();
+  await expect(reloadedCastSummary).toBeVisible();
+  await assertCareerCastChrome(page);
+  await reloadedCastSummary.click();
+  await assertCareerCastChrome(page);
   await expect(page.getByTestId("cast-member-oren-rival")).toBeVisible();
   await assertBoardGeometry(page);
   await page.screenshot({

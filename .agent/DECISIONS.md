@@ -3731,3 +3731,19 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   first-session, minimal-info, Career, cast, touch, reduced-motion, reload, and
   adversarial suites remain the regression contract. No new pager page,
   route, command, or save field is introduced.
+
+## D-151 — Cast chrome uses fixed geometry at enlarged text
+
+- **Geometry boundary:** The event cue width and offset use viewport pixels,
+  not `rem`, so browser root-size enlargement cannot make the cue wider than
+  its heading column. The CAST summary remains a real 44×44 target with a
+  concise visible label; decorative/truncated disclosure text is hidden.
+- **Stacking/lifecycle boundary:** Career gets a local stacking level above
+  the optional opportunity artwork and clips only its non-actionable outer
+  horizontal overflow. The native disclosure therefore opens and closes
+  without changing Career or app-region `scrollLeft`; the fixed board remains
+  above the bottom rail.
+- **Detail boundary:** At 200% text the trust line is pixel-sized, bounded, and
+  ellipsized so it cannot collide with the selected reaction Info control.
+  Closed/open screenshots and browser assertions cover trigger containment,
+  hit testing, scroll, and no added deck overflow at 320/393.

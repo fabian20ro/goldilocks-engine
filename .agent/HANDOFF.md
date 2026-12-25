@@ -1,6 +1,6 @@
-# Current candidate handoff — Round 229 Career fixed-deck repair
+# Current candidate handoff — Round 229 Career cast geometry refinement
 
-Implementation base: `91be54b87f5f076e6ccf31855c063a0928b3c5d9`. Candidate SHA
+Implementation base: `085d788e2cfa7979dc5cd686eea6adb2b0d00d23`. Candidate SHA
 is assigned at commit; independent Verifier review and publication remain
 pending.
 
@@ -15,6 +15,12 @@ pending.
   above bottom navigation. The drawer contains the existing portrait tabs,
   selected reaction, and rival comparison without pushing or covering Career
   controls.
+- Bounds the event cue in viewport pixels, gives Career a stacking level above
+  optional opportunity art, and clips only the outer non-actionable horizontal
+  overflow. Opening/closing the native disclosure no longer shifts either
+  Career or the app scroll region at 320px/200% text.
+- Keeps the CAST trigger at a true 44×44 target and constrains enlarged trust
+  copy so it cannot collide with the selected reaction Info control.
 - Retains the compact event cue, native disclosure semantics, stable Evening
   access, and all existing cast/rival content. No route, pager page, command,
   save field, or simulation behavior changed.
@@ -22,7 +28,7 @@ pending.
 ## Plan requirements covered
 
 - Plan §§20, 22, and 27 fixed-deck/no-scroll, 44px reachability, presentation,
-  and retained browser evidence; D-045, D-147, D-148, D-149, and D-150.
+  and retained browser evidence; D-045, D-147, D-148, D-149, D-150, and D-151.
 - Rule of Three: closed normal deck; open cast drawer at 320/393 and 200%
   text with hit testing; reload/offline/reduced-motion/touch and retained
   Career/first-session lifecycle neighbors.
@@ -33,6 +39,10 @@ pending.
   Retained controls remain above the fixed rail, with zero measured region and
   document overflow in the affected fixed-deck suites; open-board controls are
   bounded and hit-testable.
+- **Round 229 visual refinement:** Real cast-state browser checks now prove
+  `app-scroll-region.scrollLeft === 0` and Career `main-content.scrollLeft ===
+0` before open, while open, and after close; the trigger stays fully
+  contained, hit-testable, and 44×44.
 
 ## Setup, startup, and verification commands
 
@@ -44,7 +54,7 @@ npm run typecheck
 npm run lint -- --max-warnings 0
 npx vitest run --coverage=false --maxWorkers=1 src/ui/careerView.test.tsx src/ui/castRivalry.test.ts
 npm run build:pages
-E2E_PORT=4453 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/compact-surfaces.spec.ts tests/e2e/first-session.spec.ts tests/e2e/round-130-visual.spec.ts tests/e2e/round-133-minimal-info.spec.ts tests/e2e/verifier-round-128-independent.spec.ts tests/e2e/verifier-round-130-independent.spec.ts tests/e2e/verifier-round-133-independent.spec.ts tests/e2e/round-226-cast-rivals.spec.ts tests/e2e/verifier-round-226-adversarial.spec.ts --config=playwright.config.ts --reporter=line
+E2E_PORT=4457 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/compact-surfaces.spec.ts tests/e2e/first-session.spec.ts tests/e2e/round-130-visual.spec.ts tests/e2e/round-133-minimal-info.spec.ts tests/e2e/verifier-round-128-independent.spec.ts tests/e2e/verifier-round-130-independent.spec.ts tests/e2e/verifier-round-133-independent.spec.ts tests/e2e/round-226-cast-rivals.spec.ts tests/e2e/verifier-round-226-adversarial.spec.ts --config=playwright.config.ts --reporter=line
 git diff --check
 ```
 
@@ -58,7 +68,8 @@ deferred to the independent Verifier.
 - `SurfacePager` itself remains unchanged. Career passes the cast cue and
   disclosure through its existing `headerAction`; CSS keeps the tools
   absolute, hides the closed grid panel, and uses a fixed drawer only while
-  open.
+  open. Pixel-bounded cue geometry and Career stacking/overflow rules prevent
+  browser disclosure focus from scrolling the underlying deck.
 - The drawer is aligned to the centered app shell, clears the bottom nav, and
   owns bounded overflow. Existing board controls and 44px targets are reused.
 
@@ -83,10 +94,12 @@ deferred to the independent Verifier.
 - Career and cast presenter unit tests — 17/17 passed.
 - Retained fixed-deck/first-session/visual/minimal-info/round-128/130/133 and
   cast/adversarial Playwright matrix — 48/48 passed at 320/393 and 200% text.
+- Refined cast lane — 2/2 passed with closed/open/closed scroll and hit
+  assertions.
 - Refreshed screenshots inspected:
-  `output/playwright/round-226/cast-rival-board-320-large.png`,
-  `cast-rival-board-393.png`, `cast-rival-board-sana-393.png`, and
-  `cast-rival-board-ivo-393.png`.
+  `output/playwright/round-226/cast-rival-board-320-large-closed.png`,
+  `cast-rival-board-320-large.png`, `cast-rival-board-393-closed.png`, and
+  `cast-rival-board-393.png`.
 
 # Previous candidate handoff — Round 228 Career pager stability repair
 
