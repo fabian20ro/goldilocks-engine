@@ -8243,9 +8243,8 @@ export function CareerView({
     : null;
   const specializationAvailable = careerSpecializationAvailable(state);
   const activePrestigeSignal = prestigeLessonSignal(state);
-
-  return (
-    <>
+  const careerRivalHeaderTools = (
+    <div className="career-rival-header-tools">
       <RivalEventCue state={state} />
       <CareerDisclosure
         className="cast-rivalry-disclosure"
@@ -8254,7 +8253,16 @@ export function CareerView({
       >
         <CastRivalryPanel state={state} />
       </CareerDisclosure>
-      <SurfacePager label="Career" initialPage={1}>
+    </div>
+  );
+
+  return (
+    <>
+      <SurfacePager
+        label="Career"
+        initialPage={1}
+        headerAction={careerRivalHeaderTools}
+      >
         <section
           className="panel career-overview"
           aria-labelledby="career-title"

@@ -1,4 +1,94 @@
-# Current candidate handoff — Round 228 Career pager stability repair
+# Current candidate handoff — Round 229 Career fixed-deck repair
+
+Implementation base: `91be54b87f5f076e6ccf31855c063a0928b3c5d9`. Candidate SHA
+is assigned at commit; independent Verifier review and publication remain
+pending.
+
+## Implemented behavior summary
+
+- Resolves **V-228-001** by moving the rival cue and People & active rivals
+  disclosure into the existing Career `SurfacePager` heading action. The
+  tools are out of normal flow, so closed Career has the pre-cast deck height
+  and every retained pager index remains stable.
+- Hides the cast panel explicitly while its native `details` is closed; when
+  opened, the same native summary exposes one fixed, bounded cast/rival drawer
+  above bottom navigation. The drawer contains the existing portrait tabs,
+  selected reaction, and rival comparison without pushing or covering Career
+  controls.
+- Retains the compact event cue, native disclosure semantics, stable Evening
+  access, and all existing cast/rival content. No route, pager page, command,
+  save field, or simulation behavior changed.
+
+## Plan requirements covered
+
+- Plan §§20, 22, and 27 fixed-deck/no-scroll, 44px reachability, presentation,
+  and retained browser evidence; D-045, D-147, D-148, D-149, and D-150.
+- Rule of Three: closed normal deck; open cast drawer at 320/393 and 200%
+  text with hit testing; reload/offline/reduced-motion/touch and retained
+  Career/first-session lifecycle neighbors.
+
+## Verifier findings resolved
+
+- **V-228-001:** Cast presentation no longer adds a vertical Career region.
+  Retained controls remain above the fixed rail, with zero measured region and
+  document overflow in the affected fixed-deck suites; open-board controls are
+  bounded and hit-testable.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npx prettier --check .
+npm run typecheck
+npm run lint -- --max-warnings 0
+npx vitest run --coverage=false --maxWorkers=1 src/ui/careerView.test.tsx src/ui/castRivalry.test.ts
+npm run build:pages
+E2E_PORT=4453 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/compact-surfaces.spec.ts tests/e2e/first-session.spec.ts tests/e2e/round-130-visual.spec.ts tests/e2e/round-133-minimal-info.spec.ts tests/e2e/verifier-round-128-independent.spec.ts tests/e2e/verifier-round-130-independent.spec.ts tests/e2e/verifier-round-133-independent.spec.ts tests/e2e/round-226-cast-rivals.spec.ts tests/e2e/verifier-round-226-adversarial.spec.ts --config=playwright.config.ts --reporter=line
+git diff --check
+```
+
+The focused Playwright lane uses the pinned repository-local browser cache and
+requires local-process permission for loopback binding in this sandbox. The
+canonical `./scripts/verify --profile=development` gate is intentionally
+deferred to the independent Verifier.
+
+## Important architectural decisions
+
+- `SurfacePager` itself remains unchanged. Career passes the cast cue and
+  disclosure through its existing `headerAction`; CSS keeps the tools
+  absolute, hides the closed grid panel, and uses a fixed drawer only while
+  open.
+- The drawer is aligned to the centered app shell, clears the bottom nav, and
+  owns bounded overflow. Existing board controls and 44px targets are reused.
+
+## Known limitations and risks
+
+- The open board is a bounded visual drawer and may internally scroll only if
+  future cast content exceeds its viewport budget; the current portrait and
+  200% evidence has all required controls inside the hit area.
+- WebKit, native VoiceOver/TalkBack, physical performance, and the parked
+  full-release M7B gate remain outside the development profile under D-044.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` intentionally deferred to the fresh
+  independent Verifier under the sequential protocol.
+- Full-release commercial verification and hosted publication remain outside
+  this candidate.
+
+## Focused evidence
+
+- Repo-wide Prettier, typecheck, and lint — passed before final documentation.
+- Career and cast presenter unit tests — 17/17 passed.
+- Retained fixed-deck/first-session/visual/minimal-info/round-128/130/133 and
+  cast/adversarial Playwright matrix — 48/48 passed at 320/393 and 200% text.
+- Refreshed screenshots inspected:
+  `output/playwright/round-226/cast-rival-board-320-large.png`,
+  `cast-rival-board-393.png`, `cast-rival-board-sana-393.png`, and
+  `cast-rival-board-ivo-393.png`.
+
+# Previous candidate handoff — Round 228 Career pager stability repair
 
 Implementation base: `cbfc1de0ffc3bfbcb05b31f6c9b196b13fef7923`. Candidate SHA
 is assigned at commit; independent Verifier review and publication remain

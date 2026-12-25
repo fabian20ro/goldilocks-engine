@@ -3714,3 +3714,20 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
 - **Timing boundary:** The deterministic opening-run balance test keeps every
   assertion and receives a 15-second test-local timeout, narrowly above its
   measured coverage runtime; no assertion, seed, or simulation loop is reduced.
+
+## D-150 — Career cast chrome preserves the fixed command deck
+
+- **Layout boundary:** The rival cue and native People & active rivals
+  disclosure render through the existing Career `SurfacePager` heading action.
+  The header tools are absolutely positioned, so a closed cast board adds no
+  grid row or vertical height and every retained Career page index stays put.
+- **Disclosure boundary:** The cast panel is explicitly hidden while its native
+  `details` is closed because the panel's grid display rule can otherwise
+  override the browser's closed-details default. Opening the summary renders
+  the board as one bounded fixed drawer above bottom navigation; summary close,
+  Escape is not required for normal dismissal, and all board controls stay in
+  that drawer's hit area.
+- **Verification boundary:** Retained 320/393 normal and 200% fixed-deck,
+  first-session, minimal-info, Career, cast, touch, reduced-motion, reload, and
+  adversarial suites remain the regression contract. No new pager page,
+  route, command, or save field is introduced.
