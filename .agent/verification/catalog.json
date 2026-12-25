@@ -1901,7 +1901,8 @@
     {
       "id": "V-222-001",
       "match": { "exact": ["V-222-001"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-224.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "src/ui/App.tsx",
@@ -1912,12 +1913,13 @@
         ".agent/verification/round-222.md",
         ".agent/DECISIONS.md"
       ],
-      "note": "The opening funding shortcut adds a visible action row to the post-settlement Jobs deck. Retained 320px fixed-deck probes then place Clear waiting tasks below or under the fixed navigation, and the 393px minimal surface atlas loses hit-testing for that action."
+      "note": "Resolved in Round 224. The funding shortcut shares an existing comparison/action footprint and the retained Queue, Pause, and Clear controls remain reachable at supported portrait widths and text scale."
     },
     {
       "id": "V-223-001",
       "match": { "exact": ["V-223-001"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-224.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "src/ui/App.tsx",
@@ -1926,7 +1928,7 @@
         ".agent/verification/round-223.md",
         ".agent/DECISIONS.md"
       ],
-      "note": "After the finite onboarding rail, a near-term GPU funding shortcut is rendered as an extra child in the fixed Jobs action grid. At 320/393px and normal/200% text it creates a third row, causing Queue 10, Pause, or Clear waiting tasks to fall below or under bottom navigation."
+      "note": "Resolved in Round 224. The post-onboarding shortcut shares the Queue 1 row for eligible GPU funding, while the global Jobs deck remains a bounded two-row composition for GPU and Expansion target states."
     }
   ],
   "supersededProbes": [
