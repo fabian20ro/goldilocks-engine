@@ -220,7 +220,7 @@ const AUTO_UPGRADE_PURCHASE_PROVENANCE: AutoUpgradePurchaseProvenance =
   "auto-upgrades";
 const AUTO_UPGRADES_MAX_RESERVE = 1000;
 const AUTO_UPGRADES_MAX_POOL = 100_000;
-const MAX_QUEUED_TASKS = 99;
+export const MAX_QUEUED_TASKS = 99;
 const FIXED_TICK_SECONDS = 0.5;
 export const AUTO_ROUTING_SWITCH_COST = 0.25;
 export const AUTO_ROUTING_SETUP_DELAY_SECONDS = 2;

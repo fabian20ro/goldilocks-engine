@@ -18,6 +18,17 @@ const output = {
     investmentChoiceSeconds: result.manual.autoJobsUnlockedAtSeconds,
     manualExplicitQueueCommandsAfterPlacement:
       result.manual.explicitQueueCommandsAfterPlacement,
+    manualFundingQueueCommands:
+      result.manual.explicitQueueCommandsBeforePlacement,
+    optimizedFundingQueueCommands:
+      result.optimized.explicitQueueCommandsBeforePlacement,
+    fundingQueueCommandReduction:
+      result.manual.explicitQueueCommandsBeforePlacement -
+      result.optimized.explicitQueueCommandsBeforePlacement,
+    optimizedLockedQuoteRange: [
+      result.optimized.fundingShortcutQuoteFirst,
+      result.optimized.fundingShortcutQuoteLast,
+    ],
     autoExplicitQueueCommandsAfterPlacement:
       result.auto.explicitQueueCommandsAfterPlacement,
     explicitQueueCommandReduction:
@@ -25,6 +36,7 @@ const output = {
       result.auto.explicitQueueCommandsAfterPlacement,
   },
   manual: result.manual,
+  optimized: result.optimized,
   auto: result.auto,
 };
 
@@ -36,6 +48,10 @@ const checks = [
   result.manual.firstPayoutAtSeconds !== null,
   result.auto.firstPayoutAtSeconds !== null,
   result.manual.firstModulePlacementAtSeconds !== null,
+  result.optimized.firstModulePlacementAtSeconds !== null,
+  result.optimized.fundingShortcutCount !== null,
+  result.optimized.explicitQueueCommandsBeforePlacement <
+    result.manual.explicitQueueCommandsBeforePlacement,
   result.auto.firstModulePlacementAtSeconds !== null,
   result.manual.investmentChoiceAtUnlock?.phase === "choose-investment",
   result.auto.investmentChoiceAtUnlock?.phase === "choose-investment",

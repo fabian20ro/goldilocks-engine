@@ -100,6 +100,12 @@ import {
 } from "./firstSessionPresentation";
 import { selectOpeningRunCue } from "./openingRun";
 import {
+  compactOpeningFundingTarget,
+  openingQueuePlanWorkloadName,
+  selectOpeningQueuePlan,
+  type OpeningFundingTarget,
+} from "./openingQueuePlan";
+import {
   findSettlementFailureRecord,
   selectSettlementPresentation,
   settlementFailureCauseText,
@@ -5554,9 +5560,58 @@ export function JobsView({
   });
   const selectedOffer = estimateWorkloadOffer(selectedMetrics, selectedQuote);
   const dispatchPlans = dispatchPlanOptions(state);
-  const openingDeliveryCue = onboarding.active
+  const openingCue = onboarding.active
     ? null
     : selectOpeningRunCue(state, investmentFocus ?? null, personalGoal ?? null);
+  const selectedPersonalGoal = personalGoalOption(
+    state,
+    personalGoal ?? null,
+    undefined,
+    timeSpeed,
+  );
+  const selectedInvestmentFocus = investmentFocusOptions(state).find(
+    (option) => option.id === investmentFocus,
+  );
+  const selectedFundingTarget = selectedPersonalGoal ?? selectedInvestmentFocus;
+  const selectedTargetAchieved = selectedFundingTarget
+    ? "achieved" in selectedFundingTarget
+      ? selectedFundingTarget.achieved
+      : selectedFundingTarget.active
+    : false;
+  const openingFundingTarget: OpeningFundingTarget | null =
+    onboarding.active &&
+    onboarding.action === "earn-remainder" &&
+    onboarding.recommendedModuleId
+      ? (() => {
+          const module = getModule(onboarding.recommendedModuleId!);
+          return {
+            id: module.id,
+            name: module.name,
+            kind: "module" as const,
+            cost: module.purchaseCost,
+          };
+        })()
+      : openingCue?.phase === "fund-investment" &&
+          selectedFundingTarget &&
+          !selectedTargetAchieved
+        ? {
+            id: selectedFundingTarget.targetId,
+            name: selectedFundingTarget.targetName,
+            kind:
+              "kind" in selectedFundingTarget
+                ? selectedFundingTarget.kind
+                : selectedFundingTarget.id === "expand-pipeline"
+                  ? "expansion"
+                  : "hardware",
+            cost:
+              "cost" in selectedFundingTarget
+                ? selectedFundingTarget.cost
+                : selectedFundingTarget.targetCost,
+          }
+        : null;
+  const openingQueuePlan = selectOpeningQueuePlan(state, openingFundingTarget);
+  const openingDeliveryCue =
+    openingCue?.phase === "repeat-deliveries" ? openingCue : null;
   const planSettlementEvents = dispatchedPlan
     ? state.ledger
         .slice(dispatchedPlan.ledgerStart)
@@ -6059,6 +6114,43 @@ export function JobsView({
           </>
         ) : null}
         <div className="job-actions">
+          {openingQueuePlan ? (
+            <div className="opening-funding-shortcut">
+              <button
+                type="button"
+                className="secondary-action"
+                data-testid="opening-funding-shortcut"
+                aria-label={
+                  "Queue " +
+                  openingQueuePlan.count +
+                  " explicit " +
+                  openingQueuePlanWorkloadName(openingQueuePlan) +
+                  " jobs toward " +
+                  openingQueuePlan.target.name +
+                  "; estimated only, failures can leave funding short. Current locked quote range " +
+                  formatCompactCurrency(openingQueuePlan.quoteFirst) +
+                  " to " +
+                  formatCompactCurrency(openingQueuePlan.quoteLast) +
+                  "."
+                }
+                onClick={() =>
+                  command({
+                    type: "QUEUE_JOBS",
+                    count: openingQueuePlan.count,
+                  })
+                }
+              >
+                <span>
+                  Queue {openingQueuePlan.count} →{" "}
+                  {compactOpeningFundingTarget(openingQueuePlan.target)}
+                </span>
+                <small data-testid="opening-funding-shortcut-note">
+                  locks {formatCompactCurrency(openingQueuePlan.quoteFirst)} →{" "}
+                  {formatCompactCurrency(openingQueuePlan.quoteLast)}
+                </small>
+              </button>
+            </div>
+          ) : null}
           {showMarketChoices ? (
             <button
               type="button"

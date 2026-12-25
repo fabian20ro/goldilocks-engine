@@ -1,47 +1,47 @@
-# Candidate handoff — Round 222 opening-run pacing refinement
+# Candidate handoff — Round 222 opening-run funding shortcut
 
-Implementation base: `568c03edd54f5d9b384530853805c204e45870fc`. Development
+Implementation base: `9d15782b37f9924af9e0a9fb3ce7a0ee254fb401`. Development
 candidate; candidate SHA assigned at commit. Independent Verifier review and
 publication remain pending.
 
 ## Implemented behavior summary
 
-- Reworked the opening cue into a short visible action/count or funding amount
-  plus the actual destination (`Jobs next`, `Upgrades next`). Full explanation
-  remains in the accessible name; no visible double ellipsis or long body.
-- Auto Jobs gating now uses `autoJobsUnlockProgress`, including provenance and
-  reputation, rather than the raw saved `unlocked` flag. Automation remains
-  opt-in; the cue explicitly says it is optional and does not steer players
-  away from manual work or a personal goal.
-- Cue lifetime is finite: complete fresh first-session saves only, through the
-  first 18 simulated hours (about the first 15 elapsed minutes at 1×). Legacy
-  established saves and advanced saves receive no stale continuation.
-- The installed-module name is derived from `purchasedModuleId`; no module is
-  hardcoded in the presenter. Jobs exposes `Queue next delivery` only during
-  the repeat-delivery beat; it is the existing explicit queue command with a
-  lower-friction label, never an auto-queue.
-- Added `balance:opening-run`: actual engine `tick(state, 1)` at 1× for 900
-  elapsed seconds, separate simulated-age reporting, first payout/module
-  purchase/placement, investment cue, and manual versus opt-in automation
-  later paths. Added a fresh browser journey through first module placement.
+- Keeps the compact opening cue, durable Auto Jobs predicate, manual/personal
+  goal agency, module derivation, and finite time window from the prior pass.
+- Derives the finite window from `15 * 60` elapsed seconds and exported
+  `SIMULATION_TIME_SCALE`; no duplicated hours magic constant or misleading
+  quantum wording.
+- Adds a bounded explicit funding batch in the existing Jobs action deck. It
+  appears only for a live eligible workload, positive saturation forecast,
+  2–9 estimated deliveries, and enough queue capacity. It never auto-queues,
+  spends, or promises success.
+- The shortcut shows `Queue N → module/GPU/Expansion I` and the locked quote
+  range in the same compact action. Queue 1 and Queue 10 remain unchanged.
+- Opening funding cues now point to Jobs while short and Upgrades once
+  affordable. If both focus investments are already active, the investment cue
+  disappears instead of inventing another objective.
+- `balance:opening-run` now compares the same fresh route: manual singles vs
+  the explicit forecast batch, including locked quote differences, alongside
+  the opt-in automation path.
 
 ## Plan requirements covered
 
 - Plan §§7, 20, 20.2, 20.4, 20.5, 20.6, and 27: first-session sequencing,
-  one next action, reduced copy, accessibility, agency, and portrait density.
+  one next action, reduced copy, accessibility, agency, portrait density, and
+  practical first-15-minute friction reduction.
 - D-132, D-136, and D-137 boundaries remain unchanged. No economy value,
   persistence field, navigation destination, hidden boost, or automatic spend/
   queue was added.
-- Rule of Three: valid repeat-delivery cue; malformed/raw Auto Jobs flag and
-  manual-preference boundary; finite advanced-save/lifecycle boundary; fresh
-  UI, 320/393 portrait, large-text, and Jobs queue interaction.
+- Rule of Three: valid forecast batch; paused/locked/near-capacity no-shortcut
+  boundaries; selected hardware target; fresh UI 393px action; 320px/large-text
+  opening cue; advanced-save and both-investments-complete termination.
 
 ## Verifier findings resolved
 
-- No unresolved verifier findings at supplied Round-221 base. Refinement closes
-  the Round-222 handoff gaps: 900-second evidence, cue truncation, durable gate
-  predicate, manual agency, advanced-save finite lifetime, module derivation,
-  and explicit queue friction.
+- No unresolved verifier findings at supplied Round-221 base. This refinement
+  closes the Round-222 gaps around unreachable natural repeat copy, practical
+  funding friction, live quote disclosure, destination correctness, and
+  real-time cutoff provenance.
 
 ## Setup, startup, and verification commands
 
@@ -50,11 +50,11 @@ publication remain pending.
 ./scripts/run
 npm run typecheck
 npm run lint -- --max-warnings 0
-npx prettier --check src/ui/App.tsx src/ui/styles.css src/ui/openingRun.ts src/ui/openingRun.test.ts src/simulation/openingRunBalance.ts src/simulation/openingRunBalance.test.ts src/simulation/runOpeningRunBalance.ts tests/e2e/round-222-opening-run.spec.ts package.json
-npx vitest run --coverage=false src/ui/openingRun.test.ts src/simulation/openingRunBalance.test.ts
+npx prettier --check src/ui/App.tsx src/ui/styles.css src/ui/openingRun.ts src/ui/openingRun.test.ts src/ui/openingQueuePlan.ts src/ui/openingQueuePlan.test.ts src/simulation/openingRunBalance.ts src/simulation/openingRunBalance.test.ts src/simulation/runOpeningRunBalance.ts tests/e2e/round-222-opening-run.spec.ts package.json
+npx vitest run --coverage=false src/ui/openingRun.test.ts src/ui/openingQueuePlan.test.ts src/simulation/openingRunBalance.test.ts
 npm run balance:opening-run
-npm run balance:first-session
-E2E_PORT=4263 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-222-opening-run.spec.ts
+E2E_PORT=4175 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-222-opening-run.spec.ts
+E2E_PORT=4175 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/first-session.spec.ts
 git diff --check
 ```
 
@@ -65,23 +65,24 @@ Verifier.
 
 ## Important architectural decisions
 
-- `selectOpeningRunCue` remains a pure presenter. It reads engine-derived gate
-  progress, the persisted first-session module identity, and existing UI-only
-  investment/personal-goal preferences. It never mutates simulation state.
-- The 18-hour simulated-age cutoff maps to 900 elapsed seconds at 1× because
-  the engine runs 70ms simulation quanta. Legacy-session markers are excluded;
-  this avoids stale cues on restored established runs without adding a schema
-  field.
-- Jobs reuses the existing one-job command and changes only its label during
-  the repeat beat. Manual and automation routes therefore remain comparable.
+- `selectOpeningQueuePlan` reuses `projectDeliveriesToTarget`, the existing
+  sequential demand/saturation forecast. It validates workload unlock, pause,
+  queue capacity, and positive forecast before returning a plan.
+- The action remains a normal `QUEUE_JOBS` command. The quote range is visible
+  because each accepted task locks its current quote; the aria label says the
+  funding result is estimated and failures can leave a shortfall.
+- `selectOpeningRunCue` derives its cutoff from elapsed 1× seconds and
+  `SIMULATION_TIME_SCALE`. Legacy markers, advanced saves, and completed focus
+  investments remain outside the continuation.
 - The balance runner uses seed 4 because it deterministically reaches the
-  first module and produces a non-empty opt-in automation path; it reports the
-  seed and both clocks in JSON.
+  first module and produces a non-empty automation path. It reports manual
+  funding queue commands (4) versus the forecast batch (2) and the locked
+  `$1.303 → $0.917` quote range.
 
 ## Known limitations and risks
 
-- Cue content is advisory; it does not force the player to follow Jobs or the
-  suggested investment. Personal goals remain authoritative when selected.
+- Expected-net forecasts are not guarantees; a failed task can leave the
+  player short. Queue 1 remains available for finer control.
 - WebKit, native accessibility, physical performance, and parked full-release
   M7B lanes remain outside development profile under D-044.
 - Existing large Vite chunk advisory remains non-blocking.
@@ -98,23 +99,24 @@ Verifier.
 - `npm run typecheck` — passed.
 - `npm run lint -- --max-warnings 0` — passed.
 - Prettier focused check — passed.
-- Focused Vitest lane — 2 files, 6 tests passed.
-- `npm run balance:opening-run` — both manual and auto paths ran 900 elapsed
-  seconds at 1×; simulated age 17.5h. First payout 9s; first module purchase
-  and placement 36s after 4 completed jobs; investment cue at 36s. Manual path:
-  102 commands, 96 explicit post-placement queue commands, 90 completed/10
-  failed. Opt-in auto path: 7 commands, 0 explicit post-placement queue
-  commands, 17 auto-completed/1 failed, 18 accepted.
-- `node --import tsx src/simulation/runFirstSessionBalance.ts` — 41 seeds,
-  0 failures. The package `npm run balance:first-session` was blocked by the
-  sandbox's tsx IPC pipe; the equivalent dependency-local Node loader passed.
-- Opening-run Chromium lane — 4/4 passed: 393px, 320px with 200% text,
-  automation/manual-choice transition, and fresh player journey through
-  purchase + placement. Geometry checks show no horizontal overflow and the
-  cue clears fixed bottom navigation.
+- Focused Vitest lane — 3 files, 9 tests passed.
+- `npm run balance:opening-run` — manual and optimized paths both ran 900
+  elapsed seconds at 1× / simulated age 17.5h. First payout 9s; first module
+  purchase/placement 36s after 4 completed jobs. Manual funding: 4 explicit
+  queue commands before placement. Forecast batch: 2 commands, 3 jobs,
+  locked quotes `$1.303 → $0.917`; the resulting lower cash is intentional and
+  disclosed because later reservations saturate demand. Opt-in automation still
+  records 17 auto-completed jobs from 18 accepted.
+- Opening-run Chromium lane — 4/4 passed at 393px, 320px + 200% text,
+  automation/manual-choice transition, and fresh player journey using the
+  explicit funding shortcut through purchase + placement. No horizontal
+  overflow; cue clears fixed bottom navigation.
+- Existing first-session contract lane — 11/11 passed, including 320/375/393
+  portrait + 200% text, reload, failed recovery, touch-drag, cancellation,
+  reduced motion, and the retained Queue 1/Queue 10 contracts.
 - Screenshots visually inspected: `output/playwright/round-222/opening-393.png`,
-  `output/playwright/round-222/opening-320.png`, and
-  `output/playwright/round-222/automation-next-action-393.png`.
+  `opening-320.png`, `automation-next-action-393.png`, and
+  `fresh-funding-shortcut-393.png`.
 
 ---
 

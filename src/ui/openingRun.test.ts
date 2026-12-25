@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createInitialState } from "../simulation/engine";
-import { selectOpeningRunCue } from "./openingRun";
+import { OPENING_RUN_ELAPSED_SECONDS, selectOpeningRunCue } from "./openingRun";
 
 function established(completedJobs = 1) {
   const state = createInitialState(22_201);
@@ -97,16 +97,38 @@ describe("opening run cue", () => {
       phase: "choose-investment",
       visibleLabel: "Expand or GPU",
       requiredTab: "upgrades",
-      targetName: "Expansion I or Used GPU",
+      targetName: "Expansion I or GPU",
     });
 
     const focused = selectOpeningRunCue(state, "raise-capacity");
     expect(focused).toMatchObject({
       phase: "fund-investment",
       visibleLabel: "$14.00 → GPU",
-      requiredTab: "upgrades",
+      requiredTab: "jobs",
       targetName: "Used 12 GB GPU",
     });
+    expect(
+      selectOpeningRunCue(
+        {
+          ...state,
+          resources: { ...state.resources, money: 14 },
+        },
+        "raise-capacity",
+      ),
+    ).toMatchObject({
+      phase: "fund-investment",
+      visibleLabel: "GPU ready",
+      requiredTab: "upgrades",
+    });
+
+    const bothInvestmentsActive = {
+      ...state,
+      ownedExpansionIds: ["workstation-expansion-i"],
+      activeExpansionId: "workstation-expansion-i",
+      ownedHardwareIds: ["bedroom-cpu", "used-gpu"],
+      hardwareId: "used-gpu",
+    };
+    expect(selectOpeningRunCue(bothInvestmentsActive)).toBeNull();
   });
 
   it("has no cue while the finite first-session rail owns the next action", () => {
@@ -120,6 +142,18 @@ describe("opening run cue", () => {
       tick: Math.ceil((30 * 3_600_000) / 70),
     };
     expect(selectOpeningRunCue(state)).toBeNull();
+
+    const openingWindow = {
+      ...established(3),
+      tick: OPENING_RUN_ELAPSED_SECONDS * 1_000,
+    };
+    expect(selectOpeningRunCue(openingWindow)).not.toBeNull();
+    expect(
+      selectOpeningRunCue({
+        ...openingWindow,
+        tick: openingWindow.tick + 1,
+      }),
+    ).toBeNull();
 
     expect(
       selectOpeningRunCue({

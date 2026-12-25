@@ -35,7 +35,7 @@ function roundCurrency(value: number): number {
   return Math.round(value * 1000) / 1000;
 }
 
-function projectDeliveriesToTarget(
+export function projectDeliveriesToTarget(
   state: SimulationState,
   workloadId: string,
   targetCost: number,

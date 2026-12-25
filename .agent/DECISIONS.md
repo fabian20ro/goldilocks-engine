@@ -3510,10 +3510,10 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
 
 ## D-139 — Opening-run refinement uses finite engine time and explicit agency
 
-- **Cue lifetime:** Keep the continuation through 18 simulated hours, which is
-  the 900-second 1× opening measurement in this engine. Exclude the legacy
-  established-run marker and later saves; no new persistence field or wall-clock
-  pressure is introduced.
+- **Cue lifetime:** Keep the continuation through the exact 900-second 1×
+  opening measurement derived from `SIMULATION_TIME_SCALE` (17.5 simulated
+  hours at the current scale). Exclude the legacy established-run marker and
+  later saves; no new persistence field or wall-clock pressure is introduced.
 - **Gate truth:** Use `autoJobsUnlockProgress(state)` for the Auto Jobs phase.
   The raw `autoJobs.unlocked` bit is not sufficient because the engine also
   validates manual provenance and reputation. Enabling Auto Jobs remains a
@@ -3528,3 +3528,22 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   retained because it reaches the first module and yields a non-empty opt-in
   automation path. The comparison metric is explicit post-placement queue
   commands, not a hidden productivity bonus.
+
+## D-140 — Opening funding shortcut is forecasted, bounded, and explicit
+
+- **Shortcut boundary:** During first-module or selected-investment funding, a
+  Jobs shortcut may offer exactly the forecast delivery count only when it is
+  2–9 jobs, the selected workload is unlocked and positive, the run is not
+  paused, and the engine queue has capacity. Otherwise Queue 1 and Queue 10
+  remain the only visible batch contracts.
+- **Quote boundary:** The shortcut shows the current locked quote range because
+  each queued task reserves its own quote under demand saturation. Copy calls
+  the result an estimate; failure never triggers another queue or purchase.
+- **Destination boundary:** A funding cue points to Jobs while cash is short
+  and Upgrades once the target is affordable. If all focus investments are
+  already active, the cue returns null.
+- **Measurement boundary:** The 1× first-15-minute cutoff is derived as
+  `15 * 60 * 1000 * SIMULATION_TIME_SCALE / 3_600_000`; UI and balance runner
+  share the same elapsed-seconds constant. The balance comparison keeps manual
+  singles and the shortcut on the same seed/route and reports their command and
+  locked-quote differences.

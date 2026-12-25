@@ -5945,6 +5945,41 @@ h2 {
   padding: 0 0.75rem 0.75rem;
 }
 
+.opening-funding-shortcut {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.3rem 0.45rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.opening-funding-shortcut button {
+  display: grid;
+  gap: 0.1rem;
+  align-content: center;
+  min-width: 0;
+}
+
+.opening-funding-shortcut button small {
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.58rem;
+  line-height: 1.25;
+  text-align: right;
+  white-space: nowrap;
+}
+
+@media (max-width: 31rem) {
+  .opening-funding-shortcut {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .opening-funding-shortcut button small {
+    text-align: left;
+  }
+}
+
 .starter-queue-note {
   grid-column: 1 / -1;
   margin: 0;

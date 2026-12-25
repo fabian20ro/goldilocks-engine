@@ -194,10 +194,14 @@ test("fresh player journey reaches the first module through visible actions", as
             .money
         : 0;
     }, SAVE_KEY);
-  for (let attempt = 0; attempt < 8 && (await money()) < 4; attempt += 1) {
-    await page.getByRole("button", { name: "Queue 1", exact: true }).click();
-    await page.waitForTimeout(100);
-  }
+  await expect(page.getByTestId("opening-funding-shortcut")).toBeVisible();
+  await expect(page.getByTestId("opening-funding-shortcut-note")).toContainText(
+    "locks",
+  );
+  await page.screenshot({
+    path: "output/playwright/round-222/fresh-funding-shortcut-393.png",
+  });
+  await page.getByTestId("opening-funding-shortcut").click();
   await expect.poll(money, { timeout: 10_000 }).toBeGreaterThanOrEqual(4);
 
   await page.getByRole("button", { name: "Upgrades", exact: true }).click();

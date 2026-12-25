@@ -3,6 +3,7 @@ import { formatCompactCurrency } from "../simulation/currency";
 import {
   autoJobsUnlockProgress,
   getSimulationAgeHours,
+  SIMULATION_TIME_SCALE,
 } from "../simulation/engine";
 import type { SimulationState } from "../simulation/types";
 import {
@@ -31,10 +32,11 @@ export interface OpeningRunCue {
 }
 
 const OPENING_JOB_TARGET = 3;
-// The engine advances about 17.5 simulated hours during a 15-minute real-time check
-// (70 ms simulation quanta). Keep the cue through that opening window, while
-// still removing it from genuinely advanced saves.
-const OPENING_WINDOW_HOURS = 18;
+export const OPENING_RUN_ELAPSED_SECONDS = 15 * 60;
+// Derive the finite presenter window from the real 1× clock and the engine's
+// exported time scale; do not duplicate an hours constant here.
+const OPENING_WINDOW_HOURS =
+  (OPENING_RUN_ELAPSED_SECONDS * 1_000 * SIMULATION_TIME_SCALE) / 3_600_000;
 
 function compactInvestmentName(targetName: string): string {
   if (targetName.includes("Expansion")) return "Expansion I";
@@ -99,17 +101,27 @@ export function selectOpeningRunCue(
   );
   const target = personal ?? focus;
 
+  const remainingFocusOptions = investmentFocusOptions(state).filter(
+    (option) => !option.achieved,
+  );
+  if (!target && remainingFocusOptions.length === 0) return null;
+
   if (!target) {
+    const targetNames = remainingFocusOptions.map((option) =>
+      compactInvestmentName(option.targetName),
+    );
+    const visibleLabel =
+      targetNames.length === 1 ? `${targetNames[0]} next` : "Expand or GPU";
     return {
       phase: "choose-investment",
       title: "Choose your next investment",
-      visibleLabel: "Expand or GPU",
-      body: "Pick Expansion I for more pipeline positions or the used GPU for more compute. Auto Jobs is optional and stays off until you enable it.",
+      visibleLabel,
+      body: `Pick ${targetNames.join(" or ")} for the next deliberate investment. Auto Jobs is optional and stays off until you enable it.`,
       requiredTab: "upgrades",
       progressPercent: 100,
       completedJobs,
       targetJobs: OPENING_JOB_TARGET,
-      targetName: "Expansion I or Used GPU",
+      targetName: targetNames.join(" or "),
     };
   }
 
@@ -126,7 +138,7 @@ export function selectOpeningRunCue(
           ? `${formatCompactCurrency(remaining)} → ${compactInvestmentName(targetName)}`
           : `${compactInvestmentName(targetName)} ready`,
       body: `${targetName} is the next opening goal. ${remaining > 0 ? `Earn ${remaining.toFixed(2)} more, then make the purchase explicitly.` : "It is ready for your explicit purchase or equip action."}`,
-      requiredTab: "upgrades",
+      requiredTab: remaining > 0 ? "jobs" : "upgrades",
       progressPercent: Math.min(100, target.fundedPercent),
       completedJobs,
       targetJobs: OPENING_JOB_TARGET,

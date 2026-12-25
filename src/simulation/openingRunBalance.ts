@@ -7,12 +7,19 @@ import {
 } from "./engine";
 import { getModule } from "./catalog";
 import type { SimulationCommand, SimulationState } from "./types";
-import { selectOpeningRunCue } from "../ui/openingRun";
+import {
+  OPENING_RUN_ELAPSED_SECONDS,
+  selectOpeningRunCue,
+} from "../ui/openingRun";
+import {
+  selectOpeningQueuePlan,
+  type OpeningQueuePlan,
+} from "../ui/openingQueuePlan";
 
-export const OPENING_RUN_ELAPSED_SECONDS = 900;
+export { OPENING_RUN_ELAPSED_SECONDS } from "../ui/openingRun";
 export const OPENING_RUN_SEED = 4;
 
-export type OpeningRunMode = "manual" | "auto";
+export type OpeningRunMode = "manual" | "manual-shortcut" | "auto";
 
 export interface OpeningRunJourney {
   seed: number;
@@ -22,7 +29,11 @@ export interface OpeningRunJourney {
   engineTick: number;
   commandCount: number;
   commandsToFirstPlacement: number;
+  explicitQueueCommandsBeforePlacement: number;
   explicitQueueCommandsAfterPlacement: number;
+  fundingShortcutCount: number | null;
+  fundingShortcutQuoteFirst: number | null;
+  fundingShortcutQuoteLast: number | null;
   firstPayoutAtSeconds: number | null;
   firstModulePurchaseAtSeconds: number | null;
   firstModulePlacementAtSeconds: number | null;
@@ -84,6 +95,10 @@ export function simulateOpeningRun(
   let elapsedSeconds = 0;
   let commandCount = 0;
   let explicitQueueCommandsAfterPlacement = 0;
+  let explicitQueueCommandsBeforePlacement = 0;
+  let fundingShortcutCount: number | null = null;
+  let fundingShortcutQuoteFirst: number | null = null;
+  let fundingShortcutQuoteLast: number | null = null;
   let firstPayoutAtSeconds: number | null = null;
   let firstModulePurchaseAtSeconds: number | null = null;
   let firstModulePlacementAtSeconds: number | null = null;
@@ -98,8 +113,11 @@ export function simulateOpeningRun(
   const issue = (command: SimulationCommand) => {
     state = applyCommand(state, command);
     commandCount += 1;
-    if (firstModulePlacementAtSeconds !== null && command.type === "QUEUE_JOBS")
-      explicitQueueCommandsAfterPlacement += 1;
+    if (command.type === "QUEUE_JOBS") {
+      if (firstModulePlacementAtSeconds !== null)
+        explicitQueueCommandsAfterPlacement += 1;
+      else explicitQueueCommandsBeforePlacement += 1;
+    }
   };
 
   const advanceOneSecond = () => {
@@ -125,7 +143,23 @@ export function simulateOpeningRun(
     state.resources.money < cleaner.purchaseCost &&
     elapsedSeconds < OPENING_RUN_ELAPSED_SECONDS
   ) {
-    if (idle(state)) issue({ type: "QUEUE_JOBS", count: 1 });
+    if (idle(state)) {
+      const fundingPlan: OpeningQueuePlan | null =
+        mode === "manual-shortcut" && fundingShortcutCount === null
+          ? selectOpeningQueuePlan(state, {
+              id: cleaner.id,
+              name: cleaner.name,
+              kind: "module",
+              cost: cleaner.purchaseCost,
+            })
+          : null;
+      if (fundingPlan) {
+        fundingShortcutCount = fundingPlan.count;
+        fundingShortcutQuoteFirst = fundingPlan.quoteFirst;
+        fundingShortcutQuoteLast = fundingPlan.quoteLast;
+        issue({ type: "QUEUE_JOBS", count: fundingPlan.count });
+      } else issue({ type: "QUEUE_JOBS", count: 1 });
+    }
     settleCurrentTask();
   }
 
@@ -166,8 +200,7 @@ export function simulateOpeningRun(
   }
 
   while (elapsedSeconds < OPENING_RUN_ELAPSED_SECONDS) {
-    if (mode === "manual" && idle(state))
-      issue({ type: "QUEUE_JOBS", count: 1 });
+    if (mode !== "auto" && idle(state)) issue({ type: "QUEUE_JOBS", count: 1 });
     advanceOneSecond();
   }
 
@@ -179,7 +212,11 @@ export function simulateOpeningRun(
     engineTick: state.tick,
     commandCount,
     commandsToFirstPlacement,
+    explicitQueueCommandsBeforePlacement,
     explicitQueueCommandsAfterPlacement,
+    fundingShortcutCount,
+    fundingShortcutQuoteFirst,
+    fundingShortcutQuoteLast,
     firstPayoutAtSeconds,
     firstModulePurchaseAtSeconds,
     firstModulePlacementAtSeconds,
@@ -199,10 +236,12 @@ export function simulateOpeningRun(
 
 export function runOpeningRunBalance(): {
   manual: OpeningRunJourney;
+  optimized: OpeningRunJourney;
   auto: OpeningRunJourney;
 } {
   return {
     manual: simulateOpeningRun("manual"),
+    optimized: simulateOpeningRun("manual-shortcut"),
     auto: simulateOpeningRun("auto"),
   };
 }
