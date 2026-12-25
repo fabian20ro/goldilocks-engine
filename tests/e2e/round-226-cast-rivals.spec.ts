@@ -80,11 +80,62 @@ async function seed(page: Page) {
   await page.goto("/");
 }
 
+async function setLargeText(page: Page) {
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+    document.documentElement.dataset.textScale = "large";
+  });
+}
+
+async function assertBoardGeometry(page: Page) {
+  const geometry = await page.evaluate(() => {
+    const bottomNav = document.querySelector<HTMLElement>(".bottom-nav");
+    const navTop =
+      bottomNav?.getBoundingClientRect().top ?? Number.POSITIVE_INFINITY;
+    const selectors = [
+      ...[
+        "mara-client",
+        "oren-rival",
+        "ivo-researcher",
+        "sana-creator",
+        "celia-maintainer",
+      ].map((id) => `[data-testid="cast-member-${id}"]`),
+      '[data-testid="cast-member-detail"]',
+      '[data-testid="active-rival-grid"]',
+      '[data-testid="active-rival-oren-rival"]',
+    ];
+    return selectors.map((selector) => {
+      const element = document.querySelector<HTMLElement>(selector);
+      if (!element)
+        return { selector, missing: true, withinRail: false, hit: false };
+      const rect = element.getBoundingClientRect();
+      const point = document.elementFromPoint(
+        rect.left + rect.width / 2,
+        rect.top + rect.height / 2,
+      );
+      return {
+        selector,
+        missing: false,
+        withinRail: rect.bottom <= navTop + 1,
+        hit: Boolean(point?.closest(selector)),
+        bottom: rect.bottom,
+      };
+    });
+  });
+  expect(
+    geometry.every((item) => !item.missing && item.withinRail && item.hit),
+  ).toBe(true);
+  const horizontalOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(horizontalOverflow).toBeLessThanOrEqual(0);
+}
+
 test.beforeAll(async () => {
   await mkdir(CAPTURE_DIR, { recursive: true });
 });
 
-test("shows the cast, remembered branch, and two active comparison lanes", async ({
+test("shows the cast, remembered branch, and one selected comparison lane", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 393, height: 742 });
@@ -100,6 +151,9 @@ test("shows the cast, remembered branch, and two active comparison lanes", async
   await expect(page.getByTestId("rival-event-oren-cup")).toContainText(
     "Cup round",
   );
+  await expect(page.getByTestId("rival-event-cue")).not.toContainText(
+    "Rivals moved",
+  );
   await expect(page.getByTestId("cast-member-oren-rival")).toContainText(
     "Oren",
   );
@@ -107,15 +161,15 @@ test("shows the cast, remembered branch, and two active comparison lanes", async
   await expect(page.getByTestId("active-rival-oren-rival")).toContainText(
     "You",
   );
-  await expect(page.getByTestId("active-rival-sana-creator")).toContainText(
-    "Sana",
-  );
-  await expect(page.getByTestId("active-rival-grid")).toContainText(
-    "Oren Vale leads",
-  );
+  await expect(page.getByTestId("active-rival-grid")).toContainText("You lead");
+  await assertBoardGeometry(page);
 
+  await page.getByTestId("cast-member-sana-creator").click();
+  await expect(page.getByTestId("active-rival-sana-creator")).toBeVisible();
+  await expect(page.getByTestId("active-rival-oren-rival")).not.toBeVisible();
   await page.getByTestId("cast-member-oren-rival").click();
-  await expect(page.getByTestId("cast-member-detail")).toContainText("Oren");
+  await expect(page.getByTestId("active-rival-oren-rival")).toBeVisible();
+
   await page.screenshot({
     path: `${CAPTURE_DIR}/cast-rival-board-393.png`,
     animations: "disabled",
@@ -123,10 +177,21 @@ test("shows the cast, remembered branch, and two active comparison lanes", async
 
   await page.getByTestId("cast-member-ivo-researcher").click();
   await expect(page.getByTestId("cast-member-detail")).toContainText("Ivo");
-  await page.getByText("Info · memory and reaction").click();
-  await expect(page.getByTestId("cast-member-detail")).toContainText(
-    "durable branch",
+  await page.getByText("Info · next move").click();
+  await expect(page.getByTestId("active-rival-oren-rival")).toContainText(
+    "open branch",
   );
+  await assertBoardGeometry(page);
+  await page.locator('button[data-surface-label="Evening"]').click();
+  await expect(page.getByTestId("career-unallocated")).toBeVisible();
+  await page
+    .locator('button[data-surface-label="People & active rivals"]')
+    .click();
+  await page
+    .locator("summary")
+    .filter({ hasText: "People & active rivals" })
+    .click();
+  await expect(page.getByTestId("cast-rivalry-panel")).toBeVisible();
   await page.getByRole("button", { name: "Build", exact: true }).click();
   await expect(page.getByTestId("workshop-collaborators")).toContainText(
     "Mira",
@@ -138,10 +203,7 @@ test("keeps the board usable at 320px with large text and after reload", async (
 }) => {
   await page.setViewportSize({ width: 320, height: 693 });
   await seed(page);
-  await page.evaluate(() => {
-    document.documentElement.style.fontSize = "200%";
-    document.documentElement.dataset.textScale = "large";
-  });
+  await setLargeText(page);
   await page.getByRole("button", { name: "Career", exact: true }).click();
   await page
     .locator("summary")
@@ -150,17 +212,25 @@ test("keeps the board usable at 320px with large text and after reload", async (
   await expect(page.getByTestId("cast-rivalry-panel")).toBeVisible();
   await expect(page.getByTestId("rival-event-cue")).toBeVisible();
   await expect(page.getByTestId("active-rival-grid")).toBeVisible();
+  await assertBoardGeometry(page);
+  await page.getByText("Info · next move").click();
+  await expect(page.getByTestId("active-rival-oren-rival")).toContainText(
+    "evaluated entry",
+  );
+  await assertBoardGeometry(page);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
   await page.reload();
+  await setLargeText(page);
   await page.getByRole("button", { name: "Career", exact: true }).click();
   await page
     .locator("summary")
     .filter({ hasText: "People & active rivals" })
     .click();
   await expect(page.getByTestId("cast-member-oren-rival")).toBeVisible();
+  await assertBoardGeometry(page);
   await page.screenshot({
     path: `${CAPTURE_DIR}/cast-rival-board-320-large.png`,
     animations: "disabled",

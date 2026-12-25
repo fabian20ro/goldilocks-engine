@@ -75,12 +75,6 @@ function roundStartTick(round: number, intervalHours: number): number {
   );
 }
 
-function branchAdjustment(record: RelationshipRecord): number {
-  if (record.relationshipBranch === "primary") return 2.5;
-  if (record.relationshipBranch === "alternative") return -1.5;
-  return 0;
-}
-
 function compareOutcome(
   available: boolean,
   playerScore: number | null,
@@ -114,14 +108,9 @@ function cupEvent(state: SimulationState): ActiveRivalEvent {
   const round = currentRound(ageHours, CUP_INTERVAL_HOURS);
   const available =
     record.stage > 0 || competition.progress > 0 || competition.submissions > 0;
-  const rivalScore = roundScore(
-    60 +
-      positiveMod(state.seed * 7 + round * 19 + 3, 29) +
-      record.stage * 2 +
-      branchAdjustment(record),
-  );
+  const rivalScore = roundScore(48 + positiveMod(round * 19 + 3, 29));
   const playerScore =
-    competition.bestScore > 0 ? roundScore(competition.bestScore) : null;
+    competition.submissions > 0 ? roundScore(competition.bestScore) : null;
   const outcome = compareOutcome(available, playerScore, rivalScore);
 
   return {
@@ -144,7 +133,7 @@ function cupEvent(state: SimulationState): ActiveRivalEvent {
     requirement: "Build 8.00 Cup progress, then submit an entry.",
     nextAction:
       outcome === "lost"
-        ? "Use Career to submit a better Cup entry; the next round is not rubber-banded."
+        ? "Use Career to submit a better Cup entry; beat this score to take the lead."
         : outcome === "won"
           ? "Protect the lead with another evaluated entry before the next Cup round."
           : "Build the entry, then submit it through Career to answer Oren's result.",
@@ -181,12 +170,7 @@ function launchEvent(state: SimulationState): ActiveRivalEvent {
   const round = currentRound(ageHours, LAUNCH_INTERVAL_HOURS);
   const available =
     record.stage > 0 || product.buildProgress > 0 || product.released;
-  const rivalScore = roundScore(
-    58 +
-      positiveMod(state.seed * 11 + round * 23 + 5, 33) +
-      record.stage * 2 +
-      branchAdjustment(record),
-  );
+  const rivalScore = roundScore(54 + positiveMod(round * 23 + 5, 33));
   const playerScore = launchScore(state);
   const outcome = compareOutcome(available, playerScore, rivalScore);
 

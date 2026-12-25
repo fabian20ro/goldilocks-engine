@@ -29955,75 +29955,35 @@ html[data-text-scale="large"]
 
 .cast-rivalry-panel {
   display: grid;
-  gap: 0.65rem;
+  gap: 6px;
 }
 
 .rival-event-cue {
-  display: grid;
-  gap: 0.35rem;
-  margin-top: 0.65rem;
-  padding: 0.6rem 0.7rem;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 32px;
+  margin: 0 0 4px;
+  padding: 5px 8px;
   border: 1px solid #536b86;
   border-left: 3px solid var(--world-accent, #e7b45b);
-  border-radius: 0.65rem;
+  border-radius: 7px;
   background: linear-gradient(135deg, #162940, #101b2d);
 }
 
-.rival-event-cue-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
-}
-
-.rival-event-cue-heading strong {
-  display: block;
-  color: #fff5df;
-  font-size: 0.78rem;
-}
-
-.rival-event-cue-clock {
-  color: var(--muted);
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 0.52rem;
-  text-transform: uppercase;
-}
-
-.rival-event-cue-lines {
-  display: grid;
-  gap: 0.15rem;
-}
-
-.rival-event-cue-lines p {
+.rival-event-cue p {
+  min-width: 0;
+  flex: 1;
   margin: 0;
   overflow: hidden;
-  color: #c6d5e0;
-  font-size: 0.66rem;
-  line-height: 1.3;
+  color: #d7eff0;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: clamp(9px, 1.7vw, 11px);
+  line-height: 1.15;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.rival-event-cue details {
-  border-top: 1px solid #3b506b;
-}
-
-.rival-event-cue summary {
-  min-height: 40px;
-  padding: 0.55rem 0.15rem 0.1rem;
-  color: var(--cyan);
-  cursor: pointer;
-  font-size: 0.62rem;
-}
-
-.rival-event-cue details p {
-  margin: 0.1rem 0 0;
-  color: #c6d5e0;
-  font-size: 0.66rem;
-  line-height: 1.35;
-}
-
-.cast-rivalry-heading,
 .cast-member-detail-topline,
 .active-rival-card-head {
   display: flex;
@@ -30032,13 +29992,6 @@ html[data-text-scale="large"]
   gap: 0.6rem;
 }
 
-.cast-rivalry-heading h3 {
-  margin: 0.08rem 0 0;
-  color: #fff5df;
-  font-size: 1rem;
-}
-
-.cast-rivalry-count,
 .cast-member-trust,
 .active-rival-status {
   color: var(--muted);
@@ -30051,18 +30004,19 @@ html[data-text-scale="large"]
 .cast-member-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.35rem;
+  gap: 0.25rem;
 }
 
 .cast-member-button {
   display: grid;
   min-width: 0;
-  min-height: 4.5rem;
+  height: 58px;
+  min-height: 44px;
   place-items: center;
-  gap: 0.18rem;
-  padding: 0.3rem;
+  gap: 0.1rem;
+  padding: 0.2rem;
   border: 1px solid #536b86;
-  border-radius: 0.55rem;
+  border-radius: 0.45rem;
   color: #fff5df;
   background: #101c2f;
   cursor: pointer;
@@ -30075,104 +30029,128 @@ html[data-text-scale="large"]
 }
 
 .cast-member-button .relationship-portrait {
-  width: 2rem;
-  height: 2rem;
+  width: 34px;
+  height: 34px;
+}
+
+.cast-member-button strong {
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+  font-size: clamp(9px, 1.8vw, 11px);
+  line-height: 1;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cast-member-button > span {
   display: grid;
   min-width: 0;
   width: 100%;
-  gap: 0.04rem;
   text-align: center;
-}
-
-.cast-member-button strong,
-.cast-member-button small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cast-member-button strong {
-  font-size: 0.58rem;
-}
-
-.cast-member-button small {
-  color: var(--muted);
-  font-size: 0.46rem;
 }
 
 .cast-member-detail,
 .active-rival-card {
+  position: relative;
   min-width: 0;
-  padding: 0.65rem;
+  padding: 6px;
   border: 1px solid #536b86;
-  border-radius: 0.65rem;
+  border-radius: 7px;
   background: linear-gradient(135deg, #162940, #101b2d);
 }
 
-.cast-member-detail strong,
-.active-rival-card-head strong {
+.cast-member-detail strong {
   display: block;
   color: #fff5df;
-  font-size: 0.82rem;
+  font-size: clamp(14px, 2.4vw, 16px);
+  line-height: 1.05;
 }
 
 .cast-member-detail p,
 .active-rival-card p {
-  margin: 0.35rem 0 0;
+  margin: 0.25rem 0 0;
   color: #c6d5e0;
-  font-size: 0.68rem;
-  line-height: 1.35;
+  font-size: clamp(11px, 1.8vw, 13px);
+  line-height: 1.2;
 }
 
-.cast-collaborator-line,
-.active-rival-event-summary {
+.cast-member-reaction {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
   margin: 0;
-  color: #c6d5e0;
-  font-size: 0.66rem;
-  line-height: 1.35;
 }
 
-.active-rival-event-summary {
-  margin-top: 0.42rem;
-}
-
-.active-rival-event-summary strong {
-  color: #fff5df;
-}
-
-.cast-member-detail details,
-.active-rival-card details {
-  margin-top: 0.45rem;
-  border-top: 1px solid #3b506b;
-}
-
-.cast-member-detail summary,
-.active-rival-card summary {
-  min-height: 44px;
-  padding: 0.65rem 0.15rem;
+.cast-member-reaction summary {
+  min-height: 30px;
+  padding: 4px 2px 0;
   color: var(--cyan);
   cursor: pointer;
-  font-size: 0.68rem;
+  font-size: clamp(11px, 1.8vw, 13px);
+  line-height: 1.1;
+}
+
+.cast-collaborator-line {
+  overflow: hidden;
+  margin: 0;
+  color: #c6d5e0;
+  font-size: clamp(9px, 1.7vw, 11px);
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.active-rival-card summary {
+  min-height: 44px;
+  padding: 5px 2px 0;
+  color: var(--cyan);
+  cursor: pointer;
+  font-size: clamp(11px, 1.8vw, 13px);
+  line-height: 1.1;
+}
+
+.active-rival-card > details {
+  position: relative;
+}
+
+.active-rival-card > details[open] > p,
+.cast-member-reaction[open] > p {
+  position: absolute;
+  z-index: 5;
+  right: 0;
+  bottom: calc(100% - 2px);
+  width: min(100%, 28rem);
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid #536b86;
+  border-radius: 6px;
+  background: #101b2d;
+  box-shadow: 0 0.25rem 0.8rem rgb(0 0 0 / 32%);
 }
 
 .cast-member-detail .relationship-portrait {
-  width: 2.4rem;
-  height: 2.4rem;
+  flex: 0 0 68px;
+  width: 68px;
+  height: 68px;
+}
+
+.cast-member-detail-topline > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.cast-member-detail-topline .eyebrow {
+  white-space: nowrap;
 }
 
 .active-rival-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
+  display: block;
 }
 
-.active-rival-card-head .relationship-portrait {
-  width: 2.6rem;
-  height: 2.6rem;
-  flex: 0 0 auto;
+.active-rival-card-head {
+  min-height: 1.5rem;
 }
 
 .active-rival-card-head > div {
@@ -30183,7 +30161,17 @@ html[data-text-scale="large"]
 .active-rival-card-head .eyebrow {
   overflow: hidden;
   color: var(--world-accent, var(--acid));
-  font-size: 0.45rem;
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.active-rival-card-head strong {
+  display: block;
+  overflow: hidden;
+  color: #fff5df;
+  font-size: clamp(11px, 1.9vw, 13px);
+  line-height: 1.05;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -30194,8 +30182,8 @@ html[data-text-scale="large"]
 
 .active-rival-meter {
   position: relative;
-  height: 0.42rem;
-  margin-top: 0.55rem;
+  height: 0.35rem;
+  margin-top: 0.35rem;
   overflow: visible;
   border: 1px solid #49627c;
   border-radius: 999px;
@@ -30223,24 +30211,15 @@ html[data-text-scale="large"]
   display: flex;
   justify-content: space-between;
   gap: 0.3rem;
-  margin-top: 0.35rem;
+  margin-top: 0.25rem;
   color: var(--muted);
   font-family: "IBM Plex Mono", monospace;
-  font-size: 0.5rem;
+  font-size: clamp(10px, 1.7vw, 12px);
 }
 
 .active-rival-values span:last-child {
   color: #d7eff0;
   text-align: right;
-}
-
-.active-rival-history {
-  display: block;
-  margin-top: 0.35rem;
-  color: var(--muted);
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 0.48rem;
-  line-height: 1.35;
 }
 
 .active-rival-locked-copy {
@@ -30287,22 +30266,52 @@ html[data-text-scale="large"]
 
 @media (max-width: 36rem) {
   .cast-member-grid {
-    grid-template-columns: repeat(5, minmax(3.2rem, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     overflow: hidden;
   }
 
   .cast-member-button {
-    min-height: 4.1rem;
+    height: 58px;
+    min-height: 44px;
     padding: 0.22rem;
-  }
-
-  .active-rival-grid {
-    grid-template-columns: 1fr;
   }
 }
 
 html[data-text-scale="large"] .cast-member-button {
-  min-height: 4.5rem;
+  height: 58px;
+  min-height: 44px;
+}
+
+html[data-text-scale="large"] .cast-rivalry-panel {
+  gap: 4px;
+}
+
+html[data-text-scale="large"] .active-rival-card {
+  padding: 4px;
+}
+
+html[data-text-scale="large"] .active-rival-card-head {
+  min-height: 24px;
+}
+
+html[data-text-scale="large"] .active-rival-event-summary {
+  display: none;
+}
+
+html[data-text-scale="large"] .active-rival-meter {
+  height: 5px;
+  margin-top: 4px;
+}
+
+html[data-text-scale="large"] .active-rival-values {
+  margin-top: 3px;
+  font-size: 11px;
+  line-height: 1;
+}
+
+html[data-text-scale="large"] .active-rival-card summary {
+  min-height: 34px;
+  padding: 4px 2px 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

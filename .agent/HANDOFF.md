@@ -1,4 +1,117 @@
-# Current candidate handoff — Round 226 active rivals refinement
+# Current candidate handoff — Round 226 compact cast/rival density refinement
+
+Implementation base: `634714042b790933cf07656a912b42ed7161680a`. Candidate SHA
+is assigned at commit; independent Verifier review and publication remain
+pending.
+
+## Implemented behavior summary
+
+- Reworks the existing People & active rivals disclosure into one compact,
+  fixed-viewport board: one short unlocked event cue, one five-name portrait
+  row, one selected enlarged portrait/reaction, and one selected Oren or Sana
+  comparison. Reactions and next moves remain available through Info summaries.
+- Removes duplicate board headings, the oversized "Rivals moved" slogan, rival
+  card duplication, visible implementation jargon, and portrait eye clipping.
+  The cue stays outside the pager without adding a new pager index.
+- Keeps reaction and next-move Info expansions as positioned overlays, so
+  opening them does not push comparison controls below the fixed bottom rail.
+- Keeps the actual Career actions and selected rivalry model authoritative:
+  selecting Sana shows only Sana's launch card; selecting Oren shows only
+  Oren's Cup card. Branch consequences remain in Info copy, and recruited
+  collaborators still use durable researcher IDs/catalogue names.
+- Rival scores no longer change when mutable `state.seed` changes during an
+  existing round. Player Cup results use `submissions > 0`, preserving a real
+  zero score instead of treating it as no result.
+- Uses a top-anchored local portrait crop and dense large-text CSS so tabs,
+  detail, comparison, and hit targets remain above the fixed rail at 320px and
+  393px without horizontal overflow.
+
+## Plan requirements covered
+
+- Plan §§5.6, 6, 7.3, 12.4, 21, 22, and 34: remembered cast reactions,
+  active opponents, actual player-result comparisons, original local portraits,
+  visual progressive disclosure, and consequence-led guidance.
+- D-145, D-146, and D-147: existing relationship/research sources, recurring
+  simulation-time events, stable rival scoring, zero-score correctness, compact
+  disclosure, no new command/schema, and fixed-rail geometry.
+- Rule of Three: normal winning selection; locked/awaiting and zero-score
+  boundary; changed-seed/reload/offline-neighbor plus Career↔Evening navigation
+  and large-text browser geometry.
+
+## Verifier findings resolved
+
+- Resolved the pre-verification board-density finding: controls no longer sit
+  below the viewport at 320px large text; the test records `elementFromPoint`
+  hit checks and bottom positions for every portrait tab, selected detail, and
+  active comparison before and after reload.
+- Resolved duplicate headings/oversized cue and clipped portrait composition by
+  keeping one compact cue, one selected card, and top-anchored artwork.
+- Resolved the open-Info density edge: reaction and next-move prose expands in
+  place, and the 320px large-text test repeats hit/bottom geometry with Info
+  open.
+- Resolved the mutable-seed and zero-score edge cases with deterministic unit
+  coverage for both Cup and launch rival values and a real zero submission.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck
+npm run lint -- --max-warnings 0
+npx prettier --check src/ui/CastRivalryPanel.tsx src/ui/styles.css src/ui/activeRivalEvents.ts src/ui/relationshipIllustrations.tsx src/ui/castRivalry.test.ts tests/e2e/round-226-cast-rivals.spec.ts .agent/DECISIONS.md .agent/HANDOFF.md
+npx vitest run --coverage=false src/ui/castRivalry.test.ts
+E2E_PORT=4299 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-226-cast-rivals.spec.ts --config=playwright.config.ts --reporter=line
+npm run build:pages
+git diff --check
+```
+
+The focused Playwright lane uses the pinned repository-local browser cache and
+needs local-process permission for loopback binding in this sandbox. The
+canonical `./scripts/verify --profile=development` gate is intentionally
+deferred to the independent Verifier.
+
+## Important architectural decisions
+
+- `selectActiveRivalEvents` remains a pure read-only projection. Round scores
+  use simulation age and round number; no rival save record, Worker command,
+  reward, ledger entry, or schema field is introduced.
+- `CastRivalryPanel` retains the existing disclosure and maps selection to the
+  relevant event lane. `Info` summaries are the only expansion path for
+  reaction/consequence/next-move prose; the board does not create nested routes.
+- Portrait art remains bundled locally through the existing PWA asset graph;
+  no new remote dependency or external IP is introduced.
+
+## Known limitations and risks
+
+- Rival event history remains reproducibly derived from simulation age and
+  durable player totals rather than a new event ledger. Sana's player score is
+  pending until Deskflow is actually released.
+- WebKit, native VoiceOver/TalkBack, physical performance, and the parked
+  full-release M7B gate remain outside the development profile under D-044.
+- The existing large Vite chunk advisory remains non-blocking.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` intentionally deferred to the fresh
+  independent Verifier under the sequential protocol.
+- Full-release commercial verification and hosted publication remain outside
+  this candidate.
+
+## Focused evidence
+
+- `npm run typecheck` — passed.
+- `npm run lint -- --max-warnings 0` — passed.
+- Focused Prettier — passed after final source/test edits.
+- Focused Vitest cast lane — 8 tests passed, including Cup and launch score
+  stability after a changed seed and a real zero-score submission.
+- Focused Playwright lane — 2/2 passed at 393px and 320px/200% text, including
+  selected Sana/Oren cards, Career↔Evening navigation, cue visibility, reload,
+  collaborator name, hit testing, and no horizontal overflow.
+- `output/playwright/round-226/cast-rival-board-393.png` and
+  `cast-rival-board-320-large.png` were visually inspected.
+
+# Previous candidate handoff — Round 226 active rivals refinement
 
 Implementation base: `00fb8d29a67d75693519b0c37d4f2b0a73714ae0`. Candidate SHA
 is assigned at commit; independent Verifier review and publication remain

@@ -92,6 +92,33 @@ describe("cast and active rivalry presenter", () => {
     expect(rival.nextMove).toContain("better Cup entry");
   });
 
+  it("keeps a real zero-score submission visible and stable within its Cup round", () => {
+    const initial = createInitialState();
+    const state = {
+      ...initial,
+      tick: 140_000,
+      career: {
+        ...initial.career,
+        competition: {
+          ...initial.career.competition,
+          submissions: 1,
+          bestScore: 0,
+        },
+      },
+    };
+    const changedSeed = { ...state, seed: state.seed + 999_999 };
+    const rival = selectCastRivalryBoard(state).rivals[0]!;
+    const sameRoundRival = selectCastRivalryBoard(changedSeed).rivals[0]!;
+    const launch = selectActiveRivalEvents(state)[1]!;
+    const sameRoundLaunch = selectActiveRivalEvents(changedSeed)[1]!;
+
+    expect(rival.playerValue).toBe(0);
+    expect(rival.status).toBe("behind");
+    expect(sameRoundRival.rivalValue).toBe(rival.rivalValue);
+    expect(sameRoundRival.eventLabel).toBe(rival.eventLabel);
+    expect(sameRoundLaunch.rivalScore).toBe(launch.rivalScore);
+  });
+
   it("keeps the remembered public/private branch in both reaction and outcome copy", () => {
     const initial = createInitialState();
     const relationships =

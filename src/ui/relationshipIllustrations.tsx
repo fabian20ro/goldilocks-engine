@@ -169,7 +169,7 @@ export function RelationshipPortrait({
         y="3"
         width="110"
         height="110"
-        preserveAspectRatio="xMidYMid slice"
+        preserveAspectRatio="xMidYMin slice"
         clipPath="inset(0 round 25px)"
       />
       <rect

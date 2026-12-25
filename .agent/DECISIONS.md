@@ -3667,3 +3667,21 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   of sealed state, seed, relationship branch, and engine age. Reload/offline or
   a cloned state cannot duplicate an event; later simulation time advances the
   round and changes the opponent without rubber-banding the player's result.
+
+## D-147 — Cast board density uses one selected lane and stable round scores
+
+- **Disclosure boundary:** Career keeps one compact event cue outside the
+  existing pager. People & active rivals remains the existing disclosure, with
+  one five-name portrait row, one selected face/reaction, and one selected
+  comparison card. No new pager page, duplicate heading, or permanent slogan is
+  introduced; detailed reactions and next moves stay behind Info disclosures.
+- **Geometry boundary:** The selected face is a fixed, unclipped local portrait;
+  portrait tabs, detail, comparison, and their hit targets must remain above the
+  fixed bottom rail at 320px and 393px, including the 200% text-scale path.
+- **Score boundary:** Rival scores are functions of simulation round only, not
+  mutable `state.seed` or unrelated relationship edits. The player's Cup score
+  is present whenever `submissions > 0`, including a legitimate score of zero.
+  Existing product metrics remain the source for Sana's player launch result.
+- **Language boundary:** Visible guidance names the concrete Career action and
+  lead condition. Internal implementation terms such as rubber-banding and
+  durable branches do not appear in the player-facing board.

@@ -37,14 +37,13 @@ function CastMemberButton({
       type="button"
       className={`cast-member-button ${selected ? "selected" : ""}`}
       aria-pressed={selected}
+      aria-label={`${member.name}, ${member.role}${selected ? ", selected" : ""}`}
+      title={member.name}
       onClick={onSelect}
       data-testid={`cast-member-${member.id}`}
     >
       <RelationshipPortrait id={member.id} expression={member.expression} />
-      <span>
-        <strong>{member.name}</strong>
-        <small>{member.role}</small>
-      </span>
+      <strong>{member.name}</strong>
     </button>
   );
 }
@@ -53,21 +52,19 @@ function RivalCard({ rival }: { rival: RivalSnapshot }) {
   return (
     <article
       className={`active-rival-card ${rival.available ? "available" : "locked"}`}
+      aria-label={`${rival.name} ${rival.laneLabel}`}
       data-testid={`active-rival-${rival.id}`}
     >
       <div className="active-rival-card-head">
-        <RelationshipPortrait id={rival.id} expression={rival.expression} />
         <div>
           <span className="eyebrow">{rival.laneLabel}</span>
-          <strong>{rival.name}</strong>
+          <strong>{rival.eventLabel}</strong>
         </div>
         <span className="active-rival-status">{rival.statusLabel}</span>
       </div>
       {rival.available ? (
         <>
-          <p className="active-rival-event-summary">
-            <strong>{rival.eventLabel}</strong> · {rival.eventSummary}
-          </p>
+          <p className="active-rival-event-summary">{rival.eventSummary}</p>
           {rival.playerValue !== null ? (
             <div
               className="active-rival-meter"
@@ -91,11 +88,10 @@ function RivalCard({ rival }: { rival: RivalSnapshot }) {
               {rival.name} {rival.rivalValue.toFixed(1)}
             </span>
           </div>
-          <small className="active-rival-history">{rival.historyLabel}</small>
           <details>
-            <summary>Next move</summary>
+            <summary>Info · next move</summary>
             <p>
-              {rival.nextMove} {rival.consequence}
+              {rival.nextMove} {rival.consequence} {rival.historyLabel}
             </p>
           </details>
         </>
@@ -108,6 +104,17 @@ function RivalCard({ rival }: { rival: RivalSnapshot }) {
   );
 }
 
+function selectedRival(
+  selected: CastMemberSnapshot | undefined,
+  rivals: readonly RivalSnapshot[],
+): RivalSnapshot | undefined {
+  if (selected?.id === "sana-creator")
+    return rivals.find((rival) => rival.id === "sana-creator");
+  if (selected?.id === "oren-rival")
+    return rivals.find((rival) => rival.id === "oren-rival");
+  return rivals.find((rival) => rival.available) ?? rivals[0];
+}
+
 export function CastRivalryPanel({ state }: { state: SimulationState }) {
   const board = selectCastRivalryBoard(state);
   const [selectedId, setSelectedId] = useState(
@@ -115,21 +122,13 @@ export function CastRivalryPanel({ state }: { state: SimulationState }) {
   );
   const selected =
     board.cast.find((member) => member.id === selectedId) ?? board.cast[0];
+  const rival = selectedRival(selected, board.rivals);
 
   return (
     <section className="cast-rivalry-panel" data-testid="cast-rivalry-panel">
-      <div className="cast-rivalry-heading">
-        <div>
-          <span className="eyebrow">People in motion</span>
-          <h3>Cast &amp; active rivals</h3>
-        </div>
-        <span className="cast-rivalry-count">
-          {board.collaborators.length} recruited nearby
-        </span>
-      </div>
       {board.collaborators.length > 0 ? (
         <p className="cast-collaborator-line">
-          Lab floor · {board.collaborators.map((item) => item.name).join(" · ")}
+          {board.collaborators.map((item) => item.name).join(" · ")} nearby
         </p>
       ) : null}
       <div
@@ -152,83 +151,52 @@ export function CastRivalryPanel({ state }: { state: SimulationState }) {
           data-testid="cast-member-detail"
         >
           <div className="cast-member-detail-topline">
+            <RelationshipPortrait
+              id={selected.id}
+              size="large"
+              expression={selected.expression}
+            />
             <div>
               <span className="eyebrow">
                 {memberStageLabel(selected.stage)}
               </span>
               <strong>{selected.name}</strong>
+              <span className="cast-member-trust">
+                {selected.affinity}/100 trust
+              </span>
             </div>
-            <span className="cast-member-trust">
-              {selected.affinity}/100 trust
-            </span>
           </div>
-          <p>{selected.reaction}</p>
-          <details>
-            <summary>Info · memory and reaction</summary>
-            <p>
-              This reaction follows the durable branch you chose. A later
-              opportunity can change the relationship again, so the cast
-              remembers decisions without becoming a hidden bonus meter.
-            </p>
+          <details className="cast-member-reaction">
+            <summary>Info · reaction</summary>
+            <p>{selected.reaction}</p>
           </details>
         </article>
       ) : null}
       <div className="active-rival-grid" data-testid="active-rival-grid">
-        {board.rivals.map((rival) => (
-          <RivalCard key={rival.id} rival={rival} />
-        ))}
+        {rival ? <RivalCard rival={rival} /> : null}
       </div>
     </section>
   );
 }
 
 function cueLine(rival: ActiveRivalEvent): string {
-  const name = rival.rivalName;
-  const playerValue = rival.playerScore;
-  if (!rival.available) return `${name}: lane locked`;
-  if (playerValue === null)
-    return `${rival.eventLabel} · ${rival.eventSummary} · result needed`;
+  if (rival.playerScore === null)
+    return `${rival.eventLabel} · ${rival.eventSummary} · answer in Career`;
   return `${rival.eventLabel} · ${rival.eventSummary} · ${rival.statusLabel}`;
 }
 
 export function RivalEventCue({ state }: { state: SimulationState }) {
-  const events = selectActiveRivalEvents(state);
-  const availableEvents = events.filter((event) => event.available);
+  const event = selectActiveRivalEvents(state).find((item) => item.available);
+  if (!event) return null;
+  const line = cueLine(event);
 
   return (
     <section
       className="rival-event-cue"
-      aria-label="Active rival event"
+      aria-label={`Rival event: ${line}`}
       data-testid="rival-event-cue"
     >
-      <div className="rival-event-cue-heading">
-        <div>
-          <span className="eyebrow">Live bracket</span>
-          <strong>
-            {availableEvents.length > 0 ? "Rivals moved" : "Rival lanes"}
-          </strong>
-        </div>
-        <span className="rival-event-cue-clock">
-          {availableEvents.length > 0
-            ? `${availableEvents.length} active`
-            : "locked"}
-        </span>
-      </div>
-      <div className="rival-event-cue-lines">
-        {events.map((event) => (
-          <p key={event.id} data-testid={`rival-event-${event.id}`}>
-            {cueLine(event)}
-          </p>
-        ))}
-      </div>
-      <details>
-        <summary>Info · why this changed</summary>
-        <p>
-          Rounds advance from the simulation clock. Oren's score is compared
-          with your durable Cup best; Sana's launch result uses released product
-          revenue, releases, debt, and current reliability.
-        </p>
-      </details>
+      <p data-testid={`rival-event-${event.id}`}>{line}</p>
     </section>
   );
 }
