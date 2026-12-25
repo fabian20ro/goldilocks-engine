@@ -1897,6 +1897,22 @@
         ".agent/verification/round-221.md"
       ],
       "note": "Resolved in Round 221. The global large-text header remains bounded, while only the non-interactive settlement toast uses a fixed local presentation below it. Independent 320/393px text-scale probes and the complete development browser lane retain global disclosure hit-testing and no document overflow."
+    },
+    {
+      "id": "V-222-001",
+      "match": { "exact": ["V-222-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/App.tsx",
+        "src/ui/styles.css",
+        "tests/e2e/round-133-minimal-info.spec.ts",
+        "tests/e2e/verifier-round-134-independent.spec.ts",
+        "tests/e2e/verifier-round-222-adversarial.spec.ts",
+        ".agent/verification/round-222.md",
+        ".agent/DECISIONS.md"
+      ],
+      "note": "The opening funding shortcut adds a visible action row to the post-settlement Jobs deck. Retained 320px fixed-deck probes then place Clear waiting tasks below or under the fixed navigation, and the 393px minimal surface atlas loses hit-testing for that action."
     }
   ],
   "supersededProbes": [
