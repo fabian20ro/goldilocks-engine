@@ -1933,7 +1933,8 @@
     {
       "id": "V-226-001",
       "match": { "exact": ["V-226-001"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-230.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "src/ui/App.tsx",
@@ -1942,12 +1943,13 @@
         ".agent/verification/round-227.md",
         ".agent/verification/round-228.md"
       ],
-      "note": "The candidate passes the formatting gate, but Round 228 is FAIL on a separate Career fixed-deck defect; this finding remains active until a PASS report formally closes the candidate's canonical gate."
+      "note": "Resolved in Round 230. Repository-wide formatting passes on the accepted cast/rival candidate."
     },
     {
       "id": "V-227-001",
       "match": { "exact": ["V-227-001"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-230.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "src/ui/App.tsx",
@@ -1957,12 +1959,13 @@
         ".agent/verification/round-227.md",
         ".agent/verification/round-228.md"
       ],
-      "note": "Round 228's focused tests show the stable Career indices restored, but the overall candidate still fails the fixed-deck requirement; retain this finding as active until a PASS report closes the repair."
+      "note": "Resolved in Round 230. Retained Career indices and actions pass with the cast disclosure outside the pager."
     },
     {
       "id": "V-227-002",
       "match": { "exact": ["V-227-002"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-230.md",
       "requirementId": "M7C-PROFILES-001",
       "regressionEvidence": [
         "src/simulation/openingRunBalance.test.ts",
@@ -1970,12 +1973,13 @@
         ".agent/verification/round-227.md",
         ".agent/verification/round-228.md"
       ],
-      "note": "Round 228's canonical unit stage completed 1,019 tests, but the overall candidate is FAIL; retain this timing finding as active until a PASS report formally closes the canonical profile."
+      "note": "Resolved in Round 230. The canonical unit stage completed 1,019 tests."
     },
     {
       "id": "V-228-001",
       "match": { "exact": ["V-228-001"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-230.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "src/ui/App.tsx",
@@ -1991,19 +1995,20 @@
         "tests/e2e/verifier-round-133-independent.spec.ts",
         ".agent/verification/round-228.md"
       ],
-      "note": "The cast/rival disclosure is visible above the retained Career pager on every Career state. At 320/393px it adds 42/38px of fixed-deck region overflow and places Career Run/Apply controls below the bottom navigation."
+      "note": "Resolved in Round 230. The cast disclosure uses the existing Career header action and the fixed deck remains bounded."
     },
     {
       "id": "V-229-001",
       "match": { "exact": ["V-229-001"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-230.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "src/ui/styles.css",
         "tests/e2e/verifier-round-229-adversarial.spec.ts",
         ".agent/verification/round-229.md"
       ],
-      "note": "Round 229 restores the fixed Career deck, but the cast Info summary remains 30px and the active-rival Info disclosure is 34px at large text, below the 44 CSS-pixel actionable-control contract."
+      "note": "Resolved in Round 230. Cast reaction and active-rival Info summaries are 44px targets at normal and large text."
     }
   ],
   "supersededProbes": [
