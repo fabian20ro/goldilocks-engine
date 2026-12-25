@@ -1,3 +1,108 @@
+# Current candidate handoff — Round 233 economy layout closure
+
+Implementation base: `c45ae03d72c30125da1b805c9d469fa0da541f57`. Candidate SHA is
+returned separately with this handoff; independent Verifier review and
+publication remain pending.
+
+## Implemented behavior summary
+
+- Closed economy Info now renders no popover subtree at all. Opening creates the
+  existing bounded disclosure; Close removes it and restores focus to Info, so
+  the closed Jobs deck has no hidden vertical overflow owner.
+- Restores the visible `Cost` secondary label beside Net and reserves width for
+  the sparkline; cost, net, and delivery remain compact while full accounting
+  stays in Info.
+- Removes the redundant visible Scope row from compact ROI. The live preview
+  keeps two meaningful rows: primary before/after impact and payback/uplift.
+  Compact ROI text is bounded above Compare/Buy, with full ranges checked across
+  every clipping ancestor at 320/393px and 16/32px roots.
+- Narrows the large-text rig rule to the primary impact row. The compact ROI row
+  remains visible at 200% and the existing primary presentation is preserved.
+
+## Plan requirements covered
+
+- Plan §§7, 10, 20, and 27: visible settlement accounting, progressive
+  disclosure, compact fixed portrait layout, accessible 44px actions, and no
+  new page/scroll trap.
+- D-153/D-154: one elapsed-hour rate unit, sample-based Success-rate, and
+  accounting detail disclosed without mixing purchases or deposits.
+- Rule of Three: normal dashboard/ROI, closed/open Info recovery, large-text
+  clipping boundary, module/rig cards, and retained deck/reload neighbors.
+
+## Verifier findings resolved
+
+- **V-232-001:** closed Info subtree is conditionally absent; open Info remains
+  bounded and dismissible through the existing disclosure.
+- **V-232-002:** `Cost` is visible in the compact dashboard alongside Net and
+  its sparkline; no overlap with the metric label is allowed by the new probe.
+- Round 232 ROI clipping regression: Scope was removed, ROI has a dedicated
+  compact row, all clipping ancestors are measured, and the large-text selector
+  no longer hides that row.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npx prettier --check src/ui/App.tsx src/ui/styles.css tests/e2e/round-231-economy.spec.ts tests/e2e/round-232-economy-layout.spec.ts tests/e2e/round-233-economy-layout.spec.ts
+npm run typecheck -- --pretty false
+npm run lint -- --max-warnings 0
+npx vitest run --coverage=false --maxWorkers=1 src/ui/economyDashboard.test.ts
+E2E_PORT=4255 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/command-deck.spec.ts tests/e2e/verifier-round-122-adversarial.spec.ts tests/e2e/round-123-surface-sweep.spec.ts tests/e2e/verifier-round-123-independent.spec.ts tests/e2e/verifier-round-130-independent.spec.ts tests/e2e/verifier-round-232-adversarial.spec.ts tests/e2e/round-231-economy.spec.ts tests/e2e/round-232-economy-layout.spec.ts tests/e2e/round-233-economy-layout.spec.ts --config=playwright.config.ts --reporter=dot
+E2E_PORT=4256 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-217-pipeline-impact.spec.ts tests/e2e/round-218-fixed-deck.spec.ts tests/e2e/round-222-opening-run.spec.ts tests/e2e/verifier-round-128-independent.spec.ts tests/e2e/verifier-round-217-adversarial.spec.ts tests/e2e/verifier-round-222-adversarial.spec.ts tests/e2e/verifier-round-223-adversarial.spec.ts tests/e2e/jobs-portrait-margin.spec.ts --config=playwright.config.ts --reporter=dot
+git diff --check
+```
+
+Commands use the pinned repository-local `.cache/ms-playwright` browser and a
+deterministic loopback port. Canonical `./scripts/verify --profile=development`
+is deferred to the fresh independent Verifier.
+
+## Focused evidence
+
+- `round-233-economy-layout.spec.ts` — **8/8 passed** across 320/393px and
+  normal/200% text: Cost/sparkline geometry, closed/open Info lifecycle, and
+  module/rig ROI ranges above action buttons inside every clipping ancestor.
+- Affected retained lane — **66/66 passed**: command deck, 122/123/130,
+  Round232 adversarial, Round231/232, and Round233.
+- Retained regression/adversarial lane — **30/30 passed**: 128, 217, 218,
+  222, 223, and portrait margin contracts.
+- TypeScript, ESLint zero warnings, Prettier, `git diff --check`, and economy
+  unit suite (**6/6**) passed.
+- Inspected refreshed screenshots:
+  `output/playwright/round-232/jobs-market-320-32.png`,
+  `jobs-market-info-320-16.png`, `roi-compact-320-32.png`,
+  `roi-compare-320-32.png`, `module-compact-320-32.png`, and
+  `module-compare-320-32.png`.
+
+## Important architectural decisions
+
+- No simulation, economy, save, command, or route changes. Conditional React
+  rendering controls only the existing Info disclosure subtree; all values and
+  rate math remain the prior engine-backed implementation.
+- Compact ROI remains one line of status plus signed uplift. Compare remains the
+  detailed accounting surface. The Scope text survives as visually-hidden
+  same-workload context for assistive disclosure without consuming the card row.
+- Large-text CSS hides only the primary impact row where that legacy compact
+  rule applies; the ROI row is an independent visible decision signal.
+
+## Known limitations and risks
+
+- Full release, WebKit/native, physical performance, and hosted publication are
+  outside this candidate. Compare remains the bounded scrollable drawer for the
+  full compatibility table.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` intentionally deferred to the fresh
+  independent Verifier under the sequential protocol.
+- Full-release commercial verification and publication remain outside scope.
+
+## Exact candidate handoff
+
+- Candidate SHA: returned separately with this handoff.
+- Worktree must be clean after commit; parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Current candidate handoff — Round 232 dense Jobs deck and ROI refinement
 
 Implementation base: `a492c26ea3bde57c8060725d3fa2c15ef4a33217`. Candidate SHA

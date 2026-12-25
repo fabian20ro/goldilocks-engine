@@ -3709,7 +3709,7 @@ function UpgradeRoiSummary({
           </p>
         </>
       ) : (
-        <div className="upgrade-roi-compact-line">
+        <div className="upgrade-impact-row upgrade-roi-compact-line">
           <span>{roiCompactStatusLabel(roi)}</span>
           <strong>{formatCompactSignedRate(roi.upliftPerHour)}</strong>
         </div>
@@ -3794,17 +3794,12 @@ function UpgradeImpactPreview({
           </span>
           <strong className={delta.tone}>{delta.text}</strong>
         </div>
-        <div className="upgrade-impact-row upgrade-impact-context">
-          <span>Scope</span>
-          <span className="upgrade-impact-values">Same workload</span>
-          <strong className="flat">Compare</strong>
-        </div>
         {roi ? <UpgradeRoiSummary roi={roi} /> : null}
       </div>
       <small>Full impact in Compare</small>
       <span className="visually-hidden">
-        Throughput and all secondary impact signals are available in Compare
-        details.
+        Same workload projection. Throughput and all secondary impact signals
+        are available in Compare details.
       </span>
     </figure>
   );
@@ -5177,6 +5172,7 @@ function JobsMetricStrip({
   delivery: number;
 }) {
   const [metric, setMetric] = useState<EconomyMetricId>("net-rate");
+  const [infoOpen, setInfoOpen] = useState(false);
   const summary = useMemo<EconomySummary>(
     () => summarizeEconomy({ ledger: state.ledger }),
     [state.ledger],
@@ -5291,65 +5287,71 @@ function JobsMetricStrip({
           <small>completed / all settlements</small>
         </button>
       </div>
-      <details className="economy-info">
+      <details
+        className="economy-info"
+        onToggle={(event) => setInfoOpen(event.currentTarget.open)}
+      >
         <summary>Info</summary>
-        <div className="economy-info-popover">
-          <button
-            type="button"
-            className="economy-info-close"
-            aria-label="Close economy details"
-            onClick={(event) => {
-              const details = event.currentTarget.closest("details");
-              details?.removeAttribute("open");
-              details?.querySelector<HTMLElement>("summary")?.focus();
-            }}
-          >
-            Close
-          </button>
-          <p data-testid="economy-source">
-            {summary.sourceLabel}. Settlements only; purchases/deposits
-            excluded. Rates use 1× elapsed hours between the first and last
-            retained result; the first result anchors the window.
-          </p>
-          <dl>
-            <div>
-              <dt>Window</dt>
-              <dd>{formatObservationHours(summary.observationHours)}</dd>
-            </div>
-            <div>
-              <dt>Gross / Full cost / Paid cost</dt>
-              <dd>
-                {formatExactCurrency(summary.gross)} /{" "}
-                {formatExactCurrency(summary.configuredCost)} /{" "}
-                {formatExactCurrency(summary.paidCost)}
-              </dd>
-            </div>
-            <div>
-              <dt>Economic net / Cash change</dt>
-              <dd>
-                {formatSignedRate(summary.economicNet).replace(/\/h$/, "")} /{" "}
-                {formatSignedRate(summary.cashNet).replace(/\/h$/, "")}
-              </dd>
-            </div>
-            <div>
-              <dt>Results</dt>
-              <dd>
-                {summary.successes} ok · {summary.failures} failed
-              </dd>
-            </div>
-          </dl>
-          <p className="economy-info-method">
-            Full cost is configured economic cost; paid cost is cash deducted.
-            Economic net and cash change can differ at the cash floor. Success
-            rate counts every retained settlement; Net and Delivery use the
-            elapsed interval after the first baseline.
-          </p>
-          <p className="economy-info-quote">
-            Current quote estimate: {formatExactCurrency(net)} expected net ·{" "}
-            {formatNumber(delivery * 100, 0)}% modeled delivery. Existing jobs
-            keep their locked quote.
-          </p>
-        </div>
+        {infoOpen ? (
+          <div className="economy-info-popover">
+            <button
+              type="button"
+              className="economy-info-close"
+              aria-label="Close economy details"
+              onClick={(event) => {
+                const details = event.currentTarget.closest("details");
+                setInfoOpen(false);
+                details?.removeAttribute("open");
+                details?.querySelector<HTMLElement>("summary")?.focus();
+              }}
+            >
+              Close
+            </button>
+            <p data-testid="economy-source">
+              {summary.sourceLabel}. Settlements only; purchases/deposits
+              excluded. Rates use 1× elapsed hours between the first and last
+              retained result; the first result anchors the window.
+            </p>
+            <dl>
+              <div>
+                <dt>Window</dt>
+                <dd>{formatObservationHours(summary.observationHours)}</dd>
+              </div>
+              <div>
+                <dt>Gross / Full cost / Paid cost</dt>
+                <dd>
+                  {formatExactCurrency(summary.gross)} /{" "}
+                  {formatExactCurrency(summary.configuredCost)} /{" "}
+                  {formatExactCurrency(summary.paidCost)}
+                </dd>
+              </div>
+              <div>
+                <dt>Economic net / Cash change</dt>
+                <dd>
+                  {formatSignedRate(summary.economicNet).replace(/\/h$/, "")} /{" "}
+                  {formatSignedRate(summary.cashNet).replace(/\/h$/, "")}
+                </dd>
+              </div>
+              <div>
+                <dt>Results</dt>
+                <dd>
+                  {summary.successes} ok · {summary.failures} failed
+                </dd>
+              </div>
+            </dl>
+            <p className="economy-info-method">
+              Full cost is configured economic cost; paid cost is cash deducted.
+              Economic net and cash change can differ at the cash floor. Success
+              rate counts every retained settlement; Net and Delivery use the
+              elapsed interval after the first baseline.
+            </p>
+            <p className="economy-info-quote">
+              Current quote estimate: {formatExactCurrency(net)} expected net ·{" "}
+              {formatNumber(delivery * 100, 0)}% modeled delivery. Existing jobs
+              keep their locked quote.
+            </p>
+          </div>
+        ) : null}
       </details>
     </section>
   );

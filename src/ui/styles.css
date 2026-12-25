@@ -30976,7 +30976,7 @@ html[style*="font-size"] .economy-info-quote {
     .upgrade-card
     > .upgrade-impact
     .upgrade-impact-summary
-    .upgrade-impact-row {
+    > .upgrade-impact-primary {
     display: none;
   }
 
@@ -31132,7 +31132,17 @@ html[style*="font-size"] .economy-info-quote {
 /* Final Round 231 dashboard/accessibility pass. Keep the primary readout
  * compact; accounting detail remains in Info. */
 .economy-dashboard-tabs > button small {
-  display: none;
+  display: block;
+}
+
+.economy-dashboard-tabs > button:first-child small {
+  box-sizing: border-box;
+  max-width: calc(100% - 28px);
+  padding-right: 2px;
+}
+
+.economy-dashboard-tabs > button:first-child .economy-sparkline {
+  width: 26px;
 }
 
 .economy-info > summary {
@@ -31252,10 +31262,12 @@ html[data-text-scale="large"]
 
 .upgrade-roi-compact-line {
   display: flex;
+  box-sizing: border-box;
   min-width: 0;
   align-items: baseline;
   justify-content: space-between;
   gap: 0.35rem;
+  padding-inline: 1px;
 }
 
 .upgrade-roi-compact-line span {
@@ -31277,6 +31289,18 @@ html[data-text-scale="large"]
   line-height: 1;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.upgrades-content
+  .upgrade-impact-summary
+  .upgrade-impact-row.upgrade-roi-compact-line
+  > span,
+.upgrades-content
+  .upgrade-impact-summary
+  .upgrade-impact-row.upgrade-roi-compact-line
+  > strong {
+  overflow: visible;
+  text-overflow: clip;
 }
 
 .upgrade-impact-summary .upgrade-impact-context {
@@ -31380,16 +31404,16 @@ html[data-text-scale="large"]
   }
 
   .upgrades-content .upgrade-impact-summary {
-    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) 12px;
+    gap: 0;
   }
 
   .upgrades-content .upgrade-impact-summary .upgrade-roi {
     min-height: 0;
-  }
-
-  .upgrades-content .upgrade-impact-summary .upgrade-roi {
     gap: 0;
-    padding: 2px 6px;
+    padding: 0 2px;
+    border-left: 0;
+    background: transparent;
   }
 
   .upgrades-content .upgrade-impact-summary .upgrade-roi-compact-line {
@@ -31717,28 +31741,6 @@ html[data-text-scale="large"]
   .upgrades-content .upgrade-impact-details-rows .upgrade-impact-row > strong {
     min-width: 0;
     white-space: nowrap;
-  }
-
-  html[data-text-scale="large"]
-    .upgrades-content
-    .upgrade-inventory-section
-    .upgrade-card
-    > .upgrade-impact
-    .upgrade-impact-summary {
-    grid-template-rows: repeat(3, minmax(0, 1fr));
-  }
-
-  html[data-text-scale="large"]
-    .upgrades-content
-    .upgrade-inventory-section
-    .upgrade-card
-    > .upgrade-impact
-    .upgrade-impact-summary
-    .upgrade-impact-context {
-    display: grid;
-    min-width: 0;
-    font-size: 9px;
-    line-height: 1;
   }
 }
 
