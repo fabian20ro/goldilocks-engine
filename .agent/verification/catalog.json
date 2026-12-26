@@ -2143,6 +2143,20 @@
         ".agent/verification/round-238.md"
       ],
       "note": "The candidate handoff is not Prettier-clean. The canonical development profile stops at format before running the remaining verification lanes."
+    },
+    {
+      "id": "V-239-001",
+      "match": { "exact": ["V-239-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/styles.css",
+        "tests/e2e/verifier-round-121-compact.spec.ts",
+        "tests/e2e/round-239-breakpoint-repair.spec.ts",
+        ".cache/verification/round-239-final/root-browser-pwa.log",
+        ".agent/verification/round-239.md"
+      ],
+      "note": "The repair handles an inline html style attribute, but the retained 320px/200% compact audit injects the equivalent :root font-size stylesheet and still clips the Pipeline Store Buy action below fixed navigation."
     }
   ],
   "supersededProbes": [
