@@ -2054,39 +2054,48 @@
     {
       "id": "V-234-001",
       "match": { "exact": ["V-234-001"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-237.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         ".agent/verification/round-234-pin-completion.test.ts",
         "src/ui/simultaneousGoals.tsx",
-        ".agent/DECISIONS.md"
+        ".agent/DECISIONS.md",
+        "tests/e2e/round-234-simultaneous-goals.spec.ts",
+        ".agent/verification/round-237-adversarial.spec.ts"
       ],
-      "note": "A personal simultaneous-goal pin remains persisted and marked pinned after the target reaches READY NOW, instead of being reconciled as completed under D-155/D-156."
+      "note": "Resolved by Round 237: completed personal pins clear while the completed goal remains actionable; malformed-pin, storage-failure, and reload boundaries remain covered."
     },
     {
       "id": "V-235-001",
       "match": { "exact": ["V-235-001"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-237.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "src/ui/styles.css",
         "tests/e2e/command-deck.spec.ts",
         "tests/e2e/compact-surfaces.spec.ts",
-        ".agent/verification/round-235.md"
+        ".agent/verification/round-235.md",
+        ".agent/verification/round-236-adversarial.spec.ts",
+        ".agent/verification/round-237-adversarial.spec.ts"
       ],
-      "note": "The simultaneous-goal rail's raw-320 rebalancing leaves the pipeline with a vertical scroll owner and the fixed app region over its viewport budget, breaking the established no-scroll portrait contract."
+      "note": "Resolved by Round 237: normal and large-text simultaneous-goal decks keep the pipeline and app region bounded with all visible controls above navigation."
     },
     {
       "id": "V-236-001",
       "match": { "exact": ["V-236-001"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-237.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "src/ui/styles.css",
         ".agent/verification/round-236-adversarial.spec.ts",
-        ".agent/verification/round-236.md"
+        ".agent/verification/round-236.md",
+        ".agent/verification/round-237-adversarial.spec.ts",
+        "tests/e2e/compact-surfaces.spec.ts"
       ],
-      "note": "The repaired raw-320 panel height is not scoped away from onboarding, so the first-session Build shell overflows by 10px even though zero-goal and one-goal midgame states are bounded."
+      "note": "Resolved by Round 237: the raw-320 pipeline budget remains 168px for onboarding and expands only for live midgame goals, removing the first-session overflow."
     }
   ],
   "supersededProbes": [
