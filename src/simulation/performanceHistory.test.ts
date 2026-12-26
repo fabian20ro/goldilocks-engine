@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  currentPerformanceWindow,
   createInitialPerformanceHistory,
   isPerformanceHistoryValid,
   recordSettlementPerformance,
@@ -48,8 +49,8 @@ describe("performance history", () => {
       settlement("evt-2", 3_601_000, true, 2),
     );
     expect(history.best.net?.value).toBe(2);
-    expect(history.best.netPerHour?.value).toBe(2);
-    expect(history.best.deliveriesPerMinute?.value).toBeCloseTo(0.017, 3);
+    expect(history.best.netPerHour).toBeNull();
+    expect(history.best.deliveriesPerMinute).toBeNull();
 
     history = recordSettlementPerformance(
       history,
@@ -57,7 +58,16 @@ describe("performance history", () => {
     );
     expect(history.runSettlements).toBe(3);
     expect(history.runSuccesses).toBe(2);
+    expect(history.best.netPerHour?.value).toBe(1);
+    expect(history.best.deliveriesPerMinute?.value).toBeCloseTo(0.017, 3);
     expect(history.best.successRate?.value).toBeCloseTo(66.667, 3);
+    expect(currentPerformanceWindow(history)).toMatchObject({
+      net: -1,
+      netPerHour: 1,
+      deliveriesPerMinute: expect.closeTo(0.017, 3),
+      successRate: expect.closeTo(66.667, 3),
+      sampleSize: 3,
+    });
     expect(history.recent.map((entry) => entry.success)).toEqual([
       true,
       true,
@@ -93,6 +103,26 @@ describe("performance history", () => {
     expect(next.lastSettlementEventId).toBeNull();
     expect(next.best.net?.value).toBe(4);
     expect(next.recent).toHaveLength(1);
+
+    let currentRun = next;
+    currentRun = recordSettlementPerformance(
+      currentRun,
+      settlement("evt-2", 2_000, false, 0),
+    );
+    currentRun = recordSettlementPerformance(
+      currentRun,
+      settlement("evt-3", 3_601_000, true, 1),
+    );
+    currentRun = recordSettlementPerformance(
+      currentRun,
+      settlement("evt-4", 7_201_000, true, 1),
+    );
+    expect(currentPerformanceWindow(currentRun)).toMatchObject({
+      net: 1,
+      sampleSize: 3,
+      successRate: expect.closeTo(66.667, 3),
+    });
+    expect(currentRun.recent.map((entry) => entry.runId)).toEqual([0, 1, 1, 1]);
     expect(next.totalSettlements).toBe(1);
   });
 
@@ -120,5 +150,54 @@ describe("performance history", () => {
     );
     expect(restored.meta.performance).toEqual(state.meta.performance);
     expect(restored.resources.money).toBe(state.resources.money);
+  });
+
+  it("drops malformed optional history without dropping the valid saved run", () => {
+    const state = createInitialState(241_202);
+    const malformedSave = sealSaveRecord({
+      ...state,
+      resources: { ...state.resources, money: 42 },
+      meta: {
+        ...state.meta,
+        performance: {
+          ...state.meta.performance!,
+          recent: [{ settlementEventId: "not-a-valid-entry" }],
+        },
+      },
+    } as unknown as Record<string, unknown>);
+
+    const restored = restoreSimulationState(malformedSave, state.seed);
+
+    expect(restored.resources.money).toBe(42);
+    expect(restored.meta.performance).toMatchObject({
+      totalSettlements: 0,
+      runSettlements: 0,
+      recent: [],
+    });
+    expect(isPerformanceHistoryValid(restored.meta.performance)).toBe(true);
+  });
+
+  it("preserves records but starts a clean local sample after reset", () => {
+    let state = createInitialState(241_203);
+    state = {
+      ...state,
+      meta: {
+        ...state.meta,
+        performance: recordSettlementPerformance(
+          state.meta.performance!,
+          settlement("evt-reset", 1_000, true, 3),
+        ),
+      },
+    };
+
+    const fresh = applyCommand(state, { type: "RESET", seed: 241_204 });
+
+    expect(fresh.resources.money).toBe(
+      createInitialState(241_204).resources.money,
+    );
+    expect(fresh.meta.performance?.runSettlements).toBe(0);
+    expect(fresh.meta.performance?.recent).toHaveLength(1);
+    expect(fresh.meta.performance?.best.net?.value).toBe(3);
+    expect(fresh.meta.performance?.runId).toBe(1);
   });
 });

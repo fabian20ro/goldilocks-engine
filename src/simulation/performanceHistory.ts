@@ -8,9 +8,18 @@ import type {
 } from "./types";
 
 export const MAX_PERFORMANCE_HISTORY_ENTRIES = 12;
+export const PERFORMANCE_RATE_WINDOW = 3;
 const MAX_PERFORMANCE_COUNTER = 1_000_000_000;
 const MILLIS_PER_HOUR = 3_600_000;
 const MILLIS_PER_MINUTE = 60_000;
+
+export interface PerformanceWindowMetrics {
+  net: number | null;
+  netPerHour: number | null;
+  deliveriesPerMinute: number | null;
+  successRate: number | null;
+  sampleSize: number;
+}
 
 const emptyRecords = (): PerformanceRecordSet => ({
   net: null,
@@ -149,6 +158,56 @@ function rounded(value: number): number {
   return Number(value.toFixed(3));
 }
 
+function windowEntries(
+  history: PerformanceHistory,
+): readonly PerformanceHistoryEntry[] {
+  return history.recent
+    .filter((entry) => entry.runId === history.runId)
+    .slice(-PERFORMANCE_RATE_WINDOW);
+}
+
+function metricsForEntries(
+  entries: readonly PerformanceHistoryEntry[],
+): PerformanceWindowMetrics {
+  const latest = entries.at(-1);
+  if (!latest) {
+    return {
+      net: null,
+      netPerHour: null,
+      deliveriesPerMinute: null,
+      successRate: null,
+      sampleSize: 0,
+    };
+  }
+  const successes = entries.filter((entry) => entry.success).length;
+  const first = entries[0];
+  const elapsedTicks =
+    first && latest.tick > first.tick ? latest.tick - first.tick : null;
+  const elapsedHours =
+    elapsedTicks === null ? null : elapsedTicks / MILLIS_PER_HOUR;
+  const elapsedMinutes =
+    elapsedTicks === null ? null : elapsedTicks / MILLIS_PER_MINUTE;
+  const rateReady =
+    entries.length >= PERFORMANCE_RATE_WINDOW &&
+    elapsedHours !== null &&
+    elapsedHours > 0;
+  const net = entries.reduce((total, entry) => total + entry.economicNet, 0);
+  return {
+    net: latest.economicNet,
+    netPerHour: rateReady ? net / elapsedHours! : null,
+    deliveriesPerMinute:
+      rateReady && elapsedMinutes! > 0 ? successes / elapsedMinutes! : null,
+    successRate: (successes / entries.length) * 100,
+    sampleSize: entries.length,
+  };
+}
+
+export function currentPerformanceWindow(
+  history: PerformanceHistory,
+): PerformanceWindowMetrics {
+  return metricsForEntries(windowEntries(history));
+}
+
 function record(
   metric: PerformanceRecordMetric,
   value: number,
@@ -221,15 +280,6 @@ export function recordSettlementPerformance(
   const success = event.kind === "success";
   const runSettlements = history.runSettlements + 1;
   const runSuccesses = history.runSuccesses + (success ? 1 : 0);
-  const intervalTicks =
-    history.lastSettlementTick !== null &&
-    event.tick > history.lastSettlementTick
-      ? event.tick - history.lastSettlementTick
-      : null;
-  const elapsedHours =
-    intervalTicks === null ? null : intervalTicks / MILLIS_PER_HOUR;
-  const elapsedMinutes =
-    intervalTicks === null ? null : intervalTicks / MILLIS_PER_MINUTE;
   const entry: PerformanceHistoryEntry = {
     settlementEventId: event.id,
     tick: event.tick,
@@ -238,40 +288,55 @@ export function recordSettlementPerformance(
     success,
     runId: history.runId,
   };
+  const rollingEntries = [...windowEntries(history), entry].slice(
+    -PERFORMANCE_RATE_WINDOW,
+  );
+  const rolling = metricsForEntries(rollingEntries);
   const candidates: PersonalPerformanceRecord[] = [];
   if (economicNet > 0) {
     const netRecord = record("net", economicNet, event, history.runId, 1);
     if (better(history.best.net, netRecord)) candidates.push(netRecord);
   }
-  if (elapsedHours !== null && elapsedHours > 0 && economicNet > 0) {
+  if (
+    rolling.netPerHour !== null &&
+    rolling.netPerHour > 0 &&
+    rolling.sampleSize >= PERFORMANCE_RATE_WINDOW
+  ) {
     const rateRecord = record(
       "net-per-hour",
-      economicNet / elapsedHours,
+      rolling.netPerHour,
       event,
       history.runId,
-      2,
+      rolling.sampleSize,
     );
     if (better(history.best.netPerHour, rateRecord))
       candidates.push(rateRecord);
   }
-  if (elapsedMinutes !== null && elapsedMinutes > 0 && success) {
+  if (
+    rolling.deliveriesPerMinute !== null &&
+    rolling.deliveriesPerMinute > 0 &&
+    rolling.sampleSize >= PERFORMANCE_RATE_WINDOW
+  ) {
     const deliveryRecord = record(
       "deliveries-per-minute",
-      1 / elapsedMinutes,
+      rolling.deliveriesPerMinute,
       event,
       history.runId,
-      2,
+      rolling.sampleSize,
     );
     if (better(history.best.deliveriesPerMinute, deliveryRecord))
       candidates.push(deliveryRecord);
   }
-  if (runSettlements >= 3) {
+  if (
+    rolling.successRate !== null &&
+    rolling.sampleSize >= PERFORMANCE_RATE_WINDOW
+  ) {
     const successRecord = record(
       "success-rate",
-      (runSuccesses / runSettlements) * 100,
+      rolling.successRate,
       event,
       history.runId,
-      runSettlements,
+      rolling.sampleSize,
     );
     if (better(history.best.successRate, successRecord))
       candidates.push(successRecord);

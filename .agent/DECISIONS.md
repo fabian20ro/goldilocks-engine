@@ -3942,10 +3942,11 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
 ## D-161 — Personal records persist recognition without carrying a run
 
 - **Recognition boundary:** Engine-owned settlement events update a bounded
-  local performance memory with best positive economic net, observed net/hour,
-  successful deliveries/minute, and a run success-rate record after three
-  results. The event identity guard makes the update idempotent across Worker
-  snapshots and restore.
+  local performance memory with best positive economic net and rolling
+  net/hour, deliveries/minute, and success-rate records. Rolling rates require
+  the last three current-run settlements and include failures, so one short
+  interval cannot create a rate spike. The event identity guard makes the
+  update idempotent across Worker snapshots and restore.
 - **History boundary:** Twelve recent settlement outcomes provide the compact
   trend. The best records and cumulative observed count live in the optional
   schema-7 `meta.performance` rail, so ledger rotation cannot erase recognition.
@@ -3955,7 +3956,8 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   money, equipment, queue, automation, quote, or throughput state crosses a
   fresh run.
 - **Presentation boundary:** Jobs exposes the best-net glance beside the live
-  economy metrics. Info contains the four records, current-versus-best context,
-  recent success/failure dots, and a brief new-record acknowledgement. It uses
-  the existing Info disclosure and fixed deck at 320/393 and large text, with
-  no route or nested scroll owner.
+  economy metrics. The PR control opens its own concise fixed record surface
+  with aligned current-versus-best rows and selectable success/failure net bars;
+  Info remains the compact economy explanation, not a second history page. The
+  surface stays reachable at 320/393 and large text, with no route or nested
+  scroll owner.

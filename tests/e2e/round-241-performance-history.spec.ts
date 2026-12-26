@@ -116,13 +116,23 @@ test("shows personal records and recent outcome history in Jobs Info", async ({
   await expect(page.getByTestId("economy-metric-records")).toContainText(
     "$1.25",
   );
-  await page.locator(".economy-info > summary").click();
-  const history = page.getByTestId("performance-history");
+  await page.getByTestId("economy-metric-records").click();
+  const history = page.getByTestId("performance-popover");
   await expect(history).toContainText("Personal records");
-  await expect(history).toContainText("Best net");
-  await expect(history).toContainText("Current −$0.50");
-  await expect(history.locator(".performance-dot")).toHaveCount(3);
-  await expect(history).toContainText("Run 1");
+  await expect(history).toContainText("Current window · 3/3 jobs");
+  await expect(history).toContainText("−$0.50");
+  await expect(history).toContainText("$1.25");
+  await expect(history.locator(".performance-history-bar")).toHaveCount(3);
+  await page.screenshot({
+    path: "output/playwright/round-241-performance-393-open.png",
+  });
+  const failureBar = history.locator(".performance-history-bar.failure");
+  await failureBar.focus();
+  await failureBar.press("Enter");
+  await expect(history).toContainText("Failure · −$0.50 net");
+  await expect(
+    await history.evaluate((element) => element.getBoundingClientRect().bottom),
+  ).toBeLessThanOrEqual(742);
 });
 
 test("keeps record glance and Info reachable at 320px with large text after reload", async ({
@@ -140,13 +150,21 @@ test("keeps record glance and Info reachable at 320px with large text after relo
   await expect(page.getByTestId("economy-metric-records")).toBeVisible();
   await expect(page.locator(".economy-info > summary")).toBeVisible();
   await page.screenshot({
+    path: "output/playwright/round-241-performance-320-large-dashboard.png",
+  });
+  await page.getByTestId("economy-metric-records").click();
+  await expect(page.getByTestId("performance-popover")).toBeVisible();
+  await page.screenshot({
     path: "output/playwright/round-241-performance-320-large.png",
   });
   await expect(
     await card.evaluate((element) => element.getBoundingClientRect().bottom),
   ).toBeLessThanOrEqual(693);
-  await page.locator(".economy-info > summary").click();
-  await expect(page.getByTestId("performance-history")).toBeVisible();
+  await expect(
+    await page
+      .getByTestId("performance-popover")
+      .evaluate((element) => element.getBoundingClientRect().bottom),
+  ).toBeLessThanOrEqual(693);
   await page.reload();
   await openJobs(page);
   await expect(page.getByTestId("performance-best-net")).toContainText("$1.25");

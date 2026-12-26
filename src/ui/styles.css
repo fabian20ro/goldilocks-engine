@@ -19,6 +19,82 @@
   --focus: #f6d58b;
 }
 
+/* Personal-record compact lane: keep dashboard values readable when the root
+ * font is enlarged without expanding the fixed Jobs deck. */
+html[data-text-scale="large"]
+  .jobs-metric-strip
+  .economy-dashboard-tabs
+  > button,
+html[style*="font-size"] .jobs-metric-strip .economy-dashboard-tabs > button {
+  padding-inline: 3px;
+}
+
+html[data-text-scale="large"]
+  .jobs-metric-strip
+  .economy-dashboard-tabs
+  > button
+  .eyebrow,
+html[style*="font-size"]
+  .jobs-metric-strip
+  .economy-dashboard-tabs
+  > button
+  .eyebrow {
+  font-size: 10px !important;
+}
+
+html[data-text-scale="large"]
+  .jobs-metric-strip
+  .economy-dashboard-tabs
+  > button
+  strong,
+html[style*="font-size"]
+  .jobs-metric-strip
+  .economy-dashboard-tabs
+  > button
+  strong {
+  font-size: 13px !important;
+}
+
+html[data-text-scale="large"]
+  .jobs-metric-strip
+  .economy-dashboard-tabs
+  > button
+  small,
+html[style*="font-size"]
+  .jobs-metric-strip
+  .economy-dashboard-tabs
+  > button
+  small {
+  font-size: 9px !important;
+}
+
+html[data-text-scale="large"] .performance-popover,
+html[style*="font-size"] .performance-popover {
+  top: 110px;
+  z-index: 180;
+}
+
+html[data-text-scale="large"] .performance-record-row,
+html[style*="font-size"] .performance-record-row {
+  grid-template-columns: minmax(0, 1fr) 78px 78px;
+  font-size: 12px !important;
+}
+
+html[data-text-scale="large"] .performance-record-row strong,
+html[style*="font-size"] .performance-record-row strong {
+  font-size: 12px !important;
+}
+
+html[data-text-scale="large"] .performance-history-heading strong,
+html[style*="font-size"] .performance-history-heading strong {
+  font-size: 12px;
+}
+
+html[data-text-scale="large"] .performance-history-heading small,
+html[style*="font-size"] .performance-history-heading small {
+  font-size: 10px;
+}
+
 /* Round 219: the flow is part of the dispatch instrument, not another Build
  * section. The compact card exposes one decision metric; Compare owns the
  * complete projection and keeps its native 44px disclosure target. */
@@ -31295,6 +31371,231 @@ html[data-text-scale="large"] .cast-member-trust {
   font-weight: 700;
 }
 
+.performance-popover {
+  position: fixed;
+  z-index: 180;
+  top: 8.5rem;
+  right: max(0.5rem, calc((100vw - 31rem) / 2 + 0.5rem));
+  bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  left: max(0.5rem, calc((100vw - 31rem) / 2 + 0.5rem));
+  display: grid;
+  align-content: start;
+  gap: 0.55rem;
+  overflow: hidden;
+  padding: 0.7rem;
+  border: 1px solid #718eaa;
+  border-radius: 0.55rem;
+  background: #0e1725;
+  box-shadow: 0 1rem 2rem #000b;
+  color: #f5efe5;
+}
+
+.performance-popover-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.performance-popover-heading h2 {
+  margin: 0.15rem 0 0;
+  color: #f5efe5;
+  font-size: 1rem;
+}
+
+.performance-popover-close {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid #536b86;
+  border-radius: 0.35rem;
+  background: #162438;
+  color: #f5efe5;
+  font: inherit;
+  cursor: pointer;
+}
+
+.performance-popover-close:hover,
+.performance-popover-close:focus-visible {
+  border-color: #e7b45b;
+}
+
+.performance-window-label,
+.performance-entry-detail {
+  margin: 0;
+  color: #b6dce4;
+  font-size: 0.62rem;
+  line-height: 1.3;
+}
+
+.performance-record-table {
+  display: grid;
+  gap: 2px;
+  border: 1px solid #26384d;
+  border-radius: 0.35rem;
+  overflow: hidden;
+}
+
+.performance-record-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(4.5rem, 0.8fr) minmax(
+      4.5rem,
+      0.8fr
+    );
+  align-items: center;
+  min-height: 2rem;
+  gap: 0.3rem;
+  padding: 0 0.45rem;
+  background: #162438;
+  color: #b6dce4;
+  font-size: 0.64rem;
+}
+
+.performance-record-row > :nth-child(n + 2) {
+  color: #f5efe5;
+  font-family: "IBM Plex Mono", monospace;
+  text-align: right;
+}
+
+.performance-record-row strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.performance-record-header {
+  min-height: 1.55rem;
+  background: #101a2a;
+  color: #8fa4ba;
+  font-size: 0.52rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.performance-record-header > :nth-child(n + 2) {
+  color: #8fa4ba;
+  font-family: inherit;
+}
+
+.performance-history-bars {
+  display: flex;
+  align-items: end;
+  gap: 0.35rem;
+  min-height: 3.8rem;
+  padding: 0.35rem;
+  border: 1px solid #26384d;
+  border-radius: 0.35rem;
+  background: #101a2a;
+}
+
+.performance-history-bar {
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  min-width: 24px;
+  min-height: 44px;
+  align-items: end;
+  padding: 0.2rem;
+  border: 1px solid #40536d;
+  border-radius: 0.25rem;
+  background: #162438;
+  cursor: pointer;
+}
+
+.performance-history-bar.current-run {
+  border-color: #718eaa;
+}
+
+.performance-history-bar.previous-run {
+  opacity: 0.62;
+}
+
+.performance-history-bar.success .performance-history-bar-fill {
+  background: #8bc9d9;
+}
+
+.performance-history-bar.failure .performance-history-bar-fill {
+  background: #d77969;
+}
+
+.performance-history-bar[aria-pressed="true"] {
+  border-color: #e7b45b;
+  box-shadow: inset 0 0 0 1px #e7b45b;
+}
+
+.performance-history-bar-fill {
+  display: block;
+  width: 100%;
+  min-height: 0.4rem;
+  border-radius: 0.15rem;
+}
+
+.performance-history-empty {
+  color: #8fa4ba;
+  font-size: 0.62rem;
+}
+
+html[data-text-scale="large"] .performance-popover,
+html[style*="font-size"] .performance-popover {
+  top: 8px;
+  right: 8px;
+  bottom: 80px;
+  left: 8px;
+  gap: 8px;
+  padding: 10px;
+  font-size: 13px;
+}
+
+html[data-text-scale="large"] .performance-popover-heading h2,
+html[style*="font-size"] .performance-popover-heading h2 {
+  font-size: 20px;
+}
+
+html[data-text-scale="large"] .performance-popover-close,
+html[style*="font-size"] .performance-popover-close {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 12px;
+}
+
+html[data-text-scale="large"] .performance-window-label,
+html[data-text-scale="large"] .performance-entry-detail,
+html[style*="font-size"] .performance-window-label,
+html[style*="font-size"] .performance-entry-detail {
+  font-size: 12px;
+}
+
+html[data-text-scale="large"] .performance-record-row,
+html[style*="font-size"] .performance-record-row {
+  min-height: 36px;
+  padding-inline: 8px;
+  font-size: 13px;
+}
+
+html[data-text-scale="large"] .performance-record-header,
+html[style*="font-size"] .performance-record-header {
+  min-height: 28px;
+  font-size: 10px;
+}
+
+html[data-text-scale="large"] .performance-history-bars,
+html[style*="font-size"] .performance-history-bars {
+  min-height: 64px;
+  gap: 5px;
+  padding: 5px;
+}
+
+html[data-text-scale="large"] .performance-history-bar,
+html[style*="font-size"] .performance-history-bar {
+  min-height: 48px;
+}
+
+html[data-text-scale="large"] .performance-history-note,
+html[style*="font-size"] .performance-history-note {
+  font-size: 11px;
+  line-height: 1.25;
+}
+
 @media (max-width: 31rem) {
   .economy-dashboard-tabs > button {
     padding-inline: 2px;
@@ -33157,4 +33458,57 @@ html[data-text-scale="large"]
     min-height: 68px;
     max-height: 68px;
   }
+}
+
+/* Final override for the modal record surface. It sits below the fixed header
+ * and uses pixel columns so enlarged root rem units cannot widen the table. */
+html[data-text-scale="large"] .jobs-content .performance-popover,
+html[style*="font-size"] .jobs-content .performance-popover {
+  top: 110px !important;
+  z-index: 180;
+}
+
+html[data-text-scale="large"] .jobs-content .performance-record-row,
+html[style*="font-size"] .jobs-content .performance-record-row {
+  grid-template-columns: minmax(0, 1fr) 78px 78px;
+  font-size: 12px !important;
+}
+
+html[data-text-scale="large"] .jobs-content .performance-record-row strong,
+html[style*="font-size"] .jobs-content .performance-record-row strong {
+  font-size: 12px !important;
+}
+
+html[data-text-scale="large"] .jobs-content .performance-popover .eyebrow,
+html[style*="font-size"] .jobs-content .performance-popover .eyebrow {
+  font-size: 10px !important;
+  line-height: 1 !important;
+}
+
+html[data-text-scale="large"]
+  .jobs-content
+  .performance-popover
+  .performance-history-heading
+  strong,
+html[style*="font-size"]
+  .jobs-content
+  .performance-popover
+  .performance-history-heading
+  strong {
+  font-size: 12px !important;
+  line-height: 1.1 !important;
+}
+
+html[data-text-scale="large"]
+  .jobs-content
+  .performance-popover
+  .performance-history-heading
+  small,
+html[style*="font-size"]
+  .jobs-content
+  .performance-popover
+  .performance-history-heading
+  small {
+  font-size: 10px !important;
+  line-height: 1.1 !important;
 }

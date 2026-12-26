@@ -57,6 +57,7 @@ import type {
   DiagnosticUnlockId,
   PipelineMetrics,
   PipelineSlotState,
+  PerformanceHistory,
   RunEndingId,
   SimulationCommand,
   SimulationState,
@@ -131,7 +132,12 @@ import {
   type EconomySummary,
   type UpgradeRoiProjection,
 } from "./economyDashboard";
-import { createInitialPerformanceHistory } from "../simulation/performanceHistory";
+import {
+  createInitialPerformanceHistory,
+  currentPerformanceWindow,
+  PERFORMANCE_RATE_WINDOW,
+  type PerformanceWindowMetrics,
+} from "../simulation/performanceHistory";
 import {
   investmentFocusOptions,
   loadInvestmentFocus,
@@ -5338,6 +5344,154 @@ function DispatchPlans({
   );
 }
 
+type PerformanceRecordRow = {
+  id: "net" | "net-per-hour" | "deliveries-per-minute" | "success-rate";
+  label: string;
+  current: number | null;
+  best: number | null;
+};
+
+function PerformancePopover({
+  performanceOpen,
+  performance,
+  performanceWindow,
+  performanceRows,
+  performanceEntries,
+  maxPerformanceNet,
+  selectedPerformanceEntry,
+  selectedEntry,
+  newRecord,
+  signedPerformanceNet,
+  performanceValue,
+  onClose,
+  onSelectEntry,
+}: {
+  performanceOpen: boolean;
+  performance: PerformanceHistory;
+  performanceWindow: PerformanceWindowMetrics;
+  performanceRows: readonly PerformanceRecordRow[];
+  performanceEntries: readonly PerformanceHistory["recent"][number][];
+  maxPerformanceNet: number;
+  selectedPerformanceEntry: string | null;
+  selectedEntry: PerformanceHistory["recent"][number] | undefined;
+  newRecord: PerformanceHistory["lastRecord"];
+  signedPerformanceNet: (value: number | null) => string;
+  performanceValue: (
+    metricId: PerformanceRecordRow["id"],
+    value: number | null,
+  ) => string;
+  onClose: () => void;
+  onSelectEntry: (eventId: string) => void;
+}) {
+  if (!performanceOpen) return null;
+  return (
+    <div
+      className="performance-popover"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="performance-popover-title"
+      data-testid="performance-popover"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") onClose();
+      }}
+    >
+      <div className="performance-popover-heading">
+        <div>
+          <span className="eyebrow">Own pace</span>
+          <h2 id="performance-popover-title">Personal records</h2>
+        </div>
+        <button
+          type="button"
+          className="performance-popover-close"
+          aria-label="Close personal records"
+          onClick={onClose}
+        >
+          Close
+        </button>
+      </div>
+      <p className="performance-window-label">
+        Current window · {performanceWindow.sampleSize}/
+        {PERFORMANCE_RATE_WINDOW} jobs · Run {performance.runId + 1}
+      </p>
+      <div
+        className="performance-record-table"
+        role="table"
+        aria-label="Current and best personal performance"
+      >
+        <div
+          className="performance-record-row performance-record-header"
+          role="row"
+        >
+          <span role="columnheader">Metric</span>
+          <span role="columnheader">Current</span>
+          <span role="columnheader">Best</span>
+        </div>
+        {performanceRows.map((row) => (
+          <div className="performance-record-row" role="row" key={row.id}>
+            <span role="cell">{row.label}</span>
+            <strong role="cell">{performanceValue(row.id, row.current)}</strong>
+            <strong role="cell">{performanceValue(row.id, row.best)}</strong>
+          </div>
+        ))}
+      </div>
+      <div className="performance-history-heading">
+        <strong>Recent net</strong>
+        <small>{performance.totalSettlements} observed · tap a bar</small>
+      </div>
+      <div
+        className="performance-history-bars"
+        aria-label="Recent settlement net history"
+      >
+        {performanceEntries.map((entry) => (
+          <button
+            type="button"
+            key={entry.settlementEventId}
+            className={`performance-history-bar ${entry.success ? "success" : "failure"} ${entry.runId === performance.runId ? "current-run" : "previous-run"}`}
+            aria-label={`${entry.success ? "Success" : "Failure"}. ${signedPerformanceNet(entry.economicNet)} net. ${entry.runId === performance.runId ? "Current run" : "Previous run"}.`}
+            aria-pressed={selectedPerformanceEntry === entry.settlementEventId}
+            onClick={() => onSelectEntry(entry.settlementEventId)}
+          >
+            <span
+              className="performance-history-bar-fill"
+              style={{
+                height: `${Math.max(14, (Math.abs(entry.economicNet) / maxPerformanceNet) * 100)}%`,
+              }}
+            />
+          </button>
+        ))}
+        {!performanceEntries.length ? (
+          <small className="performance-history-empty">
+            No settlements yet
+          </small>
+        ) : null}
+      </div>
+      {selectedEntry ? (
+        <p className="performance-entry-detail" role="status">
+          {selectedEntry.success ? "Success" : "Failure"} ·{" "}
+          {signedPerformanceNet(selectedEntry.economicNet)} net ·{" "}
+          {selectedEntry.runId === performance.runId
+            ? "current run"
+            : "previous run"}
+        </p>
+      ) : null}
+      {newRecord ? (
+        <p
+          className="performance-record-recognition"
+          role="status"
+          data-testid="performance-new-record"
+        >
+          New personal record · {newRecord.metric.replaceAll("-", " ")}
+        </p>
+      ) : null}
+      <p className="performance-history-note">
+        Rates use the last {PERFORMANCE_RATE_WINDOW} current-run jobs, including
+        failures. Records and history survive reload and prestige. Money,
+        equipment, and queues still reset.
+      </p>
+    </div>
+  );
+}
+
 function JobsMetricStrip({
   state,
   cost,
@@ -5351,13 +5505,21 @@ function JobsMetricStrip({
 }) {
   const [metric, setMetric] = useState<EconomyMetricId | "records">("net-rate");
   const [infoOpen, setInfoOpen] = useState(false);
+  const [performanceOpen, setPerformanceOpen] = useState(false);
+  const [selectedPerformanceEntry, setSelectedPerformanceEntry] = useState<
+    string | null
+  >(null);
   const summary = useMemo<EconomySummary>(
     () => summarizeEconomy({ ledger: state.ledger }),
     [state.ledger],
   );
   const performance =
     state.meta.performance ?? createInitialPerformanceHistory();
-  const latestPerformance = performance.recent.at(-1) ?? null;
+  const currentPerformanceEntries = performance.recent.filter(
+    (entry) => entry.runId === performance.runId,
+  );
+  const latestPerformance = currentPerformanceEntries.at(-1) ?? null;
+  const performanceWindow = currentPerformanceWindow(performance);
   const newRecord =
     performance.lastRecord &&
     latestPerformance?.settlementEventId ===
@@ -5400,6 +5562,51 @@ function JobsMetricStrip({
             .join(" ")
         : "2,16 58,16",
     [sparkline],
+  );
+  const performanceValue = (
+    metricId: "net" | "net-per-hour" | "deliveries-per-minute" | "success-rate",
+    value: number | null,
+  ): string => {
+    if (value === null || !Number.isFinite(value)) return "—";
+    if (metricId === "net") return signedPerformanceNet(value);
+    if (metricId === "net-per-hour") return formatCompactSignedRate(value);
+    if (metricId === "deliveries-per-minute")
+      return `${formatNumber(value, 2)}/m`;
+    return `${formatNumber(value, 0)}%`;
+  };
+  const performanceRows = [
+    {
+      id: "net" as const,
+      label: "Net",
+      current: performanceWindow.net,
+      best: performance.best.net?.value ?? null,
+    },
+    {
+      id: "net-per-hour" as const,
+      label: "Net / hour",
+      current: performanceWindow.netPerHour,
+      best: performance.best.netPerHour?.value ?? null,
+    },
+    {
+      id: "deliveries-per-minute" as const,
+      label: "Deliveries / min",
+      current: performanceWindow.deliveriesPerMinute,
+      best: performance.best.deliveriesPerMinute?.value ?? null,
+    },
+    {
+      id: "success-rate" as const,
+      label: "Success rate",
+      current: performanceWindow.successRate,
+      best: performance.best.successRate?.value ?? null,
+    },
+  ];
+  const performanceEntries = performance.recent.slice(-8);
+  const maxPerformanceNet = Math.max(
+    0.001,
+    ...performanceEntries.map((entry) => Math.abs(entry.economicNet)),
+  );
+  const selectedEntry = performanceEntries.find(
+    (entry) => entry.settlementEventId === selectedPerformanceEntry,
   );
   return (
     <section
@@ -5450,7 +5657,7 @@ function JobsMetricStrip({
           onClick={() => setMetric("deliveries")}
           data-testid="economy-metric-deliveries"
         >
-          <span className="eyebrow">Delivery</span>
+          <span className="eyebrow">Del</span>
           <strong
             data-testid={
               metric === "deliveries" ? "economy-dominant-value" : undefined
@@ -5458,7 +5665,7 @@ function JobsMetricStrip({
           >
             {metricValue("deliveries")}
           </strong>
-          <small>successes / elapsed min</small>
+          <small>/ elapsed min</small>
         </button>
         <button
           type="button"
@@ -5467,7 +5674,7 @@ function JobsMetricStrip({
           onClick={() => setMetric("success-rate")}
           data-testid="economy-metric-success"
         >
-          <span className="eyebrow">Success</span>
+          <span className="eyebrow">Rate</span>
           <strong
             data-testid={
               metric === "success-rate" ? "economy-dominant-value" : undefined
@@ -5475,7 +5682,7 @@ function JobsMetricStrip({
           >
             {metricValue("success-rate")}
           </strong>
-          <small>completed / all settlements</small>
+          <small>jobs</small>
         </button>
         <button
           type="button"
@@ -5486,14 +5693,19 @@ function JobsMetricStrip({
               ? `Personal records. Best net ${signedPerformanceNet(performance.best.net.value)}.`
               : "Personal records. No record yet."
           }
-          onClick={() => setMetric("records")}
+          onClick={() => {
+            setMetric("records");
+            setInfoOpen(false);
+            setPerformanceOpen(true);
+            setSelectedPerformanceEntry(null);
+          }}
           data-testid="economy-metric-records"
         >
           <span className="eyebrow">PR</span>
           <strong data-testid="performance-best-net">
             {signedPerformanceNet(performance.best.net?.value ?? null)}
           </strong>
-          <small>{performance.totalSettlements} observed</small>
+          <small>{performance.totalSettlements} seen</small>
           {newRecord ? <span className="performance-new-mark">NEW</span> : null}
         </button>
       </div>
@@ -5560,94 +5772,31 @@ function JobsMetricStrip({
               {formatNumber(delivery * 100, 0)}% modeled delivery. Existing jobs
               keep their locked quote.
             </p>
-            <section
-              className="performance-history"
-              aria-label="Personal records and recent performance"
-              data-testid="performance-history"
-            >
-              <div className="performance-history-heading">
-                <strong>Personal records</strong>
-                <small>
-                  Run {performance.runId + 1} · {performance.runSettlements}{" "}
-                  this run
-                </small>
-              </div>
-              <dl className="performance-record-list">
-                <div>
-                  <dt>Best net</dt>
-                  <dd>
-                    {signedPerformanceNet(performance.best.net?.value ?? null)}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Net / hour</dt>
-                  <dd>
-                    {performance.best.netPerHour
-                      ? formatCompactSignedRate(
-                          performance.best.netPerHour.value,
-                        )
-                      : "—"}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Deliveries / min</dt>
-                  <dd>
-                    {performance.best.deliveriesPerMinute
-                      ? `${formatNumber(performance.best.deliveriesPerMinute.value, 2)}/m`
-                      : "—"}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Best success</dt>
-                  <dd>
-                    {performance.best.successRate
-                      ? `${formatNumber(performance.best.successRate.value, 0)}%`
-                      : "—"}
-                  </dd>
-                </div>
-              </dl>
-              <div
-                className="performance-history-trend"
-                aria-label="Recent settlement history"
-              >
-                {performance.recent.slice(-8).map((entry) => (
-                  <span
-                    key={entry.settlementEventId}
-                    className={
-                      entry.success
-                        ? "performance-dot success"
-                        : "performance-dot failure"
-                    }
-                    title={`${entry.success ? "Success" : "Failure"} ${signedPerformanceNet(entry.economicNet)}`}
-                    aria-label={`${entry.success ? "Success" : "Failure"}, ${signedPerformanceNet(entry.economicNet)}`}
-                  />
-                ))}
-                {!performance.recent.length ? (
-                  <small>No settlements yet</small>
-                ) : null}
-              </div>
-              <p className="performance-history-current">
-                Current{" "}
-                {signedPerformanceNet(latestPerformance?.economicNet ?? null)} ·
-                best {signedPerformanceNet(performance.best.net?.value ?? null)}
-              </p>
-              {newRecord ? (
-                <p
-                  className="performance-record-recognition"
-                  role="status"
-                  data-testid="performance-new-record"
-                >
-                  New personal record · {newRecord.metric.replaceAll("-", " ")}
-                </p>
-              ) : null}
-              <p className="performance-history-note">
-                Local history only. It survives reload, ledger rotation, and
-                prestige. Money, equipment, and queues still reset.
-              </p>
-            </section>
           </div>
         ) : null}
       </details>
+      <PerformancePopover
+        performanceOpen={performanceOpen}
+        performance={performance}
+        performanceWindow={performanceWindow}
+        performanceRows={performanceRows}
+        performanceEntries={performanceEntries}
+        maxPerformanceNet={maxPerformanceNet}
+        selectedPerformanceEntry={selectedPerformanceEntry}
+        selectedEntry={selectedEntry}
+        newRecord={newRecord}
+        signedPerformanceNet={signedPerformanceNet}
+        performanceValue={performanceValue}
+        onClose={() => {
+          setPerformanceOpen(false);
+          setSelectedPerformanceEntry(null);
+        }}
+        onSelectEntry={(eventId) =>
+          setSelectedPerformanceEntry(
+            eventId === selectedPerformanceEntry ? null : eventId,
+          )
+        }
+      />
     </section>
   );
 }

@@ -11340,11 +11340,24 @@ function isMetaProgressionValid(value: unknown): value is MetaProgression {
 function normalizeMetaProgression(value: unknown): MetaProgression | null {
   if (!isMetaProgressionCoreValid(value)) return null;
   const meta = value as MetaProgression;
-  if (meta.prestige === undefined) return meta;
+  // Performance is optional memory. A sealed save may contain a malformed
+  // version of this rail while the playable state remains sound; discard only
+  // that optional memory instead of dropping the whole run on restore.
+  const normalizedPerformance =
+    meta.performance === undefined
+      ? undefined
+      : isPerformanceHistoryValid(meta.performance)
+        ? meta.performance
+        : createInitialPerformanceHistory();
+  const normalizedMeta =
+    normalizedPerformance === undefined
+      ? meta
+      : { ...meta, performance: normalizedPerformance };
+  if (normalizedMeta.prestige === undefined) return normalizedMeta;
   return {
-    ...meta,
-    prestige: isPrestigeProgressValid(meta.prestige)
-      ? meta.prestige
+    ...normalizedMeta,
+    prestige: isPrestigeProgressValid(normalizedMeta.prestige)
+      ? normalizedMeta.prestige
       : createInitialPrestigeProgress(),
   };
 }

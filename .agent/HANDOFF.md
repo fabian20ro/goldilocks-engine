@@ -1,28 +1,32 @@
 # Current candidate handoff — Round 241 personal records and performance history
 
-Implementation base: `f0a7722ea3aacc038cc1e55d7ec4c4ca2ada795c`. Candidate SHA
+Implementation base: `d4da40e4171664c03e362cb6301a929b1f3166f7`. Candidate SHA
 is returned separately after commit. Independent Verifier review and publication
 remain pending.
 
 ## Implemented behavior summary
 
-- Engine-owned settlement events now update an idempotent, bounded local
-  performance rail. It records the best positive net, observed net/hour,
-  successful deliveries/minute, and a success-rate record after three results.
+- Engine-owned settlement events update an idempotent, bounded local performance
+  rail. Best net and rolling rates use a comparable three-job current-run
+  window, including failures; no one-pair rate spike is recorded.
 - The rail retains twelve recent success/failure outcomes and survives reload,
-  bounded ledger rotation, RESET, and PRESTIGE_RESTART. Fresh runs clear only
-  run-local counters and interval anchors. Resources, equipment, queues,
-  automation, and quotes still reset.
-- Jobs adds a compact PR glance beside the live economy dashboard. Existing Info
-  exposes all four records, current-versus-best context, recent outcome dots,
-  and a one-event new-record acknowledgement.
+  bounded ledger rotation, RESET, PRESTIGE_RESTART, and offline settlement.
+  Fresh runs clear only run-local counters and anchors; resources, equipment,
+  queues, automation, and quotes still reset. A malformed optional history
+  field resets only that memory rail during a sealed save restore.
+- Jobs adds a compact PR glance beside the live economy dashboard. PR opens its
+  own fixed concise view, with aligned current-versus-best rows for all four
+  metrics, a touch/keyboard-selectable success/failure net bar history, window
+  scope, run scope, and one-event new-record acknowledgement. Existing Info is
+  not used as a second history page.
 
 ## Plan requirements covered
 
 - D-153/D-154: performance metrics use the same structured settlement events as
   the live economy dashboard and never infer from purchases or prose.
-- D-161: local records are bounded, deterministic, event-idempotent, and carry
-  recognition without carrying playable resources.
+- D-161: local records are bounded, deterministic, event-idempotent, use
+  rolling current-run samples, and carry recognition without carrying playable
+  resources.
 - Existing M7C fixed-deck/no-scroll, accessibility, reload, offline, and 320/393
   presentation boundaries remain in the existing Jobs surface.
 - Rule of Three: real settlement update, malformed/duplicate settlement guard,
@@ -48,9 +52,12 @@ E2E_PORT=5425 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- 
 git diff --check
 ```
 
-Results: format, lint, typecheck, build, and all **1,047 unit tests** passed.
-The focused browser lane passed **21/21** at 320/393 and large text. The
-performance-only lane passed **2/2** and produced
+Final focused evidence: `format:check`, lint, typecheck, build, and all
+**1,049 unit tests** passed. The retained browser lane passed **21/21** at
+320/393 and large text. The refined performance-only lane passed **2/2** and
+produced
+`output/playwright/round-241-performance-393-open.png`,
+`output/playwright/round-241-performance-320-large-dashboard.png`, and
 `output/playwright/round-241-performance-320-large.png`. Playwright uses the
 pinned repository-local `.cache/ms-playwright` browser and deterministic
 loopback preview server. The first unprivileged loopback launch was blocked by
@@ -62,16 +69,19 @@ the environment with `EPERM`; the scoped rerun passed.
   memory remains valid and initializes lazily at the first new settlement, so
   historical fixtures remain idempotent.
 - Recognition uses economic net (gross payout minus configured operating cost),
-  while the existing cash ledger remains untouched. Rates use consecutive
-  settlement tick intervals and never use wall-clock idle time.
-- The visible PR card is a fourth compact metric tab. Full history stays inside
-  the existing Info disclosure to avoid a new page or scroll owner.
+  while the existing cash ledger remains untouched. Rolling rates use the
+  first/last tick of the last three current-run settlements and never use
+  wall-clock idle time.
+- The visible PR card is a fourth compact metric tab. It opens a fixed modal-like
+  record surface directly, so history remains concise and does not append under
+  Info or create a new route/scroll owner.
 
 ## Known limitations and risks
 
-- Net/hour and deliveries/minute need two settlements. Success-rate recognition
-  needs three results. A run with only one result shows the net record and the
-  recent outcome without fabricating rates.
+- Net/hour and deliveries/minute need three current-run settlements. Success
+  rate is visible for the available current-run sample; personal rate records
+  are only promoted after the rolling window is ready. A run with fewer than
+  three results shows no fabricated rate.
 - Record history is intentionally local and bounded to twelve visible recent
   outcomes. It is not cloud-synced or a leaderboard.
 
