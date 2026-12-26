@@ -134,7 +134,9 @@ function validRecord(
     validCounter(record.runId) &&
     validCounter(record.sampleSize) &&
     record.sampleSize > 0 &&
-    (record.build === undefined || isBuildSnapshotShapeValid(record.build))
+    (record.build === undefined ||
+      (isBuildSnapshotShapeValid(record.build) &&
+        record.build.workloadId === record.workloadId))
   );
 }
 
@@ -193,7 +195,10 @@ function validEntry(value: unknown): value is PerformanceHistoryEntry {
     finite(entry.economicNet) &&
     entry.economicNet >= -MAX_PERFORMANCE_COUNTER &&
     typeof entry.success === "boolean" &&
-    validCounter(entry.runId)
+    validCounter(entry.runId) &&
+    (entry.build === undefined ||
+      (isBuildSnapshotShapeValid(entry.build) &&
+        entry.build.workloadId === entry.workloadId))
   );
 }
 
@@ -294,6 +299,62 @@ function record(
   };
 }
 
+function buildSnapshotForSettlement(
+  event: LedgerEvent,
+  build: BuildSnapshot | undefined,
+): BuildSnapshot | undefined {
+  if (
+    !build ||
+    !isBuildSnapshotShapeValid(build) ||
+    build.workloadId !== event.settlementWorkloadId
+  )
+    return undefined;
+  return {
+    ...build,
+    slots: build.slots.map((slot) => ({ ...slot })),
+  };
+}
+
+function sameBuild(left: BuildSnapshot, right: BuildSnapshot): boolean {
+  return (
+    left.hardwareId === right.hardwareId &&
+    left.workloadId === right.workloadId &&
+    left.branchEnabled === right.branchEnabled &&
+    left.computeAllocation === right.computeAllocation &&
+    left.memoryReserve === right.memoryReserve &&
+    left.activeExpansionId === right.activeExpansionId &&
+    left.modelTierId === right.modelTierId &&
+    left.quantization === right.quantization &&
+    left.careerSpecialization === right.careerSpecialization &&
+    left.slots.length === right.slots.length &&
+    left.slots.every(
+      (slot, index) =>
+        slot.slotId === right.slots[index]?.slotId &&
+        slot.moduleId === right.slots[index]?.moduleId,
+    )
+  );
+}
+
+function uniformWindowBuild(
+  entries: readonly PerformanceHistoryEntry[],
+): BuildSnapshot | undefined {
+  if (entries.length < PERFORMANCE_RATE_WINDOW) return undefined;
+  const first = entries[0];
+  const build = first?.build;
+  if (!first || !build) return undefined;
+  if (
+    entries.some(
+      (entry) =>
+        entry.workloadId !== first.workloadId ||
+        !entry.build ||
+        entry.build.workloadId !== entry.workloadId ||
+        !sameBuild(entry.build, build),
+    )
+  )
+    return undefined;
+  return build;
+}
+
 function better(
   current: PersonalPerformanceRecord | null,
   candidate: PersonalPerformanceRecord,
@@ -356,6 +417,7 @@ export function recordSettlementPerformance(
   const success = event.kind === "success";
   const runSettlements = history.runSettlements + 1;
   const runSuccesses = history.runSuccesses + (success ? 1 : 0);
+  const settlementBuild = buildSnapshotForSettlement(event, build);
   const entry: PerformanceHistoryEntry = {
     settlementEventId: event.id,
     tick: event.tick,
@@ -363,11 +425,13 @@ export function recordSettlementPerformance(
     economicNet: rounded(economicNet),
     success,
     runId: history.runId,
+    ...(settlementBuild ? { build: settlementBuild } : {}),
   };
   const rollingEntries = [...windowEntries(history), entry].slice(
     -PERFORMANCE_RATE_WINDOW,
   );
   const rolling = metricsForEntries(rollingEntries);
+  const rollingBuild = uniformWindowBuild(rollingEntries);
   const candidates: PersonalPerformanceRecord[] = [];
   if (economicNet > 0) {
     const netRecord = record(
@@ -376,7 +440,7 @@ export function recordSettlementPerformance(
       event,
       history.runId,
       1,
-      build,
+      settlementBuild,
     );
     if (better(history.best.net, netRecord)) candidates.push(netRecord);
   }
@@ -391,7 +455,7 @@ export function recordSettlementPerformance(
       event,
       history.runId,
       rolling.sampleSize,
-      build,
+      rollingBuild,
     );
     if (better(history.best.netPerHour, rateRecord))
       candidates.push(rateRecord);
@@ -407,7 +471,7 @@ export function recordSettlementPerformance(
       event,
       history.runId,
       rolling.sampleSize,
-      build,
+      rollingBuild,
     );
     if (better(history.best.deliveriesPerMinute, deliveryRecord))
       candidates.push(deliveryRecord);
@@ -422,7 +486,7 @@ export function recordSettlementPerformance(
       event,
       history.runId,
       rolling.sampleSize,
-      build,
+      rollingBuild,
     );
     if (better(history.best.successRate, successRecord))
       candidates.push(successRecord);

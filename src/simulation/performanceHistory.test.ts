@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   currentPerformanceWindow,
   createInitialPerformanceHistory,
+  buildSnapshotFromState,
   isPerformanceHistoryValid,
   recordSettlementPerformance,
   resetPerformanceHistoryForRun,
@@ -13,13 +14,14 @@ import {
   sealSaveRecord,
   tick,
 } from "./engine";
-import type { LedgerEvent } from "./types";
+import type { BuildSnapshot, LedgerEvent } from "./types";
 
 function settlement(
   id: string,
   tick: number,
   success = true,
   net = 1,
+  workloadId = "interactive-chat",
 ): LedgerEvent {
   return {
     id,
@@ -27,7 +29,7 @@ function settlement(
     kind: success ? "success" : "failure",
     message: id,
     settlementTaskId: `task-${id}`,
-    settlementWorkloadId: "interactive-chat",
+    settlementWorkloadId: workloadId,
     settlementGrossPayout: success ? net + 0.25 : 0,
     settlementOperatingCost: success ? 0.25 : 1,
     settlementOperatingCostPaid: success ? 0.25 : 1,
@@ -36,6 +38,14 @@ function settlement(
 }
 
 describe("performance history", () => {
+  function build(
+    state: ReturnType<typeof createInitialState>,
+    computeAllocation = state.computeAllocation,
+    workloadId = state.workloadId,
+  ): BuildSnapshot {
+    return buildSnapshotFromState({ ...state, computeAllocation, workloadId });
+  }
+
   it("records real settlements, rates, recent outcomes, and a new record", () => {
     let history = createInitialPerformanceHistory();
     history = recordSettlementPerformance(history, settlement("evt-1", 1_000));
@@ -90,6 +100,78 @@ describe("performance history", () => {
     expect(duplicate).toEqual(history);
     expect(history.recent).toHaveLength(12);
     expect(history.totalSettlements).toBe(20);
+  });
+
+  it("attributes rolling records only to uniform current builds and workloads", () => {
+    const state = createInitialState(241_204);
+    const firstBuild = build(state);
+    const changedBuild = build(state, 55);
+
+    let mixed = createInitialPerformanceHistory();
+    mixed = recordSettlementPerformance(
+      mixed,
+      settlement("mixed-1", 1_000, true, 1),
+      firstBuild,
+    );
+    mixed = recordSettlementPerformance(
+      mixed,
+      settlement("mixed-2", 3_601_000, true, 1),
+      firstBuild,
+    );
+    mixed = recordSettlementPerformance(
+      mixed,
+      settlement("mixed-3", 7_201_000, true, 1),
+      changedBuild,
+    );
+    expect(mixed.best.netPerHour?.build).toBeUndefined();
+    expect(mixed.best.deliveriesPerMinute?.build).toBeUndefined();
+    expect(mixed.best.successRate?.build).toBeUndefined();
+
+    let uniform = createInitialPerformanceHistory();
+    for (const [id, tick] of [
+      ["uniform-1", 1_000],
+      ["uniform-2", 3_601_000],
+      ["uniform-3", 7_201_000],
+    ] as const)
+      uniform = recordSettlementPerformance(
+        uniform,
+        settlement(id, tick, true, 1),
+        firstBuild,
+      );
+    expect(uniform.best.netPerHour?.build).toMatchObject(firstBuild);
+    expect(uniform.best.successRate?.build).toMatchObject(firstBuild);
+
+    let legacy = createInitialPerformanceHistory();
+    legacy = recordSettlementPerformance(legacy, settlement("legacy-1", 1_000));
+    legacy = recordSettlementPerformance(
+      legacy,
+      settlement("legacy-2", 3_601_000),
+    );
+    legacy = recordSettlementPerformance(
+      legacy,
+      settlement("legacy-3", 7_201_000),
+      firstBuild,
+    );
+    expect(legacy.best.netPerHour?.build).toBeUndefined();
+
+    const wrongWorkload = recordSettlementPerformance(
+      createInitialPerformanceHistory(),
+      settlement("wrong-workload", 1_000, true, 1, "batch-classification"),
+      firstBuild,
+    );
+    expect(wrongWorkload.best.net?.build).toBeUndefined();
+    expect(wrongWorkload.recent[0]?.build).toBeUndefined();
+    expect(
+      isPerformanceHistoryValid({
+        ...uniform,
+        recent: [
+          {
+            ...uniform.recent[0]!,
+            build: { ...firstBuild, workloadId: "batch-classification" },
+          },
+        ],
+      }),
+    ).toBe(false);
   });
 
   it("clears only run-local anchors while carrying records across a new run", () => {

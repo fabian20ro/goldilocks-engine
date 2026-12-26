@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   benchmarkBuild,
+  buildDifferences,
   buildEligibility,
   compareBuilds,
   currentBuildSnapshot,
@@ -12,6 +13,7 @@ import {
   createInitialAutoRoutingState,
   tick,
 } from "./engine";
+import type { BuildSnapshot } from "./types";
 
 describe("build comparison", () => {
   it("benchmarks two configurations against one quote without mutating state", () => {
@@ -142,17 +144,70 @@ describe("build comparison", () => {
     expect(tick(state, 0)).toEqual(state);
   });
 
+  it("reports concrete rig, pipeline, model, setting, workload, and expansion differences", () => {
+    const state = createEstablishedScenarioState(243_006);
+    const current = currentBuildSnapshot(state);
+    const altered: BuildSnapshot = {
+      ...current,
+      hardwareId: "used-gpu",
+      workloadId: "batch-classification",
+      branchEnabled: !current.branchEnabled,
+      computeAllocation: 55,
+      memoryReserve: 20,
+      activeExpansionId: "workstation-expansion-i",
+      quantization: current.quantization === "q4" ? "q8" : "q4",
+      slots: current.slots.map((slot, index) =>
+        index === 1 ? { ...slot, moduleId: "context-packer" } : slot,
+      ),
+    };
+
+    const differences = buildDifferences(current, altered);
+    expect(differences.map((difference) => difference.label)).toEqual(
+      expect.arrayContaining([
+        "Rig",
+        "Pipeline",
+        "Workload",
+        "Model",
+        "Settings",
+        "Expansion",
+      ]),
+    );
+    expect(
+      differences.find((difference) => difference.label === "Rig"),
+    ).toEqual(
+      expect.objectContaining({
+        left: "Bedroom CPU",
+        right: "Used 12 GB GPU",
+      }),
+    );
+    expect(
+      differences.find((difference) => difference.label === "Pipeline")?.right,
+    ).toContain("Context Packer");
+    expect(buildDifferences(current, current)).toEqual([]);
+  });
+
   it("fails closed for malformed benchmark input", () => {
     const state = createEstablishedScenarioState(243_005);
     const result = benchmarkBuild(state, { hardwareId: "missing" } as never);
     expect(result.eligibility.eligible).toBe(false);
-    expect(result.metrics).toBeDefined();
+    expect(result.projectionAvailable).toBe(false);
+    expect(result.metrics).toBeNull();
+    expect(result.build).toBeNull();
     const unknownContent = {
       ...currentBuildSnapshot(state),
       hardwareId: "future-rig",
     };
     const unknownResult = benchmarkBuild(state, unknownContent);
     expect(unknownResult.eligibility.eligible).toBe(false);
-    expect(unknownResult.metrics).toBeDefined();
+    expect(unknownResult.projectionAvailable).toBe(false);
+    expect(unknownResult.metrics).toBeNull();
+    expect(unknownResult.build).toMatchObject(unknownContent);
+    const unknownWorkloadResult = benchmarkBuild(
+      state,
+      { ...currentBuildSnapshot(state), workloadId: "future-workload" },
+      { workloadId: state.workloadId },
+    );
+    expect(unknownWorkloadResult.projectionAvailable).toBe(false);
+    expect(unknownWorkloadResult.metrics).toBeNull();
   });
 });

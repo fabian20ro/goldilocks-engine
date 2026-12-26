@@ -3989,3 +3989,27 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   identities, side-by-side ROI/reliability/power/capacity signals, and a
   fixed-deck 320/393 + large-text browser contract. Full explanations stay in
   the disclosure; no new primary navigation destination or nested scroll owner.
+
+## D-163 — Build Lab attribution and result semantics remain honest at the edge
+
+This decision supersedes D-162's unknown-content fallback clause.
+
+- **Attribution boundary:** A settled record captures the workload named by the
+  settlement event, not the currently selected workload. Rolling three-job
+  records receive a build only when all three current-run entries have valid,
+  matching workload/build snapshots. Mixed, legacy, malformed, or mismatched
+  windows remain unattributed; they are never assigned the last observed rig.
+- **Projection boundary:** Benchmarking fails closed for unknown or malformed
+  build/workload content. It renders unavailable values (`—`) and a clear
+  eligibility state rather than silently projecting the live build. A clicked
+  benchmark is a locked result until the player reruns it or changes an input;
+  restore does not rewrite observed comparison numbers.
+- **Comparison boundary:** Build Lab names its page explicitly and lists real
+  rig, ordered slot/module, workload, model/quantization/specialization,
+  setting, and expansion differences. Each metric uses its own direction:
+  higher is better for ROI/rate/success, lower is better for power and pressure;
+  ties are neutral.
+- **Restore boundary:** The UI exposes the authoritative rejection reason in
+  the disabled control and status copy (including queued work). Restore remains
+  one explicit atomic command; no partial spending, grants, queue mutation, or
+  stale benchmark refresh occurs.

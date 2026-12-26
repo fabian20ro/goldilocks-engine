@@ -10817,11 +10817,11 @@ function recordLatestSettlementPerformance(
   const event = state.ledger.at(-1);
   if (!event?.settlementTaskId) return state;
   const history = state.meta.performance ?? createInitialPerformanceHistory();
-  const updated = recordSettlementPerformance(
-    history,
-    event,
-    buildSnapshotFromState(state),
-  );
+  const settledBuild = buildSnapshotFromState({
+    ...state,
+    workloadId: event.settlementWorkloadId!,
+  });
+  const updated = recordSettlementPerformance(history, event, settledBuild);
   return updated === history
     ? state
     : {

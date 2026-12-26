@@ -140,10 +140,12 @@ import {
   type PerformanceWindowMetrics,
 } from "../simulation/performanceHistory";
 import {
-  buildEligibility,
   compareBuilds,
   currentBuildSnapshot,
+  buildDifferences,
+  restoreBuildEligibility,
   type BuildBenchmark,
+  type BuildComparison,
 } from "../simulation/buildComparison";
 import {
   investmentFocusOptions,
@@ -10366,14 +10368,35 @@ function buildSnapshotFromPreset(
 
 function benchmarkMetricValue(
   metric: "net" | "rate" | "percent" | "number" | "watts" | "gb",
-  value: number,
+  value: number | null,
 ): string {
+  if (value === null || !Number.isFinite(value)) return "—";
   if (metric === "net") return formatCompactCurrency(value);
   if (metric === "rate") return `${formatCompactCurrency(value)}/h`;
   if (metric === "percent") return `${formatNumber(value, 0)}%`;
   if (metric === "watts") return `${formatNumber(value, 0)} W`;
   if (metric === "gb") return `${formatNumber(value, 1)} GB`;
   return formatNumber(value, 2);
+}
+
+type MetricDirection = "higher" | "lower";
+type MetricWinner = "left" | "right" | "tie" | null;
+
+function metricWinner(
+  left: number | null,
+  right: number | null,
+  direction: MetricDirection,
+): MetricWinner {
+  if (
+    left === null ||
+    right === null ||
+    !Number.isFinite(left) ||
+    !Number.isFinite(right)
+  )
+    return null;
+  if (Math.abs(left - right) <= 0.000_1) return "tie";
+  if (direction === "lower") return left < right ? "left" : "right";
+  return left > right ? "left" : "right";
 }
 
 function BuildOptimizationPanel({
@@ -10384,6 +10407,7 @@ function BuildOptimizationPanel({
   state: SimulationState;
   presets: readonly SavedPreset[];
   command: (command: SimulationCommand) => void;
+  label?: string;
 }) {
   const performance =
     state.meta.performance ?? createInitialPerformanceHistory();
@@ -10436,24 +10460,57 @@ function BuildOptimizationPanel({
   const [rightId, setRightId] = useState<string>(options[1]?.id ?? "current");
   const [workloadId, setWorkloadId] = useState(state.workloadId);
   const [horizon, setHorizon] = useState("10");
-  const [benchmarked, setBenchmarked] = useState(false);
+  const [benchmark, setBenchmark] = useState<{
+    comparison: BuildComparison;
+    leftId: string;
+    rightId: string;
+    workloadId: string;
+    horizonMinutes: number;
+  } | null>(null);
   useEffect(() => {
-    if (!options.some((option) => option.id === leftId)) setLeftId("current");
-    if (!options.some((option) => option.id === rightId))
+    let invalidSelection = false;
+    if (!options.some((option) => option.id === leftId)) {
+      setLeftId("current");
+      invalidSelection = true;
+    }
+    if (!options.some((option) => option.id === rightId)) {
       setRightId(options[1]?.id ?? "current");
+      invalidSelection = true;
+    }
+    if (invalidSelection) setBenchmark(null);
   }, [leftId, options, rightId]);
   const left = options.find((option) => option.id === leftId) ?? options[0]!;
   const right = options.find((option) => option.id === rightId) ?? options[0]!;
-  const comparison =
-    benchmarked && left && right
-      ? compareBuilds(state, left.build, right.build, {
-          workloadId,
-          horizonMinutes: Number(horizon),
-        })
-      : null;
+  const benchmarked = benchmark !== null;
+  const comparison = benchmark?.comparison ?? null;
+  const displayedLeft = benchmark
+    ? (options.find((option) => option.id === benchmark.leftId) ?? left)
+    : left;
+  const displayedRight = benchmark
+    ? (options.find((option) => option.id === benchmark.rightId) ?? right)
+    : right;
   const rightEligibility = right
-    ? buildEligibility(state, right.build)
+    ? restoreBuildEligibility(state, right.build)
     : { eligible: false, reason: "No build selected." };
+  const differences = comparison
+    ? buildDifferences(
+        comparison.left.build ?? displayedLeft.build,
+        comparison.right.build ?? displayedRight.build,
+      )
+    : [];
+  const runBenchmark = () => {
+    const horizonMinutes = Number(horizon);
+    setBenchmark({
+      comparison: compareBuilds(state, left.build, right.build, {
+        workloadId,
+        horizonMinutes,
+      }),
+      leftId: left.id,
+      rightId: right.id,
+      workloadId,
+      horizonMinutes,
+    });
+  };
   const restoreRight = () => {
     if (!right || right.id === "current" || !rightEligibility.eligible) return;
     command({ type: "RESTORE_BUILD", build: right.build });
@@ -10462,26 +10519,29 @@ function BuildOptimizationPanel({
     string,
     keyof BuildBenchmark | "metrics.memoryPressure" | "metrics.thermalPressure",
     "net" | "rate" | "percent" | "number" | "watts" | "gb",
+    MetricDirection,
   ][] = [
-    ["Net / hour", "expectedNetPerHour", "rate"],
-    ["Jobs / min", "jobsPerMinute", "number"],
-    ["Success", "successRate", "percent"],
-    ["Power", "powerWatts", "watts"],
-    ["Memory pressure", "metrics.memoryPressure", "percent"],
-    ["Thermal pressure", "metrics.thermalPressure", "percent"],
-    ["Net / window", "expectedNet", "net"],
+    ["Net / hour", "expectedNetPerHour", "rate", "higher"],
+    ["Jobs / min", "jobsPerMinute", "number", "higher"],
+    ["Success", "successRate", "percent", "higher"],
+    ["Power", "powerWatts", "watts", "lower"],
+    ["Memory pressure", "metrics.memoryPressure", "percent", "lower"],
+    ["Thermal pressure", "metrics.thermalPressure", "percent", "lower"],
+    ["Net / window", "expectedNet", "net", "higher"],
   ];
-  const valueFor = (result: BuildBenchmark, key: string): number => {
+  const valueFor = (result: BuildBenchmark, key: string): number | null => {
     if (key === "metrics.memoryPressure")
-      return result.metrics.memoryPressure * 100;
+      return result.metrics ? result.metrics.memoryPressure * 100 : null;
     if (key === "metrics.thermalPressure")
-      return result.metrics.thermalPressure * 100;
-    return result[key as keyof BuildBenchmark] as number;
+      return result.metrics ? result.metrics.thermalPressure * 100 : null;
+    return (result[key as keyof BuildBenchmark] as number | null) ?? null;
   };
   return (
     <section
       className="panel build-optimization-panel"
+      aria-label="Build Lab"
       aria-labelledby="build-optimization-title"
+      title="Build Lab"
       data-testid="build-optimization-panel"
       data-benchmarked={benchmarked ? "true" : "false"}
     >
@@ -10501,7 +10561,7 @@ function BuildOptimizationPanel({
               value={leftId}
               onChange={(event) => {
                 setLeftId(event.target.value);
-                setBenchmarked(false);
+                setBenchmark(null);
               }}
             >
               {options.map((option) => (
@@ -10517,7 +10577,7 @@ function BuildOptimizationPanel({
               value={rightId}
               onChange={(event) => {
                 setRightId(event.target.value);
-                setBenchmarked(false);
+                setBenchmark(null);
               }}
             >
               {options.map((option) => (
@@ -10533,7 +10593,7 @@ function BuildOptimizationPanel({
               value={workloadId}
               onChange={(event) => {
                 setWorkloadId(event.target.value);
-                setBenchmarked(false);
+                setBenchmark(null);
               }}
             >
               {state.unlockedWorkloadIds.map((id) => (
@@ -10549,7 +10609,7 @@ function BuildOptimizationPanel({
               value={horizon}
               onChange={(event) => {
                 setHorizon(event.target.value);
-                setBenchmarked(false);
+                setBenchmark(null);
               }}
             >
               {[5, 10, 20].map((minutes) => (
@@ -10564,7 +10624,7 @@ function BuildOptimizationPanel({
           <button
             type="button"
             className="primary-action"
-            onClick={() => setBenchmarked(true)}
+            onClick={runBenchmark}
             data-testid="run-build-benchmark"
           >
             {benchmarked ? "Rerun benchmark" : "Run benchmark"}
@@ -10573,7 +10633,7 @@ function BuildOptimizationPanel({
             <button
               type="button"
               className="secondary-action"
-              onClick={() => setBenchmarked(false)}
+              onClick={() => setBenchmark(null)}
             >
               Change inputs
             </button>
@@ -10583,13 +10643,29 @@ function BuildOptimizationPanel({
             className="secondary-action"
             onClick={restoreRight}
             disabled={right.id === "current" || !rightEligibility.eligible}
+            aria-describedby={
+              right.id !== "current" && !rightEligibility.eligible
+                ? "build-restore-warning"
+                : undefined
+            }
+            aria-label={
+              right.id === "current"
+                ? "Restore B unavailable for the current build"
+                : rightEligibility.eligible
+                  ? `Restore ${right.label}`
+                  : `Restore ${right.label} unavailable: ${rightEligibility.reason}`
+            }
             data-testid="restore-build"
           >
             Restore B
           </button>
         </div>
         {!rightEligibility.eligible && right.id !== "current" ? (
-          <p className="build-optimization-warning" role="status">
+          <p
+            className="build-optimization-warning"
+            id="build-restore-warning"
+            role="status"
+          >
             {rightEligibility.reason} Restore stays unavailable.
           </p>
         ) : null}
@@ -10600,38 +10676,76 @@ function BuildOptimizationPanel({
           >
             <p className="build-benchmark-meta">
               Estimated only · {comparison.left.workloadName} ·{" "}
-              {comparison.horizonMinutes} min · quote{" "}
-              {formatCompactCurrency(comparison.quote)} · live state unchanged
+              {comparison.horizonMinutes} min ·{" "}
+              {comparison.quote === null
+                ? "quote unavailable"
+                : `quote ${formatCompactCurrency(comparison.quote)}`}{" "}
+              · live state unchanged
             </p>
+            <details className="build-differences">
+              <summary>Build differences</summary>
+              <p className="build-differences-identity">
+                {displayedLeft.label} ({displayedLeft.source}) →{" "}
+                {displayedRight.label} ({displayedRight.source})
+              </p>
+              {differences.length ? (
+                <dl>
+                  {differences.map((difference) => (
+                    <div key={difference.label}>
+                      <dt>{difference.label}</dt>
+                      <dd>{difference.left}</dd>
+                      <dd>{difference.right}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <p>No configuration differences.</p>
+              )}
+            </details>
             <table className="build-compare-table">
               <thead>
                 <tr>
                   <th>Metric</th>
-                  <th>{left.label}</th>
-                  <th>{right.label}</th>
+                  <th>
+                    <span>{displayedLeft.label}</span>
+                    <small>{displayedLeft.source}</small>
+                  </th>
+                  <th>
+                    <span>{displayedRight.label}</span>
+                    <small>{displayedRight.source}</small>
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                {metricRows.map(([label, key, format]) => {
+                {metricRows.map(([label, key, format, direction]) => {
                   const leftValue = valueFor(comparison.left, key);
                   const rightValue = valueFor(comparison.right, key);
+                  const winner = metricWinner(leftValue, rightValue, direction);
                   return (
                     <tr key={label}>
                       <th>{label}</th>
                       <td
                         className={
-                          rightValue > leftValue ? "is-improved" : undefined
+                          winner === "left"
+                            ? "is-better"
+                            : winner === "right"
+                              ? "is-worse"
+                              : winner === "tie"
+                                ? "is-tie"
+                                : undefined
                         }
                       >
                         {benchmarkMetricValue(format, leftValue)}
                       </td>
                       <td
                         className={
-                          rightValue > leftValue
-                            ? "is-improved"
-                            : rightValue < leftValue
+                          winner === "right"
+                            ? "is-better"
+                            : winner === "left"
                               ? "is-worse"
-                              : undefined
+                              : winner === "tie"
+                                ? "is-tie"
+                                : undefined
                         }
                       >
                         {benchmarkMetricValue(format, rightValue)}
@@ -10643,7 +10757,7 @@ function BuildOptimizationPanel({
             </table>
             <p
               className="build-benchmark-footnote"
-              aria-label={`Build B ${comparison.right.guaranteedFailure ? "has a guaranteed capacity or model failure" : comparison.right.eligibility.eligible ? "is technically eligible" : comparison.right.eligibility.reason}. Power ${formatNumber(comparison.right.powerWatts, 0)} watts, memory pressure ${formatNumber(comparison.right.metrics.memoryPressure * 100, 0)} percent, thermal pressure ${formatNumber(comparison.right.metrics.thermalPressure * 100, 0)} percent.`}
+              aria-label={`Build B ${comparison.right.guaranteedFailure ? "has a guaranteed capacity or model failure" : comparison.right.eligibility.eligible ? "is technically eligible" : comparison.right.eligibility.reason}. ${comparison.right.powerWatts === null ? "Power unavailable" : `Power ${formatNumber(comparison.right.powerWatts, 0)} watts`}, ${comparison.right.metrics === null ? "memory and thermal pressure unavailable" : `memory pressure ${formatNumber(comparison.right.metrics.memoryPressure * 100, 0)} percent, thermal pressure ${formatNumber(comparison.right.metrics.thermalPressure * 100, 0)} percent`}.`}
               title={comparison.right.eligibility.reason}
             >
               B ·{" "}
@@ -10652,10 +10766,18 @@ function BuildOptimizationPanel({
                 : comparison.right.eligibility.eligible
                   ? "eligible"
                   : "ineligible"}{" "}
-              · {formatNumber(comparison.right.powerWatts, 0)}W · MEM{" "}
-              {formatNumber(comparison.right.metrics.memoryPressure * 100, 0)}%
+              ·{" "}
+              {comparison.right.powerWatts === null
+                ? "—"
+                : `${formatNumber(comparison.right.powerWatts, 0)}W`}{" "}
+              · MEM{" "}
+              {comparison.right.metrics === null
+                ? "—"
+                : `${formatNumber(comparison.right.metrics.memoryPressure * 100, 0)}%`}{" "}
               · THERM{" "}
-              {formatNumber(comparison.right.metrics.thermalPressure * 100, 0)}%
+              {comparison.right.metrics === null
+                ? "—"
+                : `${formatNumber(comparison.right.metrics.thermalPressure * 100, 0)}%`}
             </p>
           </div>
         ) : (
@@ -10698,7 +10820,14 @@ function InspectView({
   supplemental?: ReactNode;
 }) {
   return (
-    <SurfacePager label="Inspect">
+    <SurfacePager
+      label="Inspect"
+      pageAriaLabels={{
+        // Keep the established assistive/automation name while the page's
+        // visible label comes from BuildOptimizationPanel's explicit title.
+        4: "Inspect section 5",
+      }}
+    >
       {state.career.runEnding ? <CausalPostmortem state={state} /> : null}
       <section className="panel" aria-labelledby="inspector-title">
         <div className="section-heading">
@@ -10859,12 +10988,6 @@ function InspectView({
         ) : null}
       </section>
 
-      <BuildOptimizationPanel
-        state={state}
-        presets={presets}
-        command={command}
-      />
-
       <section className="panel" aria-labelledby="ledger-title">
         <div className="section-heading compact">
           <div>
@@ -10897,6 +11020,13 @@ function InspectView({
             ))}
         </ol>
       </section>
+
+      <BuildOptimizationPanel
+        label="Build Lab"
+        state={state}
+        presets={presets}
+        command={command}
+      />
     </SurfacePager>
   );
 }

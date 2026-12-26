@@ -1,3 +1,121 @@
+# Follow-up candidate handoff — Round 243 Build Lab edge repairs
+
+Implementation base: `9f0b6db9266084bdd11fb0fedbb4b3c80122055b`. Candidate SHA
+is returned separately after commit. Independent Verifier review and publication
+remain pending.
+
+## Implemented behavior summary
+
+- Rolling three-settlement personal records now retain a build only for a
+  uniform, valid, same-workload window. Settlement snapshots use the actual
+  event workload; mixed, legacy, malformed, or mismatched windows remain
+  unattributed rather than inheriting the last/current build.
+- Benchmark projections fail closed for unknown build/workload content with
+  explicit unavailable values; no unknown build is replaced by the live build.
+  A benchmark result is captured at click time and remains locked until rerun or
+  an input change.
+- Build Lab now has an explicit page name and concrete rig, ordered
+  slot/module, workload, model/quantization/specialization, settings, and
+  expansion differences. Higher-is-better and lower-is-better metrics use
+  direction-aware winners with neutral ties; power and thermal/memory pressure
+  no longer show the wrong winner color.
+- Build Lab is appended after the established Ledger page: legacy Inspect
+  section 4 remains the event log, while the new section 5 has a visible
+  `Build Lab` tab label and an accessible description. Closed benchmark
+  disclosures remove their descendants from fixed-deck geometry; all exposed
+  select/summary/action controls retain 44px hit targets.
+- Restore keeps the authoritative atomic guard and exposes actionable disabled
+  reasons to touch/keyboard users. Real browser coverage captures a settlement,
+  reloads, restores, checks persistence, and exercises queued-work rejection
+  plus capacity-failure benchmarking.
+
+## Plan requirements covered
+
+- Record Builds: truthful actual-workload attribution, complete configuration
+  snapshots, legacy compatibility, and mixed/uniform rolling-window guards.
+- Compare Builds: current/preset/record identities, side-by-side ROI/rate,
+  reliability, power, capacity pressure, direction-aware visual tradeoffs, and
+  concrete configuration differences.
+- Benchmark: same-engine deterministic projection, fixed quote/horizon,
+  estimated-only labeling, no live-state mutation, unavailable-input fail-closed
+  behavior, and click-time result locking.
+- Restore Best: explicit atomic apply, authoritative ownership/unlock/topology/
+  specialization/queue guards, actionable failure copy, reload persistence, and
+  unchanged queue/resources.
+- Existing fixed-deck/no-scroll, 320/393 portrait, large text, presets,
+  Auto Routing, reload, reset/prestige, offline, replay, and navigation/pager
+  boundaries remain in scope.
+
+## Verifier findings resolved
+
+- Follow-up gaps from the pre-freeze Round 243 review: direction-aware power /
+  thermal winner semantics; discoverable Build Lab tab naming; concrete build
+  differences; 320px large-text metric visibility; actionable restore reasons;
+  mixed/legacy/settled-workload attribution; no unknown-build projection;
+  click-time benchmark locking; and real capture/reload/restore + failure paths.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npx vitest run --coverage=false src/simulation/performanceHistory.test.ts src/simulation/buildComparison.test.ts src/simulation/engine.test.ts
+E2E_PORT=5438 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-243-build-optimization.spec.ts --workers=1
+./scripts/verify --profile=development
+git diff --check
+```
+
+Focused evidence: format, lint, and typecheck passed; the impacted simulation
+lane passed **68/68**; retained navigation/pager/fixed-deck suites passed
+**39/39**; and the Round 243 browser lane passed **4/4** at 393×742 and
+320×693 with large text. Loopback preview required the approved scoped sandbox
+escalation; Playwright used the pinned repository-local `.cache/ms-playwright`
+browser. Rendered captures were inspected at
+`output/playwright/round-243-build-compare-393.png` and
+`output/playwright/round-243-build-compare-320-large.png`.
+
+## Important architectural decisions
+
+- See D-163 in `.agent/DECISIONS.md`: event workload is authoritative; rolling
+  attribution requires three matching snapshots; unknown projections stay
+  unavailable; result values are click-time snapshots; Build Lab metric colors
+  follow metric direction.
+- `BuildSnapshot` remains optional on the existing schema-7 performance rail.
+  Invalid optional memory is isolated by the existing save recovery path; valid
+  legacy records remain readable without invented attribution.
+
+## Known limitations and risks
+
+- Legacy personal-best rows without a retained snapshot remain unavailable as
+  restore candidates; the UI does not fabricate a build for them.
+- Benchmark values remain deterministic projections, not observed settlement
+  results. Locked/unowned builds can remain visible for comparison but cannot be
+  restored.
+- The canonical gate was run once before the final fixed-deck/pager repairs;
+  its root browser lane reported 20 failures, including the then-new Build Lab
+  page-4 ordering and hidden closed-disclosure geometry. Those failures were
+  repaired and the mapped retained suites now pass 39/39. Per the one-run
+  protocol, the canonical gate is not looped in this turn; the independent
+  verifier must run it against the final candidate SHA.
+
+## Checks not run
+
+- Canonical `./scripts/verify --profile=development` is stale relative to the
+  final pager/CSS edits; rerun by the independent verifier on the committed
+  candidate (the prior run stopped at root-browser-pwa after 593/613 tests with
+  20 failures).
+- Full release/WebKit/native checks and publication intentionally not run.
+
+## Exact candidate handoff
+
+- Candidate SHA: returned separately after commit.
+- Worktree must be clean after commit; parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Current candidate handoff — Round 243 Build Comparison & Optimization
 
 Implementation base: `5f570175a1a16aafd4ceae81a868a4e1088a97b3`. Candidate SHA

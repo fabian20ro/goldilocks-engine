@@ -24,21 +24,22 @@ export interface BuildEligibility {
 }
 
 export interface BuildBenchmark {
-  build: BuildSnapshot;
+  build: BuildSnapshot | null;
   workloadId: string;
   workloadName: string;
-  quote: number;
+  quote: number | null;
   horizonMinutes: number;
-  expectedJobs: number;
-  expectedGross: number;
-  expectedNet: number;
-  expectedNetPerHour: number;
-  jobsPerMinute: number;
-  successRate: number;
-  powerWatts: number;
-  metrics: PipelineMetrics;
+  expectedJobs: number | null;
+  expectedGross: number | null;
+  expectedNet: number | null;
+  expectedNetPerHour: number | null;
+  jobsPerMinute: number | null;
+  successRate: number | null;
+  powerWatts: number | null;
+  metrics: PipelineMetrics | null;
   guaranteedFailure: boolean;
   capacityFailure: boolean;
+  projectionAvailable: boolean;
   eligibility: BuildEligibility;
 }
 
@@ -46,23 +47,120 @@ export interface BuildComparison {
   left: BuildBenchmark;
   right: BuildBenchmark;
   workloadId: string;
-  quote: number;
+  quote: number | null;
   horizonMinutes: number;
+}
+
+export interface BuildDifference {
+  label: string;
+  left: string;
+  right: string;
 }
 
 const clampHorizon = (value: number | undefined): number =>
   Math.min(60, Math.max(1, Number.isFinite(value) ? value! : 10));
 
+function catalogName(
+  value: string | null,
+  lookup: (id: string) => { name: string } | undefined,
+): string {
+  if (value === null) return "None";
+  return lookup(value)?.name ?? value;
+}
+
+function moduleNames(build: BuildSnapshot): Map<string, string> {
+  return new Map(
+    build.slots.map((slot) => [
+      slot.slotId,
+      slot.moduleId ? catalogName(slot.moduleId, findModule) : "Empty",
+    ]),
+  );
+}
+
+export function buildDifferences(
+  left: BuildSnapshot,
+  right: BuildSnapshot,
+): readonly BuildDifference[] {
+  const differences: BuildDifference[] = [];
+  const leftHardware = catalogName(left.hardwareId, findHardware);
+  const rightHardware = catalogName(right.hardwareId, findHardware);
+  if (left.hardwareId !== right.hardwareId)
+    differences.push({
+      label: "Rig",
+      left: leftHardware,
+      right: rightHardware,
+    });
+
+  const leftModules = moduleNames(left);
+  const rightModules = moduleNames(right);
+  const slotIds = new Set([...leftModules.keys(), ...rightModules.keys()]);
+  const pipelineChanges = [...slotIds].filter(
+    (slotId) => leftModules.get(slotId) !== rightModules.get(slotId),
+  );
+  if (pipelineChanges.length)
+    differences.push({
+      label: "Pipeline",
+      left: pipelineChanges
+        .map((slotId) => `${slotId}: ${leftModules.get(slotId) ?? "Missing"}`)
+        .join(" · "),
+      right: pipelineChanges
+        .map((slotId) => `${slotId}: ${rightModules.get(slotId) ?? "Missing"}`)
+        .join(" · "),
+    });
+
+  if (left.workloadId !== right.workloadId)
+    differences.push({
+      label: "Workload",
+      left: catalogName(left.workloadId, findWorkload),
+      right: catalogName(right.workloadId, findWorkload),
+    });
+  if (
+    left.modelTierId !== right.modelTierId ||
+    left.quantization !== right.quantization ||
+    left.careerSpecialization !== right.careerSpecialization
+  )
+    differences.push({
+      label: "Model",
+      left: `${catalogName(left.modelTierId, findLocalModelTier)} · ${left.quantization} · ${left.careerSpecialization ?? "No specialization"}`,
+      right: `${catalogName(right.modelTierId, findLocalModelTier)} · ${right.quantization} · ${right.careerSpecialization ?? "No specialization"}`,
+    });
+
+  if (
+    left.branchEnabled !== right.branchEnabled ||
+    left.computeAllocation !== right.computeAllocation ||
+    left.memoryReserve !== right.memoryReserve
+  )
+    differences.push({
+      label: "Settings",
+      left: `Branch ${left.branchEnabled ? "on" : "off"} · CU ${left.computeAllocation}% · reserve ${left.memoryReserve}%`,
+      right: `Branch ${right.branchEnabled ? "on" : "off"} · CU ${right.computeAllocation}% · reserve ${right.memoryReserve}%`,
+    });
+
+  if (left.activeExpansionId !== right.activeExpansionId)
+    differences.push({
+      label: "Expansion",
+      left: catalogName(left.activeExpansionId, findPipelineExpansion),
+      right: catalogName(right.activeExpansionId, findPipelineExpansion),
+    });
+  return differences;
+}
+
 function expectedJobsPerMinute(metrics: PipelineMetrics): number {
   return Math.max(0.05, metrics.throughputPerMinute);
 }
 
-function canProjectBuild(value: unknown): value is BuildSnapshot {
+function canProjectBuild(
+  value: unknown,
+  workloadId?: string,
+): value is BuildSnapshot {
   if (!isBuildSnapshotShapeValid(value)) return false;
   const build = value;
+  const buildWorkload = findWorkload(build.workloadId);
+  const selectedWorkload = findWorkload(workloadId ?? build.workloadId);
   if (
     !findHardware(build.hardwareId) ||
-    !findWorkload(build.workloadId) ||
+    !buildWorkload ||
+    !selectedWorkload ||
     !findLocalModelTier(build.modelTierId) ||
     (build.activeExpansionId !== null &&
       !findPipelineExpansion(build.activeExpansionId))
@@ -79,6 +177,35 @@ function canProjectBuild(value: unknown): value is BuildSnapshot {
           (module && module.slotTypes.includes(slot.type))),
     );
   });
+}
+
+function unavailableBenchmark(
+  state: SimulationState,
+  build: BuildSnapshot | null,
+  workloadId: string,
+  horizonMinutes: number,
+  eligibility: BuildEligibility,
+): BuildBenchmark {
+  const workload = findWorkload(workloadId);
+  return {
+    build,
+    workloadId,
+    workloadName: workload?.name ?? "Unavailable workload",
+    quote: workload ? getWorkloadQuote(state, workload.id).grossQuote : null,
+    horizonMinutes,
+    expectedJobs: null,
+    expectedGross: null,
+    expectedNet: null,
+    expectedNetPerHour: null,
+    jobsPerMinute: null,
+    successRate: null,
+    powerWatts: null,
+    metrics: null,
+    guaranteedFailure: false,
+    capacityFailure: false,
+    projectionAvailable: false,
+    eligibility,
+  };
 }
 
 /** Projects a build without mutating queues, money, RNG, demand, or records. */
@@ -127,10 +254,7 @@ export function buildEligibility(
       eligible: false,
       reason: `${tier.name} is not unlocked in this run.`,
     };
-  if (
-    build.careerSpecialization !== null &&
-    state.career.specialization !== build.careerSpecialization
-  )
+  if (state.career.specialization !== build.careerSpecialization)
     return {
       eligible: false,
       reason: "Career specialization does not match this run.",
@@ -195,18 +319,42 @@ export function buildEligibility(
   return { eligible: true, reason: "Ready to compare." };
 }
 
+export function restoreBuildEligibility(
+  state: SimulationState,
+  build: BuildSnapshot,
+): BuildEligibility {
+  const eligibility = buildEligibility(state, build);
+  if (!eligibility.eligible) return eligibility;
+  if (
+    state.jobs.activeTask ||
+    state.jobs.parallelTask ||
+    state.jobs.waitingTasks.length > 0
+  )
+    return {
+      eligible: false,
+      reason: "Finish or clear queued work before restoring this build.",
+    };
+  return eligibility;
+}
+
 export function benchmarkBuild(
   state: SimulationState,
   build: BuildSnapshot,
   options: { workloadId?: string; horizonMinutes?: number } = {},
 ): BuildBenchmark {
   const eligibility = buildEligibility(state, build);
-  const safeBuild = canProjectBuild(build)
-    ? build
-    : currentBuildSnapshot(state);
-  const workloadId = options.workloadId ?? safeBuild.workloadId;
-  const workload =
-    findWorkload(workloadId) ?? findWorkload(safeBuild.workloadId)!;
+  const horizonMinutes = clampHorizon(options.horizonMinutes);
+  const workloadId = options.workloadId ?? build.workloadId;
+  const workload = findWorkload(workloadId);
+  const safeBuild = canProjectBuild(build, workload?.id) ? build : null;
+  if (!safeBuild || !workload)
+    return unavailableBenchmark(
+      state,
+      isBuildSnapshotShapeValid(build) ? build : null,
+      workloadId,
+      horizonMinutes,
+      eligibility,
+    );
   const projected = projectBuildState(state, safeBuild, workload.id);
   const metrics = calculateMetrics(projected);
   const quote = getWorkloadQuote(state, workload.id).grossQuote;
@@ -215,7 +363,6 @@ export function benchmarkBuild(
     workloadId: workload.id,
     grossQuote: quote,
   });
-  const horizonMinutes = clampHorizon(options.horizonMinutes);
   const jobsPerMinute = expectedJobsPerMinute(metrics);
   const expectedJobs = jobsPerMinute * horizonMinutes;
   const expectedNet = offer.expectedNet * expectedJobs;
@@ -237,6 +384,7 @@ export function benchmarkBuild(
     metrics,
     guaranteedFailure: offer.guaranteedFailure,
     capacityFailure: metrics.memoryPressure > 1,
+    projectionAvailable: true,
     eligibility,
   };
 }

@@ -8384,11 +8384,21 @@ html[data-text-scale="large"] .auto-upgrades-preview {
 }
 
 .build-optimization-disclosure > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   padding: 0.7rem 0;
   color: var(--signal);
   cursor: pointer;
   font-size: 0.72rem;
   font-weight: 700;
+}
+
+/* Chromium keeps layout boxes for closed details descendants even though it
+ * does not paint them. Remove those boxes explicitly so fixed-deck audits and
+ * assistive hit-target geometry only see actionable content. */
+.build-optimization-disclosure:not([open]) > :not(summary) {
+  display: none;
 }
 
 .build-optimization-controls {
@@ -8409,7 +8419,7 @@ html[data-text-scale="large"] .auto-upgrades-preview {
 
 .build-optimization-controls select {
   min-width: 0;
-  min-height: 2.45rem;
+  min-height: 44px;
   padding: 0.4rem;
   border: 1px solid var(--line-bright);
   border-radius: 0.35rem;
@@ -8427,7 +8437,7 @@ html[data-text-scale="large"] .auto-upgrades-preview {
 }
 
 .build-optimization-actions button {
-  min-height: 2.7rem;
+  min-height: 44px;
 }
 
 .build-optimization-panel[data-benchmarked="true"]
@@ -8447,6 +8457,53 @@ html[data-text-scale="large"] .auto-upgrades-preview {
 
 .build-optimization-warning {
   color: #ffc9a7;
+}
+
+.build-differences {
+  margin-top: 0.45rem;
+  border-top: 1px solid var(--line);
+}
+
+.build-differences > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.45rem 0;
+  color: var(--cyan);
+  cursor: pointer;
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+.build-differences-identity,
+.build-differences > dl,
+.build-differences > p:last-child {
+  margin: 0 0 0.45rem;
+  color: var(--muted);
+  font-size: 0.58rem;
+  line-height: 1.35;
+}
+
+.build-differences > dl {
+  display: grid;
+  gap: 0.28rem;
+}
+
+.build-differences > dl > div {
+  display: grid;
+  grid-template-columns: 5.2rem minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.3rem;
+}
+
+.build-differences dt {
+  color: var(--ink-strong);
+  font-weight: 700;
+}
+
+.build-differences dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .build-compare-table {
@@ -8476,17 +8533,31 @@ html[data-text-scale="large"] .auto-upgrades-preview {
   text-transform: uppercase;
 }
 
+.build-compare-table thead th small {
+  display: block;
+  margin-top: 0.12rem;
+  color: var(--muted);
+  font-size: 0.48rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 .build-compare-table tbody th {
   color: #c4ccd7;
   font-weight: 400;
 }
 
-.build-compare-table .is-improved {
-  color: var(--signal);
+.build-compare-table .is-better {
+  color: var(--cyan);
 }
 
 .build-compare-table .is-worse {
   color: #ffaaa1;
+}
+
+.build-compare-table .is-tie {
+  color: var(--muted);
 }
 
 @media (max-width: 620px) {
@@ -8513,11 +8584,13 @@ html[style*="font-size"] .build-optimization-panel h2 {
 html[data-text-scale="large"] .build-optimization-panel > .section-heading,
 html[style*="font-size"] .build-optimization-panel > .section-heading {
   min-height: 42px;
+  height: 42px;
   padding: 4px 8px;
 }
 
 html[data-text-scale="large"] .build-optimization-panel .counter,
 html[style*="font-size"] .build-optimization-panel .counter {
+  display: none;
   max-width: 128px;
   padding: 3px 4px;
   font-size: 9px !important;
@@ -8527,7 +8600,8 @@ html[style*="font-size"] .build-optimization-panel .counter {
 
 html[data-text-scale="large"] .build-optimization-disclosure > summary,
 html[style*="font-size"] .build-optimization-disclosure > summary {
-  padding: 0.45rem 0;
+  min-height: 44px;
+  padding: 2px 0;
   font-size: 12px !important;
 }
 
@@ -8538,15 +8612,15 @@ html[style*="font-size"] .build-optimization-controls label {
 
 html[data-text-scale="large"] .build-optimization-controls select,
 html[style*="font-size"] .build-optimization-controls select {
-  min-height: 40px;
-  height: 40px;
+  min-height: 44px;
+  height: 44px;
   padding: 4px;
 }
 
 html[data-text-scale="large"] .build-optimization-actions button,
 html[style*="font-size"] .build-optimization-actions button {
-  min-height: 40px;
-  height: 40px;
+  min-height: 44px;
+  height: 44px;
   padding: 5px 8px;
   font-size: 11px !important;
 }
@@ -8570,6 +8644,23 @@ html[style*="font-size"] .build-optimization-disclosure {
   margin: 0 8px 8px;
 }
 
+html[data-text-scale="large"] .build-differences > summary,
+html[style*="font-size"] .build-differences > summary {
+  min-height: 44px;
+  padding: 2px 0;
+  font-size: 10px !important;
+}
+
+html[data-text-scale="large"] .build-differences-identity,
+html[data-text-scale="large"] .build-differences > dl,
+html[data-text-scale="large"] .build-differences > p:last-child,
+html[style*="font-size"] .build-differences-identity,
+html[style*="font-size"] .build-differences > dl,
+html[style*="font-size"] .build-differences > p:last-child {
+  font-size: 9px !important;
+  line-height: 1.15;
+}
+
 html[data-text-scale="large"] .build-optimization-warning,
 html[data-text-scale="large"] .build-optimization-note,
 html[data-text-scale="large"] .build-benchmark-meta,
@@ -8591,11 +8682,17 @@ html[data-text-scale="large"] .build-compare-table th,
 html[data-text-scale="large"] .build-compare-table td,
 html[style*="font-size"] .build-compare-table th,
 html[style*="font-size"] .build-compare-table td {
-  padding: 0.24rem 0.25rem;
+  padding: 1px 3px;
+  line-height: 1.05;
 }
 
-html[data-text-scale="large"] .build-compare-table tbody tr:nth-child(n + 4),
-html[style*="font-size"] .build-compare-table tbody tr:nth-child(n + 4) {
+html[data-text-scale="large"] .build-compare-table thead th small,
+html[style*="font-size"] .build-compare-table thead th small {
+  display: none;
+}
+
+html[data-text-scale="large"] .build-compare-table tbody tr:nth-child(n + 7),
+html[style*="font-size"] .build-compare-table tbody tr:nth-child(n + 7) {
   display: none;
 }
 

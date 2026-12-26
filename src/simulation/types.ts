@@ -1024,6 +1024,8 @@ export interface PerformanceHistoryEntry {
   economicNet: number;
   success: boolean;
   runId: number;
+  /** Configuration used by this settlement when captured by current builds. */
+  build?: BuildSnapshot;
 }
 
 /**
