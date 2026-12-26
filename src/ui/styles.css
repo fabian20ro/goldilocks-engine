@@ -14124,8 +14124,8 @@ h1 {
   background: #101b2b;
   color: #b7c3d2;
   font-family: "SFMono-Regular", Consolas, monospace;
-  font-size: 0.5rem;
-  line-height: 1.28;
+  font-size: 0.72rem;
+  line-height: 1.22;
 }
 
 .upgrade-breakpoint.crosses {
@@ -14147,26 +14147,40 @@ h1 {
   white-space: nowrap;
 }
 
+.upgrade-breakpoint-heading .eyebrow {
+  flex: 0 0 auto;
+  font-size: 0.66rem;
+  letter-spacing: 0.04em;
+}
+
 .upgrade-breakpoint.crosses .upgrade-breakpoint-heading strong {
   color: #b9e8ed;
 }
 
-.upgrade-breakpoint-values {
-  display: flex;
-  min-width: 0;
-  align-items: baseline;
-  gap: 0.25rem;
+.upgrade-breakpoint-copy {
   color: #d7dfeb;
+  font-weight: 600;
   white-space: nowrap;
 }
 
-.upgrade-breakpoint-values b {
-  color: #8bc9d9;
+.breakpoint-title-compact,
+.breakpoint-copy-compact {
+  display: none;
 }
 
-.upgrade-breakpoint small {
-  color: #91a3ba;
-  line-height: 1.28;
+.upgrade-breakpoint-details {
+  display: grid;
+  gap: 0.28rem;
+  margin-top: 0.45rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid #2d4058;
+  color: #aeb9c8;
+  font-size: 0.62rem;
+  line-height: 1.35;
+}
+
+.upgrade-breakpoint-details p {
+  margin: 0;
 }
 
 @media (max-width: 31rem) {
@@ -14176,23 +14190,33 @@ h1 {
   }
 
   .upgrade-breakpoint {
-    gap: 0.08rem;
-    padding: 0.24rem 0.32rem;
-    font-size: 0.43rem;
-    line-height: 1.16;
+    gap: 0.06rem;
+    padding: 0.28rem 0.34rem;
+    font-size: 0.72rem;
+    line-height: 1.2;
   }
 
-  .upgrade-breakpoint-heading strong {
+  .upgrade-breakpoint-heading .eyebrow {
+    font-size: 0.62rem;
+  }
+
+  .upgrade-breakpoint-copy {
     white-space: normal;
-  }
-
-  .upgrade-breakpoint small {
-    line-height: 1.16;
   }
 }
 
 html[data-text-scale="large"] .upgrade-breakpoint {
-  font-size: 0.54rem;
+  font-size: 0.75rem;
+}
+
+html[data-text-scale="large"] .breakpoint-title-normal,
+html[data-text-scale="large"] .breakpoint-copy-normal {
+  display: none;
+}
+
+html[data-text-scale="large"] .breakpoint-title-compact,
+html[data-text-scale="large"] .breakpoint-copy-compact {
+  display: inline;
 }
 
 .progress-toast-impact {
@@ -29566,7 +29590,7 @@ html[data-text-scale="large"]
 
   .upgrades-content .upgrade-inventory-section .upgrade-card {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: 72px minmax(0, 1fr) 44px;
+    grid-template-rows: 72px minmax(0, 1fr) 48px 44px;
     height: 195px;
     max-height: 195px;
     min-width: 0;
@@ -31791,6 +31815,99 @@ html[data-text-scale="large"]
   white-space: nowrap;
 }
 
+/* Threshold previews get an explicit 200% card row. This prevents the
+ * forecast from falling into an implicit clipped grid row below Compare. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card {
+    grid-template-rows: 54px minmax(0, 1fr) 42px 44px;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-breakpoint-list {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-row: 3;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    min-width: 0;
+    width: auto;
+    margin: 0;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-breakpoint-list
+    > .upgrade-breakpoint {
+    min-width: 0;
+    padding: 3px 4px;
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 1.2;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-breakpoint-list
+    .upgrade-breakpoint-heading
+    .eyebrow {
+    font-size: 10px;
+    line-height: 1;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-breakpoint-list
+    .upgrade-breakpoint-copy {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-details,
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > button.purchase-action,
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > button.equip-action,
+  html[data-text-scale="large"]
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > button.owned-action {
+    grid-row: 4;
+  }
+}
+
 html[data-text-scale="large"]
   .upgrades-content
   .upgrade-inventory-section
@@ -32235,9 +32352,21 @@ html[data-text-scale="large"]
     .rig-store-panel
     .upgrade-list
     > .upgrade-card
+    > .upgrade-breakpoint-list {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    min-width: 0;
+    width: auto;
+  }
+
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
     > .upgrade-details {
     grid-column: 1;
-    grid-row: 3;
+    grid-row: 4;
     width: 100%;
     height: 44px;
     min-height: 44px;
@@ -32302,7 +32431,7 @@ html[data-text-scale="large"]
     > .upgrade-card
     > button.owned-action {
     grid-column: 2;
-    grid-row: 3;
+    grid-row: 4;
   }
 }
 

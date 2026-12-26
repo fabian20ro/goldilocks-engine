@@ -37,6 +37,7 @@ export interface BreakpointPreview {
   requirements: readonly string[];
   benefit: "technical-fit" | "workload-access";
   ownershipOnly?: boolean;
+  activationLabel?: "equip" | "install";
 }
 
 const MEMORY_BREAKPOINT_WORKLOAD = "long-document";
@@ -93,16 +94,24 @@ function memoryBreakpoint(
   );
   if (!projection) return null;
   const quote = getWorkloadQuote(state, MEMORY_BREAKPOINT_WORKLOAD);
-  const currentOffer = estimateWorkloadOffer(projection.baseline, quote);
   const projectedOffer = estimateWorkloadOffer(projection.projected, quote);
+  // Keep the memory card from mislabeling a missing model stage as a RAM
+  // breakpoint. The queue gate has two independent hard failures.
+  const currentMissingModel =
+    projection.baseline.orderWarnings.includes("no model stage");
+  const currentMemoryFailure = projection.baseline.memoryPressure > 1;
+  const projectedMemoryFailure = projection.projected.memoryPressure > 1;
   const currentGap =
     projection.baseline.memoryUsed - projection.baseline.memoryAvailable;
   const projectedGap =
     projection.projected.memoryUsed - projection.projected.memoryAvailable;
   const improves = projectedGap < currentGap - 0.001;
   const crosses =
-    currentOffer.guaranteedFailure && !projectedOffer.guaranteedFailure;
-  if (!currentOffer.guaranteedFailure || (!crosses && !improves)) return null;
+    currentMemoryFailure &&
+    !projectedMemoryFailure &&
+    !projection.projected.orderWarnings.includes("no model stage");
+  if (currentMissingModel || !currentMemoryFailure || (!crosses && !improves))
+    return null;
   return {
     id: `memory-fit:${itemId}`,
     status: crosses ? "crosses" : "near",
@@ -125,6 +134,7 @@ function memoryBreakpoint(
         : `Expected net ${projectedOffer.expectedNet >= 0 ? "positive" : "negative"} at the current quote`,
     ],
     benefit: "technical-fit",
+    activationLabel: kind === "hardware" ? "equip" : "install",
   };
 }
 
@@ -147,9 +157,9 @@ function unlockBreakpoints(
       const current = workloadUnlockProgress(state, workload.id);
       if (current.unlocked) return [];
       const after = workloadUnlockProgress(projected, workload.id);
-      const missing = after.requirements.filter(
-        (requirement) => !/^Owned\s/.test(requirement),
-      );
+      const actualRequirements = current.requirements.length
+        ? [...current.requirements]
+        : [...after.requirements];
       return [
         {
           id: `workload-unlock:${itemId}:${workload.id}`,
@@ -160,12 +170,11 @@ function unlockBreakpoints(
           workloadName: workload.name,
           requirements: after.unlocked
             ? [
+                ...actualRequirements,
                 "Capability gate crossed",
                 "Ownership is enough · activation stays separate",
               ]
-            : missing.length > 0
-              ? missing
-              : after.requirements,
+            : actualRequirements,
           benefit: "workload-access" as const,
           ownershipOnly: true,
         },

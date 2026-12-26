@@ -1,62 +1,77 @@
-# Current candidate handoff — Round 238 discrete breakpoints and unlock anticipation
+# Current candidate handoff — Round 238 follow-up: legible thresholds and lifecycle proof
 
-Implementation base: `afe33c4d4fce6946f41b26194b2e74695f4cbb6d`. Candidate SHA
+Implementation base: `cb9f239556451ef600866c27d7544e5af529d2ba`. Candidate SHA
 is returned separately after commit. Independent Verifier review and publication
 remain pending.
 
 ## Implemented behavior summary
 
-- Adds pure `breakpointPreview` projections for existing engine thresholds.
-  Upgrade cards now expose the Long Document memory gate as a compact current →
-  projected headroom comparison, with the exact overage or fit state and a
-  qualified expected-net note. It reuses `estimateWorkloadOffer`, so a preview
-  never calls a setup profitable or guarantees a settlement.
-- Hardware and expansion cards preview the next workload capability gate using
-  the same `workloadUnlockProgress` ownership logic as queueing. The Small
-  Fine-tune expansion preview distinguishes ownership crossing the capability
-  requirement from the separate activation action and keeps missing job/rep
-  requirements visible.
-- Adds workload-aware pipeline projections so a future Long Document can be
-  evaluated while another workload is active. The helper is presentation-only,
-  leaves queue/state untouched, and shows one nearest threshold per card to keep
-  the fixed deck compact.
-- Keeps the existing purchase/equip/activate semantics. No command, save field,
-  route, currency, workload, balance, or persistence behavior was added.
+- Keeps the real Long Document memory gate and workload ownership gates in the
+  upgrade cards, with a readable glance line: `Long Document / Over by 4 GB →
+  0.4 GB over`, or `Fits on equip` when the projection crosses.
+- Moves exact memory accounting, guaranteed-failure semantics, current
+  prerequisites, ownership-vs-activation, and downgrade loss into the existing
+  Compare/Info disclosure. Closed cards no longer repeat the detailed prose.
+- Guards the memory preview against the independent `no model stage` failure;
+  queueability is never claimed from RAM math alone. Unlock previews use the
+  authoritative `workloadUnlockProgress` requirements and remain presentation-
+  only.
+- Adds real browser lifecycle evidence: buy → equip → select Long Document →
+  queue → downgrade → reload, with action feedback after each actual mutation.
+  Adds normal 320px and 200% text containment checks with explicit 11–12px
+  minimum glance typography and refreshed screenshots.
 
 ## Plan requirements covered
 
-- D-132/D-133/D-135/D-154 and Plan §§8, 9, 20, 27: progression remains
-  state-derived, upgrade comparison stays before → after, memory/failure gates
-  use the engine's live offer math, and the new disclosure fits existing fixed
-  Upgrades pages without a nested vertical scroll owner.
-- D-160: real discrete threshold preview before purchase, ownership-vs-
-  activation distinction, near-miss gap, and presentation-only lifecycle.
-- Rule of Three: normal near-miss GPU preview, exact crossing with zero reserve,
-  and expansion unlock with missing/fulfilled numeric requirements. UI browser
-  checks cover 320/393 portrait paths and the explicit purchase remains disabled
-  until the existing money gate is met.
+- D-132/D-133/D-135/D-154 and Plan §§8, 9, 20, 27: state-derived progression,
+  before/after comparison, live engine gates, fixed Upgrades deck, no nested
+  scroll owner, and explicit player actions remain intact.
+- D-160: reachable discrete memory/capability thresholds, near-miss gap,
+  ownership-versus-activation distinction, and visible benefit before purchase.
+- Rule of Three: normal near miss, exact crossing, missing-model boundary,
+  purchase/equip/queue/downgrade/reload lifecycle, and 320/393/200% UI paths.
+
+## Follow-up items resolved
+
+- Replaced unreadable ~5px threshold prose with legible minimal glance labels;
+  compact large-text labels are `Long Doc`, `4 → 0.4 over`, and `Purchase →
+  unlock`.
+- Removed duplicate closed-card detail; Compare/Info now carries actual
+  prerequisites and the capability/memory loss on downgrade.
+- Added missing-model guard and retained disabled purchase semantics for locked
+  money/time states; no locked workload is described as queueable.
 
 ## Focused evidence
 
 - `npm run typecheck` — passed.
-- `npx vitest run --coverage=false src/ui/breakpointPreview.test.ts src/ui/pipelineExperience.test.ts src/ui/economyDashboard.test.ts` — **13/13 passed**.
-- `E2E_PORT=4174 npm run test:e2e -- tests/e2e/round-238-breakpoints.spec.ts` — **3/3 passed**. Covers near threshold, crossed threshold, expansion unlock preview, 320px/393px, and purchase-preview separation.
-- Visual inspection passed. Screenshots are at
-  `output/playwright/round-238-breakpoint-rig-393.png` and
-  `output/playwright/round-238-breakpoint-expansion-320.png`. The rig card keeps
-  its Buy action visible after the compact preview; expansion keeps the Buy
-  action visible at 320px.
-- `npm run build` — passed before the final compact-preview CSS adjustment.
-  The focused typecheck and E2E run rebuilt the application after that change.
+- `npm run lint -- --quiet` — passed.
+- `npm run build` — passed (Vite emitted only the existing large-chunk advisory).
+- `npx vitest run --coverage=false src/ui/breakpointPreview.test.ts src/ui/pipelineExperience.test.ts src/ui/economyDashboard.test.ts` — passed; breakpoint unit lane 5/5, retained focused files 14/14.
+- `E2E_PORT=4179 npm run test:e2e -- tests/e2e/round-238-breakpoints.spec.ts --workers=1` — **6/6 passed**. Covers near, exact crossing, expansion unlock, Compare details, real lifecycle, normal 320px, 393px, and 200% text.
+- Final retained upgrade/expansion rerun (`round-012-upgrades.spec.ts` and
+  `round-015-expansion.spec.ts`) — **9/9 passed** after the normal-320 grid
+  adjustment.
+- Retained impacted browser lane (rounds 012, 015, 217, 218, 231, 232, 233,
+  234, compact surfaces, phase-3 density) — **67/67 passed**.
+- Retained adversarial lanes: round-235 **2/2**, round-236 **4/4**, round-237
+  **3/3**; round-234/235 retained Vitest — **1/1** and **2/2**.
+- Visual inspection passed. Screenshots:
+  `output/playwright/round-238-breakpoint-rig-393.png`,
+  `output/playwright/round-238-breakpoint-expansion-320.png`,
+  `output/playwright/round-238-breakpoint-rig-320.png`,
+  `output/playwright/round-238-breakpoint-rig-320-large.png`.
 
 ## Setup, startup, and verification commands
 
 ```sh
 ./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
 ./scripts/run
 npm run typecheck
+npm run lint -- --quiet
+npm run build
 npx vitest run --coverage=false src/ui/breakpointPreview.test.ts src/ui/pipelineExperience.test.ts src/ui/economyDashboard.test.ts
-E2E_PORT=4174 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-238-breakpoints.spec.ts --workers=1
+E2E_PORT=4179 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-238-breakpoints.spec.ts --workers=1
 git diff --check
 ```
 
@@ -67,21 +82,23 @@ fresh independent Verifier.
 
 ## Important architectural decisions
 
-- `projectModuleImpactForWorkload` and `projectHardwareImpactForWorkload` extend
-  the existing pure comparison helper instead of duplicating engine metric math.
-- Memory fit is the priority preview because it is a hard queue gate. Capability
-  unlocks occupy the same compact slot only when no nearer technical threshold
-  exists. Exact full requirements remain on the Jobs locked card.
-- Candidate ownership is projected in a shallow state copy for workload unlock
-  checks. The real save is never mutated, and activation/equip remains explicit.
+- `projectModuleImpactForWorkload` and `projectHardwareImpactForWorkload` reuse
+  existing pure comparison math; `workloadUnlockProgress` remains the single
+  capability gate authority.
+- Memory fit is the priority preview because it is a hard queue gate. One
+  nearest threshold keeps the fixed deck compact; full requirements stay in
+  Compare/Jobs details.
+- Candidate ownership is projected in a shallow state copy only. The save is
+  never mutated; purchase, equip, install, and queue remain explicit commands.
+- Large-text cards use an explicit threshold grid row and fixed 12px glance
+  text so the forecast is neither clipped nor overlapped by Compare/actions.
 
 ## Known limitations and risks
 
 - The first technical breakpoint is Long Document memory fit. Candidates that do
   not improve the real memory gap intentionally show no threshold banner.
 - A rig with both a memory preview and a later workload capability requirement
-  shows the memory preview first to preserve the fixed deck. The workload lock
-  still exposes its complete requirement/progress copy in Jobs.
+  shows memory first; the Jobs lock card retains complete progress text.
 - Canonical full verification, full-release/WebKit/native checks, hosted
   publication, and external deployment remain outside this candidate.
 

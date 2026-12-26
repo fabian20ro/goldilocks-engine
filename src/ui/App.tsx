@@ -3750,9 +3750,11 @@ function UpgradeRoiSummary({
 function UpgradeImpactDetails({
   projection,
   roi,
+  breakpoints = [],
 }: {
   projection: PipelineImpactProjection;
   roi?: UpgradeRoiProjection | null;
+  breakpoints?: readonly BreakpointPreview[];
 }) {
   return (
     <section
@@ -3772,6 +3774,7 @@ function UpgradeImpactDetails({
           ? "Replaces the current module in this position."
           : "Uses the next compatible position in the ordered rail."}
       </small>
+      <BreakpointDetails previews={breakpoints} />
     </section>
   );
 }
@@ -3851,6 +3854,16 @@ function BreakpointPreviewList({
         if (preview.kind === "memory-fit") {
           const currentGap = preview.currentGap ?? 0;
           const projectedGap = preview.projectedGap ?? 0;
+          const currentLabel =
+            currentGap > 0
+              ? `Over by ${formatNumber(currentGap, 1)} GB`
+              : "Fits now";
+          const projectedLabel =
+            projectedGap > 0
+              ? `${formatNumber(projectedGap, 1)} GB over`
+              : `Fits on ${preview.activationLabel ?? "equip"}`;
+          const compactProjectedLabel =
+            projectedGap > 0 ? `${formatNumber(projectedGap, 1)} over` : "fits";
           return (
             <div
               className={`upgrade-breakpoint ${crossing ? "crosses" : "near"}`}
@@ -3859,36 +3872,26 @@ function BreakpointPreviewList({
             >
               <div className="upgrade-breakpoint-heading">
                 <span className="eyebrow">
-                  {crossing ? "THRESHOLD CROSSED" : "NEAR THRESHOLD"}
+                  {crossing ? "THRESHOLD" : "NEAR"}
                 </span>
-                <strong>{preview.title}</strong>
+                <strong>
+                  <span className="breakpoint-title-normal">
+                    {preview.workloadName}
+                  </span>
+                  <span className="breakpoint-title-compact">Long Doc</span>
+                </strong>
               </div>
-              <div className="upgrade-breakpoint-values">
-                <span>
-                  {formatNumber(preview.currentUsed ?? 0, 1)} /{" "}
-                  {formatNumber(preview.currentAvailable ?? 0, 1)} GB
+              <span className="upgrade-breakpoint-copy">
+                <span className="breakpoint-copy-normal">
+                  {currentLabel} → {projectedLabel}
                 </span>
-                <b aria-hidden="true">→</b>
-                <span>
-                  {formatNumber(preview.projectedUsed ?? 0, 1)} /{" "}
-                  {formatNumber(preview.projectedAvailable ?? 0, 1)} GB
+                <span className="breakpoint-copy-compact">
+                  {formatNumber(currentGap, 1)} → {compactProjectedLabel}
                 </span>
-              </div>
-              <small>
-                {currentGap > 0
-                  ? `${formatNumber(currentGap, 1)} GB over now`
-                  : "Fits now"}
-                {projectedGap > 0
-                  ? ` · ${formatNumber(projectedGap, 1)} GB still over`
-                  : " · fits after this upgrade"}
-              </small>
-              <small>{preview.requirements[1]}</small>
+              </span>
             </div>
           );
         }
-        const unlockCopy = crossing
-          ? "Ownership crosses the capability gate · activation stays separate."
-          : "Capability gate is next · other requirements remain.";
         return (
           <div
             className={`upgrade-breakpoint ${crossing ? "crosses" : "near"}`}
@@ -3896,15 +3899,60 @@ function BreakpointPreviewList({
             aria-label={`${preview.title}: ${crossing ? "threshold crossed" : "near threshold"}`}
           >
             <div className="upgrade-breakpoint-heading">
-              <span className="eyebrow">
-                {crossing ? "UNLOCK AHEAD" : "UNLOCK PATH"}
-              </span>
-              <strong>{preview.workloadName}</strong>
+              <span className="eyebrow">{crossing ? "UNLOCK" : "NEXT"}</span>
+              <strong>
+                <span className="breakpoint-title-normal">
+                  {preview.workloadName}
+                </span>
+                <span className="breakpoint-title-compact">Fine-tune</span>
+              </strong>
             </div>
-            <small>
-              {unlockCopy} {preview.requirements.join(" · ")}
-            </small>
+            <span className="upgrade-breakpoint-copy">
+              <span className="breakpoint-copy-normal">
+                {crossing ? "Unlocks on purchase" : "Capability gate next"}
+              </span>
+              <span className="breakpoint-copy-compact">
+                {crossing ? "Purchase → unlock" : "Capability next"}
+              </span>
+            </span>
           </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function BreakpointDetails({
+  previews,
+}: {
+  previews: readonly BreakpointPreview[];
+}) {
+  if (!previews.length) return null;
+  return (
+    <div className="upgrade-breakpoint-details" aria-label="Threshold details">
+      <span className="eyebrow">Threshold details</span>
+      {previews.map((preview) => {
+        if (preview.kind === "memory-fit") {
+          return (
+            <p key={preview.id}>
+              {preview.workloadName} uses{" "}
+              {formatNumber(preview.currentUsed ?? 0, 1)} /{" "}
+              {formatNumber(preview.currentAvailable ?? 0, 1)} GB now and{" "}
+              {formatNumber(preview.projectedUsed ?? 0, 1)} /{" "}
+              {formatNumber(preview.projectedAvailable ?? 0, 1)} GB on{" "}
+              {preview.activationLabel ?? "equip"}. Over-capacity is a
+              guaranteed failure. Downgrading or removing the installed item
+              returns the current gap.
+            </p>
+          );
+        }
+        return (
+          <p key={preview.id}>
+            {preview.workloadName} currently requires{" "}
+            {preview.requirements.join(" · ")}. Ownership is separate from
+            activation; downgrading or removing the owner returns the capability
+            lock.
+          </p>
         );
       })}
     </div>
@@ -4017,7 +4065,15 @@ function RigUpgradeCard({
         onOpen={onOpenDetails}
         onClose={onCloseDetails}
       >
-        {impact ? <UpgradeImpactDetails projection={impact} roi={roi} /> : null}
+        {impact ? (
+          <UpgradeImpactDetails
+            projection={impact}
+            roi={roi}
+            breakpoints={breakpoints}
+          />
+        ) : (
+          <BreakpointDetails previews={breakpoints} />
+        )}
         <dl className="stat-grid">
           <div>
             <dt>Compute</dt>
@@ -4225,7 +4281,15 @@ function ModuleUpgradeCard({
         onOpen={onOpenDetails}
         onClose={onCloseDetails}
       >
-        {impact ? <UpgradeImpactDetails projection={impact} roi={roi} /> : null}
+        {impact ? (
+          <UpgradeImpactDetails
+            projection={impact}
+            roi={roi}
+            breakpoints={breakpoints}
+          />
+        ) : (
+          <BreakpointDetails previews={breakpoints} />
+        )}
         <dl className="stat-grid module-stats">
           <div>
             <dt>Compatibility</dt>
@@ -4409,6 +4473,7 @@ function PipelineExpansionCard({
           or auto-fills a module. Owned modules remain movable across all active
           compatible positions.
         </p>
+        <BreakpointDetails previews={breakpoints} />
       </ItemDetailsDisclosure>
       {!owned ? (
         <button

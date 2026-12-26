@@ -55,6 +55,9 @@ describe("discrete upgrade breakpoints", () => {
     expect(unlock?.requirements.join(" ")).toContain(
       "activation stays separate",
     );
+    expect(unlock?.requirements.join(" ")).toMatch(
+      /32\/32 successful jobs|1\.5\/1\.5 reputation|Need Workstation Expansion I/,
+    );
     expect(state.ownedExpansionIds).toEqual([]);
   });
 
@@ -75,5 +78,20 @@ describe("discrete upgrade breakpoints", () => {
     expect(unlock?.requirements.join(" ")).toMatch(
       /successful jobs|reputation/,
     );
+  });
+
+  it("does not label a missing model stage as a memory breakpoint", () => {
+    const source = createInitialState(23805);
+    const state = {
+      ...source,
+      slots: source.slots.map((slot) =>
+        slot.slotId === "runtime" ? { ...slot, moduleId: null } : slot,
+      ),
+    };
+    expect(
+      selectBreakpointPreviews(state, "hardware", "used-gpu").some(
+        (preview) => preview.kind === "memory-fit",
+      ),
+    ).toBe(false);
   });
 });
