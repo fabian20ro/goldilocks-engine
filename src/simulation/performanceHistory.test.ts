@@ -1,0 +1,124 @@
+import { describe, expect, it } from "vitest";
+import {
+  createInitialPerformanceHistory,
+  isPerformanceHistoryValid,
+  recordSettlementPerformance,
+  resetPerformanceHistoryForRun,
+} from "./performanceHistory";
+import {
+  applyCommand,
+  createInitialState,
+  restoreSimulationState,
+  sealSaveRecord,
+  tick,
+} from "./engine";
+import type { LedgerEvent } from "./types";
+
+function settlement(
+  id: string,
+  tick: number,
+  success = true,
+  net = 1,
+): LedgerEvent {
+  return {
+    id,
+    tick,
+    kind: success ? "success" : "failure",
+    message: id,
+    settlementTaskId: `task-${id}`,
+    settlementWorkloadId: "interactive-chat",
+    settlementGrossPayout: success ? net + 0.25 : 0,
+    settlementOperatingCost: success ? 0.25 : 1,
+    settlementOperatingCostPaid: success ? 0.25 : 1,
+    settlementNetChange: success ? net : -1,
+  };
+}
+
+describe("performance history", () => {
+  it("records real settlements, rates, recent outcomes, and a new record", () => {
+    let history = createInitialPerformanceHistory();
+    history = recordSettlementPerformance(history, settlement("evt-1", 1_000));
+    expect(history.best.net?.value).toBe(1);
+    expect(history.best.netPerHour).toBeNull();
+    expect(history.recent).toHaveLength(1);
+    expect(history.lastRecord?.metric).toBe("net");
+
+    history = recordSettlementPerformance(
+      history,
+      settlement("evt-2", 3_601_000, true, 2),
+    );
+    expect(history.best.net?.value).toBe(2);
+    expect(history.best.netPerHour?.value).toBe(2);
+    expect(history.best.deliveriesPerMinute?.value).toBeCloseTo(0.017, 3);
+
+    history = recordSettlementPerformance(
+      history,
+      settlement("evt-3", 7_201_000, false, 0),
+    );
+    expect(history.runSettlements).toBe(3);
+    expect(history.runSuccesses).toBe(2);
+    expect(history.best.successRate?.value).toBeCloseTo(66.667, 3);
+    expect(history.recent.map((entry) => entry.success)).toEqual([
+      true,
+      true,
+      false,
+    ]);
+    expect(isPerformanceHistoryValid(history)).toBe(true);
+  });
+
+  it("is idempotent by settlement event and bounds history", () => {
+    let history = createInitialPerformanceHistory();
+    for (let index = 0; index < 20; index += 1)
+      history = recordSettlementPerformance(
+        history,
+        settlement(`evt-${index}`, (index + 1) * 1_000, true, index + 1),
+      );
+    const duplicate = recordSettlementPerformance(
+      history,
+      settlement("evt-19", 20_000, true, 20),
+    );
+    expect(duplicate).toEqual(history);
+    expect(history.recent).toHaveLength(12);
+    expect(history.totalSettlements).toBe(20);
+  });
+
+  it("clears only run-local anchors while carrying records across a new run", () => {
+    const history = recordSettlementPerformance(
+      createInitialPerformanceHistory(),
+      settlement("evt-1", 1_000, true, 4),
+    );
+    const next = resetPerformanceHistoryForRun(history, 1);
+    expect(next.runId).toBe(1);
+    expect(next.runSettlements).toBe(0);
+    expect(next.lastSettlementEventId).toBeNull();
+    expect(next.best.net?.value).toBe(4);
+    expect(next.recent).toHaveLength(1);
+    expect(next.totalSettlements).toBe(1);
+  });
+
+  it("ignores malformed settlement records without mutating history", () => {
+    const history = createInitialPerformanceHistory();
+    const malformed = {
+      ...settlement("evt-bad", 1_000),
+      settlementWorkloadId: undefined,
+    };
+    expect(recordSettlementPerformance(history, malformed)).toBe(history);
+  });
+
+  it("is written by the real settlement boundary and survives restore", () => {
+    let state = createInitialState(241_201);
+    state = applyCommand(state, { type: "QUEUE_JOBS", count: 1 });
+    state = tick(state, 60);
+    expect(state.meta.performance?.totalSettlements).toBe(1);
+    expect(state.meta.performance?.lastSettlementEventId).toBe(
+      state.lastSettlement?.ledgerEventId,
+    );
+
+    const restored = restoreSimulationState(
+      sealSaveRecord(state as unknown as Record<string, unknown>),
+      state.seed,
+    );
+    expect(restored.meta.performance).toEqual(state.meta.performance);
+    expect(restored.resources.money).toBe(state.resources.money);
+  });
+});

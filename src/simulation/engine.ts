@@ -112,6 +112,7 @@ import {
   type PipelineMetrics,
   type PipelineSlotState,
   type PrivateAssessment,
+  type PerformanceHistory,
   type QueuedTask,
   type QuantizationProfile,
   type RunEnding,
@@ -212,6 +213,12 @@ import {
   prestigeReadiness,
   refreshPrestigeProgress,
 } from "./prestige";
+import {
+  createInitialPerformanceHistory,
+  isPerformanceHistoryValid,
+  recordSettlementPerformance,
+  resetPerformanceHistoryForRun,
+} from "./performanceHistory";
 
 const MAX_LEDGER_EVENTS = 80;
 export const AUTO_UPGRADES_UNLOCK_COMPLETED = 6;
@@ -2347,6 +2354,7 @@ function createInitialMetaProgression(
     unlockedDiagnosticIds: [],
     completedEndingIds: [],
     replayCount: 0,
+    performance: createInitialPerformanceHistory(),
     ...(includePrestige ? { prestige: createInitialPrestigeProgress() } : {}),
   };
 }
@@ -8690,6 +8698,7 @@ function applyValidCommand(
               MAX_META_REPLAYS,
               prepared.meta.replayCount + 1,
             ),
+            performance: performanceForFreshRun(prepared.meta),
             prestige: {
               ...previous,
               count: Math.min(previous.count + 1, MAX_META_REPLAYS),
@@ -8718,6 +8727,7 @@ function applyValidCommand(
           meta: {
             ...state.meta,
             replayCount: Math.min(MAX_META_REPLAYS, state.meta.replayCount + 1),
+            performance: performanceForFreshRun(state.meta),
           },
         },
         {
@@ -10703,6 +10713,29 @@ function startNextTask(state: SimulationState): SimulationState {
   };
 }
 
+function recordLatestSettlementPerformance(
+  state: SimulationState,
+): SimulationState {
+  const event = state.ledger.at(-1);
+  if (!event?.settlementTaskId) return state;
+  const history = state.meta.performance ?? createInitialPerformanceHistory();
+  const updated = recordSettlementPerformance(history, event);
+  return updated === history
+    ? state
+    : {
+        ...state,
+        meta: {
+          ...state.meta,
+          performance: updated,
+        },
+      };
+}
+
+function performanceForFreshRun(meta: MetaProgression): PerformanceHistory {
+  const history = meta.performance ?? createInitialPerformanceHistory();
+  return resetPerformanceHistoryForRun(history, history.runId + 1);
+}
+
 function advanceTickQuantum(
   state: SimulationState,
   elapsed: number,
@@ -11049,6 +11082,7 @@ function advanceTickQuantum(
       automationSource: isAutoTask ? "auto-jobs" : undefined,
     });
   }
+  next = recordLatestSettlementPerformance(next);
   next = maybeApplyAutoUpgrade(
     next,
     round(moneyAfter - moneyBeforeSettlement, 3),
@@ -11297,7 +11331,9 @@ function isMetaProgressionCoreValid(value: unknown): value is MetaProgression {
 function isMetaProgressionValid(value: unknown): value is MetaProgression {
   return (
     isMetaProgressionCoreValid(value) &&
-    (value.prestige === undefined || isPrestigeProgressValid(value.prestige))
+    (value.prestige === undefined || isPrestigeProgressValid(value.prestige)) &&
+    (value.performance === undefined ||
+      isPerformanceHistoryValid(value.performance))
   );
 }
 
@@ -12781,7 +12817,14 @@ export function restoreSimulationState(
           runEnding: null,
           specialization: null,
         },
-        meta: createInitialMetaProgression(false),
+        // Keep the historical schema-6 migration shape stable. The optional
+        // performance rail is initialized by current schema restores or the
+        // first settlement, so old fixture snapshots remain byte-compatible.
+        meta: {
+          unlockedDiagnosticIds: [],
+          completedEndingIds: [],
+          replayCount: 0,
+        },
       } as unknown as SimulationState),
       { discoverEligible: false },
     );

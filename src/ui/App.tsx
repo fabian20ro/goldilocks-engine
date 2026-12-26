@@ -131,6 +131,7 @@ import {
   type EconomySummary,
   type UpgradeRoiProjection,
 } from "./economyDashboard";
+import { createInitialPerformanceHistory } from "../simulation/performanceHistory";
 import {
   investmentFocusOptions,
   loadInvestmentFocus,
@@ -5348,12 +5349,25 @@ function JobsMetricStrip({
   net: number;
   delivery: number;
 }) {
-  const [metric, setMetric] = useState<EconomyMetricId>("net-rate");
+  const [metric, setMetric] = useState<EconomyMetricId | "records">("net-rate");
   const [infoOpen, setInfoOpen] = useState(false);
   const summary = useMemo<EconomySummary>(
     () => summarizeEconomy({ ledger: state.ledger }),
     [state.ledger],
   );
+  const performance =
+    state.meta.performance ?? createInitialPerformanceHistory();
+  const latestPerformance = performance.recent.at(-1) ?? null;
+  const newRecord =
+    performance.lastRecord &&
+    latestPerformance?.settlementEventId ===
+      performance.lastRecord.settlementEventId
+      ? performance.lastRecord
+      : null;
+  const signedPerformanceNet = (value: number | null): string =>
+    value === null || !Number.isFinite(value)
+      ? "—"
+      : `${value >= 0 ? "+" : "−"}${formatCompactCurrency(Math.abs(value))}`;
   const metricValue = (id: EconomyMetricId): string => {
     if (id === "net-rate")
       return summary.economicNetPerHour === null
@@ -5463,6 +5477,25 @@ function JobsMetricStrip({
           </strong>
           <small>completed / all settlements</small>
         </button>
+        <button
+          type="button"
+          className={metric === "records" ? "is-selected" : undefined}
+          aria-pressed={metric === "records"}
+          aria-label={
+            performance.best.net
+              ? `Personal records. Best net ${signedPerformanceNet(performance.best.net.value)}.`
+              : "Personal records. No record yet."
+          }
+          onClick={() => setMetric("records")}
+          data-testid="economy-metric-records"
+        >
+          <span className="eyebrow">PR</span>
+          <strong data-testid="performance-best-net">
+            {signedPerformanceNet(performance.best.net?.value ?? null)}
+          </strong>
+          <small>{performance.totalSettlements} observed</small>
+          {newRecord ? <span className="performance-new-mark">NEW</span> : null}
+        </button>
       </div>
       <details
         className="economy-info"
@@ -5527,6 +5560,91 @@ function JobsMetricStrip({
               {formatNumber(delivery * 100, 0)}% modeled delivery. Existing jobs
               keep their locked quote.
             </p>
+            <section
+              className="performance-history"
+              aria-label="Personal records and recent performance"
+              data-testid="performance-history"
+            >
+              <div className="performance-history-heading">
+                <strong>Personal records</strong>
+                <small>
+                  Run {performance.runId + 1} · {performance.runSettlements}{" "}
+                  this run
+                </small>
+              </div>
+              <dl className="performance-record-list">
+                <div>
+                  <dt>Best net</dt>
+                  <dd>
+                    {signedPerformanceNet(performance.best.net?.value ?? null)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Net / hour</dt>
+                  <dd>
+                    {performance.best.netPerHour
+                      ? formatCompactSignedRate(
+                          performance.best.netPerHour.value,
+                        )
+                      : "—"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Deliveries / min</dt>
+                  <dd>
+                    {performance.best.deliveriesPerMinute
+                      ? `${formatNumber(performance.best.deliveriesPerMinute.value, 2)}/m`
+                      : "—"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Best success</dt>
+                  <dd>
+                    {performance.best.successRate
+                      ? `${formatNumber(performance.best.successRate.value, 0)}%`
+                      : "—"}
+                  </dd>
+                </div>
+              </dl>
+              <div
+                className="performance-history-trend"
+                aria-label="Recent settlement history"
+              >
+                {performance.recent.slice(-8).map((entry) => (
+                  <span
+                    key={entry.settlementEventId}
+                    className={
+                      entry.success
+                        ? "performance-dot success"
+                        : "performance-dot failure"
+                    }
+                    title={`${entry.success ? "Success" : "Failure"} ${signedPerformanceNet(entry.economicNet)}`}
+                    aria-label={`${entry.success ? "Success" : "Failure"}, ${signedPerformanceNet(entry.economicNet)}`}
+                  />
+                ))}
+                {!performance.recent.length ? (
+                  <small>No settlements yet</small>
+                ) : null}
+              </div>
+              <p className="performance-history-current">
+                Current{" "}
+                {signedPerformanceNet(latestPerformance?.economicNet ?? null)} ·
+                best {signedPerformanceNet(performance.best.net?.value ?? null)}
+              </p>
+              {newRecord ? (
+                <p
+                  className="performance-record-recognition"
+                  role="status"
+                  data-testid="performance-new-record"
+                >
+                  New personal record · {newRecord.metric.replaceAll("-", " ")}
+                </p>
+              ) : null}
+              <p className="performance-history-note">
+                Local history only. It survives reload, ledger rotation, and
+                prestige. Money, equipment, and queues still reset.
+              </p>
+            </section>
           </div>
         ) : null}
       </details>

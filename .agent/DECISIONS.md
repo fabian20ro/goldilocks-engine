@@ -3938,3 +3938,24 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
 - **Lifecycle boundary:** Previews are pure projections. Purchase, equip,
   activation, downgrade, queued work, reload, and offline behavior continue to
   use the existing engine and persistence paths.
+
+## D-161 — Personal records persist recognition without carrying a run
+
+- **Recognition boundary:** Engine-owned settlement events update a bounded
+  local performance memory with best positive economic net, observed net/hour,
+  successful deliveries/minute, and a run success-rate record after three
+  results. The event identity guard makes the update idempotent across Worker
+  snapshots and restore.
+- **History boundary:** Twelve recent settlement outcomes provide the compact
+  trend. The best records and cumulative observed count live in the optional
+  schema-7 `meta.performance` rail, so ledger rotation cannot erase recognition.
+  Malformed or absent legacy memory initializes to an empty record set.
+- **Run boundary:** RESET and PRESTIGE_RESTART preserve personal records and
+  recent outcomes while clearing run-local counters and interval anchors. No
+  money, equipment, queue, automation, quote, or throughput state crosses a
+  fresh run.
+- **Presentation boundary:** Jobs exposes the best-net glance beside the live
+  economy metrics. Info contains the four records, current-versus-best context,
+  recent success/failure dots, and a brief new-record acknowledgement. It uses
+  the existing Info disclosure and fixed deck at 320/393 and large text, with
+  no route or nested scroll owner.

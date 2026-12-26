@@ -1,3 +1,92 @@
+# Current candidate handoff — Round 241 personal records and performance history
+
+Implementation base: `f0a7722ea3aacc038cc1e55d7ec4c4ca2ada795c`. Candidate SHA
+is returned separately after commit. Independent Verifier review and publication
+remain pending.
+
+## Implemented behavior summary
+
+- Engine-owned settlement events now update an idempotent, bounded local
+  performance rail. It records the best positive net, observed net/hour,
+  successful deliveries/minute, and a success-rate record after three results.
+- The rail retains twelve recent success/failure outcomes and survives reload,
+  bounded ledger rotation, RESET, and PRESTIGE_RESTART. Fresh runs clear only
+  run-local counters and interval anchors. Resources, equipment, queues,
+  automation, and quotes still reset.
+- Jobs adds a compact PR glance beside the live economy dashboard. Existing Info
+  exposes all four records, current-versus-best context, recent outcome dots,
+  and a one-event new-record acknowledgement.
+
+## Plan requirements covered
+
+- D-153/D-154: performance metrics use the same structured settlement events as
+  the live economy dashboard and never infer from purchases or prose.
+- D-161: local records are bounded, deterministic, event-idempotent, and carry
+  recognition without carrying playable resources.
+- Existing M7C fixed-deck/no-scroll, accessibility, reload, offline, and 320/393
+  presentation boundaries remain in the existing Jobs surface.
+- Rule of Three: real settlement update, malformed/duplicate settlement guard,
+  and reset/reload lifecycle coverage.
+
+## Verifier findings resolved
+
+- No unresolved verifier findings. This is a new round built from the accepted
+  Round 240 candidate.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npm run build
+npx vitest run --coverage=false
+E2E_PORT=5425 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-241-performance-history.spec.ts tests/e2e/round-233-economy-layout.spec.ts tests/e2e/round-238-breakpoints.spec.ts tests/e2e/round-218-fixed-deck.spec.ts --workers=1
+git diff --check
+```
+
+Results: format, lint, typecheck, build, and all **1,047 unit tests** passed.
+The focused browser lane passed **21/21** at 320/393 and large text. The
+performance-only lane passed **2/2** and produced
+`output/playwright/round-241-performance-320-large.png`. Playwright uses the
+pinned repository-local `.cache/ms-playwright` browser and deterministic
+loopback preview server. The first unprivileged loopback launch was blocked by
+the environment with `EPERM`; the scoped rerun passed.
+
+## Important architectural decisions
+
+- `meta.performance` is an optional schema-7 compatibility rail. Missing legacy
+  memory remains valid and initializes lazily at the first new settlement, so
+  historical fixtures remain idempotent.
+- Recognition uses economic net (gross payout minus configured operating cost),
+  while the existing cash ledger remains untouched. Rates use consecutive
+  settlement tick intervals and never use wall-clock idle time.
+- The visible PR card is a fourth compact metric tab. Full history stays inside
+  the existing Info disclosure to avoid a new page or scroll owner.
+
+## Known limitations and risks
+
+- Net/hour and deliveries/minute need two settlements. Success-rate recognition
+  needs three results. A run with only one result shows the net record and the
+  recent outcome without fabricating rates.
+- Record history is intentionally local and bounded to twelve visible recent
+  outcomes. It is not cloud-synced or a leaderboard.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` intentionally deferred to the fresh
+  independent Verifier under the sequential protocol.
+- Full release/WebKit/native checks and publication intentionally not run.
+
+## Exact candidate handoff
+
+- Candidate SHA: returned separately after commit.
+- Worktree must be clean after commit; parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Current candidate handoff — Round 240 available-space breakpoint repair
 
 Implementation base: `95a7f8828b1adc3c29a11a526f17956f3784b545`. Candidate SHA

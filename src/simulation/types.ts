@@ -967,6 +967,59 @@ export interface MetaProgression {
   replayCount: number;
   /** Optional schema-7 rail. Missing legacy saves read as empty memory. */
   prestige?: PrestigeProgress;
+  /**
+   * Optional local memory of observed performance. It carries recognition and
+   * history across a fresh run, while never carrying resources or topology.
+   */
+  performance?: PerformanceHistory;
+}
+
+export type PerformanceRecordMetric =
+  | "net"
+  | "net-per-hour"
+  | "deliveries-per-minute"
+  | "success-rate";
+
+export interface PersonalPerformanceRecord {
+  metric: PerformanceRecordMetric;
+  value: number;
+  tick: number;
+  workloadId: string;
+  settlementEventId: string;
+  runId: number;
+  sampleSize: number;
+}
+
+export interface PerformanceRecordSet {
+  net: PersonalPerformanceRecord | null;
+  netPerHour: PersonalPerformanceRecord | null;
+  deliveriesPerMinute: PersonalPerformanceRecord | null;
+  successRate: PersonalPerformanceRecord | null;
+}
+
+export interface PerformanceHistoryEntry {
+  settlementEventId: string;
+  tick: number;
+  workloadId: string;
+  economicNet: number;
+  success: boolean;
+  runId: number;
+}
+
+/**
+ * Small, deterministic local history. Recent outcomes are intentionally
+ * bounded because the causal ledger can rotate independently of recognition.
+ */
+export interface PerformanceHistory {
+  runId: number;
+  totalSettlements: number;
+  runSettlements: number;
+  runSuccesses: number;
+  recent: readonly PerformanceHistoryEntry[];
+  best: PerformanceRecordSet;
+  lastRecord: PersonalPerformanceRecord | null;
+  lastSettlementEventId: string | null;
+  lastSettlementTick: number | null;
 }
 
 export type PrestigeLessonId =
