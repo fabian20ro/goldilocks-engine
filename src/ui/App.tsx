@@ -121,6 +121,10 @@ import {
   type PipelineImpactProjection,
 } from "./pipelineExperience";
 import {
+  selectBreakpointPreviews,
+  type BreakpointPreview,
+} from "./breakpointPreview";
+import {
   projectUpgradeRoi,
   summarizeEconomy,
   type EconomyMetricId,
@@ -3830,6 +3834,83 @@ function UpgradeImpactPreview({
   );
 }
 
+function BreakpointPreviewList({
+  previews,
+}: {
+  previews: readonly BreakpointPreview[];
+}) {
+  if (!previews.length) return null;
+  return (
+    <div
+      className="upgrade-breakpoint-list"
+      data-testid="upgrade-breakpoints"
+      aria-label="Discrete threshold previews"
+    >
+      {previews.map((preview) => {
+        const crossing = preview.status === "crosses";
+        if (preview.kind === "memory-fit") {
+          const currentGap = preview.currentGap ?? 0;
+          const projectedGap = preview.projectedGap ?? 0;
+          return (
+            <div
+              className={`upgrade-breakpoint ${crossing ? "crosses" : "near"}`}
+              key={preview.id}
+              aria-label={`${preview.title}: ${crossing ? "threshold crossed" : "near threshold"}`}
+            >
+              <div className="upgrade-breakpoint-heading">
+                <span className="eyebrow">
+                  {crossing ? "THRESHOLD CROSSED" : "NEAR THRESHOLD"}
+                </span>
+                <strong>{preview.title}</strong>
+              </div>
+              <div className="upgrade-breakpoint-values">
+                <span>
+                  {formatNumber(preview.currentUsed ?? 0, 1)} /{" "}
+                  {formatNumber(preview.currentAvailable ?? 0, 1)} GB
+                </span>
+                <b aria-hidden="true">→</b>
+                <span>
+                  {formatNumber(preview.projectedUsed ?? 0, 1)} /{" "}
+                  {formatNumber(preview.projectedAvailable ?? 0, 1)} GB
+                </span>
+              </div>
+              <small>
+                {currentGap > 0
+                  ? `${formatNumber(currentGap, 1)} GB over now`
+                  : "Fits now"}
+                {projectedGap > 0
+                  ? ` · ${formatNumber(projectedGap, 1)} GB still over`
+                  : " · fits after this upgrade"}
+              </small>
+              <small>{preview.requirements[1]}</small>
+            </div>
+          );
+        }
+        const unlockCopy = crossing
+          ? "Ownership crosses the capability gate · activation stays separate."
+          : "Capability gate is next · other requirements remain.";
+        return (
+          <div
+            className={`upgrade-breakpoint ${crossing ? "crosses" : "near"}`}
+            key={preview.id}
+            aria-label={`${preview.title}: ${crossing ? "threshold crossed" : "near threshold"}`}
+          >
+            <div className="upgrade-breakpoint-heading">
+              <span className="eyebrow">
+                {crossing ? "UNLOCK AHEAD" : "UNLOCK PATH"}
+              </span>
+              <strong>{preview.workloadName}</strong>
+            </div>
+            <small>
+              {unlockCopy} {preview.requirements.join(" · ")}
+            </small>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function RigUpgradeCard({
   state,
   hardwareId,
@@ -3857,6 +3938,7 @@ function RigUpgradeCard({
     !equipped && !owned && timeReady && impact
       ? projectUpgradeRoi(state, impact, item.purchaseCost)
       : null;
+  const breakpoints = selectBreakpointPreviews(state, "hardware", item.id);
   const reasonId = `rig-reason-${item.id}`;
   return (
     <article
@@ -3921,6 +4003,7 @@ function RigUpgradeCard({
           roi={roi}
         />
       ) : null}
+      <BreakpointPreviewList previews={breakpoints} />
       {!equipped && !owned && impact && !timeReady ? (
         <p className="upgrade-roi-locked">
           ROI unlocks when this rig is available; Compare shows the installed
@@ -4049,6 +4132,7 @@ function ModuleUpgradeCard({
     !equipped && !owned && !item.projectRewardOnly && impact
       ? projectUpgradeRoi(state, impact, item.purchaseCost)
       : null;
+  const breakpoints = selectBreakpointPreviews(state, "module", item.id);
   const reasonId = `module-reason-${item.id}`;
   return (
     <article
@@ -4133,6 +4217,7 @@ function ModuleUpgradeCard({
           roi={roi}
         />
       ) : null}
+      <BreakpointPreviewList previews={breakpoints} />
       <ItemDetailsDisclosure
         summary="Compare module details and tradeoffs"
         title={item.name}
@@ -4264,6 +4349,7 @@ function PipelineExpansionCard({
   const occupiedExtra = state.slots.some(
     (slot) => slot.slotId.startsWith("process-") && slot.moduleId !== null,
   );
+  const breakpoints = selectBreakpointPreviews(state, "expansion", spec.id);
   return (
     <article
       className={`upgrade-card expansion-card ${active ? "equipped" : owned ? "owned" : "locked"}`}
@@ -4308,6 +4394,7 @@ function PipelineExpansionCard({
         <span>◇ 5 · EMPTY</span>
         <span>◇ 6 · EMPTY</span>
       </div>
+      <BreakpointPreviewList previews={breakpoints} />
       <ItemDetailsDisclosure
         summary="Compare expansion details and tradeoffs"
         title={spec.name}

@@ -32,12 +32,13 @@ function metricsFor(
   state: SimulationState,
   slots: SimulationState["slots"],
   hardwareId = state.hardwareId,
+  workloadId = activeWorkloadId(state),
 ): PipelineMetrics {
   return calculateMetrics({
     ...state,
     slots,
     hardwareId,
-    workloadId: activeWorkloadId(state),
+    workloadId,
   });
 }
 
@@ -80,6 +81,23 @@ export function projectModuleImpact(
   state: SimulationState,
   moduleId: string,
 ): PipelineImpactProjection | null {
+  return projectModuleImpactForWorkload(
+    state,
+    moduleId,
+    activeWorkloadId(state),
+  );
+}
+
+/**
+ * Projects a module against a named workload, even when another task is
+ * currently active. Breakpoint previews use this to inspect a future workload
+ * without changing the selected workload or queue state.
+ */
+export function projectModuleImpactForWorkload(
+  state: SimulationState,
+  moduleId: string,
+  workloadId: string,
+): PipelineImpactProjection | null {
   const item = modules.find((candidate) => candidate.id === moduleId);
   if (!item) return null;
   const target = moduleTarget(state, item);
@@ -88,8 +106,8 @@ export function projectModuleImpact(
     index === target.slotIndex ? { ...slot, moduleId: item.id } : slot,
   );
   return {
-    baseline: metricsFor(state, state.slots),
-    projected: metricsFor(state, slots),
+    baseline: metricsFor(state, state.slots, state.hardwareId, workloadId),
+    projected: metricsFor(state, slots, state.hardwareId, workloadId),
     targetSlotId: state.slots[target.slotIndex]!.slotId,
     targetSlotName: getSlot(state.slots[target.slotIndex]!.slotId).name,
     replacedModuleId: target.replacedModuleId,
@@ -106,6 +124,19 @@ export function projectHardwareImpact(
   state: SimulationState,
   hardwareId: string,
 ): PipelineImpactProjection | null {
+  return projectHardwareImpactForWorkload(
+    state,
+    hardwareId,
+    activeWorkloadId(state),
+  );
+}
+
+/** See projectModuleImpactForWorkload for the future-workload use case. */
+export function projectHardwareImpactForWorkload(
+  state: SimulationState,
+  hardwareId: string,
+  workloadId: string,
+): PipelineImpactProjection | null {
   if (
     !hardwareId ||
     hardwareId === state.hardwareId ||
@@ -113,8 +144,8 @@ export function projectHardwareImpact(
   )
     return null;
   return {
-    baseline: metricsFor(state, state.slots),
-    projected: metricsFor(state, state.slots, hardwareId),
+    baseline: metricsFor(state, state.slots, state.hardwareId, workloadId),
+    projected: metricsFor(state, state.slots, hardwareId, workloadId),
     targetSlotId: "hardware",
     targetSlotName: "whole rig",
     replacedModuleId: null,

@@ -14107,6 +14107,94 @@ h1 {
   line-height: 1.25;
 }
 
+.upgrade-breakpoint-list {
+  display: grid;
+  gap: 0.32rem;
+  margin: 0.05rem 0.65rem 0.2rem;
+}
+
+.upgrade-breakpoint {
+  display: grid;
+  gap: 0.16rem;
+  min-width: 0;
+  padding: 0.38rem 0.45rem;
+  border: 1px solid #40536d;
+  border-left: 3px solid #e7b45b;
+  border-radius: 0.38rem;
+  background: #101b2b;
+  color: #b7c3d2;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.5rem;
+  line-height: 1.28;
+}
+
+.upgrade-breakpoint.crosses {
+  border-left-color: #8bc9d9;
+}
+
+.upgrade-breakpoint-heading {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.upgrade-breakpoint-heading strong {
+  overflow: hidden;
+  color: #f6d58b;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upgrade-breakpoint.crosses .upgrade-breakpoint-heading strong {
+  color: #b9e8ed;
+}
+
+.upgrade-breakpoint-values {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 0.25rem;
+  color: #d7dfeb;
+  white-space: nowrap;
+}
+
+.upgrade-breakpoint-values b {
+  color: #8bc9d9;
+}
+
+.upgrade-breakpoint small {
+  color: #91a3ba;
+  line-height: 1.28;
+}
+
+@media (max-width: 31rem) {
+  .upgrade-breakpoint-list {
+    gap: 0.18rem;
+    margin: 0.05rem 0.35rem 0.1rem;
+  }
+
+  .upgrade-breakpoint {
+    gap: 0.08rem;
+    padding: 0.24rem 0.32rem;
+    font-size: 0.43rem;
+    line-height: 1.16;
+  }
+
+  .upgrade-breakpoint-heading strong {
+    white-space: normal;
+  }
+
+  .upgrade-breakpoint small {
+    line-height: 1.16;
+  }
+}
+
+html[data-text-scale="large"] .upgrade-breakpoint {
+  font-size: 0.54rem;
+}
+
 .progress-toast-impact {
   display: block;
   color: #8bc9d9;

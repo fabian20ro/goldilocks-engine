@@ -3916,3 +3916,25 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   is fixed to its existing visual coordinates so it cannot add scrollable
   overflow to the app region. This applies only to the onboarding mission;
   live-goal and zero-goal Build budgets remain state-scoped and unchanged.
+
+## D-160 — Upgrade cards expose real discrete breakpoints before purchase
+
+- **Threshold boundary:** The Upgrades cards may show one compact, presentation-
+  only breakpoint preview for a candidate. The preview reuses existing engine
+  gates. Long Document memory fit is the first technical threshold and uses the
+  same `memoryUsed > memoryAvailable` guaranteed-failure rule as queueing. It
+  shows current → projected headroom and the remaining gap, without claiming a
+  profitable settlement.
+- **Unlock boundary:** Hardware and expansion cards preview the next workload
+  capability gate through the same `workloadUnlockProgress` ownership check.
+  Ownership can cross a hardware/expansion requirement, while equipping or
+  activating remains an explicit separate action. Numeric job and reputation
+  requirements remain visible when they are still missing.
+- **Density boundary:** Only the nearest technical threshold or one capability
+  unlock preview appears on a card. Full impact, exact tradeoffs, and workload
+  requirements remain in existing Compare/Jobs details. The preview introduces
+  no command, save field, currency, route, or nested scroll owner and keeps the
+  existing fixed-deck actions reachable at 320px and 393px.
+- **Lifecycle boundary:** Previews are pure projections. Purchase, equip,
+  activation, downgrade, queued work, reload, and offline behavior continue to
+  use the existing engine and persistence paths.

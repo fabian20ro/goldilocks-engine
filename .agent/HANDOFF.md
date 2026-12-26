@@ -1,3 +1,102 @@
+# Current candidate handoff — Round 238 discrete breakpoints and unlock anticipation
+
+Implementation base: `afe33c4d4fce6946f41b26194b2e74695f4cbb6d`. Candidate SHA
+is returned separately after commit. Independent Verifier review and publication
+remain pending.
+
+## Implemented behavior summary
+
+- Adds pure `breakpointPreview` projections for existing engine thresholds.
+  Upgrade cards now expose the Long Document memory gate as a compact current →
+  projected headroom comparison, with the exact overage or fit state and a
+  qualified expected-net note. It reuses `estimateWorkloadOffer`, so a preview
+  never calls a setup profitable or guarantees a settlement.
+- Hardware and expansion cards preview the next workload capability gate using
+  the same `workloadUnlockProgress` ownership logic as queueing. The Small
+  Fine-tune expansion preview distinguishes ownership crossing the capability
+  requirement from the separate activation action and keeps missing job/rep
+  requirements visible.
+- Adds workload-aware pipeline projections so a future Long Document can be
+  evaluated while another workload is active. The helper is presentation-only,
+  leaves queue/state untouched, and shows one nearest threshold per card to keep
+  the fixed deck compact.
+- Keeps the existing purchase/equip/activate semantics. No command, save field,
+  route, currency, workload, balance, or persistence behavior was added.
+
+## Plan requirements covered
+
+- D-132/D-133/D-135/D-154 and Plan §§8, 9, 20, 27: progression remains
+  state-derived, upgrade comparison stays before → after, memory/failure gates
+  use the engine's live offer math, and the new disclosure fits existing fixed
+  Upgrades pages without a nested vertical scroll owner.
+- D-160: real discrete threshold preview before purchase, ownership-vs-
+  activation distinction, near-miss gap, and presentation-only lifecycle.
+- Rule of Three: normal near-miss GPU preview, exact crossing with zero reserve,
+  and expansion unlock with missing/fulfilled numeric requirements. UI browser
+  checks cover 320/393 portrait paths and the explicit purchase remains disabled
+  until the existing money gate is met.
+
+## Focused evidence
+
+- `npm run typecheck` — passed.
+- `npx vitest run --coverage=false src/ui/breakpointPreview.test.ts src/ui/pipelineExperience.test.ts src/ui/economyDashboard.test.ts` — **13/13 passed**.
+- `E2E_PORT=4174 npm run test:e2e -- tests/e2e/round-238-breakpoints.spec.ts` — **3/3 passed**. Covers near threshold, crossed threshold, expansion unlock preview, 320px/393px, and purchase-preview separation.
+- Visual inspection passed. Screenshots are at
+  `output/playwright/round-238-breakpoint-rig-393.png` and
+  `output/playwright/round-238-breakpoint-expansion-320.png`. The rig card keeps
+  its Buy action visible after the compact preview; expansion keeps the Buy
+  action visible at 320px.
+- `npm run build` — passed before the final compact-preview CSS adjustment.
+  The focused typecheck and E2E run rebuilt the application after that change.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck
+npx vitest run --coverage=false src/ui/breakpointPreview.test.ts src/ui/pipelineExperience.test.ts src/ui/economyDashboard.test.ts
+E2E_PORT=4174 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-238-breakpoints.spec.ts --workers=1
+git diff --check
+```
+
+Playwright uses the pinned repository-local `.cache/ms-playwright` browser and
+the deterministic loopback preview server. Canonical
+`./scripts/verify --profile=development` is intentionally deferred to the
+fresh independent Verifier.
+
+## Important architectural decisions
+
+- `projectModuleImpactForWorkload` and `projectHardwareImpactForWorkload` extend
+  the existing pure comparison helper instead of duplicating engine metric math.
+- Memory fit is the priority preview because it is a hard queue gate. Capability
+  unlocks occupy the same compact slot only when no nearer technical threshold
+  exists. Exact full requirements remain on the Jobs locked card.
+- Candidate ownership is projected in a shallow state copy for workload unlock
+  checks. The real save is never mutated, and activation/equip remains explicit.
+
+## Known limitations and risks
+
+- The first technical breakpoint is Long Document memory fit. Candidates that do
+  not improve the real memory gap intentionally show no threshold banner.
+- A rig with both a memory preview and a later workload capability requirement
+  shows the memory preview first to preserve the fixed deck. The workload lock
+  still exposes its complete requirement/progress copy in Jobs.
+- Canonical full verification, full-release/WebKit/native checks, hosted
+  publication, and external deployment remain outside this candidate.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` intentionally deferred to the fresh
+  independent Verifier under the sequential protocol.
+- Full release and publication checks intentionally not run.
+
+## Exact candidate handoff
+
+- Candidate SHA: returned separately after commit.
+- Worktree must be clean after commit. Parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Current candidate handoff — Round 237 goal marks and onboarding containment
 
 Implementation base: `8aae16c704bd2d1341e500d3cd7c195064edc28a`. Candidate SHA
