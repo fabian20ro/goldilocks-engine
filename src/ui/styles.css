@@ -29878,16 +29878,10 @@ html[data-text-scale="large"]
   }
 }
 
-/* Round 239: the retained 200% probes scale the root font directly, without
- * setting data-text-scale. Give the expansion card the same bounded rows as
- * the large-text catalogue so its threshold forecast cannot push Buy below
- * the fixed navigation band. */
-@media (max-width: 31rem) and (max-height: 48rem) {
-  html[style*="font-size"]
-    .upgrades-content
-    .surface-pager-page
-    > .panel
-    > .expansion-card {
+/* Round 240: the compact expansion budget follows available 320px space,
+ * regardless of how 200% text was applied. */
+@media (max-width: 350px) and (max-height: 720px) {
+  html .upgrades-content .surface-pager-page > .panel > .expansion-card {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: 58px 42px 24px 48px 44px;
@@ -29899,18 +29893,13 @@ html[data-text-scale="large"]
     overflow: hidden;
   }
 
-  html[style*="font-size"]
-    .upgrades-content
-    .surface-pager-page
-    > .panel
-    > .expansion-card
-    > * {
+  html .upgrades-content .surface-pager-page > .panel > .expansion-card > * {
     box-sizing: border-box;
     min-width: 0;
     max-width: 100%;
   }
 
-  html[style*="font-size"]
+  html
     .upgrades-content
     .surface-pager-page
     > .panel
@@ -29922,7 +29911,7 @@ html[data-text-scale="large"]
     overflow: hidden;
   }
 
-  html[style*="font-size"]
+  html
     .upgrades-content
     .surface-pager-page
     > .panel
@@ -29937,7 +29926,7 @@ html[data-text-scale="large"]
     overflow: hidden;
   }
 
-  html[style*="font-size"]
+  html
     .upgrades-content
     .surface-pager-page
     > .panel
@@ -29948,14 +29937,14 @@ html[data-text-scale="large"]
     height: 48px;
   }
 
-  html[style*="font-size"]
+  html
     .upgrades-content
     .surface-pager-page
     > .panel
     > .expansion-card
     > .upgrade-card-heading
     .equipment-state,
-  html[style*="font-size"]
+  html
     .upgrades-content
     .surface-pager-page
     > .panel
@@ -29969,7 +29958,7 @@ html[data-text-scale="large"]
     white-space: nowrap;
   }
 
-  html[style*="font-size"]
+  html
     .upgrades-content
     .surface-pager-page
     > .panel
@@ -29984,7 +29973,7 @@ html[data-text-scale="large"]
     white-space: nowrap;
   }
 
-  html[style*="font-size"]
+  html
     .upgrades-content
     .surface-pager-page
     > .panel
@@ -30000,7 +29989,7 @@ html[data-text-scale="large"]
     line-height: 1;
   }
 
-  html[style*="font-size"]
+  html
     .upgrades-content
     .surface-pager-page
     > .panel
@@ -30016,7 +30005,7 @@ html[data-text-scale="large"]
     padding: 2px;
   }
 
-  html[style*="font-size"]
+  html
     .upgrades-content
     .surface-pager-page
     > .panel
@@ -30029,7 +30018,7 @@ html[data-text-scale="large"]
     line-height: 1;
   }
 
-  html[style*="font-size"]
+  html
     .upgrades-content
     .surface-pager-page
     > .panel
@@ -30045,7 +30034,7 @@ html[data-text-scale="large"]
     gap: 2px;
   }
 
-  html[style*="font-size"]
+  html
     .upgrades-content
     .surface-pager-page
     > .panel
@@ -30059,7 +30048,7 @@ html[data-text-scale="large"]
     line-height: 1.2;
   }
 
-  html[style*="font-size"]
+  html
     .upgrades-content
     .surface-pager-page
     > .panel
@@ -30071,7 +30060,7 @@ html[data-text-scale="large"]
     line-height: 1;
   }
 
-  html[style*="font-size"]
+  html
     .upgrades-content
     .surface-pager-page
     > .panel
@@ -30083,7 +30072,7 @@ html[data-text-scale="large"]
     white-space: nowrap;
   }
 
-  html[style*="font-size"]
+  html
     .upgrades-content
     .surface-pager-page
     > .panel
@@ -30099,26 +30088,26 @@ html[data-text-scale="large"]
     overflow: hidden;
   }
 
-  html[style*="font-size"]
+  html
     .upgrades-content
     .surface-pager-page
     > .panel
     > .expansion-card
     > .upgrade-details
     summary,
-  html[style*="font-size"]
+  html
     .upgrades-content
     .surface-pager-page
     > .panel
     > .expansion-card
     > button.purchase-action,
-  html[style*="font-size"]
+  html
     .upgrades-content
     .surface-pager-page
     > .panel
     > .expansion-card
     > button.equip-action,
-  html[style*="font-size"]
+  html
     .upgrades-content
     .surface-pager-page
     > .panel
@@ -30137,7 +30126,7 @@ html[data-text-scale="large"]
     white-space: nowrap;
   }
 
-  html[style*="font-size"]
+  html
     .upgrades-content
     .surface-pager-page
     > .panel
@@ -30147,19 +30136,19 @@ html[data-text-scale="large"]
     padding: 4px;
   }
 
-  html[style*="font-size"]
+  html
     .upgrades-content
     .surface-pager-page
     > .panel
     > .expansion-card
     > button.purchase-action,
-  html[style*="font-size"]
+  html
     .upgrades-content
     .surface-pager-page
     > .panel
     > .expansion-card
     > button.equip-action,
-  html[style*="font-size"]
+  html
     .upgrades-content
     .surface-pager-page
     > .panel
@@ -30169,7 +30158,7 @@ html[data-text-scale="large"]
     grid-row: 5;
   }
 
-  html[style*="font-size"]
+  html
     .upgrades-content
     .surface-pager-page
     > .panel

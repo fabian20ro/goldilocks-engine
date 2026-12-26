@@ -1,3 +1,90 @@
+# Current candidate handoff — Round 240 available-space breakpoint repair
+
+Implementation base: `95a7f8828b1adc3c29a11a526f17956f3784b545`. Candidate SHA
+is returned separately after commit. Independent Verifier review and publication
+remain pending.
+
+## Implemented behavior summary
+
+- Generalizes the Pipeline Store expansion-card budget from an inline-style
+  stimulus to the actual available-space boundary: `max-width: 350px` and
+  `max-height: 720px`. The same explicit heading/capacity/threshold/Compare/Buy
+  rows now apply to normal text, inline root-font 200%, and stylesheet-driven
+  root-font 200%.
+- Keeps the 44px Buy/Equip target above fixed navigation with no document
+  overflow, while preserving the existing threshold preview and details.
+- Leaves engine state, ownership/activation, purchase, and breakpoint semantics
+  unchanged; only the responsive presentation selector changed.
+
+## Plan requirements covered
+
+- D-160 and M7C-DENSITY-001: reachable breakpoint previews and explicit actions
+  stay visible at the constrained 320px available-space boundary regardless of
+  the mechanism that produces larger text.
+- D-153/D-154: existing fixed-deck/no-scroll and ROI/action containment remain
+  intact; module and rig behavior are not altered.
+- Rule of Three: normal 320px expansion, inline-root 200%, stylesheet-root 200%
+  at 320/393, plus the retained all-surface compact audit.
+
+## Verifier findings resolved
+
+- **V-239-001:** replaced `html[style*="font-size"]` gating with an explicit
+  viewport-space media query. The retained `:root { font-size: 200% !important
+}` compact audit now keeps Pipeline Store actions above navigation.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run typecheck
+npm run lint -- --quiet
+npm run build
+npx prettier --check .
+E2E_PORT=5412 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/verifier-round-121-compact.spec.ts --config=playwright.config.ts --workers=1 --grep "320px"
+E2E_PORT=5413 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-238-breakpoints.spec.ts --workers=1 --grep "shows the unlock path"
+E2E_PORT=5414 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-239-breakpoint-repair.spec.ts --workers=1 --grep "root 200%"
+E2E_PORT=5415 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/verifier-round-121-compact.spec.ts --config=playwright.config.ts --workers=1
+git diff --check
+```
+
+Pre-fix retained reproduction: `verifier-round-121-compact.spec.ts -g
+"320px"` failed at `Upgrades page 3 clipped action`. Post-fix: that exact
+probe **1/1 passed**; normal expansion **1/1 passed**; inline-root 200%
+regression **1/1 passed**; complete stylesheet-root 200% audit **2/2 passed**
+at 320/393. Playwright uses the pinned repository-local `.cache/ms-playwright`
+browser and deterministic loopback preview server.
+
+Visual capture: `output/playwright/round-239-expansion-320-root-200.png`.
+
+## Important architectural decisions
+
+- Available viewport space, not an implementation-specific root-style mutation,
+  is the selector authority for this compact expansion layout. Pixel media
+  bounds keep the rule stable when root `rem` units change under 200% text.
+- The existing expansion card DOM and five-row structure are reused; no new
+  gate, save field, command, or page was introduced.
+
+## Known limitations and risks
+
+- The compact expansion budget is intentionally scoped to the 320px-class,
+  short portrait boundary. Wider/taller layouts retain their existing budgets.
+- Canonical full verification, full release/WebKit/native checks, hosted
+  publication, and external deployment remain outside this candidate.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` intentionally deferred to the fresh
+  independent Verifier under the sequential protocol.
+- Full release and publication checks intentionally not run.
+
+## Exact candidate handoff
+
+- Candidate SHA: returned separately after commit.
+- Worktree must be clean after commit; parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Current candidate handoff — Round 239 breakpoint repair
 
 Implementation base: `cd02605aecc0fda3e8e80bad8b55ea98242c5da7`. Candidate SHA
