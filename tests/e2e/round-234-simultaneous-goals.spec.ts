@@ -91,10 +91,18 @@ async function assertGoalContainment(page: Page) {
             ),
           ].map((item) => {
             const itemRect = item.getBoundingClientRect();
+            const range = document.createRange();
+            range.selectNodeContents(item);
+            const rangeRects = [...range.getClientRects()];
+            const rangeBottom = Math.max(
+              itemRect.bottom,
+              ...rangeRects.map((rect) => rect.bottom),
+            );
             return {
               left: itemRect.left,
               right: itemRect.right,
               bottom: itemRect.bottom,
+              rangeBottom,
               scrollWidth: item.scrollWidth,
               clientWidth: item.clientWidth,
               fontSize: Number.parseFloat(getComputedStyle(item).fontSize),
@@ -120,6 +128,7 @@ async function assertGoalContainment(page: Page) {
       expect(essential.left).toBeGreaterThanOrEqual(card.left - 0.5);
       expect(essential.right).toBeLessThanOrEqual(card.right + 0.5);
       expect(essential.bottom).toBeLessThanOrEqual(card.bottom + 0.5);
+      expect(essential.rangeBottom).toBeLessThanOrEqual(card.bottom + 0.5);
       expect(essential.scrollWidth).toBeLessThanOrEqual(
         essential.clientWidth + 1,
       );

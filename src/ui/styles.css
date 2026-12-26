@@ -3169,7 +3169,8 @@ body {
 }
 
 .simultaneous-goal-label {
-  overflow: visible;
+  min-width: 0;
+  overflow: hidden;
   color: var(--cyan);
   font-family: "SFMono-Regular", Consolas, monospace;
   font-size: 0.42rem;
@@ -3177,8 +3178,8 @@ body {
   letter-spacing: 0.06em;
   text-overflow: clip;
   text-transform: uppercase;
-  overflow-wrap: anywhere;
-  white-space: normal;
+  overflow-wrap: normal;
+  white-space: nowrap;
 }
 
 .simultaneous-goal strong {
@@ -32365,9 +32366,32 @@ html[data-text-scale="large"]
   }
 
   html:not([data-text-scale="large"]) .build-content > .pipeline-panel {
+    height: 168px !important;
+    min-height: 168px !important;
+    max-height: 168px !important;
+  }
+
+  html:not([data-text-scale="large"])
+    .build-content:has(
+      > .mission-card:not(.onboarding-mission):not([data-goal-count="0"])
+    )
+    > .pipeline-panel {
     height: 176px !important;
     min-height: 176px !important;
     max-height: 176px !important;
+  }
+
+  /* The first-run guide is an absolute help layer. Remove it from the
+   * app-region scroll accounting at the narrowest portrait size; its visual
+   * placement and controls stay unchanged, while live-goal decks keep the
+   * state-scoped 176px pipeline budget above. */
+  html:not([data-text-scale="large"])
+    .build-content:has(> .mission-card.onboarding-mission)
+    > .quick-start-host-open {
+    position: fixed;
+    top: 8.85rem;
+    right: 0.65rem;
+    left: 0.65rem;
   }
 
   html:not([data-text-scale="large"])

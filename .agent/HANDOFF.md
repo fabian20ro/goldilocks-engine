@@ -1,3 +1,93 @@
+# Current candidate handoff — Round 237 goal marks and onboarding containment
+
+Implementation base: `8aae16c704bd2d1341e500d3cd7c195064edc28a`. Candidate SHA
+is returned separately with this handoff. Independent Verifier review and
+publication remain pending.
+
+## Implemented behavior summary
+
+- Resolves V-236-001. The normal 320px `176px` pipeline budget now applies only
+  when a non-onboarding mission has live goals; onboarding and zero-goal decks
+  retain the `168px` budget. The first-run absolute help layer is fixed only in
+  the 320px onboarding state so it cannot add app-region scrollable overflow;
+  its visual position and controls remain unchanged.
+- Shortens visible simultaneous-goal category marks to single-line forms such
+  as `JOB`, `RESEARCH`, `PROJECT`, `PRESTIGE`, `INVEST`, `QUEUE`, and `NEXT`.
+  Full category text remains available to DOM/accessibility and Info.
+- Extends card containment evidence with `Range` bottom checks for every label,
+  title, and progress/ETA row, catching glyph/text clipping below the card.
+  Refreshed 320/393/200% captures remain in
+  `output/playwright/round-235/simultaneous-goals-*.png`.
+- No simulation, economy, save, pin, navigation, or primary-page behavior
+  changed.
+
+## Plan requirements covered
+
+- D-155/D-157/D-158/D-159 and Plan §§20/27: at most three compact goals remain
+  readable inside the fixed Build deck; visible marks do not wrap; actual text
+  ranges stay inside cards; onboarding, zero-goal, one-goal, and live-goal
+  320px states remain no-scroll with 44px controls preserved.
+- Rule of Three: live three-goal normal state; malformed/completed/reload and
+  200% text boundaries; onboarding overlay and retained first-session/personal
+  neighbors.
+
+## Verifier findings resolved
+
+- **V-236-001:** state-scoped pipeline sizing plus a narrow onboarding overlay
+  containment rule removes the raw 320×693 app-region overflow while retaining
+  the measured live-goal budget.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck
+npm run lint -- --quiet
+E2E_PORT=4374 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test .agent/verification/round-236-adversarial.spec.ts --config=.agent/verification/round-236-playwright.config.ts --workers=1
+E2E_PORT=4375 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-234-simultaneous-goals.spec.ts --workers=1
+E2E_PORT=4376 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test .agent/verification/round-235-adversarial.spec.ts --config=.agent/verification/round-235-playwright.config.ts --workers=1
+E2E_PORT=4378 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/command-deck.spec.ts tests/e2e/compact-surfaces.spec.ts tests/e2e/phase-3-density.spec.ts tests/e2e/round-130-visual.spec.ts tests/e2e/round-136-visual-art.spec.ts tests/e2e/verifier-round-042.spec.ts tests/e2e/verifier-round-130-independent.spec.ts tests/e2e/verifier-round-131-theme.spec.ts tests/e2e/verifier-round-138-adversarial.spec.ts --workers=1 --reporter=dot
+E2E_PORT=4379 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/first-session.spec.ts tests/e2e/round-146-personal-goals.spec.ts tests/e2e/verifier-round-146-personal-goal-boundaries.spec.ts --workers=1 --reporter=dot
+npx prettier --check src/ui/simultaneousGoals.tsx src/ui/styles.css tests/e2e/round-234-simultaneous-goals.spec.ts .agent/DECISIONS.md .agent/HANDOFF.md
+git diff --check
+```
+
+Playwright uses the pinned repository-local `.cache/ms-playwright` browser and
+deterministic loopback Vite server. The focused escalated runs passed:
+Round-236 **4/4**, simultaneous-goal **4/4**, Round-235 **2/2**, retained
+geometry **57/57**, first-session/personal **18/18**. Canonical
+`./scripts/verify --profile=development` is deferred to the fresh independent
+Verifier.
+
+## Important architectural decisions
+
+- Category shortening is a presenter-only mapping; goal selection, pin IDs,
+  Info copy, and simulation state remain unchanged.
+- Range checks measure the rendered text itself, while the onboarding fixed
+  positioning removes only absolute overlay scroll accounting at the affected
+  width/state.
+
+## Known limitations and risks
+
+- The historical Round-035 stale-checkpoint lane remains intermittently
+  failing under immediate storage inspection, as documented in the prior
+  handoff; no recovery code or test was changed here.
+- Canonical release verification, WebKit/native checks, hosted publication, and
+  external deployment remain outside this candidate.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` intentionally deferred to the fresh
+  independent Verifier under the sequential protocol.
+- Full release and publication checks intentionally not run.
+
+## Exact candidate handoff
+
+- Candidate SHA: returned separately after commit.
+- Worktree must be clean after commit; parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Current candidate handoff — Round 236 320px simultaneous-goal deck repair
 
 Implementation base: `097ce61054103c13f51b300c70cca9cbb33414b6`. Candidate SHA

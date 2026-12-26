@@ -3902,3 +3902,17 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   probe remains green.
 - **Scope boundary:** This is presentation-only CSS/test coverage. It changes
   no simulation, economy, save, pin, or navigation behavior.
+
+## D-159 — Goal marks are single-line, and onboarding overlay leaves deck flow
+
+- **Glance boundary:** Visible category marks use bounded short forms (`JOB`,
+  `RESEARCH`, `PROJECT`, `PRESTIGE`, `INVEST`, `QUEUE`, `NEXT`). The complete
+  category remains in the DOM for accessible/full-text checks and Info; the
+  visible mark never wraps inside a pinned card.
+- **Containment boundary:** The simultaneous-goal browser probe uses a
+  `Range` over every label/title/progress-ETA element and asserts the actual
+  text range bottom stays inside its card, not only the element box.
+- **Onboarding boundary:** At normal 320px, the absolute first-run help layer
+  is fixed to its existing visual coordinates so it cannot add scrollable
+  overflow to the app region. This applies only to the onboarding mission;
+  live-goal and zero-goal Build budgets remain state-scoped and unchanged.

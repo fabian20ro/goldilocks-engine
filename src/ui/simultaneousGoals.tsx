@@ -69,6 +69,27 @@ function compactGoalTitle(value: string): string {
   return value.split(/\s+/u)[0] ?? value.slice(0, 14);
 }
 
+function compactGoalLabel(value: string): string {
+  switch (value) {
+    case "WORK QUEUE":
+      return "QUEUE";
+    case "ACTIVE JOB":
+      return "JOB";
+    case "RESEARCH RUN":
+      return "RESEARCH";
+    case "LONG PROJECT":
+      return "PROJECT";
+    case "PRESTIGE LESSON":
+      return "PRESTIGE";
+    case "INVESTMENT FOCUS":
+      return "INVEST";
+    case "NEXT RUN":
+      return "NEXT";
+    default:
+      return value;
+  }
+}
+
 function pinForGoal(
   goalId: SimultaneousGoalId,
   personalGoalId?: PersonalGoalId,
@@ -599,7 +620,10 @@ export function SimultaneousGoalsStrip({
               setDetailId(goal.id);
             }}
           >
-            <span className="simultaneous-goal-label">{goal.label}</span>
+            <span className="simultaneous-goal-label" aria-hidden="true">
+              {compactGoalLabel(goal.label)}
+            </span>
+            <span className="visually-hidden">{goal.label}</span>
             {goal.pinned ? (
               <span className="simultaneous-goal-pin-mark" aria-hidden="true">
                 PIN
