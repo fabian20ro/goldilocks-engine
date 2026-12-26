@@ -3814,3 +3814,30 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   payback renders in seconds (never `0m`); no payback is fabricated for
   invalid, negative/zero, owned, locked, structural-only, or unavailable
   comparisons.
+
+## D-155 — Simultaneous goals stay a UI-only compact rail
+
+- **Surface boundary:** Build keeps the existing objective/mission footprint
+  and adds a bounded, at-a-glance rail of at most three live goals. It is
+  hidden during the finite first-session guide so the player still has one
+  actionable handoff; no primary page, route, command, economy field, or
+  simulation save field is introduced.
+- **Selection boundary:** The stable candidate order is personal goal, active
+  job, active Research run, active long project, then a visible prestige lesson
+  or gate. A valid player pin moves one candidate to the front; malformed or
+  completed pins are ignored/reconciled. Locked future systems do not appear
+  until the run has state-derived evidence for them.
+- **ETA boundary:** Numeric ETA is exposed only for active, estimable work and
+  is scaled by the selected speed. Idle, paused, blocked, queued-without-an-
+  active-task, evidence-only, and evening-based goals use truthful labels with
+  no countdown. Exact target, bottleneck, and concrete acceleration action
+  remain behind the compact card's Info disclosure.
+- **Persistence boundary:** The single optional non-financial pin uses a
+  versioned localStorage preference and never mutates the durable simulation
+  save. Existing personal-goal selection remains authoritative for the
+  financial goal; reload, offline/storage failure, completion, and prestige
+  reconciliation are presentation-only.
+- **Geometry boundary:** Three cards use short visible titles, full names in
+  Info, 44px action targets, and a compact fixed grid that fits the existing
+  320/393px deck at normal and 200% text. Reduced motion inherits the app
+  motion-reduced cancellation rule; touch and keyboard use native buttons.

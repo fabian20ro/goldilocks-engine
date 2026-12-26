@@ -203,6 +203,13 @@ import { WorldView } from "./WorldView";
 import { selectWorkshopStage, type WorkshopStageId } from "./workshopStage";
 import { selectProgressionDisclosure } from "./progressionDisclosure";
 import { ProgressionDiscoveryMap } from "./progressionDiscoveryMap";
+import {
+  SimultaneousGoalsStrip,
+  loadSimultaneousGoalPin,
+  persistSimultaneousGoalPin,
+  selectSimultaneousGoals,
+  type SimultaneousGoalId,
+} from "./simultaneousGoals";
 // Inline the small local hero so the offline shell never depends on a late
 // network fetch for decorative art.
 import workshopArt from "../assets/night-workshop-anime.webp?inline";
@@ -2416,6 +2423,8 @@ function BuildView({
   onboarding,
   investmentFocus,
   personalGoal,
+  simultaneousGoalPin,
+  onSimultaneousGoalPinChange,
   selected,
   selectedStageId,
   detail,
@@ -2436,6 +2445,8 @@ function BuildView({
   onboarding: FirstSessionPresentation;
   investmentFocus: InvestmentFocusId | null;
   personalGoal: PersonalGoalId | null;
+  simultaneousGoalPin: SimultaneousGoalId | null;
+  onSimultaneousGoalPinChange: (goal: SimultaneousGoalId | null) => void;
   selected: PendingPlacement | null;
   selectedStageId: string;
   detail: ModuleDetail | null;
@@ -2513,6 +2524,13 @@ function BuildView({
   const openingCue = onboarding.active
     ? null
     : selectOpeningRunCue(state, investmentFocus, personalGoal);
+  const simultaneousGoals = selectSimultaneousGoals(
+    state,
+    personalGoal,
+    timeSpeed,
+    simultaneousGoalPin,
+    onboarding.active,
+  );
   const beginPlacementFromLibrary = (moduleId: string, fromSlotId?: string) => {
     setPlacementSource("library");
     setLibraryOpen(false);
@@ -2601,6 +2619,11 @@ function BuildView({
               <em>{OPENING_TAB_LABELS[openingCue.requiredTab]} next</em>
             </small>
           ) : null}
+          <SimultaneousGoalsStrip
+            goals={simultaneousGoals}
+            pinnedGoalId={simultaneousGoalPin}
+            onPinChange={onSimultaneousGoalPinChange}
+          />
         </div>
         <div>
           <span className="eyebrow">Dominant bottleneck</span>
@@ -10146,6 +10169,8 @@ export function App() {
   const [personalGoal, setPersonalGoal] = useState<PersonalGoalId | null>(
     loadPersonalGoal,
   );
+  const [simultaneousGoalPin, setSimultaneousGoalPin] =
+    useState<SimultaneousGoalId | null>(loadSimultaneousGoalPin);
   const [reducedMotion, setReducedMotion] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
@@ -10571,6 +10596,10 @@ export function App() {
   }, [personalGoal]);
 
   useEffect(() => {
+    persistSimultaneousGoalPin(simultaneousGoalPin);
+  }, [simultaneousGoalPin]);
+
+  useEffect(() => {
     if (!usefulTarget || !state.ownedModuleIds.includes(usefulTarget)) return;
     const next = modules
       .filter(
@@ -10622,6 +10651,19 @@ export function App() {
     state,
     selected?.moduleId ?? null,
   );
+
+  useEffect(() => {
+    if (!simultaneousGoalPin || onboarding.active) return;
+    const liveGoals = selectSimultaneousGoals(
+      state,
+      personalGoal,
+      timeSpeed,
+      simultaneousGoalPin,
+      onboarding.active,
+    );
+    if (!liveGoals.some((goal) => goal.id === simultaneousGoalPin))
+      setSimultaneousGoalPin(null);
+  }, [onboarding.active, personalGoal, simultaneousGoalPin, state, timeSpeed]);
 
   const switchTab = (next: TabId, preservePlacement = false) => {
     const region = scrollRegionRef.current;
@@ -11132,6 +11174,8 @@ export function App() {
               onboarding={onboarding}
               investmentFocus={investmentFocus}
               personalGoal={personalGoal}
+              simultaneousGoalPin={simultaneousGoalPin}
+              onSimultaneousGoalPinChange={setSimultaneousGoalPin}
               selected={selected}
               selectedStageId={selectedStageId}
               detail={moduleDetail}

@@ -1,4 +1,119 @@
-# Current candidate handoff — Round 233 economy layout closure
+# Current candidate handoff — Round 234 simultaneous goals
+
+Implementation base: `63ce4718098aca1246ce88e1c84541f64ec17832`. Candidate SHA:
+`097376911b562496b89fff523bc2ba13c00ab0fe`. Independent Verifier review and
+publication remain pending.
+
+## Implemented behavior summary
+
+- Adds a compact `Near-term goals` rail inside the existing Build objective
+  surface. It renders at most three distinct, state-derived cards together:
+  selected personal target, active/queued Job progress, active Research run,
+  active long project, or a visible prestige evidence goal.
+- Keeps first-session presentation unchanged: while the finite onboarding guide
+  is active, the new rail is absent and the existing single actionable handoff
+  remains the only objective.
+- Adds a UI-only versioned pin preference. Info on any live goal exposes the
+  exact target, bottleneck, ETA status, and concrete next action; Pin/Unpin is a
+  native keyboard/touch-safe control. Malformed, stale, owned, or completed
+  pins reconcile without touching the simulation save.
+- Uses existing personal-goal funding forecasts, active task progress, research
+  elapsed duration, and project/lesson progress. Numeric ETA is withheld for
+  idle, paused, blocked, queued-without-active-task, evidence-only, and
+  evening-based work; selected 1×/4× speed changes wall ETA only when safe.
+- Shortens compact card titles while retaining full target names in Info. CSS
+  keeps the rail inside the fixed 320/393px deck at normal and 200% text,
+  reduced motion, and existing bottom navigation; no new page or scroll owner.
+
+## Plan requirements covered
+
+- Plan §§7, 10, 20, and 27: progressive disclosure, compact fixed Build deck,
+  visible progress, truthful bottleneck/action detail, no duplicate primary
+  page, and retained bottom navigation.
+- D-155: UI-only simultaneous-goal selection/pin, stable prioritization, no
+  locked spoilers, safe persistence/reconciliation, and honest ETA semantics.
+- Rule of Three: normal midgame with three goals, malformed/idle/paused and
+  completion boundaries, plus reload/reduced-motion/200% and retained fixed
+  deck neighbors.
+
+## Verifier findings resolved
+
+- No new immutable verifier finding was supplied for this round. The candidate
+  implements the assigned roadmap slice from the accepted Round 233 SHA and
+  adds its own focused unit/browser evidence.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck
+npm run lint -- --max-warnings 0
+npx vitest run --coverage=false src/ui/simultaneousGoals.test.ts src/ui/personalGoals.test.ts src/ui/firstSessionPresentation.test.ts src/ui/openingRun.test.ts src/ui/progressionDisclosure.test.ts src/ui/economyDashboard.test.ts
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-234-simultaneous-goals.spec.ts --workers=1
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-138-workshop-stages.spec.ts --workers=1
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/verifier-round-128-independent.spec.ts tests/e2e/round-130-visual.spec.ts tests/e2e/round-133-minimal-info.spec.ts tests/e2e/round-136-visual-art.spec.ts tests/e2e/round-137-status.spec.ts tests/e2e/round-138-workshop-stages.spec.ts tests/e2e/round-146-personal-goals.spec.ts tests/e2e/verifier-round-147-personal-goal-boundaries.spec.ts tests/e2e/verifier-round-214-progression.spec.ts tests/e2e/verifier-round-217-adversarial.spec.ts tests/e2e/verifier-round-222-adversarial.spec.ts --workers=1
+git diff --check
+```
+
+The focused Playwright lanes use the pinned repository-local
+`.cache/ms-playwright` browser and deterministic loopback preview. The initial
+focused lane required local-process permission for loopback binding in this
+sandbox; the rerun passed. The canonical `./scripts/verify --profile=development`
+gate is intentionally deferred to the fresh independent Verifier.
+
+## Focused evidence
+
+- `npm run typecheck` — passed.
+- Simultaneous-goal unit suite — **5/5 passed**; personal goals,
+  first-session, opening-run, progression, and economy units — **33/33 passed**.
+- An initial `npm test -- --run src/ui/simultaneousGoals.test.ts` invocation ran
+  its four tests successfully but exited non-zero because the narrowed run
+  cannot satisfy the repository-wide coverage thresholds; the focused
+  `--coverage=false` command above is the retained unit evidence.
+- New browser lane — **3/3 passed** at 320/393px, normal/200% text, keyboard
+  Info/Pin, reload persistence, malformed pin reconciliation, reduced motion,
+  and containment. Screenshot inspected:
+  `output/playwright/round-234/simultaneous-goals-midgame.png`.
+- Retained regression lane — **39/39 passed** after compacting the goal rail,
+  including 128/130/133/136/137/138/146/147/214/217/222.
+- Additional isolated Round 138 workshop lane — **2/2 passed**, proving the
+  new strip does not reintroduce the previously fixed zero-scroll overflow.
+
+## Important architectural decisions
+
+- `src/ui/simultaneousGoals.tsx` is a pure state-derived presenter plus a small
+  bounded disclosure component. It imports existing engine/catalog selectors;
+  it does not dispatch commands or change economy math.
+- The pin is a versioned localStorage preference separate from the durable save.
+  App-level reconciliation removes a pin when its candidate is no longer live;
+  storage exceptions leave the run operable.
+- The compact rail lives in the first existing mission-card column. Short card
+  titles save width; full target name, bottleneck, and action are available in
+  the Info disclosure. Existing `personalGoal` remains the financial selection
+  source of truth.
+
+## Known limitations and risks
+
+- ETA for active Research is duration-based and for long projects is expressed
+  in evenings, because their existing engine contracts do not expose a safe
+  cash/time countdown. No new simulation timing or save schema was added.
+- Full canonical release verification, WebKit/native checks, hosted publication,
+  and external deployment remain outside this candidate.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` intentionally deferred to the fresh
+  independent Verifier under the sequential protocol.
+- Full release and publication checks intentionally not run.
+
+## Exact candidate handoff
+
+- Candidate SHA: `097376911b562496b89fff523bc2ba13c00ab0fe`.
+- Worktree must be clean after commit; parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
+# Previous candidate handoff — Round 233 economy layout closure
 
 Implementation base: `c45ae03d72c30125da1b805c9d469fa0da541f57`. Candidate SHA is
 returned separately with this handoff; independent Verifier review and
