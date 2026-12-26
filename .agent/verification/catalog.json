@@ -2157,6 +2157,81 @@
         ".agent/verification/round-239.md"
       ],
       "note": "The repair handles an inline html style attribute, but the retained 320px/200% compact audit injects the equivalent :root font-size stylesheet and still clips the Pipeline Store Buy action below fixed navigation."
+    },
+    {
+      "id": "V-241-001",
+      "match": { "exact": ["V-241-001"] },
+      "status": "active",
+      "requirementId": "M7C-PROFILES-001",
+      "regressionEvidence": [
+        "src/simulation/performanceHistory.ts",
+        "src/simulation/performanceHistory.round241.adversarial.test.ts",
+        ".agent/verification/round-241.md"
+      ],
+      "note": "The event-identity guard rejects only the latest settlement ID. Replaying an older retained settlement appends it again and changes totals, history, and recognition."
+    },
+    {
+      "id": "V-241-002",
+      "match": { "exact": ["V-241-002"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/App.tsx",
+        "tests/e2e/command-deck.spec.ts",
+        "tests/e2e/round-231-economy.spec.ts",
+        ".agent/verification/round-241.md"
+      ],
+      "note": "The Jobs dashboard changed the retained visible labels Delivery and Success to Del and Rate. The command-deck and economy contracts fail at both supported portraits and text scales."
+    },
+    {
+      "id": "V-241-003",
+      "match": { "exact": ["V-241-003"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/App.tsx",
+        "tests/e2e/game.spec.ts",
+        ".agent/verification/round-241.md"
+      ],
+      "note": "The success-rate metric's small text is jobs, making a broad accessible-name lookup for the primary Jobs destination resolve both the metric and the navigation tab. The retained malformed-save recovery flow then fails in strict mode."
+    },
+    {
+      "id": "V-241-004",
+      "match": { "exact": ["V-241-004"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/App.tsx",
+        "tests/e2e/verifier-round-232-adversarial.spec.ts",
+        ".agent/verification/round-241.md"
+      ],
+      "note": "Adding the PR button changes the retained Jobs dashboard control count from eight to nine, but the independent fixed-deck probe remains an exact eight-control contract. The candidate leaves this canonical regression lane failing even though the nine controls are geometrically reachable."
+    },
+    {
+      "id": "V-241-005",
+      "match": { "exact": ["V-241-005"] },
+      "status": "active",
+      "requirementId": "M7C-PROFILES-001",
+      "regressionEvidence": [
+        "src/simulation/engine.ts",
+        "src/simulation/performanceHistory.ts",
+        "tests/e2e/verifier-round-031.spec.ts",
+        ".agent/verification/round-241.md"
+      ],
+      "note": "The replay path now intentionally carries an empty performance rail with runId 1, but the retained replay acceptance still expects the old exact meta shape. The candidate leaves this lifecycle contract failing instead of updating the retained boundary."
+    },
+    {
+      "id": "V-241-006",
+      "match": { "exact": ["V-241-006"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/App.tsx",
+        "src/ui/styles.css",
+        "tests/e2e/verifier-round-241-adversarial.spec.ts",
+        ".agent/verification/round-241.md"
+      ],
+      "note": "The personal-record dialog listens for Escape on a non-focusable container. Opening it leaves focus on the trigger outside the dialog, so Escape does not close the visible modal."
     }
   ],
   "supersededProbes": [
