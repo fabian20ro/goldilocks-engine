@@ -3883,3 +3883,22 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   chrome only; both 44px stage controls remain intact. The separate 200% rail
   keeps its own fixed budget and bottleneck copy stays on one line above
   Configure/Observe.
+
+## D-158 — 320px goal-rail budget is state-aware and scroll-free
+
+- **Decision:** The normal-scale 320px fixed Build deck expands the mission
+  budget only for a non-onboarding mission with at least one live goal. A
+  one-goal mission uses the smaller measured budget; zero-goal and onboarding
+  states retain their prior footprint. The pipeline rail receives the measured
+  remaining height, with its informational heading/dispatch chrome trimmed but
+  both 44px stage controls preserved.
+- **Reason:** The previous blanket mission expansion fixed the three-goal rail
+  but caused zero-goal expansion and one-goal research states to overflow the
+  app shell. State-aware sizing resolves V-235-001 without covering the
+  pipeline title, introducing a nested scroll owner, or shrinking controls.
+- **Evidence:** The retained affected 320px browser lanes pass 57/57, the
+  simultaneous-goal lane passes normal 320/393 and 200% text with explicit app
+  and pipeline scroll-height assertions, and the 320px large-text containment
+  probe remains green.
+- **Scope boundary:** This is presentation-only CSS/test coverage. It changes
+  no simulation, economy, save, pin, or navigation behavior.

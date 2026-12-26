@@ -139,12 +139,19 @@ async function assertMissionRail(page: Page) {
     );
     const bottleneck = node.querySelector<HTMLElement>(".bottleneck");
     const mission = node.getBoundingClientRect();
+    const scrollRegion =
+      document.querySelector<HTMLElement>(".app-scroll-region");
+    const pipeline = document.querySelector<HTMLElement>(".pipeline");
     return {
       missionBottom: mission.bottom,
       presentationTop: presentation?.getBoundingClientRect().top ?? 0,
       presentationBottom: presentation?.getBoundingClientRect().bottom ?? 0,
       objectiveBottom: objective?.getBoundingClientRect().bottom ?? 0,
       bottleneckBottom: bottleneck?.getBoundingClientRect().bottom ?? 0,
+      appScrollHeight: scrollRegion?.scrollHeight ?? 0,
+      appClientHeight: scrollRegion?.clientHeight ?? 0,
+      pipelineScrollHeight: pipeline?.scrollHeight ?? 0,
+      pipelineClientHeight: pipeline?.clientHeight ?? 0,
     };
   });
   expect(report.objectiveBottom).toBeLessThanOrEqual(
@@ -155,6 +162,10 @@ async function assertMissionRail(page: Page) {
   );
   expect(report.presentationBottom).toBeLessThanOrEqual(
     report.missionBottom + 1,
+  );
+  expect(report.appScrollHeight).toBeLessThanOrEqual(report.appClientHeight);
+  expect(report.pipelineScrollHeight).toBeLessThanOrEqual(
+    report.pipelineClientHeight,
   );
 }
 

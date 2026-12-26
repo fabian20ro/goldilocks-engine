@@ -1,3 +1,124 @@
+# Current candidate handoff — Round 236 320px simultaneous-goal deck repair
+
+Implementation base: `097ce61054103c13f51b300c70cca9cbb33414b6`. Candidate SHA
+is returned separately with this handoff. Independent Verifier review and
+publication remain pending.
+
+## Implemented behavior summary
+
+- Repairs V-235-001 in the normal 320px fixed Build deck. The mission budget
+  expands only for a non-onboarding mission with at least one live goal; the
+  one-goal state uses the smaller measured budget, while onboarding and
+  zero-goal states retain their prior footprint.
+- Restores the measured 320px pipeline budget and trims only its informational
+  heading/dispatch chrome. At 393px, only a live-goal Build rail trims the
+  unused pipeline tail. The pipeline and both 44px stage controls remain fixed
+  and non-scrollable; no title is covered by Dispatch/Configure.
+- Extends the simultaneous-goal regression lane with app-shell and pipeline
+  scroll-height assertions, alongside the existing card/mission containment
+  checks. No simulation, economy, save, pin, or navigation behavior changed.
+
+## Plan requirements covered
+
+- D-155/D-157 and Plan §§20/27: at most three compact goals remain inside the
+  fixed Build deck at 320px/393px and 200% text, with no nested vertical scroll,
+  no app-region overflow, and 44px controls preserved.
+- Rule of Three: valid three-goal rail; one/zero-goal and onboarding sizing
+  boundaries; 200% text, malformed/completed pin, reload, reduced-motion,
+  first-session, and personal-goal neighbors.
+
+## Verifier findings resolved
+
+- **V-235-001:** state-aware normal-320 sizing removes the pipeline nested
+  scroll and app-region overflow while preserving the large-text rules and
+  existing controls. The 320px/393px simultaneous-goal lane now asserts the
+  no-scroll invariant directly.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck
+npm run lint -- --quiet
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-234-simultaneous-goals.spec.ts --workers=1
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/first-session.spec.ts tests/e2e/round-146-personal-goals.spec.ts tests/e2e/verifier-round-146-personal-goal-boundaries.spec.ts --workers=1
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/command-deck.spec.ts tests/e2e/compact-surfaces.spec.ts tests/e2e/phase-3-density.spec.ts tests/e2e/round-130-visual.spec.ts tests/e2e/round-136-visual-art.spec.ts tests/e2e/verifier-round-042.spec.ts tests/e2e/verifier-round-130-independent.spec.ts tests/e2e/verifier-round-131-theme.spec.ts tests/e2e/verifier-round-138-adversarial.spec.ts --workers=1
+E2E_PORT=4324 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test .agent/verification/round-235-adversarial.spec.ts --config=.agent/verification/round-235-playwright.config.ts --workers=1
+npx vitest run --config .agent/verification/round-234-vitest.config.ts --coverage=false .agent/verification/round-234-pin-completion.test.ts
+npx vitest run --config .agent/verification/round-235-vitest.config.ts --coverage=false .agent/verification/round-235-goal-boundaries.test.ts
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/verifier-round-035.spec.ts --workers=1 --repeat-each=5
+git diff --check
+```
+
+Playwright uses the pinned repository-local `.cache/ms-playwright` browser and
+deterministic loopback Vite server. Focused browser commands require local
+process permission for loopback binding in this sandbox; the escalated runs
+below passed where noted. Canonical `./scripts/verify --profile=development`
+is deferred to the fresh independent Verifier.
+
+## Focused evidence
+
+- `npm run typecheck` — passed.
+- `npm run lint -- --quiet` — passed with zero warnings.
+- Affected retained 320px regression set (command deck, compact surfaces,
+  Phase 3 density, rounds 130/136, verifier rounds 042/130/131/138) — **57/57
+  passed** after the state-aware CSS repair, including normal 320px and the
+  320px large-text pipeline/title cases.
+- Simultaneous-goal browser lane — **4/4 passed** at 320/393px and 200% text,
+  now including explicit `.app-scroll-region` and `.pipeline` no-scroll
+  assertions, malformed/completed pin recovery, Info/Pin keyboard path,
+  reload, and reduced motion. Refreshed screenshots remain at
+  `output/playwright/round-235/simultaneous-goals-320.png`,
+  `output/playwright/round-235/simultaneous-goals-393.png`, and
+  `output/playwright/round-235/simultaneous-goals-320-large.png`.
+- Retained first-session and personal-goal neighbors — **18/18 passed**.
+- Independent V-234 completion probe — **1/1 passed**; V-235 goal-boundary
+  unit probe — **2/2 passed**; the Round-235 adversarial browser probe —
+  **2/2 passed**.
+
+## Round-035 regression investigation
+
+- The historical stale-checkpoint lane was run once (**2/2 passed**) and with
+  `--repeat-each=5` (**7/10 passed; 3 intermittent failures**, all in the
+  stale-checkpoint test). The assertion and test fixtures were not weakened.
+- The failing boundary is a persistence acknowledgement race: the recovery
+  notice is published from the initial restore effect before the Worker `INIT`
+  response has durably written the sanitized initial state. An immediate
+  `localStorage` read can therefore still observe the forged saturated record
+  (`seed: 35102`, `eventSequence: 94`, `runEnding: tutorial-loop`) even though
+  the UI already reports `invalid integrity`; later runs pass after the Worker
+  response persists the reset. This is the same unrelated historical baseline
+  noted by Round 235, not a goal-rail regression. No production recovery code
+  or retained test was changed in this UI-only repair.
+
+## Important architectural decisions
+
+- Normal 320px sizing is selector- and goal-count-aware so first-session and
+  empty-state geometry cannot inherit the midgame rail expansion.
+- The pipeline is rebalanced by removing informational chrome height only;
+  stage hit targets and the fixed no-scroll contract remain untouched.
+
+## Known limitations and risks
+
+- The historical Round-035 stale-checkpoint test remains intermittent under
+  immediate storage inspection; canonical fresh verification should keep that
+  baseline failure visible rather than masking it.
+- Full canonical release verification, WebKit/native checks, hosted
+  publication, and external deployment remain outside this candidate.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` intentionally deferred to the fresh
+  independent Verifier under the sequential protocol.
+- Full release and publication checks intentionally not run.
+
+## Exact candidate handoff
+
+- Candidate SHA: returned separately after commit.
+- Worktree must be clean after commit; parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Current candidate handoff — Round 235 simultaneous-goal completion and glanceability
 
 Implementation base: `0e4a5064cc4214930a997e8d0f012bfd3e640587`. Candidate SHA

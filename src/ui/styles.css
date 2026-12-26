@@ -32343,21 +32343,31 @@ html[data-text-scale="large"]
 }
 
 /* A raw 320px normal-scale Build has room for the live goal row only after
- * the old fixed mission/pipeline budget is rebalanced. Keep the two 44px
- * stage controls intact, give the mission its full compact row, and trim only
- * informational pipeline chrome. The large-text rail keeps its separate
- * 200% budget above. */
+ * the old fixed mission/pipeline budget is rebalanced. Apply the mission
+ * expansion only to non-empty midgame rails so onboarding/empty states retain
+ * their established footprint. Keep the two 44px stage controls intact and
+ * trim only informational pipeline chrome. The large-text rail keeps its
+ * separate 200% budget above. */
 @media (max-width: 350px) and (max-height: 44rem) {
-  html:not([data-text-scale="large"]) .build-content > .mission-card {
-    height: 207px !important;
-    min-height: 207px !important;
-    max-height: 207px !important;
+  html:not([data-text-scale="large"])
+    .build-content
+    > .mission-card:not(.onboarding-mission):not([data-goal-count="0"]) {
+    height: 202px !important;
+    min-height: 202px !important;
+    max-height: 202px !important;
+  }
+
+  html:not([data-text-scale="large"])
+    .build-content
+    > .mission-card:not(.onboarding-mission):not([data-goal-count="0"])
+    > .presentation-toggle {
+    padding-top: 0;
   }
 
   html:not([data-text-scale="large"]) .build-content > .pipeline-panel {
-    height: 168px !important;
-    min-height: 168px !important;
-    max-height: 168px !important;
+    height: 176px !important;
+    min-height: 176px !important;
+    max-height: 176px !important;
   }
 
   html:not([data-text-scale="large"])
@@ -32385,9 +32395,9 @@ html[data-text-scale="large"]
     .build-content
     > .pipeline-panel
     > .pipeline {
-    height: 100px;
-    min-height: 100px;
-    max-height: 100px;
+    height: 108px;
+    min-height: 108px;
+    max-height: 108px;
   }
 
   html:not([data-text-scale="large"])
@@ -32401,9 +32411,24 @@ html[data-text-scale="large"]
     > .pipeline
     > .pipeline-stage-group
     > .pipeline-slot {
-    height: 92px;
-    min-height: 92px;
-    max-height: 92px;
+    height: 100px;
+    min-height: 100px;
+    max-height: 100px;
+  }
+}
+
+/* At 351–496px the three-goal row consumes the height that the empty Build
+ * deck previously left below the pipeline. Keep its 44px stage controls and
+ * dispatch/title rows, but remove only the unused panel tail for a live rail. */
+@media (min-width: 351px) and (max-width: 31rem) and (max-height: 48rem) {
+  html:not([data-text-scale="large"])
+    .build-content:has(
+      > .mission-card:not(.onboarding-mission):not([data-goal-count="0"])
+    )
+    > .pipeline-panel {
+    height: 11.7rem !important;
+    min-height: 0 !important;
+    max-height: 11.7rem !important;
   }
 }
 
