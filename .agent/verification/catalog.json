@@ -2075,6 +2075,18 @@
         ".agent/verification/round-235.md"
       ],
       "note": "The simultaneous-goal rail's raw-320 rebalancing leaves the pipeline with a vertical scroll owner and the fixed app region over its viewport budget, breaking the established no-scroll portrait contract."
+    },
+    {
+      "id": "V-236-001",
+      "match": { "exact": ["V-236-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/styles.css",
+        ".agent/verification/round-236-adversarial.spec.ts",
+        ".agent/verification/round-236.md"
+      ],
+      "note": "The repaired raw-320 panel height is not scoped away from onboarding, so the first-session Build shell overflows by 10px even though zero-goal and one-goal midgame states are bounded."
     }
   ],
   "supersededProbes": [
