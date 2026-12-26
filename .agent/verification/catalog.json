@@ -2232,6 +2232,30 @@
         ".agent/verification/round-241.md"
       ],
       "note": "The personal-record dialog listens for Escape on a non-focusable container. Opening it leaves focus on the trigger outside the dialog, so Escape does not close the visible modal."
+    },
+    {
+      "id": "V-243-001",
+      "match": { "exact": ["V-243-001"] },
+      "status": "active",
+      "requirementId": "M7C-PROFILES-001",
+      "regressionEvidence": [
+        "src/simulation/engine.ts",
+        "src/simulation/verifier-round-243-adversarial.test.ts",
+        ".agent/verification/round-243.md"
+      ],
+      "note": "RESTORE_BUILD trusts membership in unlockedWorkloadIds without validating the workload catalog entry; a hostile unknown workload reaches recalculate and throws instead of rejecting atomically."
+    },
+    {
+      "id": "V-243-002",
+      "match": { "exact": ["V-243-002"] },
+      "status": "active",
+      "requirementId": "M7C-PROFILES-001",
+      "regressionEvidence": [
+        "src/simulation/buildComparison.ts",
+        "src/simulation/verifier-round-243-adversarial.test.ts",
+        ".agent/verification/round-243.md"
+      ],
+      "note": "benchmarkBuild reports projections for a shape-valid duplicate or wrongly ordered topology because canProjectBuild does not enforce buildEligibility's exact topology and duplicate-module checks."
     }
   ],
   "supersededProbes": [
