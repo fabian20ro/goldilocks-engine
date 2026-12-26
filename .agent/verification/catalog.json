@@ -2062,6 +2062,19 @@
         ".agent/DECISIONS.md"
       ],
       "note": "A personal simultaneous-goal pin remains persisted and marked pinned after the target reaches READY NOW, instead of being reconciled as completed under D-155/D-156."
+    },
+    {
+      "id": "V-235-001",
+      "match": { "exact": ["V-235-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/styles.css",
+        "tests/e2e/command-deck.spec.ts",
+        "tests/e2e/compact-surfaces.spec.ts",
+        ".agent/verification/round-235.md"
+      ],
+      "note": "The simultaneous-goal rail's raw-320 rebalancing leaves the pipeline with a vertical scroll owner and the fixed app region over its viewport budget, breaking the established no-scroll portrait contract."
     }
   ],
   "supersededProbes": [
