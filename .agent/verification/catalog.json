@@ -2050,6 +2050,18 @@
         ".agent/verification/round-232.md"
       ],
       "note": "The compact Jobs metric contract hides the retained Cost readout, so the canonical command-deck assertion sees no visible Cost value at 320px or 393px."
+    },
+    {
+      "id": "V-234-001",
+      "match": { "exact": ["V-234-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        ".agent/verification/round-234-pin-completion.test.ts",
+        "src/ui/simultaneousGoals.tsx",
+        ".agent/DECISIONS.md"
+      ],
+      "note": "A personal simultaneous-goal pin remains persisted and marked pinned after the target reaches READY NOW, instead of being reconciled as completed under D-155/D-156."
     }
   ],
   "supersededProbes": [
