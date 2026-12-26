@@ -30,4 +30,24 @@ describe("round 241 performance-history adversarial checks", () => {
 
     expect(recordSettlementPerformance(history, first)).toEqual(history);
   });
+
+  it("keeps duplicate guards scoped to retained event identities", () => {
+    let history = createInitialPerformanceHistory();
+    history = recordSettlementPerformance(
+      history,
+      settlement("evt-one", 1_000),
+    );
+    history = recordSettlementPerformance(
+      history,
+      settlement("evt-two", 2_000),
+    );
+
+    const before = history;
+    expect(
+      recordSettlementPerformance(history, settlement("evt-one", 1_000)),
+    ).toBe(before);
+    expect(
+      recordSettlementPerformance(history, settlement("evt-two", 2_000)),
+    ).toBe(before);
+  });
 });

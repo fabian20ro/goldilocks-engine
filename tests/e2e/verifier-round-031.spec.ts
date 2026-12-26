@@ -12,6 +12,22 @@ type ReplaySnapshot = {
     completedEndingIds?: readonly string[];
     replayCount?: number;
     unlockedDiagnosticIds?: readonly string[];
+    performance?: {
+      runId?: number;
+      totalSettlements?: number;
+      runSettlements?: number;
+      runSuccesses?: number;
+      recent?: readonly unknown[];
+      best?: {
+        net?: unknown;
+        netPerHour?: unknown;
+        deliveriesPerMinute?: unknown;
+        successRate?: unknown;
+      };
+      lastRecord?: unknown;
+      lastSettlementEventId?: string | null;
+      lastSettlementTick?: number | null;
+    };
   };
 };
 
@@ -160,6 +176,22 @@ async function assertScaledPostmortem(
       completedEndingIds: ["tutorial-loop"],
       replayCount: 1,
       unlockedDiagnosticIds: ["decision-history"],
+      performance: {
+        runId: 1,
+        totalSettlements: 0,
+        runSettlements: 0,
+        runSuccesses: 0,
+        recent: [],
+        best: {
+          net: null,
+          netPerHour: null,
+          deliveriesPerMinute: null,
+          successRate: null,
+        },
+        lastRecord: null,
+        lastSettlementEventId: null,
+        lastSettlementTick: null,
+      },
     });
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);

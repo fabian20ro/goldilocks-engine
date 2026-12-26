@@ -148,6 +148,12 @@ test("keeps record glance and Info reachable at 320px with large text after relo
   const card = page.getByTestId("jobs-metric-strip");
   await expect(card).toBeVisible();
   await expect(page.getByTestId("economy-metric-records")).toBeVisible();
+  await expect(page.getByTestId("economy-metric-deliveries")).toContainText(
+    "Delivery",
+  );
+  await expect(page.getByTestId("economy-metric-success")).toContainText(
+    "Success",
+  );
   await expect(page.locator(".economy-info > summary")).toBeVisible();
   await page.screenshot({
     path: "output/playwright/round-241-performance-320-large-dashboard.png",

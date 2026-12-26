@@ -3950,14 +3950,18 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
 - **History boundary:** Twelve recent settlement outcomes provide the compact
   trend. The best records and cumulative observed count live in the optional
   schema-7 `meta.performance` rail, so ledger rotation cannot erase recognition.
-  Malformed or absent legacy memory initializes to an empty record set.
+  Every retained settlement ID is an idempotency key, so an older Worker
+  snapshot cannot append a retained event twice. Malformed or absent legacy
+  memory initializes to an empty record set.
 - **Run boundary:** RESET and PRESTIGE_RESTART preserve personal records and
   recent outcomes while clearing run-local counters and interval anchors. No
   money, equipment, queue, automation, quote, or throughput state crosses a
   fresh run.
 - **Presentation boundary:** Jobs exposes the best-net glance beside the live
-  economy metrics. The PR control opens its own concise fixed record surface
+  economy metrics with the established Delivery and Success labels. The PR
+  control opens its own concise fixed record surface
   with aligned current-versus-best rows and selectable success/failure net bars;
-  Info remains the compact economy explanation, not a second history page. The
+  Info remains the compact economy explanation, not a second history page. A
+  scoped Escape listener closes the surface regardless of current focus. The
   surface stays reachable at 320/393 and large text, with no route or nested
   scroll owner.

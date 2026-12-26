@@ -5383,6 +5383,17 @@ function PerformancePopover({
   onClose: () => void;
   onSelectEntry: (eventId: string) => void;
 }) {
+  useEffect(() => {
+    if (!performanceOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose, performanceOpen]);
+
   if (!performanceOpen) return null;
   return (
     <div
@@ -5391,9 +5402,7 @@ function PerformancePopover({
       aria-modal="true"
       aria-labelledby="performance-popover-title"
       data-testid="performance-popover"
-      onKeyDown={(event) => {
-        if (event.key === "Escape") onClose();
-      }}
+      tabIndex={-1}
     >
       <div className="performance-popover-heading">
         <div>
@@ -5657,7 +5666,7 @@ function JobsMetricStrip({
           onClick={() => setMetric("deliveries")}
           data-testid="economy-metric-deliveries"
         >
-          <span className="eyebrow">Del</span>
+          <span className="eyebrow">Delivery</span>
           <strong
             data-testid={
               metric === "deliveries" ? "economy-dominant-value" : undefined
@@ -5674,7 +5683,7 @@ function JobsMetricStrip({
           onClick={() => setMetric("success-rate")}
           data-testid="economy-metric-success"
         >
-          <span className="eyebrow">Rate</span>
+          <span className="eyebrow">Success</span>
           <strong
             data-testid={
               metric === "success-rate" ? "economy-dominant-value" : undefined
@@ -5682,7 +5691,7 @@ function JobsMetricStrip({
           >
             {metricValue("success-rate")}
           </strong>
-          <small>jobs</small>
+          <small>rate</small>
         </button>
         <button
           type="button"

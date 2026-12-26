@@ -273,7 +273,14 @@ export function recordSettlementPerformance(
     !finite(event.settlementNetChange)
   )
     return history;
-  if (history.lastSettlementEventId === event.id) return history;
+  // Worker snapshots may replay an older retained event after a newer one.
+  // The bounded recent rail is the durable identity set for those events;
+  // checking only the latest ID would append the older event a second time.
+  if (
+    history.lastSettlementEventId === event.id ||
+    history.recent.some((entry) => entry.settlementEventId === event.id)
+  )
+    return history;
 
   const economicNet =
     event.settlementGrossPayout - event.settlementOperatingCost;

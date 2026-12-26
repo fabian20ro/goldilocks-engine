@@ -1,41 +1,44 @@
-# Current candidate handoff — Round 241 personal records and performance history
+# Current candidate handoff — Round 242 personal-record regression repair
 
-Implementation base: `d4da40e4171664c03e362cb6301a929b1f3166f7`. Candidate SHA
+Implementation base: `90601d9d4a11d0111dcc233869e6c3355d1916e9`. Candidate SHA
 is returned separately after commit. Independent Verifier review and publication
 remain pending.
 
 ## Implemented behavior summary
 
-- Engine-owned settlement events update an idempotent, bounded local performance
-  rail. Best net and rolling rates use a comparable three-job current-run
-  window, including failures; no one-pair rate spike is recorded.
-- The rail retains twelve recent success/failure outcomes and survives reload,
-  bounded ledger rotation, RESET, PRESTIGE_RESTART, and offline settlement.
-  Fresh runs clear only run-local counters and anchors; resources, equipment,
-  queues, automation, and quotes still reset. A malformed optional history
-  field resets only that memory rail during a sealed save restore.
-- Jobs adds a compact PR glance beside the live economy dashboard. PR opens its
-  own fixed concise view, with aligned current-versus-best rows for all four
-  metrics, a touch/keyboard-selectable success/failure net bar history, window
-  scope, run scope, and one-event new-record acknowledgement. Existing Info is
-  not used as a second history page.
+- Older retained settlement IDs are now deduplicated, not only the latest ID;
+  replay cannot inflate totals, recent history, or recognition.
+- The live Jobs dashboard restores the established Delivery and Success labels;
+  its Success suffix no longer collides with the primary Jobs route name.
+- The retained fixed-deck geometry contract now covers the authorized PR control
+  (nine controls) and replay acceptance includes the durable empty performance
+  rail without carrying playable resources.
+- The personal-record surface closes on Escape from any focus location through
+  a scoped keyboard listener; normal PR bars remain native buttons for keyboard
+  and touch activation.
 
 ## Plan requirements covered
 
-- D-153/D-154: performance metrics use the same structured settlement events as
-  the live economy dashboard and never infer from purchases or prose.
-- D-161: local records are bounded, deterministic, event-idempotent, use
-  rolling current-run samples, and carry recognition without carrying playable
-  resources.
-- Existing M7C fixed-deck/no-scroll, accessibility, reload, offline, and 320/393
-  presentation boundaries remain in the existing Jobs surface.
-- Rule of Three: real settlement update, malformed/duplicate settlement guard,
-  and reset/reload lifecycle coverage.
+- D-153/D-154: settlement-only metrics and the live dashboard remain aligned.
+- D-161: bounded records remain deterministic, event-idempotent across retained
+  replay, use comparable three-job current-run samples, and carry no resources.
+- M7C fixed-deck/no-scroll, accessible routing, replay, reload, offline, and
+  320/393 presentation contracts remain covered.
+- Rule of Three: normal settlement, retained older-event replay, and keyboard /
+  reload / fixed-deck lifecycle neighbors.
 
 ## Verifier findings resolved
 
-- No unresolved verifier findings. This is a new round built from the accepted
-  Round 240 candidate.
+- **V-241-001:** deduplicate every retained event identity, not only the latest
+  settlement ID.
+- **V-241-002:** restore exact visible Delivery and Success labels.
+- **V-241-003:** replace the `jobs` suffix with `rate` to keep route names
+  unambiguous.
+- **V-241-004:** update the retained geometry contract to assert nine controls
+  and the PR control.
+- **V-241-005:** update replay acceptance to assert the durable empty
+  performance rail and run reset.
+- **V-241-006:** close the record surface on Escape regardless of focus.
 
 ## Setup, startup, and verification commands
 
@@ -48,20 +51,22 @@ npm run lint
 npm run typecheck
 npm run build
 npx vitest run --coverage=false
-E2E_PORT=5425 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-241-performance-history.spec.ts tests/e2e/round-233-economy-layout.spec.ts tests/e2e/round-238-breakpoints.spec.ts tests/e2e/round-218-fixed-deck.spec.ts --workers=1
+npx vitest run --coverage=false src/simulation/performanceHistory.test.ts src/simulation/performanceHistory.round241.adversarial.test.ts src/simulation/saveRecovery.test.ts
+E2E_PORT=5437 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-241-performance-history.spec.ts tests/e2e/verifier-round-241-adversarial.spec.ts tests/e2e/round-231-economy.spec.ts tests/e2e/verifier-round-232-adversarial.spec.ts tests/e2e/verifier-round-031.spec.ts --workers=1
 git diff --check
 ```
 
-Final focused evidence: `format:check`, lint, typecheck, build, and all
-**1,049 unit tests** passed. The retained browser lane passed **21/21** at
-320/393 and large text. The refined performance-only lane passed **2/2** and
-produced
+Focused evidence: format, lint, typecheck, build, and the full unit suite
+**1,051/1,051** passed. The impacted unit lane passed **13/13** and the
+combined retained browser lane passed **37/37**. It covers record modal
+Escape, keyboard bar selection, malformed save recovery, Delivery/Success
+labels, nine-control geometry, replay meta, 320/393 portraits, and 200% text.
+Rendered captures remain at
 `output/playwright/round-241-performance-393-open.png`,
 `output/playwright/round-241-performance-320-large-dashboard.png`, and
 `output/playwright/round-241-performance-320-large.png`. Playwright uses the
 pinned repository-local `.cache/ms-playwright` browser and deterministic
-loopback preview server. The first unprivileged loopback launch was blocked by
-the environment with `EPERM`; the scoped rerun passed.
+loopback preview server; scoped loopback permission was required.
 
 ## Important architectural decisions
 
@@ -71,10 +76,10 @@ the environment with `EPERM`; the scoped rerun passed.
 - Recognition uses economic net (gross payout minus configured operating cost),
   while the existing cash ledger remains untouched. Rolling rates use the
   first/last tick of the last three current-run settlements and never use
-  wall-clock idle time.
+  wall-clock idle time. Retained IDs are the bounded replay identity set.
 - The visible PR card is a fourth compact metric tab. It opens a fixed modal-like
-  record surface directly, so history remains concise and does not append under
-  Info or create a new route/scroll owner.
+  record surface directly; its Escape listener is active only while that
+  surface is open.
 
 ## Known limitations and risks
 

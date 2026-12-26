@@ -91,7 +91,10 @@ test.describe("round 232 independent adversarial boundaries", () => {
           };
         });
       });
-      expect(geometry).toHaveLength(8);
+      expect(geometry).toHaveLength(9);
+      expect(geometry.map((control) => control.label)).toEqual(
+        expect.arrayContaining([expect.stringContaining("PR")]),
+      );
       for (const control of geometry) {
         expect(control.width, control.label).toBeGreaterThanOrEqual(44);
         expect(control.height, control.label).toBeGreaterThanOrEqual(44);
