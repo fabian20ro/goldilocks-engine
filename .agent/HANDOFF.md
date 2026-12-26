@@ -1,15 +1,15 @@
 # Current candidate handoff — Round 234 simultaneous goals
 
-Implementation base: `63ce4718098aca1246ce88e1c84541f64ec17832`. Candidate SHA:
-`097376911b562496b89fff523bc2ba13c00ab0fe`. Independent Verifier review and
+Implementation base: `1b0faa80104768083fa9921ffa332b85dcd0f84e`. Candidate SHA is
+returned separately with this handoff. Independent Verifier review and
 publication remain pending.
 
 ## Implemented behavior summary
 
-- Adds a compact `Near-term goals` rail inside the existing Build objective
-  surface. It renders at most three distinct, state-derived cards together:
-  selected personal target, active/queued Job progress, active Research run,
-  active long project, or a visible prestige evidence goal.
+- Adds a compact `Near-term goals` rail as a separate full-width row inside the
+  existing Build mission card. It renders at most three distinct, state-derived
+  cards together: selected personal target, active/queued Job progress, active
+  Research run, active long project, or a visible prestige evidence goal.
 - Keeps first-session presentation unchanged: while the finite onboarding guide
   is active, the new rail is absent and the existing single actionable handoff
   remains the only objective.
@@ -17,21 +17,28 @@ publication remain pending.
   exact target, bottleneck, ETA status, and concrete next action; Pin/Unpin is a
   native keyboard/touch-safe control. Malformed, stale, owned, or completed
   pins reconcile without touching the simulation save.
-- Uses existing personal-goal funding forecasts, active task progress, research
-  elapsed duration, and project/lesson progress. Numeric ETA is withheld for
-  idle, paused, blocked, queued-without-active-task, evidence-only, and
-  evening-based work; selected 1×/4× speed changes wall ETA only when safe.
-- Shortens compact card titles while retaining full target names in Info. CSS
-  keeps the rail inside the fixed 320/393px deck at normal and 200% text,
-  reduced motion, and existing bottom navigation; no new page or scroll owner.
+- Uses existing personal-goal funding forecasts, locked Job quotes, the 0.78×
+  parallel-lane factor, Auto Routing setup state, the engine's pure Research
+  progress-rate helper, and project/lesson progress. Numeric ETA is withheld
+  for idle, paused, blocked, queued-without-active-task, evidence-only, and
+  evening-based work; selected 1×/4× speed changes wall ETA before concise
+  seconds/minutes formatting only when safe.
+- Shortens compact card titles while retaining full target names in Info. Full
+  target names, bottleneck, and concrete action stay in the tap/keyboard Info
+  disclosure. Pinned targets are versioned, dynamic personal pins clear when
+  owned/replaced, raw `personal` pins are rejected, and an investment focus is
+  the fallback when no personal target remains. CSS keeps the rail inside the
+  fixed 320/393px deck at normal and 200% text, reduced motion, and existing
+  bottom navigation; no new page or scroll owner.
 
 ## Plan requirements covered
 
 - Plan §§7, 10, 20, and 27: progressive disclosure, compact fixed Build deck,
   visible progress, truthful bottleneck/action detail, no duplicate primary
   page, and retained bottom navigation.
-- D-155: UI-only simultaneous-goal selection/pin, stable prioritization, no
-  locked spoilers, safe persistence/reconciliation, and honest ETA semantics.
+- D-155/D-156: UI-only simultaneous-goal selection/pin, stable prioritization,
+  no locked spoilers, safe persistence/reconciliation, engine-aligned ETA
+  semantics, and full-width mission geometry.
 - Rule of Three: normal midgame with three goals, malformed/idle/paused and
   completion boundaries, plus reload/reduced-motion/200% and retained fixed
   deck neighbors.
@@ -51,8 +58,8 @@ npm run typecheck
 npm run lint -- --max-warnings 0
 npx vitest run --coverage=false src/ui/simultaneousGoals.test.ts src/ui/personalGoals.test.ts src/ui/firstSessionPresentation.test.ts src/ui/openingRun.test.ts src/ui/progressionDisclosure.test.ts src/ui/economyDashboard.test.ts
 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-234-simultaneous-goals.spec.ts --workers=1
-PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-138-workshop-stages.spec.ts --workers=1
-PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/verifier-round-128-independent.spec.ts tests/e2e/round-130-visual.spec.ts tests/e2e/round-133-minimal-info.spec.ts tests/e2e/round-136-visual-art.spec.ts tests/e2e/round-137-status.spec.ts tests/e2e/round-138-workshop-stages.spec.ts tests/e2e/round-146-personal-goals.spec.ts tests/e2e/verifier-round-147-personal-goal-boundaries.spec.ts tests/e2e/verifier-round-214-progression.spec.ts tests/e2e/verifier-round-217-adversarial.spec.ts tests/e2e/verifier-round-222-adversarial.spec.ts --workers=1
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-138-workshop-stages.spec.ts tests/e2e/verifier-round-136-independent.spec.ts tests/e2e/verifier-round-137-adversarial.spec.ts tests/e2e/verifier-round-138-adversarial.spec.ts --workers=1
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/verifier-round-128-independent.spec.ts tests/e2e/round-130-visual.spec.ts tests/e2e/verifier-round-130-independent.spec.ts tests/e2e/round-133-minimal-info.spec.ts tests/e2e/verifier-round-133-independent.spec.ts tests/e2e/round-136-visual-art.spec.ts tests/e2e/round-137-status.spec.ts tests/e2e/round-138-workshop-stages.spec.ts tests/e2e/round-146-personal-goals.spec.ts tests/e2e/verifier-round-146-personal-goal-boundaries.spec.ts tests/e2e/verifier-round-214-progression.spec.ts tests/e2e/round-217-pipeline-impact.spec.ts tests/e2e/verifier-round-217-adversarial.spec.ts tests/e2e/round-222-opening-run.spec.ts tests/e2e/verifier-round-222-adversarial.spec.ts tests/e2e/first-session.spec.ts --workers=1
 git diff --check
 ```
 
@@ -65,20 +72,22 @@ gate is intentionally deferred to the fresh independent Verifier.
 ## Focused evidence
 
 - `npm run typecheck` — passed.
-- Simultaneous-goal unit suite — **5/5 passed**; personal goals,
-  first-session, opening-run, progression, and economy units — **33/33 passed**.
+- Focused UI unit suites — **39/39 passed** across simultaneous goals,
+  personal goals, first-session presentation, opening run, progression
+  disclosure, and economy dashboard; the simultaneous/personal subset is
+  **16/16** after the subsecond forecast case.
 - An initial `npm test -- --run src/ui/simultaneousGoals.test.ts` invocation ran
   its four tests successfully but exited non-zero because the narrowed run
   cannot satisfy the repository-wide coverage thresholds; the focused
   `--coverage=false` command above is the retained unit evidence.
 - New browser lane — **3/3 passed** at 320/393px, normal/200% text, keyboard
-  Info/Pin, reload persistence, malformed pin reconciliation, reduced motion,
-  and containment. Screenshot inspected:
-  `output/playwright/round-234/simultaneous-goals-midgame.png`.
-- Retained regression lane — **39/39 passed** after compacting the goal rail,
-  including 128/130/133/136/137/138/146/147/214/217/222.
-- Additional isolated Round 138 workshop lane — **2/2 passed**, proving the
-  new strip does not reintroduce the previously fixed zero-scroll overflow.
+  Info/Pin, reload persistence, malformed/raw-pin reconciliation, reduced
+  motion, essential-text containment, and no horizontal overflow. Inspected
+  screenshots: `output/playwright/round-234/simultaneous-goals-midgame.png` and
+  `output/playwright/round-234/simultaneous-goals-320-large.png`.
+- Retained regression lanes — **73/73 passed**, mapping 128/130/133/136/137/
+  138/146/214/217/222 and first-session after the full-width row and 200%
+  stage-selector adjustments.
 
 ## Important architectural decisions
 
@@ -88,10 +97,11 @@ gate is intentionally deferred to the fresh independent Verifier.
 - The pin is a versioned localStorage preference separate from the durable save.
   App-level reconciliation removes a pin when its candidate is no longer live;
   storage exceptions leave the run operable.
-- The compact rail lives in the first existing mission-card column. Short card
-  titles save width; full target name, bottleneck, and action are available in
-  the Info disclosure. Existing `personalGoal` remains the financial selection
-  source of truth.
+- The compact rail spans both existing mission-card columns as a separate row.
+  Short card titles save width; full target name, bottleneck, and action are
+  available in the Info disclosure. Existing `personalGoal` remains the
+  financial selection source of truth. At 200% text, goal-count-aware mission
+  sizing and explicit 44px stage touch geometry preserve the fixed deck.
 
 ## Known limitations and risks
 
@@ -109,7 +119,7 @@ gate is intentionally deferred to the fresh independent Verifier.
 
 ## Exact candidate handoff
 
-- Candidate SHA: `097376911b562496b89fff523bc2ba13c00ab0fe`.
+- Candidate SHA: returned separately after commit.
 - Worktree must be clean after commit; parent Orchestrator receives the exact
   SHA and focused command results directly.
 

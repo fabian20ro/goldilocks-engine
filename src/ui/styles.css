@@ -3094,10 +3094,11 @@ body {
 
 .simultaneous-goals {
   display: grid;
+  grid-column: 1 / -1;
   min-width: 0;
-  gap: 0.2rem;
-  margin-top: 0.2rem;
-  padding-top: 0.2rem;
+  gap: 0.1rem;
+  margin-top: 0;
+  padding-top: 0;
   border-top: 1px solid #40536d;
 }
 
@@ -3126,10 +3127,10 @@ body {
 .simultaneous-goal {
   display: grid;
   min-width: 0;
-  min-height: 3.6rem;
+  min-height: 3.2rem;
   align-content: start;
   gap: 0.1rem;
-  padding: 0.25rem;
+  padding: 0.2rem;
   border: 1px solid #536a84;
   border-radius: 0.35rem;
   background: #101b2c;
@@ -3151,28 +3152,27 @@ body {
 }
 
 .simultaneous-goal-label {
-  overflow: hidden;
+  overflow: visible;
   color: var(--cyan);
   font-family: "SFMono-Regular", Consolas, monospace;
   font-size: 0.42rem;
   font-weight: 800;
   letter-spacing: 0.06em;
-  text-overflow: ellipsis;
+  text-overflow: clip;
   text-transform: uppercase;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .simultaneous-goal strong {
-  display: -webkit-box;
-  overflow: hidden;
+  display: block;
+  overflow: visible;
   min-width: 0;
   margin: 0;
   color: var(--ink-strong);
   font-size: 0.58rem;
   line-height: 1.15;
   overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
 
 .simultaneous-goal-progress {
@@ -3196,15 +3196,16 @@ body {
 
 .simultaneous-goal small,
 .simultaneous-goal em {
-  overflow: hidden;
+  overflow: visible;
   min-width: 0;
   color: var(--muted);
   font-family: "SFMono-Regular", Consolas, monospace;
   font-size: 0.42rem;
   font-style: normal;
   line-height: 1.15;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .simultaneous-goal em {
@@ -32171,5 +32172,156 @@ html[data-text-scale="large"]
     > button.owned-action {
     grid-column: 2;
     grid-row: 3;
+  }
+}
+
+/* Simultaneous goals are a full-width mission row. Keep that row legible at
+ * 200% text without reopening the fixed 320px command deck. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  html[data-text-scale="large"]
+    .build-content
+    > .mission-card:not(.onboarding-mission) {
+    grid-template-rows: minmax(0, 1fr) 44px auto;
+    flex-basis: 192px;
+    height: 192px;
+    min-height: 192px;
+    max-height: 192px;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .mission-card:not(.onboarding-mission)[data-goal-count="1"] {
+    flex-basis: 144px;
+    height: 144px;
+    min-height: 144px;
+    max-height: 144px;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .mission-card:not(.onboarding-mission)[data-goal-count="2"] {
+    flex-basis: 180px;
+    height: 180px;
+    min-height: 180px;
+    max-height: 180px;
+  }
+
+  html[data-text-scale="large"] .build-content .simultaneous-goals {
+    gap: 3px;
+    margin-top: 0;
+    padding-top: 3px;
+  }
+
+  html[data-text-scale="large"] .build-content .simultaneous-goals-grid {
+    gap: 3px;
+  }
+
+  html[data-text-scale="large"] .build-content .simultaneous-goal {
+    min-height: 64px;
+    gap: 2px;
+    padding: 4px;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .mission-card[data-goal-count="1"]
+    .simultaneous-goals-heading {
+    display: none;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .mission-card[data-goal-count="1"]
+    .simultaneous-goal {
+    min-height: 46px;
+    gap: 0;
+    padding: 2px;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .mission-card[data-goal-count="1"]
+    .simultaneous-goal-label {
+    font-size: 7px;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .mission-card[data-goal-count="1"]
+    .simultaneous-goal
+    strong {
+    font-size: 10px;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .mission-card[data-goal-count="1"]
+    .simultaneous-goal
+    small,
+  html[data-text-scale="large"]
+    .build-content
+    > .mission-card[data-goal-count="1"]
+    .simultaneous-goal
+    em {
+    font-size: 7px;
+  }
+
+  html[data-text-scale="large"] .build-content .simultaneous-goal-label {
+    font-size: 8px;
+    line-height: 1;
+  }
+
+  html[data-text-scale="large"] .build-content .simultaneous-goal strong {
+    font-size: 12px;
+    line-height: 1.05;
+  }
+
+  html[data-text-scale="large"] .build-content .simultaneous-goal-progress {
+    height: 4px;
+  }
+
+  html[data-text-scale="large"] .build-content .simultaneous-goal small,
+  html[data-text-scale="large"] .build-content .simultaneous-goal em {
+    font-size: 8px;
+    line-height: 1.05;
+  }
+}
+
+/* Keep stage selectors at their 44px touch target at 200%; rem-sized legacy
+ * rows otherwise turn them into 88px controls that fall below the fixed nav. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  html[data-text-scale="large"]
+    .build-content
+    > .pipeline-panel
+    .pipeline-slot {
+    grid-template-rows: 44px 68px;
+    height: 120px;
+    min-height: 120px;
+    max-height: 120px;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .pipeline-panel
+    .pipeline-slot
+    .slot-meta,
+  html[data-text-scale="large"]
+    .build-content
+    > .pipeline-panel
+    .pipeline-slot
+    .stage-select {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .pipeline-panel
+    .pipeline-slot
+    .module-card {
+    height: 68px;
+    min-height: 68px;
+    max-height: 68px;
   }
 }

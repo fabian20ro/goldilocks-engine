@@ -196,7 +196,7 @@ function estimateEtaMinutes(
     forecastTask(workloadId, quote.grossQuote);
   }
   if (money < state.resources.money + remaining) return null;
-  return Math.ceil(minutes * 10) / 10;
+  return minutes;
 }
 
 function etaLabel(
@@ -215,9 +215,12 @@ function etaLabel(
   )
     return "IDLE · queue work to fund";
   if (etaMinutes === null) return "NO SAFE ROUTE NOW";
-  const totalMinutes = Math.max(0.1, Math.round(etaMinutes * 10) / 10);
-  const wallMinutes = Math.max(0.1, totalMinutes / safeTimeSpeed(timeSpeed));
+  const totalMinutes = etaMinutes;
+  const wallMinutes = totalMinutes / safeTimeSpeed(timeSpeed);
   const formatDuration = (minutesValue: number) => {
+    const seconds = Math.max(0, minutesValue * 60);
+    if (seconds < 1) return "<1s";
+    if (seconds < 60) return `${Math.max(1, Math.round(seconds))}s`;
     const hours = Math.floor(minutesValue / 60);
     const minutes = Math.round((minutesValue % 60) * 10) / 10;
     return hours
@@ -358,8 +361,7 @@ export function personalGoalOptions(
         benefitDetail: `${item.description} · ${item.throughput}/m · ${Math.round(item.reliability * 100)}% reliability`,
         tradeoffDetail: `${item.memory} GB memory · ${formatCompactCurrency(item.costPerJob)} per job`,
         etaMinutes: eta,
-        etaWallMinutes:
-          eta === null ? null : Math.ceil((eta / selectedTimeSpeed) * 10) / 10,
+        etaWallMinutes: eta === null ? null : eta / selectedTimeSpeed,
         etaLabel: selected
           ? etaLabel(state, values.remaining, eta, selectedTimeSpeed)
           : "SELECT TO PREVIEW ETA",
@@ -406,8 +408,7 @@ export function personalGoalOptions(
         benefitDetail: `${item.description} · ${item.compute} CU · ${item.memory} GB memory`,
         tradeoffDetail: `${item.watts} W · ${Math.round(item.reliability * 100)}% reliability · ${formatCompactCurrency(item.maintenance)} maintenance`,
         etaMinutes: eta,
-        etaWallMinutes:
-          eta === null ? null : Math.ceil((eta / selectedTimeSpeed) * 10) / 10,
+        etaWallMinutes: eta === null ? null : eta / selectedTimeSpeed,
         etaLabel: locked
           ? "LOCKED BY RUN AGE"
           : selected
@@ -454,9 +455,7 @@ export function personalGoalOptions(
     tradeoffDetail: expansion.tradeoff,
     etaMinutes: expansionEta,
     etaWallMinutes:
-      expansionEta === null
-        ? null
-        : Math.ceil((expansionEta / selectedTimeSpeed) * 10) / 10,
+      expansionEta === null ? null : expansionEta / selectedTimeSpeed,
     etaLabel: expansionSelected
       ? etaLabel(
           state,

@@ -166,8 +166,9 @@ describe("personal savings goals", () => {
     );
     expect(normal?.etaMinutes).not.toBeNull();
     expect(accelerated?.etaMinutes).toBe(normal?.etaMinutes);
-    expect(accelerated?.etaWallMinutes).toBe(
-      Math.ceil(((normal?.etaMinutes ?? 0) / 4) * 10) / 10,
+    expect(accelerated?.etaWallMinutes).toBeCloseTo(
+      (normal?.etaMinutes ?? 0) / 4,
+      10,
     );
     expect(accelerated?.etaLabel).toContain("@4×");
     expect(accelerated?.etaLabel).toContain("sim expected");
@@ -192,6 +193,34 @@ describe("personal savings goals", () => {
       personalGoalOption(repriced, "module:adaptive-context", undefined, 1)
         ?.etaMinutes,
     ).toBeLessThan(normal?.etaMinutes ?? 0);
+  });
+
+  it("boundary: formats subsecond funding forecasts as seconds instead of 0.1m", () => {
+    const initial = createEstablishedScenarioState(146_003);
+    const target = personalGoalOption(initial, "module:adaptive-context");
+    const queued = applyCommand(initial, { type: "QUEUE_JOBS", count: 1 });
+    const almostDone = {
+      ...queued,
+      resources: {
+        ...queued.resources,
+        money: (target?.cost ?? 1) - 0.0001,
+      },
+      jobs: {
+        ...queued.jobs,
+        activeTask: queued.jobs.waitingTasks[0]
+          ? { ...queued.jobs.waitingTasks[0], progress: 0.99999 }
+          : null,
+        waitingTasks: [],
+      },
+    };
+    const goal = personalGoalOption(
+      almostDone,
+      "module:adaptive-context",
+      undefined,
+      1,
+    );
+    expect(goal?.etaLabel).toMatch(/(?:<1s|\ds)/u);
+    expect(goal?.etaLabel).not.toContain("0.1m");
   });
 
   it("lifecycle: malformed or storage-failed preferences never alter the save", () => {

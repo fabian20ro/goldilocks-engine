@@ -1,12 +1,20 @@
 /* eslint-disable react-refresh/only-export-components -- stable presenter selectors intentionally share the goal renderer. */
 import { useEffect, useRef, useState } from "react";
-import { calculateMetrics, getWorkloadQuote } from "../simulation/engine";
+import {
+  calculateMetrics,
+  researchProgressHoursForElapsedSeconds,
+} from "../simulation/engine";
 import { getWorkload } from "../simulation/catalog";
 import { prestigeReadiness } from "../simulation/prestige";
 import { findLongProject, longProjectRecord } from "../simulation/longProjects";
 import { researchProjects } from "../simulation/researchCatalog";
 import type { SimulationState } from "../simulation/types";
 import {
+  investmentFocusOptions,
+  type InvestmentFocusId,
+} from "./investmentFocus";
+import {
+  isPersonalGoalId,
   personalGoalOption,
   type PersonalGoalId,
   type PersonalGoalOption,
@@ -19,7 +27,12 @@ export type SimultaneousGoalId =
   | "job"
   | "research"
   | "project"
-  | "prestige";
+  | "prestige"
+  | "investment";
+
+export type SimultaneousGoalPin =
+  | Exclude<SimultaneousGoalId, "personal">
+  | `personal:${PersonalGoalId}`;
 
 export interface SimultaneousGoal {
   id: SimultaneousGoalId;
@@ -34,6 +47,7 @@ export interface SimultaneousGoal {
   actionLabel: string;
   complete: boolean;
   pinned: boolean;
+  pinId: SimultaneousGoalPin;
 }
 
 const SUPPORTED_SPEEDS = [1, 4, 16, 64] as const;
@@ -55,12 +69,32 @@ function compactGoalTitle(value: string): string {
   return value.split(/\s+/u)[0] ?? value.slice(0, 14);
 }
 
+function pinForGoal(
+  goalId: SimultaneousGoalId,
+  personalGoalId?: PersonalGoalId,
+): SimultaneousGoalPin | null {
+  if (goalId === "personal")
+    return personalGoalId ? `personal:${personalGoalId}` : null;
+  return goalId;
+}
+
+function pinMatches(
+  pin: SimultaneousGoalPin | null,
+  goalId: SimultaneousGoalId,
+  personalGoalId?: PersonalGoalId,
+): boolean {
+  return pin !== null && pin === pinForGoal(goalId, personalGoalId);
+}
+
 function safePersonalEta(option: PersonalGoalOption): number | null {
   if (/^(?:IDLE|PAUSED|NO SAFE ROUTE)/u.test(option.etaLabel)) return null;
   return option.etaWallMinutes;
 }
 
 function formatDuration(minutes: number): string {
+  const seconds = Math.max(0, minutes * 60);
+  if (seconds < 1) return "<1s";
+  if (seconds < 60) return `${Math.max(1, Math.round(seconds))}s`;
   if (minutes >= 60) {
     const hours = Math.floor(minutes / 60);
     const remainder = Math.round((minutes % 60) * 10) / 10;
@@ -77,7 +111,8 @@ function etaLabel(
 ): string {
   if (paused) return "PAUSED · resume to advance";
   if (minutes === null) return idleLabel;
-  const sim = Math.max(0.1, Math.round(minutes * 10) / 10);
+  if (minutes <= 0) return "READY NOW";
+  const sim = minutes;
   const wall = sim / safeSpeed(speed);
   return safeSpeed(speed) === 1
     ? `≈ ${formatDuration(wall)} expected`
@@ -94,10 +129,10 @@ function personalGoalCard(
     label: pinned ? "PINNED TARGET" : "PERSONAL GOAL",
     title: compactGoalTitle(option.targetName),
     progress: clamp(option.fundedPercent / 100),
-    progressLabel: `${Math.round(option.fundedPercent)}% funded · ${option.remaining.toFixed(2)} left`,
-    etaLabel: option.etaLabel,
+    progressLabel: `${Math.round(option.fundedPercent)}% · ${option.remaining.toFixed(2)} left`,
+    etaLabel: option.etaLabel.replace("current work", "continued queue"),
     etaMinutes: safePersonalEta(option),
-    detail: `${option.targetName}. ${option.benefitDetail}. Tradeoff: ${option.tradeoffDetail}.`,
+    detail: `${option.targetName}. ${option.benefitDetail}. Tradeoff: ${option.tradeoffDetail}. If an ETA is shown, it assumes the current queue continues; future work is not reserved.`,
     bottleneck: option.ready
       ? "Ready to buy or place."
       : option.etaLabel.startsWith("IDLE")
@@ -108,6 +143,7 @@ function personalGoalCard(
     actionLabel: option.ready ? "Buy or place it" : "Queue profitable work",
     complete: option.ready,
     pinned,
+    pinId: pinForGoal("personal", option.id)!,
   };
 }
 
@@ -116,17 +152,43 @@ function jobCard(
   speed: number,
   pinned: boolean,
 ): SimultaneousGoal | null {
-  const task = state.jobs.activeTask;
+  const task = state.jobs.activeTask ?? state.jobs.parallelTask ?? null;
+  const parallelOnly = state.jobs.activeTask === null && task !== null;
+  const setup = state.autoRouting?.setupRemainingSeconds ?? 0;
   const queued =
     (task ? 1 : 0) +
-    (state.jobs.parallelTask ? 1 : 0) +
+    (state.jobs.parallelTask && state.jobs.activeTask ? 1 : 0) +
     state.jobs.waitingTasks.length;
   if (!task && queued === 0 && state.jobs.queued === 0) return null;
+  if (setup > 0) {
+    const workload = task ? getWorkload(task.workloadId) : null;
+    const progress = task ? clamp(task.progress) : 0;
+    return {
+      id: "job",
+      label: "WORK QUEUE",
+      title: workload
+        ? `${compactGoalTitle(workload.name)} · setup`
+        : `${state.jobs.queued || queued} queued`,
+      progress,
+      progressLabel: task
+        ? `${Math.round(progress * 100)}% · setup blocks delivery`
+        : "waiting for route setup",
+      etaLabel: `ROUTE SETUP · ${setup.toFixed(1)}s`,
+      etaMinutes: null,
+      detail:
+        "Auto Routing is still setting up; the queue is blocked and no running ETA is honest until setup completes.",
+      bottleneck: "Auto Routing setup",
+      actionLabel: "Open Jobs to inspect the route",
+      complete: false,
+      pinned,
+      pinId: "job",
+    };
+  }
   if (!task) {
     return {
       id: "job",
       label: "WORK QUEUE",
-      title: `${state.jobs.queued || queued} job${(state.jobs.queued || queued) === 1 ? "" : "s"} queued`,
+      title: `${state.jobs.queued || queued} queued`,
       progress: 0,
       progressLabel: "waiting for a worker",
       etaLabel: state.jobs.paused
@@ -139,22 +201,25 @@ function jobCard(
       actionLabel: "Open Jobs and resume or inspect the queue",
       complete: false,
       pinned,
+      pinId: "job",
     };
   }
   const workload = getWorkload(task.workloadId);
   const metrics = calculateMetrics({ ...state, workloadId: task.workloadId });
   const progress = clamp(task.progress);
+  const parallelSpeedFactor = state.jobs.parallelTask ? 0.78 : 1;
   const remainingMinutes =
     metrics.throughputPerMinute > 0
-      ? ((1 - progress) / metrics.throughputPerMinute) * 1
+      ? (1 - progress) / (metrics.throughputPerMinute * parallelSpeedFactor)
       : null;
-  const quote = getWorkloadQuote(state, task.workloadId);
   return {
     id: "job",
     label: "ACTIVE JOB",
-    title: compactGoalTitle(workload.name),
+    title: parallelOnly
+      ? `${compactGoalTitle(workload.name)} · lane 2`
+      : compactGoalTitle(workload.name),
     progress,
-    progressLabel: `${Math.round(progress * 100)}% through delivery`,
+    progressLabel: `${Math.round(progress * 100)}% done`,
     etaLabel: etaLabel(
       remainingMinutes,
       speed,
@@ -165,13 +230,14 @@ function jobCard(
       remainingMinutes === null || state.jobs.paused
         ? null
         : remainingMinutes / safeSpeed(speed),
-    detail: `${workload.name}. ${quote.grossQuote.toFixed(2)} gross is locked for this task. ${metrics.dominantBottleneck} is the current pipeline bottleneck.`,
+    detail: `${workload.name}. ${task.lockedGrossQuote.toFixed(2)} gross is locked for this task. ${metrics.dominantBottleneck} is the current pipeline bottleneck.${parallelSpeedFactor < 1 ? " Parallel processing applies a 0.78× lane factor." : ""}`,
     bottleneck: metrics.dominantBottleneck,
     actionLabel: state.jobs.paused
       ? "Open Jobs and resume"
       : "Open Jobs to inspect delivery",
     complete: progress >= 1,
     pinned,
+    pinId: "job",
   };
 }
 
@@ -187,8 +253,16 @@ function researchCard(
   const progress = clamp(
     active.elapsedHours / Math.max(0.01, active.expectedDurationHours),
   );
+  const progressHoursPerSecond = researchProgressHoursForElapsedSeconds(
+    state,
+    1,
+  );
   const remainingMinutes =
-    Math.max(0, active.expectedDurationHours - active.elapsedHours) * 60;
+    progressHoursPerSecond > 0
+      ? Math.max(0, active.expectedDurationHours - active.elapsedHours) /
+        progressHoursPerSecond /
+        60
+      : null;
   return {
     id: "research",
     label: "RESEARCH RUN",
@@ -198,14 +272,9 @@ function researchCard(
     etaLabel:
       progress >= 1
         ? "READY · resolve result"
-        : etaLabel(
-            remainingMinutes,
-            speed,
-            state.jobs.paused,
-            "NO SAFE ROUTE NOW",
-          ),
+        : etaLabel(remainingMinutes, speed, false, "NO SAFE ROUTE NOW"),
     etaMinutes:
-      progress >= 1 || state.jobs.paused
+      progress >= 1 || remainingMinutes === null
         ? progress >= 1
           ? 0
           : null
@@ -215,6 +284,7 @@ function researchCard(
     actionLabel: "Open Research to inspect the run",
     complete: progress >= 1,
     pinned,
+    pinId: "research",
   };
 }
 
@@ -246,6 +316,43 @@ function projectCard(
     actionLabel: "Open Career to plan the next evening",
     complete: record.status === "ready" || record.status === "completed",
     pinned,
+    pinId: "project",
+  };
+}
+
+function investmentCard(
+  state: SimulationState,
+  focusId: InvestmentFocusId,
+  speed: number,
+  pinned: boolean,
+): SimultaneousGoal | null {
+  const option = investmentFocusOptions(state).find(
+    (item) => item.id === focusId,
+  );
+  if (!option || option.achieved) return null;
+  const targetId =
+    option.id === "expand-pipeline"
+      ? ("expansion:workstation-expansion-i" as PersonalGoalId)
+      : ("hardware:used-gpu" as PersonalGoalId);
+  const forecast = personalGoalOption(state, targetId, undefined, speed);
+  return {
+    id: "investment",
+    label: "INVESTMENT FOCUS",
+    title: compactGoalTitle(option.targetName),
+    progress: clamp(option.fundedPercent / 100),
+    progressLabel: `${Math.round(option.fundedPercent)}% · ${option.remainingCost.toFixed(2)} left`,
+    etaLabel: forecast
+      ? forecast.etaLabel.replace("current work", "continued queue")
+      : "IDLE · queue work to fund",
+    etaMinutes: forecast ? safePersonalEta(forecast) : null,
+    detail: `${option.targetName}. ${option.summary} ${option.consequence} If an ETA is shown, it assumes the current queue continues; future work is not reserved.`,
+    bottleneck: option.ready
+      ? "Ready for the explicit Upgrades action."
+      : option.nextAction,
+    actionLabel: option.nextAction,
+    complete: option.ready,
+    pinned,
+    pinId: "investment",
   };
 }
 
@@ -279,6 +386,7 @@ function prestigeCard(
       actionLabel: "Open Career to build the lesson",
       complete: false,
       pinned,
+      pinId: "prestige",
     };
   }
   const checks = [
@@ -303,28 +411,40 @@ function prestigeCard(
     actionLabel: "Open Career to inspect the gates",
     complete: false,
     pinned,
+    pinId: "prestige",
   };
 }
 
 export function isSimultaneousGoalId(
   value: unknown,
 ): value is SimultaneousGoalId {
-  return ["personal", "job", "research", "project", "prestige"].includes(
+  return ["job", "research", "project", "prestige", "investment"].includes(
     value as string,
   );
 }
 
-export function loadSimultaneousGoalPin(): SimultaneousGoalId | null {
+export function isSimultaneousGoalPin(
+  value: unknown,
+): value is SimultaneousGoalPin {
+  if (isSimultaneousGoalId(value)) return true;
+  return (
+    typeof value === "string" &&
+    value.startsWith("personal:") &&
+    isPersonalGoalId(value.slice("personal:".length))
+  );
+}
+
+export function loadSimultaneousGoalPin(): SimultaneousGoalPin | null {
   try {
     const value = localStorage.getItem(SIMULTANEOUS_GOAL_PIN_KEY);
-    return isSimultaneousGoalId(value) ? value : null;
+    return isSimultaneousGoalPin(value) ? value : null;
   } catch {
     return null;
   }
 }
 
 export function persistSimultaneousGoalPin(
-  goal: SimultaneousGoalId | null,
+  goal: SimultaneousGoalPin | null,
 ): void {
   try {
     if (goal === null) localStorage.removeItem(SIMULTANEOUS_GOAL_PIN_KEY);
@@ -338,19 +458,34 @@ export function selectSimultaneousGoals(
   state: SimulationState,
   personalGoalId: PersonalGoalId | null,
   timeSpeed: number,
-  pinnedGoalId: SimultaneousGoalId | null = null,
+  pinnedGoalId: SimultaneousGoalPin | null = null,
   onboardingActive = false,
+  investmentFocusId: InvestmentFocusId | null = null,
 ): readonly SimultaneousGoal[] {
   if (onboardingActive) return [];
   const personal = personalGoalId
     ? personalGoalOption(state, personalGoalId, undefined, timeSpeed)
     : null;
+  const personalCard = personal
+    ? personalGoalCard(
+        personal,
+        pinMatches(pinnedGoalId, "personal", personalGoalId ?? undefined),
+      )
+    : null;
   const candidates = [
-    personal ? personalGoalCard(personal, pinnedGoalId === "personal") : null,
-    jobCard(state, timeSpeed, pinnedGoalId === "job"),
-    researchCard(state, timeSpeed, pinnedGoalId === "research"),
-    projectCard(state, pinnedGoalId === "project"),
-    prestigeCard(state, pinnedGoalId === "prestige"),
+    personalCard,
+    !personalCard && investmentFocusId
+      ? investmentCard(
+          state,
+          investmentFocusId,
+          timeSpeed,
+          pinMatches(pinnedGoalId, "investment"),
+        )
+      : null,
+    jobCard(state, timeSpeed, pinMatches(pinnedGoalId, "job")),
+    researchCard(state, timeSpeed, pinMatches(pinnedGoalId, "research")),
+    projectCard(state, pinMatches(pinnedGoalId, "project")),
+    prestigeCard(state, pinMatches(pinnedGoalId, "prestige")),
   ].filter((goal): goal is SimultaneousGoal => goal !== null);
   const pinned = candidates.find((goal) => goal.pinned);
   const ordered = pinned
@@ -359,14 +494,32 @@ export function selectSimultaneousGoals(
   return ordered.slice(0, 3);
 }
 
+export function reconcileSimultaneousGoalPin(
+  state: SimulationState,
+  personalGoalId: PersonalGoalId | null,
+  timeSpeed: number,
+  pinnedGoalId: SimultaneousGoalPin | null,
+  onboardingActive = false,
+  investmentFocusId: InvestmentFocusId | null = null,
+): SimultaneousGoalPin | null {
+  if (!pinnedGoalId) return null;
+  const live = selectSimultaneousGoals(
+    state,
+    personalGoalId,
+    timeSpeed,
+    pinnedGoalId,
+    onboardingActive,
+    investmentFocusId,
+  );
+  return live.some((goal) => goal.pinned) ? pinnedGoalId : null;
+}
+
 export function SimultaneousGoalsStrip({
   goals,
-  pinnedGoalId,
   onPinChange,
 }: {
   goals: readonly SimultaneousGoal[];
-  pinnedGoalId: SimultaneousGoalId | null;
-  onPinChange: (goal: SimultaneousGoalId | null) => void;
+  onPinChange: (goal: SimultaneousGoalPin | null) => void;
 }) {
   const [detailId, setDetailId] = useState<SimultaneousGoalId | null>(null);
   const detailOrigin = useRef<HTMLButtonElement | null>(null);
@@ -392,9 +545,13 @@ export function SimultaneousGoalsStrip({
     >
       <div className="simultaneous-goals-heading">
         <span className="eyebrow">Near-term goals</span>
-        <small>{goals.length}/3 live</small>
       </div>
-      <div className="simultaneous-goals-grid">
+      <div
+        className="simultaneous-goals-grid"
+        style={{
+          gridTemplateColumns: `repeat(${Math.min(3, goals.length)}, minmax(0, 1fr))`,
+        }}
+      >
         {goals.map((goal) => (
           <button
             key={goal.id}
@@ -437,11 +594,9 @@ export function SimultaneousGoalsStrip({
               type="button"
               className="secondary-action"
               data-testid="simultaneous-goal-pin"
-              onClick={() =>
-                onPinChange(pinnedGoalId === detail.id ? null : detail.id)
-              }
+              onClick={() => onPinChange(detail.pinned ? null : detail.pinId)}
             >
-              {pinnedGoalId === detail.id ? "Unpin goal" : "Pin goal"}
+              {detail.pinned ? "Unpin goal" : "Pin goal"}
             </button>
             <button
               type="button"

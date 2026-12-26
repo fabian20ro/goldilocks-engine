@@ -302,6 +302,42 @@ function researchContext(state: SimulationState): ResearchContext {
     productReleased: state.career.product.released,
   };
 }
+
+/**
+ * Presentation-safe Research progress rate. The Worker uses this exact
+ * calculation at its settlement boundary; exporting it keeps ETA copy from
+ * inventing a second clock or silently treating paused Jobs as paused Research.
+ */
+export function researchProgressHoursForElapsedSeconds(
+  state: Pick<SimulationState, "research">,
+  elapsedSeconds: number,
+): number {
+  if (
+    !Number.isFinite(elapsedSeconds) ||
+    elapsedSeconds <= 0 ||
+    state.research.teamMemberIds.length === 0
+  )
+    return 0;
+  const memberIds = state.research.teamMemberIds;
+  const chemistry = researchTeamChemistry(memberIds);
+  const team = memberIds.flatMap((id) => {
+    const researcher = findResearcher(id);
+    return researcher ? [researcher] : [];
+  });
+  const execution =
+    team.length === 0
+      ? 0
+      : team.reduce((sum, researcher) => sum + researcher.traits.execution, 0) /
+        team.length;
+  const simulatedHours = (elapsedSeconds * SIMULATION_TIME_SCALE) / 3600;
+  const multiplier = clamp(
+    (0.7 + execution * 0.35 + chemistry * 0.2) *
+      (0.65 + (state.research.computeAllocation / 100) * 0.35),
+    0.55,
+    1.4,
+  );
+  return simulatedHours * multiplier;
+}
 const ROLE_ORDER = ["preparation", "model", "evaluation"] as const;
 const EVENT_KINDS = ["info", "success", "warning", "failure"] as const;
 const FIRST_SESSION_STEPS: readonly FirstSessionStep[] = [
@@ -6511,25 +6547,10 @@ function advanceResearch(
   if (!active || state.research.teamMemberIds.length === 0) return state;
   const project = findResearchProject(active.projectId);
   if (!project) return state;
-  const chemistry = researchTeamChemistry(state.research.teamMemberIds);
-  const team = state.research.teamMemberIds.flatMap((id) => {
-    const researcher = findResearcher(id);
-    return researcher ? [researcher] : [];
-  });
-  const execution =
-    team.length === 0
-      ? 0
-      : team.reduce((sum, researcher) => sum + researcher.traits.execution, 0) /
-        team.length;
-  const simulatedHours = (elapsedSeconds * SIMULATION_TIME_SCALE) / 3600;
-  const progressHours =
-    simulatedHours *
-    clamp(
-      (0.7 + execution * 0.35 + chemistry * 0.2) *
-        (0.65 + (state.research.computeAllocation / 100) * 0.35),
-      0.55,
-      1.4,
-    );
+  const progressHours = researchProgressHoursForElapsedSeconds(
+    state,
+    elapsedSeconds,
+  );
   const nextElapsed = round(
     Math.min(active.expectedDurationHours, active.elapsedHours + progressHours),
     3,

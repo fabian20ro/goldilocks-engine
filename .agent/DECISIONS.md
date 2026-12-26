@@ -3841,3 +3841,26 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   Info, 44px action targets, and a compact fixed grid that fits the existing
   320/393px deck at normal and 200% text. Reduced motion inherits the app
   motion-reduced cancellation rule; touch and keyboard use native buttons.
+
+## D-156 — Goal ETA follows engine progress and conditional funding
+
+- **Research rate boundary:** Research ETA calls the same pure
+  `researchProgressHoursForElapsedSeconds` helper used by the Worker. It
+  includes simulation scale, team chemistry, execution, and compute
+  allocation; no team means no countdown. Jobs pause does not pause Research,
+  matching the tick engine.
+- **Job rate boundary:** Job Info reads each task's locked gross quote. ETA
+  applies the 0.78× parallel-lane factor to both a paired active lane and a
+  parallel-only task, reports Auto Routing setup as blocked rather than
+  counting down, and divides by selected speed before duration formatting.
+- **Funding boundary:** Personal/investment ETAs are explicitly conditional on
+  the current queue continuing; they never imply future work is reserved. The
+  chosen Investment Focus is the visible fallback when a personal target is
+  absent or already owned.
+- **Pin boundary:** Pin IDs distinguish `personal:<target>` from structural
+  goals. Raw `personal` is malformed, and completion, ownership, or target
+  replacement clears the persisted pin without touching simulation state.
+- **Portrait boundary:** The rail spans both mission columns as a separate row.
+  Essential card text has no ellipsis. Goal-count-aware 200% sizing and
+  explicit pixel touch geometry keep the fixed 320/393 deck inside navigation;
+  the 320px large-text all-three screenshot is an acceptance fixture.

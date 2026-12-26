@@ -1,12 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   applyCommand,
+  calculateMetrics,
   createEstablishedScenarioState,
+  researchProgressHoursForElapsedSeconds,
+  sealSimulationState,
   tick,
 } from "../simulation/engine";
 import {
   loadSimultaneousGoalPin,
   persistSimultaneousGoalPin,
+  reconcileSimultaneousGoalPin,
   selectSimultaneousGoals,
   SIMULTANEOUS_GOAL_PIN_KEY,
 } from "./simultaneousGoals";
@@ -43,6 +47,31 @@ beforeEach(() => vi.stubGlobal("localStorage", new MemoryStorage()));
 afterEach(() => vi.unstubAllGlobals());
 
 describe("simultaneous near-term goals", () => {
+  function activeResearchState(seed = 234_006) {
+    let state = sealSimulationState({
+      ...createEstablishedScenarioState(seed),
+      resources: {
+        ...createEstablishedScenarioState(seed).resources,
+        money: 8,
+        reputation: 0.2,
+      },
+      jobs: {
+        ...createEstablishedScenarioState(seed).jobs,
+        completed: 1,
+        paused: true,
+      },
+    });
+    for (const command of [
+      { type: "SET_RESEARCH_GOAL", text: "Find the safest useful evidence" },
+      { type: "INSPECT_RESEARCH_PROJECT", projectId: "context-reconstruction" },
+      { type: "RECRUIT_RESEARCHER", researcherId: "mira-voss" },
+      { type: "SET_RESEARCH_TEAM", researcherIds: ["mira-voss"] },
+      { type: "START_RESEARCH", projectId: "context-reconstruction" },
+    ] as const)
+      state = applyCommand(state, command);
+    return state;
+  }
+
   it("normal: keeps up to three distinct live goals and prioritizes a pin", () => {
     const initial = createEstablishedScenarioState(234_001);
     const running = tick(
@@ -60,6 +89,9 @@ describe("simultaneous near-term goals", () => {
     expect(new Set(goals.map((goal) => goal.id)).size).toBe(goals.length);
     expect(goals[0]?.id).toBe("job");
     expect(goals.some((goal) => goal.id === "personal")).toBe(true);
+    expect(goals.find((goal) => goal.id === "personal")?.detail).toContain(
+      "future work is not reserved",
+    );
     expect(goals.find((goal) => goal.id === "job")?.progress).toBeGreaterThan(
       0,
     );
@@ -71,24 +103,21 @@ describe("simultaneous near-term goals", () => {
       initial,
       "module:adaptive-context",
       1,
-      "personal",
+      null,
       true,
     );
     expect(goals).toEqual([]);
   });
 
   it("boundary: gives a measurable active research ETA and scales wall time", () => {
-    const initial = createEstablishedScenarioState(234_003);
+    const active = activeResearchState(234_003);
     const state = {
-      ...initial,
+      ...active,
       research: {
-        ...initial.research,
+        ...active.research,
         activeProject: {
-          projectId: "context-reconstruction",
-          startedAtTick: initial.tick,
+          ...active.research.activeProject!,
           elapsedHours: 0.2,
-          expectedDurationHours: 1,
-          committedCost: 0.3,
         },
       },
     };
@@ -98,10 +127,141 @@ describe("simultaneous near-term goals", () => {
     const acceleratedResearch = accelerated.find(
       (goal) => goal.id === "research",
     );
-    expect(normalResearch?.progressLabel).toContain("20%");
-    expect(normalResearch?.etaMinutes).toBe(48);
-    expect(acceleratedResearch?.etaMinutes).toBe(12);
+    expect(normalResearch?.progressLabel).toContain("30%");
+    const expectedMinutes =
+      ((state.research.activeProject?.expectedDurationHours ?? 0) - 0.2) /
+      researchProgressHoursForElapsedSeconds(state, 1) /
+      60;
+    expect(normalResearch?.etaMinutes).toBeCloseTo(expectedMinutes, 6);
+    expect(acceleratedResearch?.etaMinutes).toBeCloseTo(expectedMinutes / 4, 6);
     expect(acceleratedResearch?.etaLabel).toContain("@4×");
+  });
+
+  it("normal: Research ETA uses the engine rate and keeps advancing while Jobs are paused", () => {
+    const active = activeResearchState();
+    const expectedHours = researchProgressHoursForElapsedSeconds(active, 1);
+    const advanced = tick(active, 1);
+    const paused = tick(
+      {
+        ...active,
+        jobs: { ...active.jobs, paused: true },
+      },
+      1,
+    );
+    expect(advanced.research.activeProject).not.toBeNull();
+    expect(paused.research.activeProject).not.toBeNull();
+    expect(advanced.research.activeProject!.elapsedHours).toBeCloseTo(
+      active.research.activeProject!.elapsedHours + expectedHours,
+      3,
+    );
+    expect(paused.research.activeProject!.elapsedHours).toBeCloseTo(
+      active.research.activeProject!.elapsedHours + expectedHours,
+      3,
+    );
+    const goal = selectSimultaneousGoals(paused, null, 1).find(
+      (item) => item.id === "research",
+    );
+    expect(goal?.etaLabel).not.toContain("PAUSED");
+    expect(goal?.etaMinutes).toBeGreaterThan(0);
+  });
+
+  it("normal: Job ETA uses the locked quote and parallel lane rate", () => {
+    const initial = createEstablishedScenarioState(234_009);
+    const running = tick(
+      applyCommand(initial, { type: "QUEUE_JOBS", count: 1 }),
+      0.5,
+    );
+    const runningGoal = selectSimultaneousGoals(running, null, 1).find(
+      (goal) => goal.id === "job",
+    );
+    expect(runningGoal?.detail).toContain(
+      `${running.jobs.activeTask!.lockedGrossQuote.toFixed(2)} gross`,
+    );
+
+    const queuedParallel = applyCommand(initial, {
+      type: "QUEUE_JOBS",
+      count: 2,
+    });
+    const progressedParallel = tick(queuedParallel, 0.5);
+    const parallel = {
+      ...progressedParallel,
+      jobs: {
+        ...progressedParallel.jobs,
+        parallelTask: progressedParallel.jobs.waitingTasks[0] ?? null,
+        waitingTasks: progressedParallel.jobs.waitingTasks.slice(1),
+      },
+    };
+    expect(parallel.jobs.activeTask).not.toBeNull();
+    expect(parallel.jobs.parallelTask).not.toBeNull();
+    const activeGoal = selectSimultaneousGoals(parallel, null, 1).find(
+      (goal) => goal.id === "job",
+    );
+    const activeMetrics = calculateMetrics({
+      ...parallel,
+      workloadId: parallel.jobs.activeTask!.workloadId,
+    });
+    const expectedActiveMinutes =
+      (1 - parallel.jobs.activeTask!.progress) /
+      (activeMetrics.throughputPerMinute * 0.78);
+    expect(activeGoal?.etaMinutes).toBeCloseTo(expectedActiveMinutes, 6);
+    expect(activeGoal?.detail).toContain("0.78×");
+
+    const parallelOnly = {
+      ...parallel,
+      jobs: { ...parallel.jobs, activeTask: null },
+    };
+    const parallelOnlyGoal = selectSimultaneousGoals(
+      parallelOnly,
+      null,
+      1,
+    ).find((goal) => goal.id === "job");
+    const parallelMetrics = calculateMetrics({
+      ...parallelOnly,
+      workloadId: parallelOnly.jobs.parallelTask!.workloadId,
+    });
+    const expectedParallelMinutes =
+      (1 - parallelOnly.jobs.parallelTask!.progress) /
+      (parallelMetrics.throughputPerMinute * 0.78);
+    expect(parallelOnlyGoal?.title).toContain("lane 2");
+    expect(parallelOnlyGoal?.etaMinutes).toBeCloseTo(
+      expectedParallelMinutes,
+      6,
+    );
+  });
+
+  it("boundary: route setup and subsecond work never claim a false minute ETA", () => {
+    const initial = createEstablishedScenarioState(234_010);
+    const queued = applyCommand(initial, { type: "QUEUE_JOBS", count: 1 });
+    const setup = selectSimultaneousGoals(
+      {
+        ...queued,
+        autoRouting: {
+          ...queued.autoRouting!,
+          setupRemainingSeconds: 2,
+        },
+        jobs: { ...queued.jobs, activeTask: null, parallelTask: null },
+      },
+      null,
+      1,
+    ).find((goal) => goal.id === "job");
+    expect(setup?.etaLabel).toBe("ROUTE SETUP · 2.0s");
+    expect(setup?.etaMinutes).toBeNull();
+
+    const almostDone = {
+      ...queued,
+      jobs: {
+        ...queued.jobs,
+        activeTask: queued.jobs.waitingTasks[0]
+          ? { ...queued.jobs.waitingTasks[0], progress: 0.99999 }
+          : null,
+        waitingTasks: [],
+      },
+    };
+    const almostDoneGoal = selectSimultaneousGoals(almostDone, null, 1).find(
+      (goal) => goal.id === "job",
+    );
+    expect(almostDoneGoal?.etaLabel).toContain("<1s");
+    expect(almostDoneGoal?.etaLabel).not.toContain("0.1m");
   });
 
   it("lifecycle: idle and completed targets never advertise a false countdown", () => {
@@ -135,6 +295,8 @@ describe("simultaneous near-term goals", () => {
   it("lifecycle: malformed pins are ignored and valid pins round-trip without save data", () => {
     localStorage.setItem(SIMULTANEOUS_GOAL_PIN_KEY, "future-secret-page");
     expect(loadSimultaneousGoalPin()).toBeNull();
+    localStorage.setItem(SIMULTANEOUS_GOAL_PIN_KEY, "personal");
+    expect(loadSimultaneousGoalPin()).toBeNull();
     persistSimultaneousGoalPin("prestige");
     expect(loadSimultaneousGoalPin()).toBe("prestige");
     persistSimultaneousGoalPin(null);
@@ -151,5 +313,38 @@ describe("simultaneous near-term goals", () => {
     expect(paused.find((goal) => goal.id === "job")?.etaLabel).toContain(
       "PAUSED",
     );
+  });
+
+  it("lifecycle: dynamic personal pins clear when their target is owned or replaced", () => {
+    const initial = createEstablishedScenarioState(234_007);
+    const pinned = "personal:module:adaptive-context" as const;
+    expect(
+      selectSimultaneousGoals(initial, "module:adaptive-context", 1, pinned)[0]
+        ?.pinned,
+    ).toBe(true);
+    const owned = {
+      ...initial,
+      ownedModuleIds: [...initial.ownedModuleIds, "adaptive-context"],
+    };
+    expect(
+      reconcileSimultaneousGoalPin(owned, "module:adaptive-context", 1, pinned),
+    ).toBeNull();
+    expect(
+      reconcileSimultaneousGoalPin(initial, "hardware:used-gpu", 1, pinned),
+    ).toBeNull();
+  });
+
+  it("boundary: falls back to the chosen investment when no personal target exists", () => {
+    const state = createEstablishedScenarioState(234_008);
+    const goals = selectSimultaneousGoals(
+      state,
+      null,
+      1,
+      "investment",
+      false,
+      "raise-capacity",
+    );
+    expect(goals[0]?.id).toBe("investment");
+    expect(goals[0]?.pinned).toBe(true);
   });
 });

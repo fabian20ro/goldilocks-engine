@@ -207,8 +207,9 @@ import {
   SimultaneousGoalsStrip,
   loadSimultaneousGoalPin,
   persistSimultaneousGoalPin,
+  reconcileSimultaneousGoalPin,
   selectSimultaneousGoals,
-  type SimultaneousGoalId,
+  type SimultaneousGoalPin,
 } from "./simultaneousGoals";
 // Inline the small local hero so the offline shell never depends on a late
 // network fetch for decorative art.
@@ -2445,8 +2446,8 @@ function BuildView({
   onboarding: FirstSessionPresentation;
   investmentFocus: InvestmentFocusId | null;
   personalGoal: PersonalGoalId | null;
-  simultaneousGoalPin: SimultaneousGoalId | null;
-  onSimultaneousGoalPinChange: (goal: SimultaneousGoalId | null) => void;
+  simultaneousGoalPin: SimultaneousGoalPin | null;
+  onSimultaneousGoalPinChange: (goal: SimultaneousGoalPin | null) => void;
   selected: PendingPlacement | null;
   selectedStageId: string;
   detail: ModuleDetail | null;
@@ -2530,6 +2531,7 @@ function BuildView({
     timeSpeed,
     simultaneousGoalPin,
     onboarding.active,
+    investmentFocus,
   );
   const beginPlacementFromLibrary = (moduleId: string, fromSlotId?: string) => {
     setPlacementSource("library");
@@ -2572,6 +2574,7 @@ function BuildView({
         data-editorial-current-state={objective}
         data-editorial-consequence={`The next measured constraint is ${state.metrics.dominantBottleneck}.`}
         data-editorial-cost-risk="Changing the current pipeline remains an explicit player choice."
+        data-goal-count={simultaneousGoals.length}
         data-editorial-next-action={
           onboarding.active
             ? `Use the bottom ${onboarding.requiredTabLabel} tab.`
@@ -2619,11 +2622,6 @@ function BuildView({
               <em>{OPENING_TAB_LABELS[openingCue.requiredTab]} next</em>
             </small>
           ) : null}
-          <SimultaneousGoalsStrip
-            goals={simultaneousGoals}
-            pinnedGoalId={simultaneousGoalPin}
-            onPinChange={onSimultaneousGoalPinChange}
-          />
         </div>
         <div>
           <span className="eyebrow">Dominant bottleneck</span>
@@ -2654,6 +2652,10 @@ function BuildView({
             ▶ Observe
           </button>
         </div>
+        <SimultaneousGoalsStrip
+          goals={simultaneousGoals}
+          onPinChange={onSimultaneousGoalPinChange}
+        />
       </section>
       <Pipeline
         state={state}
@@ -10170,7 +10172,7 @@ export function App() {
     loadPersonalGoal,
   );
   const [simultaneousGoalPin, setSimultaneousGoalPin] =
-    useState<SimultaneousGoalId | null>(loadSimultaneousGoalPin);
+    useState<SimultaneousGoalPin | null>(loadSimultaneousGoalPin);
   const [reducedMotion, setReducedMotion] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
@@ -10654,16 +10656,23 @@ export function App() {
 
   useEffect(() => {
     if (!simultaneousGoalPin || onboarding.active) return;
-    const liveGoals = selectSimultaneousGoals(
+    const reconciled = reconcileSimultaneousGoalPin(
       state,
       personalGoal,
       timeSpeed,
       simultaneousGoalPin,
       onboarding.active,
+      investmentFocus,
     );
-    if (!liveGoals.some((goal) => goal.id === simultaneousGoalPin))
-      setSimultaneousGoalPin(null);
-  }, [onboarding.active, personalGoal, simultaneousGoalPin, state, timeSpeed]);
+    if (reconciled !== simultaneousGoalPin) setSimultaneousGoalPin(null);
+  }, [
+    investmentFocus,
+    onboarding.active,
+    personalGoal,
+    simultaneousGoalPin,
+    state,
+    timeSpeed,
+  ]);
 
   const switchTab = (next: TabId, preservePlacement = false) => {
     const region = scrollRegionRef.current;

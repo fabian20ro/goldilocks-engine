@@ -71,7 +71,26 @@ async function assertGoalContainment(page: Page) {
           document.documentElement.scrollWidth > window.innerWidth,
         cards: cards.map((card) => {
           const rect = card.getBoundingClientRect();
-          return { left: rect.left, right: rect.right, bottom: rect.bottom };
+          const essentials = [
+            ...card.querySelectorAll<HTMLElement>(
+              ".simultaneous-goal-label, strong, small, em",
+            ),
+          ].map((item) => {
+            const itemRect = item.getBoundingClientRect();
+            return {
+              left: itemRect.left,
+              right: itemRect.right,
+              bottom: itemRect.bottom,
+              scrollWidth: item.scrollWidth,
+              clientWidth: item.clientWidth,
+            };
+          });
+          return {
+            left: rect.left,
+            right: rect.right,
+            bottom: rect.bottom,
+            essentials,
+          };
         }),
       };
     });
@@ -81,6 +100,14 @@ async function assertGoalContainment(page: Page) {
     expect(card.left).toBeGreaterThanOrEqual(0);
     expect(card.right).toBeLessThanOrEqual(report.viewportWidth + 0.5);
     expect(card.bottom).toBeLessThanOrEqual(report.rootBottom + 0.5);
+    for (const essential of card.essentials) {
+      expect(essential.left).toBeGreaterThanOrEqual(card.left - 0.5);
+      expect(essential.right).toBeLessThanOrEqual(card.right + 0.5);
+      expect(essential.bottom).toBeLessThanOrEqual(card.bottom + 0.5);
+      expect(essential.scrollWidth).toBeLessThanOrEqual(
+        essential.clientWidth + 1,
+      );
+    }
   }
 }
 
@@ -152,6 +179,10 @@ test("malformed pin is ignored, and 200% text keeps labels inside the deck", asy
   await expect(strip).toBeVisible();
   await expect(strip.locator(".simultaneous-goal")).toHaveCount(3);
   await assertGoalContainment(page);
+  await page.screenshot({
+    path: "output/playwright/round-234/simultaneous-goals-320-large.png",
+    fullPage: true,
+  });
   await expect(
     page.evaluate((key) => localStorage.getItem(key), PIN_KEY),
   ).resolves.toBeNull();
