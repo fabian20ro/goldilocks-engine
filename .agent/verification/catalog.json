@@ -2096,6 +2096,53 @@
         "tests/e2e/compact-surfaces.spec.ts"
       ],
       "note": "Resolved by Round 237: the raw-320 pipeline budget remains 168px for onboarding and expands only for live midgame goals, removing the first-session overflow."
+    },
+    {
+      "id": "V-238-001",
+      "match": { "exact": ["V-238-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/App.tsx",
+        "src/ui/styles.css",
+        "tests/e2e/round-238-breakpoints.spec.ts",
+        "tests/e2e/round-123-surface-sweep.spec.ts",
+        "tests/e2e/verifier-round-121-compact.spec.ts",
+        "tests/e2e/verifier-round-123-independent.spec.ts",
+        "tests/e2e/verifier-round-126-hit-testing.spec.ts",
+        "tests/e2e/verifier-round-128-independent.spec.ts",
+        ".agent/verification/round-238.md"
+      ],
+      "note": "The breakpoint row is assigned to a fixed grid row for rigs, but the Pipeline Store expansion card keeps the generic large-text grid. Its Buy action becomes an implicit row below the fixed deck and is clipped under bottom navigation at 320px/200% text."
+    },
+    {
+      "id": "V-238-002",
+      "match": { "exact": ["V-238-002"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/App.tsx",
+        "src/ui/styles.css",
+        "tests/e2e/round-238-breakpoints.spec.ts",
+        "tests/e2e/round-233-economy-layout.spec.ts",
+        ".agent/verification/round-233.md",
+        ".agent/verification/round-238.md"
+      ],
+      "note": "The new breakpoint preview consumes fixed upgrade-card space without rebalancing the existing impact summary. At 393px/100% the module ROI line is below the purchase action and outside the clipped upgrade-impact region, regressing the D-153/D-154 ROI contract."
+    },
+    {
+      "id": "V-238-003",
+      "match": { "exact": ["V-238-003"] },
+      "status": "active",
+      "requirementId": "M7C-PROFILES-001",
+      "regressionEvidence": [
+        ".agent/HANDOFF.md",
+        "package.json",
+        "scripts/verify",
+        ".cache/verification/round-238-final/format.log",
+        ".agent/verification/round-238.md"
+      ],
+      "note": "The candidate handoff is not Prettier-clean. The canonical development profile stops at format before running the remaining verification lanes."
     }
   ],
   "supersededProbes": [
