@@ -103,6 +103,28 @@ function formatDuration(minutes: number): string {
   return `${Math.max(0.1, Math.round(minutes * 10) / 10).toFixed(1)}m`;
 }
 
+function compactGoalEta(goal: SimultaneousGoal): string {
+  if (goal.complete) return "READY";
+  if (goal.etaMinutes !== null) {
+    // Funding forecasts are conditional on the current queue. The asterisk
+    // keeps that caveat visible without repeating the full sentence in every
+    // card; Info and the accessible summary retain the exact assumption.
+    const conditional = goal.id === "personal" || goal.id === "investment";
+    return `~${formatDuration(goal.etaMinutes)}${conditional ? "*" : ""}`;
+  }
+  if (goal.etaLabel.startsWith("PAUSED")) return "PAUSED";
+  if (goal.etaLabel.startsWith("ROUTE SETUP")) return "SETUP";
+  if (goal.etaLabel.startsWith("QUEUED")) return "QUEUED";
+  if (goal.etaLabel.startsWith("IDLE")) return "IDLE";
+  if (goal.etaLabel.startsWith("NO ETA")) return "NO ETA";
+  if (goal.etaLabel.startsWith("NO SAFE")) return "BLOCKED";
+  return "—";
+}
+
+function compactGoalProgress(goal: SimultaneousGoal): string {
+  return `${Math.round(goal.progress * 100)}%`;
+}
+
 function etaLabel(
   minutes: number | null,
   speed: number,
@@ -126,7 +148,7 @@ function personalGoalCard(
   if (option.owned) return null;
   return {
     id: "personal",
-    label: pinned ? "PINNED TARGET" : "PERSONAL GOAL",
+    label: pinned ? "PINNED" : "PERSONAL",
     title: compactGoalTitle(option.targetName),
     progress: clamp(option.fundedPercent / 100),
     progressLabel: `${Math.round(option.fundedPercent)}% · ${option.remaining.toFixed(2)} left`,
@@ -487,10 +509,20 @@ export function selectSimultaneousGoals(
     projectCard(state, pinMatches(pinnedGoalId, "project")),
     prestigeCard(state, pinMatches(pinnedGoalId, "prestige")),
   ].filter((goal): goal is SimultaneousGoal => goal !== null);
-  const pinned = candidates.find((goal) => goal.pinned);
+  // A ready action remains discoverable, but a completed target is no longer a
+  // valid stored preference. This applies equally to manual and dynamic pins.
+  const liveCandidates = candidates.map((goal) =>
+    goal.complete ? { ...goal, pinned: false } : goal,
+  );
+  // READY actions stay in the compact rail even after their manual pin is
+  // reconciled away. They are actionable now, so they outrank a passive
+  // forecast while an explicit live pin still keeps its first position.
+  const ready = liveCandidates.filter((goal) => goal.complete);
+  const pending = liveCandidates.filter((goal) => !goal.complete);
+  const pinned = pending.find((goal) => goal.pinned);
   const ordered = pinned
-    ? [pinned, ...candidates.filter((goal) => goal.id !== pinned.id)]
-    : candidates;
+    ? [pinned, ...ready, ...pending.filter((goal) => goal.id !== pinned.id)]
+    : [...ready, ...pending];
   return ordered.slice(0, 3);
 }
 
@@ -511,7 +543,9 @@ export function reconcileSimultaneousGoalPin(
     onboardingActive,
     investmentFocusId,
   );
-  return live.some((goal) => goal.pinned) ? pinnedGoalId : null;
+  return live.some((goal) => goal.pinned && !goal.complete)
+    ? pinnedGoalId
+    : null;
 }
 
 export function SimultaneousGoalsStrip({
@@ -559,18 +593,33 @@ export function SimultaneousGoalsStrip({
             className={`simultaneous-goal ${goal.pinned ? "is-pinned" : ""}`}
             data-testid={`simultaneous-goal-${goal.id}`}
             aria-label={`Info for ${goal.title}`}
+            aria-describedby={`simultaneous-goal-summary-${goal.id}`}
             onClick={(event) => {
               detailOrigin.current = event.currentTarget;
               setDetailId(goal.id);
             }}
           >
             <span className="simultaneous-goal-label">{goal.label}</span>
+            {goal.pinned ? (
+              <span className="simultaneous-goal-pin-mark" aria-hidden="true">
+                PIN
+              </span>
+            ) : null}
             <strong>{goal.title}</strong>
             <span className="simultaneous-goal-progress" aria-hidden="true">
               <i style={{ width: `${goal.progress * 100}%` }} />
             </span>
-            <small>{goal.progressLabel}</small>
-            <em>{goal.etaLabel}</em>
+            <span className="simultaneous-goal-compact-row" aria-hidden="true">
+              <span>{compactGoalProgress(goal)}</span>
+              <span>{compactGoalEta(goal)}</span>
+            </span>
+            <span
+              id={`simultaneous-goal-summary-${goal.id}`}
+              className="visually-hidden"
+            >
+              {goal.pinned ? "Pinned manually. " : ""}
+              {goal.progressLabel}. {goal.etaLabel}. {goal.detail}
+            </span>
           </button>
         ))}
       </div>

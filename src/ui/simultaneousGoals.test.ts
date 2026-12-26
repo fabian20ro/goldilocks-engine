@@ -7,6 +7,7 @@ import {
   sealSimulationState,
   tick,
 } from "../simulation/engine";
+import { createInitialLongProjectState } from "../simulation/longProjects";
 import {
   loadSimultaneousGoalPin,
   persistSimultaneousGoalPin,
@@ -331,6 +332,123 @@ describe("simultaneous near-term goals", () => {
     ).toBeNull();
     expect(
       reconcileSimultaneousGoalPin(initial, "hardware:used-gpu", 1, pinned),
+    ).toBeNull();
+  });
+
+  it("lifecycle: completed pins clear across every measurable goal kind but stay visible", () => {
+    const base = createEstablishedScenarioState(234_011);
+    const personal = {
+      ...base,
+      resources: { ...base.resources, money: 8 },
+    };
+    const completedPersonal = selectSimultaneousGoals(
+      personal,
+      "module:adaptive-context",
+      1,
+      "personal:module:adaptive-context",
+    ).find((goal) => goal.id === "personal");
+    expect(completedPersonal).toMatchObject({ complete: true, pinned: false });
+    expect(
+      reconcileSimultaneousGoalPin(
+        personal,
+        "module:adaptive-context",
+        1,
+        "personal:module:adaptive-context",
+      ),
+    ).toBeNull();
+
+    const queued = applyCommand(base, { type: "QUEUE_JOBS", count: 1 });
+    const completedJobTask = queued.jobs.waitingTasks[0];
+    expect(completedJobTask).toBeDefined();
+    const completedJob = {
+      ...queued,
+      jobs: {
+        ...queued.jobs,
+        activeTask: completedJobTask
+          ? { ...completedJobTask, progress: 1 }
+          : null,
+        waitingTasks: [],
+      },
+    };
+    const job = selectSimultaneousGoals(completedJob, null, 1, "job").find(
+      (goal) => goal.id === "job",
+    );
+    expect(job).toMatchObject({ complete: true, pinned: false });
+    expect(
+      reconcileSimultaneousGoalPin(completedJob, null, 1, "job"),
+    ).toBeNull();
+
+    const research = activeResearchState(234_012);
+    const completedResearch = {
+      ...research,
+      research: {
+        ...research.research,
+        activeProject: {
+          ...research.research.activeProject!,
+          elapsedHours: research.research.activeProject!.expectedDurationHours,
+        },
+      },
+    };
+    const researchGoal = selectSimultaneousGoals(
+      completedResearch,
+      null,
+      1,
+      "research",
+    ).find((goal) => goal.id === "research");
+    expect(researchGoal).toMatchObject({ complete: true, pinned: false });
+    expect(
+      reconcileSimultaneousGoalPin(completedResearch, null, 1, "research"),
+    ).toBeNull();
+
+    const projectState = {
+      ...base,
+      longProjects: {
+        ...createInitialLongProjectState(),
+        activeProjectId: "launch-day" as const,
+        records: createInitialLongProjectState().records.map((record) =>
+          record.id === "launch-day"
+            ? {
+                ...record,
+                status: "ready" as const,
+                nightsCompleted: 3,
+              }
+            : record,
+        ),
+      },
+    };
+    const project = selectSimultaneousGoals(
+      projectState,
+      null,
+      1,
+      "project",
+    ).find((goal) => goal.id === "project");
+    expect(project).toMatchObject({ complete: true, pinned: false });
+    expect(
+      reconcileSimultaneousGoalPin(projectState, null, 1, "project"),
+    ).toBeNull();
+
+    const investmentState = {
+      ...base,
+      resources: { ...base.resources, money: 45 },
+    };
+    const investment = selectSimultaneousGoals(
+      investmentState,
+      null,
+      1,
+      "investment",
+      false,
+      "expand-pipeline",
+    ).find((goal) => goal.id === "investment");
+    expect(investment).toMatchObject({ complete: true, pinned: false });
+    expect(
+      reconcileSimultaneousGoalPin(
+        investmentState,
+        null,
+        1,
+        "investment",
+        false,
+        "expand-pipeline",
+      ),
     ).toBeNull();
   });
 

@@ -3864,3 +3864,22 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   Essential card text has no ellipsis. Goal-count-aware 200% sizing and
   explicit pixel touch geometry keep the fixed 320/393 deck inside navigation;
   the 320px large-text all-three screenshot is an acceptance fixture.
+
+## D-157 — Ready goals clear pins but remain an actionable compact signal
+
+- **Completion boundary:** Every goal kind that can become ready normalizes a
+  completed manual pin to `pinned: false`. Reconciliation removes the stored
+  pin, while ready candidates remain in the three-card rail ahead of passive
+  forecasts so a completed action is not silently lost after reload.
+- **Glance boundary:** Cards show only a short label/title, progress bar, and a
+  high-contrast `percent · ~time` row. Funding forecasts carry `*` as a compact
+  continued-queue caveat; full ETA, target, bottleneck, and acceleration action
+  remain in Info and an `aria-describedby` summary.
+- **Pin affordance:** A pinned card has a visible `PIN` mark in addition to
+  its border state. The preference remains UI-only and malformed/completed
+  values never enter simulation state.
+- **320px boundary:** At normal 320px the mission row is expanded to fit the
+  three cards and the pipeline is rebalanced by trimming informational header
+  chrome only; both 44px stage controls remain intact. The separate 200% rail
+  keeps its own fixed budget and bottleneck copy stays on one line above
+  Configure/Observe.

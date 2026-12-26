@@ -3125,6 +3125,7 @@ body {
 }
 
 .simultaneous-goal {
+  position: relative;
   display: grid;
   min-width: 0;
   min-height: 3.2rem;
@@ -3147,8 +3148,24 @@ body {
 }
 
 .simultaneous-goal.is-pinned {
+  padding-right: 2.4rem;
   border-color: var(--acid);
   box-shadow: inset 0 0 0 1px #e7b45b35;
+}
+
+.simultaneous-goal-pin-mark {
+  position: absolute;
+  top: 0.18rem;
+  right: 0.2rem;
+  padding: 0.08rem 0.18rem;
+  border: 1px solid var(--acid);
+  border-radius: 0.18rem;
+  color: var(--acid);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.48rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1;
 }
 
 .simultaneous-goal-label {
@@ -3192,6 +3209,31 @@ body {
   border-radius: inherit;
   background: var(--acid);
   transition: width 180ms ease-out;
+}
+
+.simultaneous-goal-compact-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  color: var(--ink-strong);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.75rem;
+  font-weight: 850;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.simultaneous-goal-compact-row span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: clip;
+}
+
+.simultaneous-goal-compact-row span:last-child {
+  color: var(--acid);
+  text-align: right;
 }
 
 .simultaneous-goal small,
@@ -32276,6 +32318,19 @@ html[data-text-scale="large"]
     line-height: 1.05;
   }
 
+  html[data-text-scale="large"] .build-content .simultaneous-goal-pin-mark {
+    top: 3px;
+    right: 3px;
+    padding: 2px 3px;
+    font-size: 9px;
+  }
+
+  html[data-text-scale="large"] .build-content .simultaneous-goal-compact-row {
+    min-height: 11px;
+    font-size: 11px;
+    line-height: 1;
+  }
+
   html[data-text-scale="large"] .build-content .simultaneous-goal-progress {
     height: 4px;
   }
@@ -32284,6 +32339,98 @@ html[data-text-scale="large"]
   html[data-text-scale="large"] .build-content .simultaneous-goal em {
     font-size: 8px;
     line-height: 1.05;
+  }
+}
+
+/* A raw 320px normal-scale Build has room for the live goal row only after
+ * the old fixed mission/pipeline budget is rebalanced. Keep the two 44px
+ * stage controls intact, give the mission its full compact row, and trim only
+ * informational pipeline chrome. The large-text rail keeps its separate
+ * 200% budget above. */
+@media (max-width: 350px) and (max-height: 44rem) {
+  html:not([data-text-scale="large"]) .build-content > .mission-card {
+    height: 207px !important;
+    min-height: 207px !important;
+    max-height: 207px !important;
+  }
+
+  html:not([data-text-scale="large"]) .build-content > .pipeline-panel {
+    height: 168px !important;
+    min-height: 168px !important;
+    max-height: 168px !important;
+  }
+
+  html:not([data-text-scale="large"])
+    .build-content
+    > .pipeline-panel
+    > .section-heading {
+    height: 38px;
+    min-height: 38px;
+    max-height: 38px;
+    padding-block: 3px;
+  }
+
+  html:not([data-text-scale="large"])
+    .build-content
+    > .pipeline-panel
+    > .dispatch-strip {
+    height: 30px;
+    min-height: 30px;
+    max-height: 30px;
+    padding-block: 2px;
+    font-size: 10px;
+  }
+
+  html:not([data-text-scale="large"])
+    .build-content
+    > .pipeline-panel
+    > .pipeline {
+    height: 100px;
+    min-height: 100px;
+    max-height: 100px;
+  }
+
+  html:not([data-text-scale="large"])
+    .build-content
+    > .pipeline-panel
+    > .pipeline
+    > .pipeline-stage-group,
+  html:not([data-text-scale="large"])
+    .build-content
+    > .pipeline-panel
+    > .pipeline
+    > .pipeline-stage-group
+    > .pipeline-slot {
+    height: 92px;
+    min-height: 92px;
+    max-height: 92px;
+  }
+}
+
+/* The 200% mission rail has one compact presentation row beneath the two
+ * headline columns. Keep the bottleneck to one line so it cannot fall under
+ * Configure/Observe while the goal row still owns its fixed height. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  html[data-text-scale="large"]
+    .build-content
+    > .mission-card:not(.onboarding-mission)
+    > div:nth-child(2) {
+    align-self: start;
+    min-height: 0;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .mission-card:not(.onboarding-mission)
+    > div:nth-child(2)
+    .bottleneck {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 1.05;
+    text-overflow: clip;
+    white-space: nowrap;
   }
 }
 

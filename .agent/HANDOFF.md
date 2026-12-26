@@ -1,3 +1,116 @@
+# Current candidate handoff — Round 235 simultaneous-goal completion and glanceability
+
+Implementation base: `0e4a5064cc4214930a997e8d0f012bfd3e640587`. Candidate SHA
+is returned separately with this handoff. Independent Verifier review and
+publication remain pending.
+
+## Implemented behavior summary
+
+- Reconciles completed pins for every measurable goal kind. A ready personal,
+  Job, Research, long-project, or investment action remains visible but loses
+  its stored/manual pin; ready actions rank ahead of passive forecasts so the
+  completion does not disappear after reload.
+- Reworks the compact card readout into a high-contrast progress/ETA row, such
+  as `25%  ~51s*`. Funding forecasts carry a visible `*` continued-queue
+  caveat; exact full progress, ETA assumption, target, bottleneck, and action
+  remain in Info and an `aria-describedby` summary. Pinned cards have a
+  visible `PIN` mark.
+- Keeps the mission row full-width across both columns and adds explicit
+  containment/font assertions for normal 320px, 393px, and 200% text. Normal
+  320px now reserves the goal row by trimming informational pipeline chrome
+  only; 44px stage controls remain intact. At 200%, bottleneck copy stays on
+  one line above Configure/Observe and does not cover the pipeline.
+- Adds a valid-save reload regression: a completed personal pin is removed
+  from localStorage on first load and remains removed after reload while the
+  READY action stays visible. No economy, simulation, or save schema changes.
+
+## Plan requirements covered
+
+- Plan §§7, 10, 20, and 27: compact progressive disclosure, visible progress,
+  truthful ETA/bottleneck/action detail, no new page, and retained navigation.
+- D-155/D-156/D-157: UI-only pin reconciliation, ready-action discoverability,
+  conditional funding hints, accessible full-text disclosure, visible pin
+  state, and fixed portrait geometry.
+- Rule of Three: normal live three-goal rail; malformed/paused/idle/completed
+  boundaries; reload/offline-safe preference behavior; first-session and
+  200%-text neighbors.
+
+## Verifier findings resolved
+
+- **V-234-001:** completed pin reconciliation now normalizes every completed
+  goal to unpinned, clears the persisted pin through App reconciliation, and
+  keeps ready actions discoverable. Independent retained probe passes.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck
+npm run lint -- --quiet
+npx prettier --write src/ui/simultaneousGoals.tsx src/ui/simultaneousGoals.test.ts src/ui/styles.css tests/e2e/round-234-simultaneous-goals.spec.ts
+npx vitest run --coverage=false src/ui/simultaneousGoals.test.ts src/ui/personalGoals.test.ts src/ui/investmentFocus.test.ts
+npx vitest run --config .agent/verification/round-234-vitest.config.ts --coverage=false .agent/verification/round-234-pin-completion.test.ts
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-234-simultaneous-goals.spec.ts
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/first-session.spec.ts tests/e2e/round-146-personal-goals.spec.ts tests/e2e/verifier-round-146-personal-goal-boundaries.spec.ts
+git diff --check
+```
+
+Playwright uses the pinned repository-local `.cache/ms-playwright` browser and
+deterministic loopback Vite server. The focused browser commands required
+local-process permission for loopback binding in this sandbox; the escalated
+reruns passed. Canonical `./scripts/verify --profile=development` is deferred
+to the fresh independent Verifier.
+
+## Focused evidence
+
+- `npm run typecheck` — passed.
+- `npm run lint -- --quiet` — passed with zero warnings.
+- Focused UI unit suites — **20/20 passed** across simultaneous goals,
+  personal-goal forecasts, and investment focus; completed pin cases cover
+  personal, Job, Research, long project, and investment.
+- Retained independent V-234 probe — **1/1 passed**.
+- Simultaneous-goal browser lane — **4/4 passed** at 320/393px, normal/200%
+  text, keyboard Info/Pin, malformed pin, reload persistence, completed-pin
+  storage/reload clearing, reduced motion, compact-row font/containment, and
+  mission/pipeline geometry.
+- Retained first-session/personal neighbors — **18/18 passed**.
+- Inspected refreshed screenshots:
+  `output/playwright/round-235/simultaneous-goals-320.png`,
+  `output/playwright/round-235/simultaneous-goals-393.png`,
+  `output/playwright/round-235/simultaneous-goals-320-large.png`, and
+  `output/playwright/round-235/simultaneous-goals-completed-unpinned.png`.
+
+## Important architectural decisions
+
+- `src/ui/simultaneousGoals.tsx` remains a pure state-derived presenter. Ready
+  normalization is applied before ordering and never mutates simulation state.
+- Compact metrics are derived from existing `progress`, `etaMinutes`, and
+  truthful state labels. Only the visible funding row is abbreviated; Info and
+  the assistive summary retain the exact conditional forecast.
+- 320px normal-scale rebalancing affects only the fixed Build deck's mission,
+  pipeline heading, dispatch strip, and stage rail heights. It preserves the
+  existing stage controls, no-scroll shell, and separate 200% rules.
+
+## Known limitations and risks
+
+- Full canonical release verification, WebKit/native checks, hosted
+  publication, and external deployment remain outside this candidate.
+- Long-project and evidence-only goals still use truthful evening/gated labels
+  rather than fabricated minute countdowns.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` intentionally deferred to the fresh
+  independent Verifier under the sequential protocol.
+- Full release and publication checks intentionally not run.
+
+## Exact candidate handoff
+
+- Candidate SHA: returned separately after commit.
+- Worktree must be clean after commit; parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Current candidate handoff — Round 234 simultaneous goals
 
 Implementation base: `1b0faa80104768083fa9921ffa332b85dcd0f84e`. Candidate SHA is

@@ -33,7 +33,21 @@ function midgameScenario() {
   });
 }
 
-async function seed(page: Page, pin: string | null = null) {
+function completedPersonalScenario() {
+  const state = JSON.parse(JSON.stringify(midgameScenario())) as ReturnType<
+    typeof midgameScenario
+  >;
+  return sealSaveRecord({
+    ...state,
+    resources: { ...state.resources, money: 8 },
+  });
+}
+
+async function seed(
+  page: Page,
+  pin: string | null = null,
+  scenario = midgameScenario(),
+) {
   await page.addInitScript(
     ({ saveKey, serialized, pinKey, pinValue, personalKey }) => {
       if (sessionStorage.getItem("round-234-seeded") === "1") return;
@@ -46,7 +60,7 @@ async function seed(page: Page, pin: string | null = null) {
     },
     {
       saveKey: SAVE_KEY,
-      serialized: JSON.stringify(midgameScenario()),
+      serialized: JSON.stringify(scenario),
       pinKey: PIN_KEY,
       pinValue: pin,
       personalKey: PERSONAL_KEY,
@@ -73,7 +87,7 @@ async function assertGoalContainment(page: Page) {
           const rect = card.getBoundingClientRect();
           const essentials = [
             ...card.querySelectorAll<HTMLElement>(
-              ".simultaneous-goal-label, strong, small, em",
+              ".simultaneous-goal-label, strong, .simultaneous-goal-compact-row",
             ),
           ].map((item) => {
             const itemRect = item.getBoundingClientRect();
@@ -83,6 +97,8 @@ async function assertGoalContainment(page: Page) {
               bottom: itemRect.bottom,
               scrollWidth: item.scrollWidth,
               clientWidth: item.clientWidth,
+              fontSize: Number.parseFloat(getComputedStyle(item).fontSize),
+              compact: item.classList.contains("simultaneous-goal-compact-row"),
             };
           });
           return {
@@ -107,8 +123,39 @@ async function assertGoalContainment(page: Page) {
       expect(essential.scrollWidth).toBeLessThanOrEqual(
         essential.clientWidth + 1,
       );
+      if (essential.compact)
+        expect(essential.fontSize).toBeGreaterThanOrEqual(11);
     }
   }
+}
+
+async function assertMissionRail(page: Page) {
+  const report = await page.locator(".mission-card").evaluate((node) => {
+    const presentation = node.querySelector<HTMLElement>(
+      ".presentation-toggle",
+    );
+    const objective = node.querySelector<HTMLElement>(
+      ":scope > div:first-child strong",
+    );
+    const bottleneck = node.querySelector<HTMLElement>(".bottleneck");
+    const mission = node.getBoundingClientRect();
+    return {
+      missionBottom: mission.bottom,
+      presentationTop: presentation?.getBoundingClientRect().top ?? 0,
+      presentationBottom: presentation?.getBoundingClientRect().bottom ?? 0,
+      objectiveBottom: objective?.getBoundingClientRect().bottom ?? 0,
+      bottleneckBottom: bottleneck?.getBoundingClientRect().bottom ?? 0,
+    };
+  });
+  expect(report.objectiveBottom).toBeLessThanOrEqual(
+    report.presentationTop + 1,
+  );
+  expect(report.bottleneckBottom).toBeLessThanOrEqual(
+    report.presentationTop + 1,
+  );
+  expect(report.presentationBottom).toBeLessThanOrEqual(
+    report.missionBottom + 1,
+  );
 }
 
 for (const viewport of [
@@ -128,9 +175,13 @@ for (const viewport of [
     await expect(strip.locator(".simultaneous-goal")).toHaveCount(3);
     await expect(strip).toContainText("ACTIVE JOB");
     await expect(strip).toContainText("RESEARCH RUN");
-    await expect(strip).toContainText("PERSONAL GOAL");
+    await expect(strip).toContainText("PERSONAL");
     await expect(strip).toContainText("expected");
     await assertGoalContainment(page);
+    await assertMissionRail(page);
+    await expect(
+      page.getByTestId(`simultaneous-goal-personal`),
+    ).toHaveAttribute("aria-describedby", /simultaneous-goal-summary-personal/);
 
     const research = page.getByTestId("simultaneous-goal-research");
     await research.focus();
@@ -157,11 +208,10 @@ for (const viewport of [
     );
     await assertGoalContainment(page);
 
-    if (viewport.width === 393)
-      await page.screenshot({
-        path: "output/playwright/round-234/simultaneous-goals-midgame.png",
-        fullPage: true,
-      });
+    await page.screenshot({
+      path: `output/playwright/round-235/simultaneous-goals-${viewport.width}.png`,
+      fullPage: true,
+    });
   });
 }
 
@@ -179,11 +229,45 @@ test("malformed pin is ignored, and 200% text keeps labels inside the deck", asy
   await expect(strip).toBeVisible();
   await expect(strip.locator(".simultaneous-goal")).toHaveCount(3);
   await assertGoalContainment(page);
+  await assertMissionRail(page);
   await page.screenshot({
-    path: "output/playwright/round-234/simultaneous-goals-320-large.png",
+    path: "output/playwright/round-235/simultaneous-goals-320-large.png",
     fullPage: true,
   });
   await expect(
     page.evaluate((key) => localStorage.getItem(key), PIN_KEY),
   ).resolves.toBeNull();
+});
+
+test("completed personal pins clear from storage while the ready action remains visible", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 393, height: 742 });
+  await seed(
+    page,
+    "personal:module:adaptive-context",
+    completedPersonalScenario(),
+  );
+  await page.goto("/");
+
+  const personal = page.getByTestId("simultaneous-goal-personal");
+  await expect(personal).toBeVisible();
+  await expect(personal).not.toHaveClass(/is-pinned/);
+  await expect(personal).toContainText("READY");
+  await expect(
+    page.evaluate((key) => localStorage.getItem(key), PIN_KEY),
+  ).resolves.toBeNull();
+
+  await page.reload();
+  await expect(page.getByTestId("simultaneous-goal-personal")).toBeVisible();
+  await expect(page.getByTestId("simultaneous-goal-personal")).not.toHaveClass(
+    /is-pinned/,
+  );
+  await expect(
+    page.evaluate((key) => localStorage.getItem(key), PIN_KEY),
+  ).resolves.toBeNull();
+  await page.screenshot({
+    path: "output/playwright/round-235/simultaneous-goals-completed-unpinned.png",
+    fullPage: true,
+  });
 });
