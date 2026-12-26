@@ -4013,3 +4013,17 @@ This decision supersedes D-162's unknown-content fallback clause.
   the disabled control and status copy (including queued work). Restore remains
   one explicit atomic command; no partial spending, grants, queue mutation, or
   stale benchmark refresh occurs.
+
+## D-164 — Build Lab results use bounded presentation pages
+
+- **Presentation boundary:** A completed benchmark remains a click-time
+  snapshot, but its dense output is split into explicit Metrics and Details
+  tabs. Metrics always keeps net/hour, jobs/min, success, and power visible;
+  Details owns memory pressure, thermal pressure, net/window, concrete build
+  differences, and eligibility/capacity reason copy. Switching tabs never
+  reruns or mutates the benchmark.
+- **Geometry boundary:** The two result pages are compact fixed-deck views,
+  not vertical scroll surfaces. Details removes redundant identity/source
+  lines and uses bounded configuration rows; multi-difference content remains
+  visible through the existing Build Lab disclosure. Browser evidence checks
+  row rectangles against clipping ancestors and hit-tests row centers.

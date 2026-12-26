@@ -1,3 +1,100 @@
+# Follow-up candidate handoff — Round 243 fixed Build Lab result deck
+
+Implementation base: `373c0c9465e4ec3b2a2f2ffbb113ed57b0a75cde`. Candidate SHA
+is returned separately after commit. Independent Verifier review and publication
+remain pending.
+
+## Implemented behavior summary
+
+- Removed the redundant Build Lab heading/counter and kept the existing page
+  identity on the pager/tab and panel landmark.
+- Benchmark results now use explicit `Metrics` / `Details` tabs. Metrics always
+  shows exactly the four key rows (net/hour, jobs/min, success, power); Details
+  exposes memory pressure, thermal pressure, net/window, the concrete rig /
+  pipeline / model / settings differences, and an actionable eligibility or
+  capacity reason. Click-time result locking remains unchanged.
+- Details geometry is compact and deterministic at 393px and 320px with large
+  text. Redundant identity/source lines are removed, visible tradeoff cards
+  fill the metrics deck without adding a scroll owner, and all values retain
+  touch/keyboard hit targets. The browser test checks row rectangles against
+  every clipping ancestor plus `elementFromPoint` hit tests.
+- The browser fixture now compares multiple real configuration differences
+  (rig, prepare module, quantization, compute allocation, and memory reserve)
+  while keeping Restore B eligible. Updated rendered screenshots are captured
+  before restore for Metrics and Details at 393px and Metrics at 320px/large.
+
+## Plan requirements covered
+
+- Build Comparison & Optimization: visible fixed result pages, complete metric
+  reachability without vertical scrolling, concrete multi-difference identity,
+  and explicit restore after inspection.
+- Accessibility/fixed-deck boundary: named Metrics/Details tabs, no nested
+  vertical scroll surface, geometry + hit testing at 393 and 320/large, and
+  clear status/reason copy retained in Details.
+- Existing record attribution, pure benchmark, locked result, restore guards,
+  reload persistence, queue failure, offline/reset/prestige and navigation
+  boundaries remain unchanged.
+
+## Verifier findings resolved
+
+- Pre-freeze Round 243 screenshot gap: both supplied result decks were cut off
+  at the bottom. Fixed by explicit result modes, compact details layout, and
+  clipping/hit assertions covering both metric pages and the multi-difference
+  Details page.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npm run test:e2e -- tests/e2e/round-243-build-optimization.spec.ts
+git diff --check
+```
+
+Focused evidence: format check, lint, and typecheck passed; the focused Round
+243 browser lane passed **4/4** at 393×742 and 320×693 with large text. The final focused
+browser run used the pinned repository-local `.cache/ms-playwright` browser;
+loopback server startup required the approved scoped sandbox escalation. The
+rendered captures were inspected at:
+
+- `output/playwright/round-243-build-compare-393.png`
+- `output/playwright/round-243-build-compare-393-details.png`
+- `output/playwright/round-243-build-compare-320-large.png`
+
+## Important architectural decisions
+
+- Result tabs are presentation-only state. They never rerun projections or
+  mutate the locked comparison; any input change/rerun returns to Metrics.
+- The Details page is the bounded diagnostic page: it owns the three secondary
+  metrics, concrete differences, and reason copy so every non-key result is
+  reachable without a page scroll.
+- Existing `BuildSnapshot`, benchmark, restore, and attribution contracts are
+  unchanged; this follow-up only changes result presentation and evidence.
+
+## Known limitations and risks
+
+- Benchmark values remain deterministic projections, not observed settlement
+  results. Legacy records without snapshots remain unavailable for restore.
+- The canonical `./scripts/verify --profile=development` gate is intentionally
+  not rerun in this focused follow-up; the independent Verifier must run it on
+  the committed candidate.
+
+## Checks not run
+
+- Canonical `./scripts/verify --profile=development` intentionally deferred to
+  the fresh independent Verifier per the orchestrator instruction.
+- Full release/WebKit/native checks and publication intentionally not run.
+
+## Exact candidate handoff
+
+- Candidate SHA: returned separately after commit.
+- Worktree must be clean after commit; parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Follow-up candidate handoff — Round 243 Build Lab edge repairs
 
 Implementation base: `9f0b6db9266084bdd11fb0fedbb4b3c80122055b`. Candidate SHA

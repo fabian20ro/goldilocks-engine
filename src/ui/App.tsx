@@ -10467,6 +10467,9 @@ function BuildOptimizationPanel({
     workloadId: string;
     horizonMinutes: number;
   } | null>(null);
+  const [resultMode, setResultMode] = useState<"metrics" | "details">(
+    "metrics",
+  );
   useEffect(() => {
     let invalidSelection = false;
     if (!options.some((option) => option.id === leftId)) {
@@ -10478,6 +10481,7 @@ function BuildOptimizationPanel({
       invalidSelection = true;
     }
     if (invalidSelection) setBenchmark(null);
+    if (invalidSelection) setResultMode("metrics");
   }, [leftId, options, rightId]);
   const left = options.find((option) => option.id === leftId) ?? options[0]!;
   const right = options.find((option) => option.id === rightId) ?? options[0]!;
@@ -10500,6 +10504,7 @@ function BuildOptimizationPanel({
     : [];
   const runBenchmark = () => {
     const horizonMinutes = Number(horizon);
+    setResultMode("metrics");
     setBenchmark({
       comparison: compareBuilds(state, left.build, right.build, {
         workloadId,
@@ -10536,22 +10541,39 @@ function BuildOptimizationPanel({
       return result.metrics ? result.metrics.thermalPressure * 100 : null;
     return (result[key as keyof BuildBenchmark] as number | null) ?? null;
   };
+  const visibleMetricRows =
+    resultMode === "metrics" ? metricRows.slice(0, 4) : metricRows.slice(4);
+  const benchmarkReason = comparison
+    ? comparison.right.guaranteedFailure
+      ? "Build B has a guaranteed capacity or model failure."
+      : comparison.right.eligibility.eligible
+        ? "Build B is technically eligible for this workload."
+        : comparison.right.eligibility.reason
+    : "";
+  const metricWinnerLabel = (
+    key: keyof BuildBenchmark,
+    direction: MetricDirection,
+  ): string => {
+    if (!comparison) return "—";
+    const winner = metricWinner(
+      valueFor(comparison.left, key),
+      valueFor(comparison.right, key),
+      direction,
+    );
+    return winner === "left"
+      ? displayedLeft.label
+      : winner === "right"
+        ? displayedRight.label
+        : "Tie";
+  };
   return (
     <section
       className="panel build-optimization-panel"
       aria-label="Build Lab"
-      aria-labelledby="build-optimization-title"
       title="Build Lab"
       data-testid="build-optimization-panel"
       data-benchmarked={benchmarked ? "true" : "false"}
     >
-      <div className="section-heading compact">
-        <div>
-          <span className="eyebrow">Build lab</span>
-          <h2 id="build-optimization-title">Compare &amp; optimize</h2>
-        </div>
-        <span className="counter">same quote · fixed window</span>
-      </div>
       <details className="build-optimization-disclosure">
         <summary>Compare builds and run a benchmark</summary>
         <div className="build-optimization-controls">
@@ -10562,6 +10584,7 @@ function BuildOptimizationPanel({
               onChange={(event) => {
                 setLeftId(event.target.value);
                 setBenchmark(null);
+                setResultMode("metrics");
               }}
             >
               {options.map((option) => (
@@ -10578,6 +10601,7 @@ function BuildOptimizationPanel({
               onChange={(event) => {
                 setRightId(event.target.value);
                 setBenchmark(null);
+                setResultMode("metrics");
               }}
             >
               {options.map((option) => (
@@ -10594,6 +10618,7 @@ function BuildOptimizationPanel({
               onChange={(event) => {
                 setWorkloadId(event.target.value);
                 setBenchmark(null);
+                setResultMode("metrics");
               }}
             >
               {state.unlockedWorkloadIds.map((id) => (
@@ -10610,6 +10635,7 @@ function BuildOptimizationPanel({
               onChange={(event) => {
                 setHorizon(event.target.value);
                 setBenchmark(null);
+                setResultMode("metrics");
               }}
             >
               {[5, 10, 20].map((minutes) => (
@@ -10633,7 +10659,10 @@ function BuildOptimizationPanel({
             <button
               type="button"
               className="secondary-action"
-              onClick={() => setBenchmark(null)}
+              onClick={() => {
+                setBenchmark(null);
+                setResultMode("metrics");
+              }}
             >
               Change inputs
             </button>
@@ -10682,27 +10711,61 @@ function BuildOptimizationPanel({
                 : `quote ${formatCompactCurrency(comparison.quote)}`}{" "}
               · live state unchanged
             </p>
-            <details className="build-differences">
-              <summary>Build differences</summary>
-              <p className="build-differences-identity">
-                {displayedLeft.label} ({displayedLeft.source}) →{" "}
-                {displayedRight.label} ({displayedRight.source})
-              </p>
-              {differences.length ? (
-                <dl>
-                  {differences.map((difference) => (
-                    <div key={difference.label}>
-                      <dt>{difference.label}</dt>
-                      <dd>{difference.left}</dd>
-                      <dd>{difference.right}</dd>
-                    </div>
-                  ))}
-                </dl>
-              ) : (
-                <p>No configuration differences.</p>
-              )}
-            </details>
-            <table className="build-compare-table">
+            <div
+              className="build-result-modes"
+              role="tablist"
+              aria-label="Benchmark views"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={resultMode === "metrics"}
+                aria-controls="build-benchmark-metrics"
+                data-testid="build-result-mode-metrics"
+                onClick={() => setResultMode("metrics")}
+              >
+                Metrics
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={resultMode === "details"}
+                aria-controls="build-benchmark-details"
+                data-testid="build-result-mode-details"
+                onClick={() => setResultMode("details")}
+              >
+                Details
+              </button>
+            </div>
+            {resultMode === "details" ? (
+              <section
+                className="build-differences"
+                id="build-benchmark-details"
+                data-testid="build-benchmark-details"
+                aria-labelledby="build-differences-title"
+              >
+                <h3 id="build-differences-title">Build differences</h3>
+                <p className="build-differences-identity">
+                  {displayedLeft.label} ({displayedLeft.source}) →{" "}
+                  {displayedRight.label} ({displayedRight.source})
+                </p>
+                {differences.length ? (
+                  <dl>
+                    {differences.map((difference) => (
+                      <div key={difference.label}>
+                        <dt>{difference.label}</dt>
+                        <dd title={difference.left}>{difference.left}</dd>
+                        <dd title={difference.right}>{difference.right}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : (
+                  <p>No configuration differences.</p>
+                )}
+                <p className="build-benchmark-reason">{benchmarkReason}</p>
+              </section>
+            ) : null}
+            <table className="build-compare-table" id="build-benchmark-metrics">
               <thead>
                 <tr>
                   <th>Metric</th>
@@ -10717,7 +10780,7 @@ function BuildOptimizationPanel({
                 </tr>
               </thead>
               <tbody>
-                {metricRows.map(([label, key, format, direction]) => {
+                {visibleMetricRows.map(([label, key, format, direction]) => {
                   const leftValue = valueFor(comparison.left, key);
                   const rightValue = valueFor(comparison.right, key);
                   const winner = metricWinner(leftValue, rightValue, direction);
@@ -10755,30 +10818,46 @@ function BuildOptimizationPanel({
                 })}
               </tbody>
             </table>
-            <p
-              className="build-benchmark-footnote"
-              aria-label={`Build B ${comparison.right.guaranteedFailure ? "has a guaranteed capacity or model failure" : comparison.right.eligibility.eligible ? "is technically eligible" : comparison.right.eligibility.reason}. ${comparison.right.powerWatts === null ? "Power unavailable" : `Power ${formatNumber(comparison.right.powerWatts, 0)} watts`}, ${comparison.right.metrics === null ? "memory and thermal pressure unavailable" : `memory pressure ${formatNumber(comparison.right.metrics.memoryPressure * 100, 0)} percent, thermal pressure ${formatNumber(comparison.right.metrics.thermalPressure * 100, 0)} percent`}.`}
-              title={comparison.right.eligibility.reason}
-            >
-              B ·{" "}
-              {comparison.right.guaranteedFailure
-                ? "capacity fail"
-                : comparison.right.eligibility.eligible
-                  ? "eligible"
-                  : "ineligible"}{" "}
-              ·{" "}
-              {comparison.right.powerWatts === null
-                ? "—"
-                : `${formatNumber(comparison.right.powerWatts, 0)}W`}{" "}
-              · MEM{" "}
-              {comparison.right.metrics === null
-                ? "—"
-                : `${formatNumber(comparison.right.metrics.memoryPressure * 100, 0)}%`}{" "}
-              · THERM{" "}
-              {comparison.right.metrics === null
-                ? "—"
-                : `${formatNumber(comparison.right.metrics.thermalPressure * 100, 0)}%`}
-            </p>
+            {resultMode === "metrics" ? (
+              <div className="build-benchmark-takeaways" aria-label="Tradeoffs">
+                <span>
+                  Output{" "}
+                  <strong>
+                    {metricWinnerLabel("expectedNetPerHour", "higher")}
+                  </strong>
+                </span>
+                <span>
+                  Lower power{" "}
+                  <strong>{metricWinnerLabel("powerWatts", "lower")}</strong>
+                </span>
+              </div>
+            ) : null}
+            {resultMode === "details" ? (
+              <p
+                className="build-benchmark-footnote"
+                aria-label={`Build B ${comparison.right.guaranteedFailure ? "has a guaranteed capacity or model failure" : comparison.right.eligibility.eligible ? "is technically eligible" : comparison.right.eligibility.reason}. ${comparison.right.powerWatts === null ? "Power unavailable" : `Power ${formatNumber(comparison.right.powerWatts, 0)} watts`}, ${comparison.right.metrics === null ? "memory and thermal pressure unavailable" : `memory pressure ${formatNumber(comparison.right.metrics.memoryPressure * 100, 0)} percent, thermal pressure ${formatNumber(comparison.right.metrics.thermalPressure * 100, 0)} percent`}.`}
+                title={comparison.right.eligibility.reason}
+              >
+                B ·{" "}
+                {comparison.right.guaranteedFailure
+                  ? "capacity fail"
+                  : comparison.right.eligibility.eligible
+                    ? "eligible"
+                    : "ineligible"}{" "}
+                ·{" "}
+                {comparison.right.powerWatts === null
+                  ? "—"
+                  : `${formatNumber(comparison.right.powerWatts, 0)}W`}{" "}
+                · MEM{" "}
+                {comparison.right.metrics === null
+                  ? "—"
+                  : `${formatNumber(comparison.right.metrics.memoryPressure * 100, 0)}%`}{" "}
+                · THERM{" "}
+                {comparison.right.metrics === null
+                  ? "—"
+                  : `${formatNumber(comparison.right.metrics.thermalPressure * 100, 0)}%`}
+              </p>
+            ) : null}
           </div>
         ) : (
           <p className="build-optimization-note">
