@@ -66,6 +66,7 @@ import type {
   OpportunityId,
   LongProjectId,
   AutoRoutingPreset,
+  BuildSnapshot,
   AutoRoutingStrategy,
   AutoUpgradeStrategy,
   PrestigeLessonId,
@@ -138,6 +139,12 @@ import {
   PERFORMANCE_RATE_WINDOW,
   type PerformanceWindowMetrics,
 } from "../simulation/performanceHistory";
+import {
+  buildEligibility,
+  compareBuilds,
+  currentBuildSnapshot,
+  type BuildBenchmark,
+} from "../simulation/buildComparison";
 import {
   investmentFocusOptions,
   loadInvestmentFocus,
@@ -668,6 +675,9 @@ interface SavedPreset extends AutoRoutingPreset {
   computeAllocation: number;
   memoryReserve: number;
   activeExpansionId: string | null;
+  modelTierId?: string;
+  quantization?: "q4" | "q8";
+  careerSpecialization?: string | null;
 }
 
 const PRESET_KEY = "goldilocks-pipeline-presets-v2";
@@ -10326,6 +10336,340 @@ function InspectPriority({ state }: { state: SimulationState }) {
   );
 }
 
+interface BuildComparisonOption {
+  id: string;
+  label: string;
+  source: string;
+  build: BuildSnapshot;
+}
+
+function buildSnapshotFromPreset(
+  state: SimulationState,
+  preset: SavedPreset,
+): BuildSnapshot {
+  return {
+    hardwareId: preset.hardwareId,
+    workloadId: preset.workloadId,
+    slots: preset.slots.map((slot) => ({ ...slot })),
+    branchEnabled: preset.branchEnabled,
+    computeAllocation: preset.computeAllocation,
+    memoryReserve: preset.memoryReserve,
+    activeExpansionId: preset.activeExpansionId,
+    modelTierId: preset.modelTierId ?? state.career.activeModelTierId,
+    quantization: preset.quantization ?? state.career.quantization,
+    careerSpecialization:
+      preset.careerSpecialization === undefined
+        ? (state.career.specialization ?? null)
+        : (preset.careerSpecialization as BuildSnapshot["careerSpecialization"]),
+  };
+}
+
+function benchmarkMetricValue(
+  metric: "net" | "rate" | "percent" | "number" | "watts" | "gb",
+  value: number,
+): string {
+  if (metric === "net") return formatCompactCurrency(value);
+  if (metric === "rate") return `${formatCompactCurrency(value)}/h`;
+  if (metric === "percent") return `${formatNumber(value, 0)}%`;
+  if (metric === "watts") return `${formatNumber(value, 0)} W`;
+  if (metric === "gb") return `${formatNumber(value, 1)} GB`;
+  return formatNumber(value, 2);
+}
+
+function BuildOptimizationPanel({
+  state,
+  presets,
+  command,
+}: {
+  state: SimulationState;
+  presets: readonly SavedPreset[];
+  command: (command: SimulationCommand) => void;
+}) {
+  const performance =
+    state.meta.performance ?? createInitialPerformanceHistory();
+  const options = useMemo<readonly BuildComparisonOption[]>(() => {
+    const result: BuildComparisonOption[] = [
+      {
+        id: "current",
+        label: "Current build",
+        source: "live",
+        build: currentBuildSnapshot(state),
+      },
+    ];
+    const seen = new Set<string>(["current"]);
+    const records = [
+      ["net", "Best net", performance.best.net],
+      ["net-per-hour", "Best net / hour", performance.best.netPerHour],
+      [
+        "deliveries-per-minute",
+        "Best deliveries / min",
+        performance.best.deliveriesPerMinute,
+      ],
+      ["success-rate", "Best success rate", performance.best.successRate],
+    ] as const;
+    for (const [metric, label, record] of records) {
+      if (!record?.build) continue;
+      const id = `record-${metric}`;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      result.push({
+        id,
+        label,
+        source: "personal record",
+        build: record.build,
+      });
+    }
+    for (const preset of presets) {
+      const id = `preset-${preset.id}`;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      result.push({
+        id,
+        label: preset.name,
+        source: "saved preset",
+        build: buildSnapshotFromPreset(state, preset),
+      });
+    }
+    return result;
+  }, [performance, presets, state]);
+  const [leftId, setLeftId] = useState("current");
+  const [rightId, setRightId] = useState<string>(options[1]?.id ?? "current");
+  const [workloadId, setWorkloadId] = useState(state.workloadId);
+  const [horizon, setHorizon] = useState("10");
+  const [benchmarked, setBenchmarked] = useState(false);
+  useEffect(() => {
+    if (!options.some((option) => option.id === leftId)) setLeftId("current");
+    if (!options.some((option) => option.id === rightId))
+      setRightId(options[1]?.id ?? "current");
+  }, [leftId, options, rightId]);
+  const left = options.find((option) => option.id === leftId) ?? options[0]!;
+  const right = options.find((option) => option.id === rightId) ?? options[0]!;
+  const comparison =
+    benchmarked && left && right
+      ? compareBuilds(state, left.build, right.build, {
+          workloadId,
+          horizonMinutes: Number(horizon),
+        })
+      : null;
+  const rightEligibility = right
+    ? buildEligibility(state, right.build)
+    : { eligible: false, reason: "No build selected." };
+  const restoreRight = () => {
+    if (!right || right.id === "current" || !rightEligibility.eligible) return;
+    command({ type: "RESTORE_BUILD", build: right.build });
+  };
+  const metricRows: readonly [
+    string,
+    keyof BuildBenchmark | "metrics.memoryPressure" | "metrics.thermalPressure",
+    "net" | "rate" | "percent" | "number" | "watts" | "gb",
+  ][] = [
+    ["Net / hour", "expectedNetPerHour", "rate"],
+    ["Jobs / min", "jobsPerMinute", "number"],
+    ["Success", "successRate", "percent"],
+    ["Power", "powerWatts", "watts"],
+    ["Memory pressure", "metrics.memoryPressure", "percent"],
+    ["Thermal pressure", "metrics.thermalPressure", "percent"],
+    ["Net / window", "expectedNet", "net"],
+  ];
+  const valueFor = (result: BuildBenchmark, key: string): number => {
+    if (key === "metrics.memoryPressure")
+      return result.metrics.memoryPressure * 100;
+    if (key === "metrics.thermalPressure")
+      return result.metrics.thermalPressure * 100;
+    return result[key as keyof BuildBenchmark] as number;
+  };
+  return (
+    <section
+      className="panel build-optimization-panel"
+      aria-labelledby="build-optimization-title"
+      data-testid="build-optimization-panel"
+      data-benchmarked={benchmarked ? "true" : "false"}
+    >
+      <div className="section-heading compact">
+        <div>
+          <span className="eyebrow">Build lab</span>
+          <h2 id="build-optimization-title">Compare &amp; optimize</h2>
+        </div>
+        <span className="counter">same quote · fixed window</span>
+      </div>
+      <details className="build-optimization-disclosure">
+        <summary>Compare builds and run a benchmark</summary>
+        <div className="build-optimization-controls">
+          <label>
+            <span>Build A</span>
+            <select
+              value={leftId}
+              onChange={(event) => {
+                setLeftId(event.target.value);
+                setBenchmarked(false);
+              }}
+            >
+              {options.map((option) => (
+                <option value={option.id} key={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>Build B</span>
+            <select
+              value={rightId}
+              onChange={(event) => {
+                setRightId(event.target.value);
+                setBenchmarked(false);
+              }}
+            >
+              {options.map((option) => (
+                <option value={option.id} key={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>Workload</span>
+            <select
+              value={workloadId}
+              onChange={(event) => {
+                setWorkloadId(event.target.value);
+                setBenchmarked(false);
+              }}
+            >
+              {state.unlockedWorkloadIds.map((id) => (
+                <option value={id} key={id}>
+                  {getWorkload(id).name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>Window</span>
+            <select
+              value={horizon}
+              onChange={(event) => {
+                setHorizon(event.target.value);
+                setBenchmarked(false);
+              }}
+            >
+              {[5, 10, 20].map((minutes) => (
+                <option value={minutes} key={minutes}>
+                  {minutes} min
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div className="build-optimization-actions">
+          <button
+            type="button"
+            className="primary-action"
+            onClick={() => setBenchmarked(true)}
+            data-testid="run-build-benchmark"
+          >
+            {benchmarked ? "Rerun benchmark" : "Run benchmark"}
+          </button>
+          {benchmarked ? (
+            <button
+              type="button"
+              className="secondary-action"
+              onClick={() => setBenchmarked(false)}
+            >
+              Change inputs
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className="secondary-action"
+            onClick={restoreRight}
+            disabled={right.id === "current" || !rightEligibility.eligible}
+            data-testid="restore-build"
+          >
+            Restore B
+          </button>
+        </div>
+        {!rightEligibility.eligible && right.id !== "current" ? (
+          <p className="build-optimization-warning" role="status">
+            {rightEligibility.reason} Restore stays unavailable.
+          </p>
+        ) : null}
+        {comparison ? (
+          <div
+            className="build-benchmark-result"
+            data-testid="build-benchmark-result"
+          >
+            <p className="build-benchmark-meta">
+              Estimated only · {comparison.left.workloadName} ·{" "}
+              {comparison.horizonMinutes} min · quote{" "}
+              {formatCompactCurrency(comparison.quote)} · live state unchanged
+            </p>
+            <table className="build-compare-table">
+              <thead>
+                <tr>
+                  <th>Metric</th>
+                  <th>{left.label}</th>
+                  <th>{right.label}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {metricRows.map(([label, key, format]) => {
+                  const leftValue = valueFor(comparison.left, key);
+                  const rightValue = valueFor(comparison.right, key);
+                  return (
+                    <tr key={label}>
+                      <th>{label}</th>
+                      <td
+                        className={
+                          rightValue > leftValue ? "is-improved" : undefined
+                        }
+                      >
+                        {benchmarkMetricValue(format, leftValue)}
+                      </td>
+                      <td
+                        className={
+                          rightValue > leftValue
+                            ? "is-improved"
+                            : rightValue < leftValue
+                              ? "is-worse"
+                              : undefined
+                        }
+                      >
+                        {benchmarkMetricValue(format, rightValue)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <p
+              className="build-benchmark-footnote"
+              aria-label={`Build B ${comparison.right.guaranteedFailure ? "has a guaranteed capacity or model failure" : comparison.right.eligibility.eligible ? "is technically eligible" : comparison.right.eligibility.reason}. Power ${formatNumber(comparison.right.powerWatts, 0)} watts, memory pressure ${formatNumber(comparison.right.metrics.memoryPressure * 100, 0)} percent, thermal pressure ${formatNumber(comparison.right.metrics.thermalPressure * 100, 0)} percent.`}
+              title={comparison.right.eligibility.reason}
+            >
+              B ·{" "}
+              {comparison.right.guaranteedFailure
+                ? "capacity fail"
+                : comparison.right.eligibility.eligible
+                  ? "eligible"
+                  : "ineligible"}{" "}
+              · {formatNumber(comparison.right.powerWatts, 0)}W · MEM{" "}
+              {formatNumber(comparison.right.metrics.memoryPressure * 100, 0)}%
+              · THERM{" "}
+              {formatNumber(comparison.right.metrics.thermalPressure * 100, 0)}%
+            </p>
+          </div>
+        ) : (
+          <p className="build-optimization-note">
+            Pick two builds, then run the same workload through both. The
+            benchmark projects the existing engine metrics and never queues
+            work.
+          </p>
+        )}
+      </details>
+    </section>
+  );
+}
+
 function InspectView({
   state,
   command,
@@ -10514,6 +10858,12 @@ function InspectView({
           </div>
         ) : null}
       </section>
+
+      <BuildOptimizationPanel
+        state={state}
+        presets={presets}
+        command={command}
+      />
 
       <section className="panel" aria-labelledby="ledger-title">
         <div className="section-heading compact">
@@ -11325,6 +11675,9 @@ export function App() {
       computeAllocation: state.computeAllocation,
       memoryReserve: state.memoryReserve,
       activeExpansionId: state.activeExpansionId,
+      modelTierId: state.career.activeModelTierId,
+      quantization: state.career.quantization,
+      careerSpecialization: state.career.specialization,
     };
     const next = [preset, ...presets].slice(0, 6);
     if (persistPresets(next)) {

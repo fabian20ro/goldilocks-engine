@@ -5,6 +5,9 @@ import type {
   PerformanceRecordMetric,
   PersonalPerformanceRecord,
   PerformanceRecordSet,
+  BuildSnapshot,
+  PipelineSlotState,
+  SimulationState,
 } from "./types";
 
 export const MAX_PERFORMANCE_HISTORY_ENTRIES = 12;
@@ -19,6 +22,34 @@ export interface PerformanceWindowMetrics {
   deliveriesPerMinute: number | null;
   successRate: number | null;
   sampleSize: number;
+}
+
+/** Captures only the configuration inputs used by the pipeline metric model. */
+export function buildSnapshotFromState(
+  state: Pick<
+    SimulationState,
+    | "hardwareId"
+    | "workloadId"
+    | "slots"
+    | "branchEnabled"
+    | "computeAllocation"
+    | "memoryReserve"
+    | "activeExpansionId"
+    | "career"
+  >,
+): BuildSnapshot {
+  return {
+    hardwareId: state.hardwareId,
+    workloadId: state.workloadId,
+    slots: state.slots.map((slot) => ({ ...slot })),
+    branchEnabled: state.branchEnabled,
+    computeAllocation: state.computeAllocation,
+    memoryReserve: state.memoryReserve,
+    activeExpansionId: state.activeExpansionId,
+    modelTierId: state.career.activeModelTierId,
+    quantization: state.career.quantization,
+    careerSpecialization: state.career.specialization ?? null,
+  };
 }
 
 const emptyRecords = (): PerformanceRecordSet => ({
@@ -102,7 +133,42 @@ function validRecord(
     validText(record.settlementEventId) &&
     validCounter(record.runId) &&
     validCounter(record.sampleSize) &&
-    record.sampleSize > 0
+    record.sampleSize > 0 &&
+    (record.build === undefined || isBuildSnapshotShapeValid(record.build))
+  );
+}
+
+export function isBuildSnapshotShapeValid(
+  value: unknown,
+): value is BuildSnapshot {
+  if (typeof value !== "object" || value === null) return false;
+  const build = value as BuildSnapshot;
+  return (
+    validText(build.hardwareId, 64) &&
+    validText(build.workloadId, 64) &&
+    Array.isArray(build.slots) &&
+    build.slots.length >= 5 &&
+    build.slots.length <= 8 &&
+    build.slots.every((slot: PipelineSlotState) =>
+      Boolean(
+        slot &&
+          validText(slot.slotId, 64) &&
+          (slot.moduleId === null || validText(slot.moduleId, 64)),
+      ),
+    ) &&
+    typeof build.branchEnabled === "boolean" &&
+    finite(build.computeAllocation) &&
+    build.computeAllocation >= 25 &&
+    build.computeAllocation <= 100 &&
+    finite(build.memoryReserve) &&
+    build.memoryReserve >= 0 &&
+    build.memoryReserve <= 30 &&
+    (build.activeExpansionId === null ||
+      validText(build.activeExpansionId, 64)) &&
+    validText(build.modelTierId, 64) &&
+    (build.quantization === "q4" || build.quantization === "q8") &&
+    (build.careerSpecialization === null ||
+      validText(build.careerSpecialization, 64))
   );
 }
 
@@ -214,6 +280,7 @@ function record(
   event: LedgerEvent,
   runId: number,
   sampleSize: number,
+  build?: BuildSnapshot,
 ): PersonalPerformanceRecord {
   return {
     metric,
@@ -223,6 +290,7 @@ function record(
     settlementEventId: event.id,
     runId,
     sampleSize,
+    ...(build ? { build } : {}),
   };
 }
 
@@ -261,6 +329,7 @@ function pickRecognition(
 export function recordSettlementPerformance(
   history: PerformanceHistory,
   event: LedgerEvent,
+  build?: BuildSnapshot,
 ): PerformanceHistory {
   if (
     !validText(event.id) ||
@@ -301,7 +370,14 @@ export function recordSettlementPerformance(
   const rolling = metricsForEntries(rollingEntries);
   const candidates: PersonalPerformanceRecord[] = [];
   if (economicNet > 0) {
-    const netRecord = record("net", economicNet, event, history.runId, 1);
+    const netRecord = record(
+      "net",
+      economicNet,
+      event,
+      history.runId,
+      1,
+      build,
+    );
     if (better(history.best.net, netRecord)) candidates.push(netRecord);
   }
   if (
@@ -315,6 +391,7 @@ export function recordSettlementPerformance(
       event,
       history.runId,
       rolling.sampleSize,
+      build,
     );
     if (better(history.best.netPerHour, rateRecord))
       candidates.push(rateRecord);
@@ -330,6 +407,7 @@ export function recordSettlementPerformance(
       event,
       history.runId,
       rolling.sampleSize,
+      build,
     );
     if (better(history.best.deliveriesPerMinute, deliveryRecord))
       candidates.push(deliveryRecord);
@@ -344,6 +422,7 @@ export function recordSettlementPerformance(
       event,
       history.runId,
       rolling.sampleSize,
+      build,
     );
     if (better(history.best.successRate, successRecord))
       candidates.push(successRecord);

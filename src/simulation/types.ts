@@ -988,6 +988,26 @@ export interface PersonalPerformanceRecord {
   settlementEventId: string;
   runId: number;
   sampleSize: number;
+  /** Configuration that produced this record, when captured by current builds. */
+  build?: BuildSnapshot;
+}
+
+/**
+ * A complete, immutable pipeline configuration used for comparison and
+ * benchmark projections. It contains only owned/configuration state, never
+ * resources, queues, RNG, or settlement history.
+ */
+export interface BuildSnapshot {
+  hardwareId: string;
+  workloadId: string;
+  slots: readonly PipelineSlotState[];
+  branchEnabled: boolean;
+  computeAllocation: number;
+  memoryReserve: number;
+  activeExpansionId: string | null;
+  modelTierId: string;
+  quantization: QuantizationProfile;
+  careerSpecialization: CareerSpecializationId | null;
 }
 
 export interface PerformanceRecordSet {
@@ -1532,6 +1552,7 @@ export type SimulationCommand =
   | { type: "REMOVE_MODULE"; slotId: string }
   | { type: "SET_COMPUTE_ALLOCATION"; percent: number }
   | { type: "SET_MEMORY_RESERVE"; percent: number }
+  | { type: "RESTORE_BUILD"; build: BuildSnapshot }
   | { type: "TOGGLE_BRANCH" }
   | { type: "QUEUE_JOBS"; count: number }
   | { type: "CLEAR_WAITING_TASKS" }

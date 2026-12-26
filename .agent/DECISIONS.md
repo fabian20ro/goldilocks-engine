@@ -3965,3 +3965,27 @@ New` fallback for numeric rows, then retain all 320/393 and 200% geometry,
   scoped Escape listener closes the surface regardless of current focus. The
   surface stays reachable at 320/393 and large text, with no route or nested
   scroll owner.
+
+## D-162 — Build comparison is snapshot-based, fair, and restore-guarded
+
+- **Attribution boundary:** Each newly promoted personal best may carry one
+  immutable `BuildSnapshot` containing rig, ordered topology, modules,
+  expansion, workload, allocation/reserve, model tier, quantization, and
+  specialization. Legacy records without that optional payload remain honest
+  and are never backfilled from the current rig.
+- **Benchmark boundary:** Comparison projects the existing metric/offer engine
+  against one selected workload quote and bounded horizon. It is read-only:
+  no queue, cash, RNG, demand, ledger, record, or automation state changes.
+  Unknown content falls back to the current build for safe metric display while
+  retaining an ineligible result.
+- **Restore boundary:** The explicit Restore B action is accepted only for an
+  owned, unlocked, topology-compatible, non-duplicated build with matching
+  specialization and no active/parallel/waiting work. Valid restore applies
+  all configuration fields atomically, preserves resources, and detaches the
+  active Auto Routing preset. Rejected restore leaves configuration and
+  automation unchanged and emits a truthful warning.
+- **Presentation boundary:** Build Lab is a compact disclosure inside the
+  existing Inspect/Build tooling, with current, personal-record, and preset
+  identities, side-by-side ROI/reliability/power/capacity signals, and a
+  fixed-deck 320/393 + large-text browser contract. Full explanations stay in
+  the disclosure; no new primary navigation destination or nested scroll owner.

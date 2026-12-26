@@ -111,6 +111,7 @@ import {
   type MigrationMetadata,
   type PipelineMetrics,
   type PipelineSlotState,
+  type BuildSnapshot,
   type PrivateAssessment,
   type PerformanceHistory,
   type QueuedTask,
@@ -218,6 +219,8 @@ import {
   isPerformanceHistoryValid,
   recordSettlementPerformance,
   resetPerformanceHistoryForRun,
+  buildSnapshotFromState,
+  isBuildSnapshotShapeValid,
 } from "./performanceHistory";
 
 const MAX_LEDGER_EVENTS = 80;
@@ -653,6 +656,7 @@ export function isRuntimeSimulationCommand(command: unknown): boolean {
     decision?: unknown;
     specializationId?: unknown;
     id?: unknown;
+    build?: unknown;
   };
 
   switch (input.type) {
@@ -681,6 +685,8 @@ export function isRuntimeSimulationCommand(command: unknown): boolean {
       );
     case "CAPTURE_BASELINE":
       return typeof input.label === "string";
+    case "RESTORE_BUILD":
+      return isBuildSnapshotShapeValid(input.build);
     case "SET_EVENING_ALLOCATION":
       return (
         CAREER_ROUTES.includes(input.route as CareerRoute) &&
@@ -5207,6 +5213,66 @@ function detachManualRigFromAutoRouting(
         "Manual rig change detected; route comparison will resume before the next Auto Job.",
     },
   };
+}
+
+function restoreBuildInvalidReason(
+  state: SimulationState,
+  build: BuildSnapshot,
+): string | null {
+  if (!isBuildSnapshotShapeValid(build)) return "The saved build is malformed.";
+  if (
+    state.jobs.activeTask ||
+    state.jobs.parallelTask ||
+    state.jobs.waitingTasks.length
+  )
+    return "Finish or clear queued work before restoring a build.";
+  const hardwareItem = findHardware(build.hardwareId);
+  if (!hardwareItem || !state.ownedHardwareIds.includes(build.hardwareId))
+    return "The build's rig is not owned in this run.";
+  if (
+    build.activeExpansionId !== null &&
+    (!findPipelineExpansion(build.activeExpansionId) ||
+      !state.ownedExpansionIds.includes(build.activeExpansionId))
+  )
+    return "The build's expansion is not owned in this run.";
+  if (!state.unlockedWorkloadIds.includes(build.workloadId))
+    return "The build's workload is locked in this run.";
+  if (!state.career.unlockedModelTierIds.includes(build.modelTierId))
+    return "The build's model tier is locked in this run.";
+  if (build.careerSpecialization !== state.career.specialization)
+    return "The build uses a different career specialization.";
+  const expectedSlotIds = build.activeExpansionId
+    ? [
+        "source",
+        "prepare",
+        "runtime",
+        "verify",
+        "process-4",
+        "process-5",
+        "process-6",
+        "sink",
+      ]
+    : ["source", "prepare", "runtime", "verify", "sink"];
+  if (
+    build.slots.length !== expectedSlotIds.length ||
+    build.slots.some((slot, index) => slot.slotId !== expectedSlotIds[index])
+  )
+    return "The build topology does not match its expansion.";
+  const moduleIds: string[] = [];
+  for (const slotState of build.slots) {
+    const slot = findSlot(slotState.slotId);
+    if (!slot) return "The build references an unknown slot.";
+    if (!slotState.moduleId) continue;
+    const module = findModule(slotState.moduleId);
+    if (!module || !state.ownedModuleIds.includes(module.id))
+      return `${slotState.moduleId} is not owned in this run.`;
+    if (!module.slotTypes.includes(slot.type))
+      return `${module.name} cannot occupy ${slot.name}.`;
+    moduleIds.push(module.id);
+  }
+  if (new Set(moduleIds).size !== moduleIds.length)
+    return "The build installs a module twice.";
+  return null;
 }
 
 export interface AutoRoutingCandidatePreview {
@@ -10539,6 +10605,38 @@ function applyValidCommand(
           message: "Current configuration captured for comparison.",
         },
       );
+    case "RESTORE_BUILD": {
+      const reason = restoreBuildInvalidReason(state, command.build);
+      if (reason)
+        return appendEvent(state, {
+          kind: "warning",
+          message: `Build restore rejected: ${reason} No configuration changed.`,
+        });
+      const manualState = detachManualRigFromAutoRouting(state);
+      const previous = manualState.metrics;
+      const restored = recalculate({
+        ...manualState,
+        hardwareId: command.build.hardwareId,
+        workloadId: command.build.workloadId,
+        slots: command.build.slots.map((slot) => ({ ...slot })),
+        branchEnabled: command.build.branchEnabled,
+        computeAllocation: command.build.computeAllocation,
+        memoryReserve: command.build.memoryReserve,
+        activeExpansionId: command.build.activeExpansionId,
+        career: {
+          ...state.career,
+          activeModelTierId: command.build.modelTierId,
+          quantization: command.build.quantization,
+        },
+        baselineMetrics: previous,
+        baselineLabel: "Before build restore",
+        failedModuleId: null,
+      });
+      return withUpgradeNotice(restored, {
+        kind: "success",
+        message: `Build restored atomically. ${getHardware(command.build.hardwareId).name} · ${getWorkload(command.build.workloadId).name} is ready; queued work and resources were unchanged.`,
+      });
+    }
     default:
       return state;
   }
@@ -10719,7 +10817,11 @@ function recordLatestSettlementPerformance(
   const event = state.ledger.at(-1);
   if (!event?.settlementTaskId) return state;
   const history = state.meta.performance ?? createInitialPerformanceHistory();
-  const updated = recordSettlementPerformance(history, event);
+  const updated = recordSettlementPerformance(
+    history,
+    event,
+    buildSnapshotFromState(state),
+  );
   return updated === history
     ? state
     : {

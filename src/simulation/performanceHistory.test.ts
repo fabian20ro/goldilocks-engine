@@ -143,6 +143,12 @@ describe("performance history", () => {
     expect(state.meta.performance?.lastSettlementEventId).toBe(
       state.lastSettlement?.ledgerEventId,
     );
+    expect(state.meta.performance?.best.net?.build).toMatchObject({
+      hardwareId: state.hardwareId,
+      workloadId: state.workloadId,
+      modelTierId: state.career.activeModelTierId,
+      quantization: state.career.quantization,
+    });
 
     const restored = restoreSimulationState(
       sealSaveRecord(state as unknown as Record<string, unknown>),

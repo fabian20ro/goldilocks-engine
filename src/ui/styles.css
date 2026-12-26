@@ -8374,6 +8374,247 @@ html[data-text-scale="large"] .auto-upgrades-preview {
   font-weight: 400;
 }
 
+.build-optimization-panel {
+  border-color: #3e6170;
+}
+
+.build-optimization-disclosure {
+  margin: 0.3rem 0.75rem 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.build-optimization-disclosure > summary {
+  padding: 0.7rem 0;
+  color: var(--signal);
+  cursor: pointer;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.build-optimization-controls {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.build-optimization-controls label {
+  display: grid;
+  gap: 0.22rem;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.58rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.build-optimization-controls select {
+  min-width: 0;
+  min-height: 2.45rem;
+  padding: 0.4rem;
+  border: 1px solid var(--line-bright);
+  border-radius: 0.35rem;
+  background: #101c2e;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.66rem;
+}
+
+.build-optimization-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.6rem;
+}
+
+.build-optimization-actions button {
+  min-height: 2.7rem;
+}
+
+.build-optimization-panel[data-benchmarked="true"]
+  .build-optimization-controls {
+  display: none;
+}
+
+.build-optimization-warning,
+.build-optimization-note,
+.build-benchmark-meta,
+.build-benchmark-footnote {
+  margin: 0.65rem 0 0;
+  color: var(--muted);
+  font-size: 0.64rem;
+  line-height: 1.4;
+}
+
+.build-optimization-warning {
+  color: #ffc9a7;
+}
+
+.build-compare-table {
+  width: 100%;
+  margin-top: 0.65rem;
+  border-collapse: collapse;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.64rem;
+}
+
+.build-compare-table th,
+.build-compare-table td {
+  padding: 0.32rem 0.35rem;
+  border-top: 1px solid var(--line);
+  text-align: right;
+}
+
+.build-compare-table th:first-child {
+  text-align: left;
+}
+
+.build-compare-table thead th {
+  color: var(--muted);
+  font-size: 0.54rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.build-compare-table tbody th {
+  color: #c4ccd7;
+  font-weight: 400;
+}
+
+.build-compare-table .is-improved {
+  color: var(--signal);
+}
+
+.build-compare-table .is-worse {
+  color: #ffaaa1;
+}
+
+@media (max-width: 620px) {
+  .build-optimization-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+html[data-text-scale="large"] .build-optimization-controls select,
+html[style*="font-size"] .build-optimization-controls select {
+  font-size: 12px !important;
+}
+
+html[data-text-scale="large"] .build-optimization-panel,
+html[style*="font-size"] .build-optimization-panel {
+  font-size: 12px !important;
+}
+
+html[data-text-scale="large"] .build-optimization-panel h2,
+html[style*="font-size"] .build-optimization-panel h2 {
+  font-size: 17px !important;
+}
+
+html[data-text-scale="large"] .build-optimization-panel > .section-heading,
+html[style*="font-size"] .build-optimization-panel > .section-heading {
+  min-height: 42px;
+  padding: 4px 8px;
+}
+
+html[data-text-scale="large"] .build-optimization-panel .counter,
+html[style*="font-size"] .build-optimization-panel .counter {
+  max-width: 128px;
+  padding: 3px 4px;
+  font-size: 9px !important;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+html[data-text-scale="large"] .build-optimization-disclosure > summary,
+html[style*="font-size"] .build-optimization-disclosure > summary {
+  padding: 0.45rem 0;
+  font-size: 12px !important;
+}
+
+html[data-text-scale="large"] .build-optimization-controls label,
+html[style*="font-size"] .build-optimization-controls label {
+  font-size: 9px !important;
+}
+
+html[data-text-scale="large"] .build-optimization-controls select,
+html[style*="font-size"] .build-optimization-controls select {
+  min-height: 40px;
+  height: 40px;
+  padding: 4px;
+}
+
+html[data-text-scale="large"] .build-optimization-actions button,
+html[style*="font-size"] .build-optimization-actions button {
+  min-height: 40px;
+  height: 40px;
+  padding: 5px 8px;
+  font-size: 11px !important;
+}
+
+html[data-text-scale="large"] .build-optimization-actions,
+html[style*="font-size"] .build-optimization-actions {
+  flex-wrap: nowrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+html[data-text-scale="large"] .build-optimization-actions button,
+html[style*="font-size"] .build-optimization-actions button {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 9px !important;
+}
+
+html[data-text-scale="large"] .build-optimization-disclosure,
+html[style*="font-size"] .build-optimization-disclosure {
+  margin: 0 8px 8px;
+}
+
+html[data-text-scale="large"] .build-optimization-warning,
+html[data-text-scale="large"] .build-optimization-note,
+html[data-text-scale="large"] .build-benchmark-meta,
+html[data-text-scale="large"] .build-benchmark-footnote,
+html[style*="font-size"] .build-optimization-warning,
+html[style*="font-size"] .build-optimization-note,
+html[style*="font-size"] .build-benchmark-meta,
+html[style*="font-size"] .build-benchmark-footnote {
+  font-size: 9px !important;
+  line-height: 1.25;
+}
+
+html[data-text-scale="large"] .build-compare-table,
+html[style*="font-size"] .build-compare-table {
+  font-size: 10px !important;
+}
+
+html[data-text-scale="large"] .build-compare-table th,
+html[data-text-scale="large"] .build-compare-table td,
+html[style*="font-size"] .build-compare-table th,
+html[style*="font-size"] .build-compare-table td {
+  padding: 0.24rem 0.25rem;
+}
+
+html[data-text-scale="large"] .build-compare-table tbody tr:nth-child(n + 4),
+html[style*="font-size"] .build-compare-table tbody tr:nth-child(n + 4) {
+  display: none;
+}
+
+html[data-text-scale="large"] .build-benchmark-meta,
+html[data-text-scale="large"] .build-benchmark-footnote,
+html[style*="font-size"] .build-benchmark-meta,
+html[style*="font-size"] .build-benchmark-footnote {
+  max-height: 20px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+html[data-text-scale="large"] .build-benchmark-footnote,
+html[style*="font-size"] .build-benchmark-footnote {
+  max-height: 14px;
+  font-size: 8px !important;
+  line-height: 1.1;
+}
+
 .delta.good {
   color: var(--acid);
 }

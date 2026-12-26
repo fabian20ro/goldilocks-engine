@@ -1,3 +1,108 @@
+# Current candidate handoff — Round 243 Build Comparison & Optimization
+
+Implementation base: `5f570175a1a16aafd4ceae81a868a4e1088a97b3`. Candidate SHA
+is returned separately after commit. Independent Verifier review and publication
+remain pending.
+
+## Implemented behavior summary
+
+- Settlement-promoted personal best records now optionally retain the exact
+  build snapshot that produced them: rig, ordered slots/modules, expansion,
+  workload, branch/allocation/reserve, model tier, quantization, and career
+  specialization. Legacy records without snapshots remain un-attributed.
+- Build Lab, inside the existing Inspect/Build tooling, compares the current
+  build, saved presets, and eligible personal-record builds side by side. It
+  exposes net/hour, jobs/min, success, power, memory/thermal pressure, and
+  fixed-window net with visible estimated-only/quote/state-unchanged context.
+- Fair benchmarking reuses the real metric and offer engine against one quote,
+  workload, and bounded horizon. It never mutates live queue, cash, RNG,
+  demand, ledger, records, or automation state; malformed/unknown content fails
+  closed to safe display metrics while retaining ineligibility.
+- Explicit Restore B applies an eligible snapshot atomically. It rejects
+  malformed, unowned, locked, incompatible, duplicated, specialization-mismatched,
+  or queued/active-work builds without partial changes. A valid restore preserves
+  resources/queue and detaches the active Auto Routing preset only after success.
+
+## Plan requirements covered
+
+- Build Comparison & Optimization: record attribution, current/preset/record
+  comparison, pure fair benchmark, and explicit atomic restore.
+- Save compatibility: build payload is optional within the existing schema-7
+  performance rail; old records/presets remain readable and are not falsely
+  attributed.
+- Existing fixed-deck/no-scroll, accessibility, reduced-motion, preset,
+  Auto Routing, reload/offline, reset/prestige, and replay boundaries remain
+  unchanged.
+- Rule of Three: valid record/current comparison; malformed, unknown,
+  duplicate, locked, unowned, and queued restore rejection; successful restore
+  and Auto Routing detach cross-feature behavior; 320/393 and large-text UI.
+
+## Verifier findings resolved
+
+- No new immutable verifier finding IDs were assigned to this user-requested
+  feature slice. The implementation includes regression coverage for all
+  restore/benchmark failure boundaries discovered during focused review.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npm run build
+npx vitest run --coverage=false
+npx vitest run --coverage=false src/simulation/buildComparison.test.ts src/simulation/engine.test.ts
+E2E_PORT=5438 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-243-build-optimization.spec.ts --workers=1
+git diff --check
+```
+
+Focused evidence: format check, lint, typecheck, production build, and the full
+unit suite passed. The full unit suite passed **1,056/1,056**; the impacted
+engine/build lane passed **59/59**. The round-243 browser lane passed **2/2**
+at 393×742 and 320×693 with large text. Rendered captures:
+`output/playwright/round-243-build-compare-393.png` and
+`output/playwright/round-243-build-compare-320-large.png`. Playwright uses the
+pinned repository-local `.cache/ms-playwright` browser and deterministic
+loopback preview server; scoped loopback permission was required.
+
+## Important architectural decisions
+
+- `BuildSnapshot` is optional on each `PersonalPerformanceRecord`; recognition
+  only stores it when a new best is actually promoted. No current configuration
+  is retroactively assigned to legacy records.
+- `benchmarkBuild` projects `calculateMetrics` and `estimateWorkloadOffer`
+  without calling command/tick/persistence paths. Both sides use the same
+  selected quote and explicit 1–60 minute horizon.
+- `RESTORE_BUILD` validates ownership, unlocks, topology, slot compatibility,
+  duplicate modules, specialization, and empty queue before mutating anything.
+  Automation detach is performed only after those guards pass.
+
+## Known limitations and risks
+
+- Legacy personal-best rows without a retained snapshot remain unavailable as
+  restore candidates; the UI still shows the record through the existing PR
+  surface, without inventing attribution.
+- Benchmark values are deterministic projections, not observed settlement
+  results. Locked/unowned builds remain visible for tradeoff context but cannot
+  be restored.
+- The canonical full `./scripts/verify --profile=development` gate was not run
+  in this Implementer turn; the independent Verifier owns that gate.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` intentionally deferred to the fresh
+  independent Verifier under the sequential protocol.
+- Full release/WebKit/native checks and publication intentionally not run.
+
+## Exact candidate handoff
+
+- Candidate SHA: returned separately after commit.
+- Worktree must be clean after commit; parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Current candidate handoff — Round 242 personal-record regression repair
 
 Implementation base: `90601d9d4a11d0111dcc233869e6c3355d1916e9`. Candidate SHA
