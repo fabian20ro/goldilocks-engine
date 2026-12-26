@@ -1,3 +1,94 @@
+# Current candidate handoff — Round 239 breakpoint repair
+
+Implementation base: `cd02605aecc0fda3e8e80bad8b55ea98242c5da7`. Candidate SHA
+is returned separately after commit. Independent Verifier review and publication
+remain pending.
+
+## Implemented behavior summary
+
+- Repairs the root-font-only 200% expansion path at 320×693 with an explicit
+  bounded threshold/action grid. The Long Document/Small Fine-tune forecast and
+  Buy target remain above the fixed navigation, retain center hit testing, and
+  do not add document overflow.
+- Restores the normal-scale module card to its three-row budget so the compact
+  ROI line remains inside the card and above Compare/purchase actions at 393px.
+- Adds a focused Playwright regression lane covering the expansion root-font
+  boundary and normal module ROI/action ordering.
+
+## Plan requirements covered
+
+- D-160 and M7C-DENSITY-001: reachable breakpoint previews stay visible before
+  purchase, with no scroll owner or fixed-nav obstruction.
+- D-153/D-154 and Plan §§8, 9, 20, 27: existing engine gates, fixed Upgrades
+  deck, ROI comparison, and explicit action targets remain unchanged.
+- Rule of Three: expansion root-font boundary (including hit test), normal
+  module containment, and retained lifecycle/200%/reload neighbors.
+
+## Verifier findings resolved
+
+- **V-238-001:** root-style 200% expansion cards now have explicit rows for
+  heading, capacity, threshold forecast, Compare, and Buy; the target is above
+  the navigation band and covered by a regression assertion.
+- **V-238-002:** removed the accidental fourth row from normal module cards;
+  the ROI text no longer falls below the purchase action or outside its clip.
+- **V-238-003:** this handoff is formatted with the repository Prettier check.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run typecheck
+npm run lint -- --quiet
+npm run build
+npx prettier --check .
+E2E_PORT=5399 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-239-breakpoint-repair.spec.ts --workers=1
+E2E_PORT=5400 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-238-breakpoints.spec.ts --workers=1
+E2E_PORT=5401 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-233-economy-layout.spec.ts --workers=1
+E2E_PORT=5402 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/verifier-round-126-hit-testing.spec.ts --config=playwright.config.ts --workers=1
+git diff --check
+```
+
+Playwright uses the pinned repository-local `.cache/ms-playwright` browser and
+deterministic loopback preview server. Focused results: Round-239 **1/2** on
+the first run before removing an over-specific 11px assertion for the existing
+ROI compact line, then **2/2**; Round-238 **6/6**; Round-233 **8/8**; retained
+hit testing **4/4**. Canonical `./scripts/verify --profile=development` is
+intentionally deferred to the fresh independent Verifier.
+
+Visual captures: `output/playwright/round-239-expansion-320-root-200.png` and
+`output/playwright/round-239-module-393.png`.
+
+## Important architectural decisions
+
+- The expansion fix targets the actual verifier stimulus (`html[style*="font-size"]`)
+  and reuses the existing expansion card children; it does not invent a new
+  capability gate or alter save/economy state.
+- The module fix restores the prior three-row normal card contract rather than
+  hiding ROI text or moving the action. Detailed comparison remains in the
+  existing disclosure.
+
+## Known limitations and risks
+
+- The expansion-specific compact grid applies only to the 320px short-height
+  root-font path. Other widths continue to use their existing responsive
+  budgets.
+- Canonical full verification, full release/WebKit/native checks, hosted
+  publication, and external deployment remain outside this candidate.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` intentionally deferred to the fresh
+  independent Verifier under the sequential protocol.
+- Full release and publication checks intentionally not run.
+
+## Exact candidate handoff
+
+- Candidate SHA: returned separately after commit.
+- Worktree must be clean after commit; parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Current candidate handoff — Round 238 follow-up: legible thresholds and lifecycle proof
 
 Implementation base: `cb9f239556451ef600866c27d7544e5af529d2ba`. Candidate SHA
@@ -8,7 +99,7 @@ remain pending.
 
 - Keeps the real Long Document memory gate and workload ownership gates in the
   upgrade cards, with a readable glance line: `Long Document / Over by 4 GB →
-  0.4 GB over`, or `Fits on equip` when the projection crosses.
+0.4 GB over`, or `Fits on equip` when the projection crosses.
 - Moves exact memory accounting, guaranteed-failure semantics, current
   prerequisites, ownership-vs-activation, and downgrade loss into the existing
   Compare/Info disclosure. Closed cards no longer repeat the detailed prose.
@@ -35,7 +126,7 @@ remain pending.
 
 - Replaced unreadable ~5px threshold prose with legible minimal glance labels;
   compact large-text labels are `Long Doc`, `4 → 0.4 over`, and `Purchase →
-  unlock`.
+unlock`.
 - Removed duplicate closed-card detail; Compare/Info now carries actual
   prerequisites and the capability/memory loss on downgrade.
 - Added missing-model guard and retained disabled purchase semantics for locked
