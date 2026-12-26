@@ -1,3 +1,87 @@
+# Follow-up candidate handoff — Round 244 Build Lab trust-boundary repair
+
+Implementation base: `718744d47119ec50b103ddd0470d972b62e5b3e5`. Candidate SHA
+is returned separately after commit. Independent Verifier review and publication
+remain pending.
+
+## Implemented behavior summary
+
+- `RESTORE_BUILD` now fails closed for unknown workload, model-tier, and career
+  specialization IDs before unlock checks or recalculation. The existing
+  atomic warning path preserves rig, workload, career, resources, queue, and
+  ledger state on hostile input.
+- Benchmark projection now requires exact starter/expanded slot topology,
+  known slot/module compatibility, unique modules, known rig/workload/model /
+  expansion content, and known career specialization. Locked or unowned known
+  builds remain comparable; malformed/unknown builds retain unavailable/null
+  projection values.
+
+## Plan requirements covered
+
+- V-243-001: unknown workload restore no longer reaches `recalculate` or
+  throws, even when hostile state claims the workload is unlocked.
+- V-243-002: shape-valid duplicate/wrongly ordered topology no longer enters
+  metric calculation; `projectionAvailable` is false with null metrics and
+  financial projections.
+- Related unknown-field boundaries for model tier and career specialization are
+  guarded in both restore eligibility and benchmark projection.
+- Existing valid comparison, restore, Auto Routing detach, queue rejection,
+  persistence, portrait, and Details/Metrics behavior remains unchanged.
+
+## Verifier findings resolved
+
+- `V-243-001` — unknown workload restore throws at the trust boundary.
+- `V-243-002` — shape-valid malformed topology is projected by benchmark.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npx vitest run --coverage=false src/simulation/buildComparison.test.ts src/simulation/verifier-round-243-adversarial.test.ts src/simulation/performanceHistory.test.ts src/simulation/performanceHistory.round241.adversarial.test.ts src/simulation/engine.test.ts
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-243-build-optimization.spec.ts --workers=1
+npm run format:check
+npm run lint
+npm run typecheck
+git diff --check
+```
+
+Focused evidence: the mapped unit lane passed **73/73** across five files,
+including all three Round-243 adversarial probes; the Build Lab browser lane
+passed **4/4** at 393×742 and 320×693 with large text. Playwright used the
+pinned repository-local `.cache/ms-playwright` browser and deterministic
+loopback startup with the approved scoped permission.
+
+## Important architectural decisions
+
+- Restore keeps the authoritative engine guard as the sole mutation boundary;
+  UI eligibility remains advisory and cannot grant unlocks or bypass catalog
+  validation.
+- Benchmark structural validation intentionally does not require ownership or
+  workload unlock, preserving comparison of visible locked/unowned known builds
+  while rejecting content/topology that the engine cannot safely project.
+
+## Known limitations and risks
+
+- Legacy personal-best rows without snapshots remain unavailable for restore;
+  benchmark values remain deterministic projections rather than observed
+  settlements.
+- Canonical `./scripts/verify --profile=development` is intentionally deferred
+  to the fresh independent Verifier for this focused repair.
+
+## Checks not run
+
+- Canonical development/full-release verification intentionally not run here;
+  independent Verifier owns the fresh canonical gate.
+- Full release/WebKit/native checks and publication intentionally not run.
+
+## Exact candidate handoff
+
+- Candidate SHA: returned separately after commit.
+- Worktree must be clean after commit; parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Follow-up candidate handoff — Round 243 fixed Build Lab result deck
 
 Implementation base: `373c0c9465e4ec3b2a2f2ffbb113ed57b0a75cde`. Candidate SHA

@@ -5229,6 +5229,8 @@ function restoreBuildInvalidReason(
   const hardwareItem = findHardware(build.hardwareId);
   if (!hardwareItem || !state.ownedHardwareIds.includes(build.hardwareId))
     return "The build's rig is not owned in this run.";
+  if (!findWorkload(build.workloadId))
+    return "The build references an unknown workload.";
   if (
     build.activeExpansionId !== null &&
     (!findPipelineExpansion(build.activeExpansionId) ||
@@ -5237,8 +5239,15 @@ function restoreBuildInvalidReason(
     return "The build's expansion is not owned in this run.";
   if (!state.unlockedWorkloadIds.includes(build.workloadId))
     return "The build's workload is locked in this run.";
+  if (!findLocalModelTier(build.modelTierId))
+    return "The build references an unknown model tier.";
   if (!state.career.unlockedModelTierIds.includes(build.modelTierId))
     return "The build's model tier is locked in this run.";
+  if (
+    build.careerSpecialization !== null &&
+    !isCareerSpecializationId(build.careerSpecialization)
+  )
+    return "The build references an unknown career specialization.";
   if (build.careerSpecialization !== state.career.specialization)
     return "The build uses a different career specialization.";
   const expectedSlotIds = build.activeExpansionId

@@ -17,6 +17,7 @@ import {
   buildSnapshotFromState,
   isBuildSnapshotShapeValid,
 } from "./performanceHistory";
+import { isCareerSpecializationId } from "./careerSpecializations";
 
 export interface BuildEligibility {
   eligible: boolean;
@@ -166,16 +167,38 @@ function canProjectBuild(
       !findPipelineExpansion(build.activeExpansionId))
   )
     return false;
+  if (
+    build.careerSpecialization !== null &&
+    !isCareerSpecializationId(build.careerSpecialization)
+  )
+    return false;
+  const expectedSlotIds = build.activeExpansionId
+    ? [
+        "source",
+        "prepare",
+        "runtime",
+        "verify",
+        "process-4",
+        "process-5",
+        "process-6",
+        "sink",
+      ]
+    : ["source", "prepare", "runtime", "verify", "sink"];
+  if (
+    build.slots.length !== expectedSlotIds.length ||
+    build.slots.some((slot, index) => slot.slotId !== expectedSlotIds[index])
+  )
+    return false;
+  const moduleIds = new Set<string>();
   return build.slots.every((slotState) => {
     const slot = findSlot(slotState.slotId);
-    const module = slotState.moduleId
-      ? findModule(slotState.moduleId)
-      : undefined;
-    return Boolean(
-      slot &&
-        (!slotState.moduleId ||
-          (module && module.slotTypes.includes(slot.type))),
-    );
+    if (!slot) return false;
+    if (!slotState.moduleId) return true;
+    const module = findModule(slotState.moduleId);
+    if (!module || !module.slotTypes.includes(slot.type)) return false;
+    if (moduleIds.has(module.id)) return false;
+    moduleIds.add(module.id);
+    return true;
   });
 }
 
@@ -243,6 +266,11 @@ export function buildEligibility(
   const workload = findWorkload(build.workloadId);
   const tier = findLocalModelTier(build.modelTierId);
   if (!hardware || !workload || !tier)
+    return { eligible: false, reason: "Build references unavailable content." };
+  if (
+    build.careerSpecialization !== null &&
+    !isCareerSpecializationId(build.careerSpecialization)
+  )
     return { eligible: false, reason: "Build references unavailable content." };
   if (!state.unlockedWorkloadIds.includes(build.workloadId))
     return {

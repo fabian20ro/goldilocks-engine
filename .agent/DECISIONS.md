@@ -4027,3 +4027,15 @@ This decision supersedes D-162's unknown-content fallback clause.
   lines and uses bounded configuration rows; multi-difference content remains
   visible through the existing Build Lab disclosure. Browser evidence checks
   row rectangles against clipping ancestors and hit-tests row centers.
+
+## D-165 — Build snapshot trust boundaries validate catalog and topology
+
+- **Restore boundary:** `RESTORE_BUILD` must validate catalog membership for
+  workload, model tier, and career specialization before unlock membership or
+  recalculation. Unknown fields reject atomically with the existing warning
+  path; they never reach `recalculate` or success-copy lookups.
+- **Benchmark boundary:** A shape-valid snapshot is projectable only when its
+  exact expanded/non-expanded slot order, known slot/module compatibility, and
+  module uniqueness are valid. Locked or unowned known builds remain visible
+  for comparison, while malformed topology or unknown content returns the
+  existing unavailable/null projection.
