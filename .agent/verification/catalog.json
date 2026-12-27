@@ -2297,6 +2297,55 @@
         ".agent/verification/round-246.md"
       ],
       "note": "The new durable challenge rail is retained by Replay next scenario, but the retained Round 031 browser acceptance still asserts the pre-challenge exact meta shape and fails consistently before checking the intended lifecycle."
+    },
+    {
+      "id": "V-248-001",
+      "match": { "exact": ["V-248-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/challengeTracking.ts",
+        "src/ui/challengeTracking.round248.adversarial.test.ts",
+        ".agent/verification/round-248.md"
+      ],
+      "note": "Speed Demon guidance claims the first successful delivery anchors the observed interval, but the implementation anchors the first event and lets a pre-anchor failure depress the reported successful rate."
+    },
+    {
+      "id": "V-248-002",
+      "match": { "exact": ["V-248-002"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/challengeTracking.ts",
+        "src/ui/challengeTracking.round248.adversarial.test.ts",
+        ".agent/verification/round-248.md"
+      ],
+      "note": "Budget Genius, Minimalist, and Heavy Lifter recommendations call a guaranteed-failure Long Document offer profitable and route the player to Jobs instead of exposing the capacity blocker."
+    },
+    {
+      "id": "V-248-003",
+      "match": { "exact": ["V-248-003"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/App.tsx",
+        "tests/e2e/verifier-round-248-adversarial.spec.ts",
+        ".agent/verification/round-248.md"
+      ],
+      "note": "The fixed challenge-guidance dialog opens from its keyboard-focusable Info target but ignores Escape, leaving a modal-like disclosure open until its visible Close button is activated."
+    },
+    {
+      "id": "V-248-004",
+      "match": { "exact": ["V-248-004"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/App.tsx",
+        "src/ui/styles.css",
+        "tests/e2e/round-218-fixed-deck.spec.ts",
+        ".agent/verification/round-248.md"
+      ],
+      "note": "The challenge-tracking candidate does not preserve the retained fixed-deck geometry contract: the canonical browser lane reports clipped actions and overflow across 320/393px and 200% text, and the isolated Round 218 probe reports an upgrade-impact box extending beyond both portrait widths."
     }
   ],
   "supersededProbes": [
