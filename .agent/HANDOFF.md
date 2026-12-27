@@ -1,3 +1,105 @@
+# Candidate handoff — Round 245 Optimization Challenges
+
+Implementation base: `b617cb0f24ee84422c20fd60a3b981c55a489a60`. Candidate SHA
+is returned separately after commit. Independent Verifier review and publication
+remain pending.
+
+## Implemented behavior summary
+
+- Adds ten permanent optimization challenges with Bronze, Silver, and Gold
+  targets. Green Computing, Speed Demon, Perfectionist, Budget Genius,
+  Minimalist, Heavy Lifter, Reliability First, Workload Tour, Low Waste, and
+  Recovery Artist use real settlement evidence and progressively reveal after
+  earned insight points.
+- Settlement event identity is retained in a bounded challenge rail. Duplicate
+  Worker snapshots, malformed build content, unknown catalog items, previews,
+  and benchmark projections cannot award progress. RESET and PRESTIGE_RESTART
+  preserve earned medals and insight points while clearing run-local counters,
+  streaks, distinct-workload progress, and recovery context.
+- Each newly earned medal tier grants one permanent insight point. The existing
+  metric calculation applies a bounded 0–3% throughput bonus and matching cost
+  reduction. No cash, equipment, queues, automation, or resources carry over.
+- Build Lab exposes an unlocked challenge goal selector and a read-only fit
+  estimate for Build B. The live challenge card shows medal, current-run
+  progress, best value, next target, award feedback, and the permanent effect.
+  Benchmark results hide the full card to keep the fixed deck bounded.
+
+## Plan requirements covered
+
+- Permanent challenge goals, progressive unlock hints, visible Bronze/Silver/Gold
+  progress, personal bests, timely medal acknowledgement, and bounded permanent
+  rewards.
+- Engine-owned settlement evidence only, including automation/offline-compatible
+  Worker updates, event deduplication, malformed optional-memory recovery,
+  reload/persistence, reset/prestige lifecycle, and no false benchmark progress.
+- Build Lab challenge fit estimates remain clearly marked as estimates and never
+  mutate the simulation. Existing Build Lab, records, ROI, queue, and fixed-deck
+  contracts remain in place.
+- Portrait 320/393 and large-text UI uses a horizontal challenge selector and a
+  compact selected card. No new primary route or nested scroll owner was added.
+
+## Verifier findings resolved
+
+- No new immutable verifier findings. This is a new round from the accepted
+  Round 244 candidate.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npm run build
+npx vitest run --coverage=false src/simulation/optimizationChallenges.test.ts src/simulation/performanceHistory.test.ts
+E2E_PORT=5450 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-245-optimization-challenges.spec.ts tests/e2e/round-243-build-optimization.spec.ts tests/e2e/command-deck.spec.ts tests/e2e/compact-surfaces.spec.ts tests/e2e/verifier-round-241-adversarial.spec.ts --workers=1
+git diff --check
+```
+
+Focused evidence: full unit suite passed **1,069/1,069**. The optimization
+challenge unit lane passed **8/8**, the retained Build Lab/fixed-deck/browser
+lane passed **31/31**, and the challenge browser lane passed **2/2** at 320×693,
+393×742, and large text. Screenshots are
+`output/playwright/round-245-optimization-challenges-393.png` and
+`output/playwright/round-245-optimization-challenges-320-large.png`.
+Playwright uses the pinned repository-local `.cache/ms-playwright` browser and
+deterministic loopback preview startup.
+
+## Important architectural decisions
+
+- `meta.challenges` is an optional schema-7 rail. Missing or malformed optional
+  memory initializes to an empty challenge rail without discarding a valid run.
+- `recordOptimizationChallenge` is called only after an engine settlement and
+  requires a known workload, hardware, model, slot, and module snapshot. The
+  Build Lab preview uses a separate pure presenter and cannot reach this writer.
+- Insight rewards are deliberately small and bounded. Existing metric behavior
+  stays unchanged until a real medal tier is earned.
+
+## Known limitations and risks
+
+- A challenge with an observed-only condition, such as recovery or workload
+  variety, cannot be certified by one benchmark window. Build Lab labels that
+  limitation and points to settled evidence.
+- Canonical `./scripts/verify --profile=development` is intentionally deferred
+  to the fresh independent Verifier for this candidate.
+- WebKit, native accessibility, physical performance, and the parked M7B
+  commercial gate remain outside the development profile under D-044.
+
+## Checks not run
+
+- Canonical development/full-release verification intentionally not run here.
+  Independent Verifier owns the fresh canonical gate.
+- Full-release commercial, WebKit, native, and hosted deployment checks were not
+  run.
+
+## Exact candidate handoff
+
+- Candidate SHA: returned separately after commit.
+- Worktree must be clean after commit. Parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Follow-up candidate handoff — Round 244 Build Lab trust-boundary repair
 
 Implementation base: `718744d47119ec50b103ddd0470d972b62e5b3e5`. Candidate SHA

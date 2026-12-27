@@ -4039,3 +4039,29 @@ This decision supersedes D-162's unknown-content fallback clause.
   module uniqueness are valid. Locked or unowned known builds remain visible
   for comparison, while malformed topology or unknown content returns the
   existing unavailable/null projection.
+
+## D-166 — Optimization challenges are settlement-observed permanent goals
+
+- **Content boundary:** Ten permanent challenges cover low power, measured
+  speed, clean streaks, budget hardware, lean Long Document runs, heavy
+  workloads, perfect windows, workload variety, low waste, and failure recovery.
+  Bronze/Silver/Gold targets are fixed and progressively revealed by earned
+  insight points. There are no daily timers or expiring objectives.
+- **Evidence boundary:** Only an engine-owned settlement with a known build and
+  matching workload can advance a challenge. Build Lab benchmark previews may
+  show a static fit estimate, but never mutate challenge state or award a medal.
+  Event IDs are retained in a bounded identity rail to make Worker replay and
+  offline resume idempotent. Mixed or malformed build content receives no
+  challenge attribution.
+- **Reward boundary:** Each newly earned medal tier grants one permanent insight
+  point. Insight points provide a bounded 0–3% throughput bonus and matching
+  operating-cost reduction through the existing metric calculation. Money,
+  equipment, queues, automation, and run-local streaks still reset on RESET and
+  PRESTIGE_RESTART. Malformed optional challenge memory recovers to an empty
+  rail without discarding the playable save.
+- **Presentation boundary:** Challenges live inside the existing Build Lab
+  surface. A horizontal selector exposes all challenge identities while the
+  selected card shows medal, current-run progress, best value, next target, and
+  permanent effect. Benchmark results hide the full challenge card to preserve
+  the fixed deck and show only a compact estimate line. Large text keeps the
+  medal/progress/target card within the 320px portrait budget.

@@ -70,6 +70,7 @@ import type {
   AutoRoutingStrategy,
   AutoUpgradeStrategy,
   PrestigeLessonId,
+  OptimizationChallengeId,
 } from "../simulation/types";
 import {
   TIME_SPEEDS,
@@ -147,6 +148,14 @@ import {
   type BuildBenchmark,
   type BuildComparison,
 } from "../simulation/buildComparison";
+import {
+  challengeIsUnlocked,
+  challengeBenchmarkPreview,
+  challengeDefinition,
+  createInitialOptimizationChallenges,
+  optimizationRewardMultiplier,
+  OPTIMIZATION_CHALLENGE_DEFINITIONS,
+} from "../simulation/optimizationChallenges";
 import {
   investmentFocusOptions,
   loadInvestmentFocus,
@@ -10399,6 +10408,144 @@ function metricWinner(
   return left > right ? "left" : "right";
 }
 
+const CHALLENGE_TIER_LABELS = ["Unranked", "Bronze", "Silver", "Gold"] as const;
+
+function OptimizationChallengesPanel({ state }: { state: SimulationState }) {
+  const challenges =
+    state.meta.challenges ?? createInitialOptimizationChallenges();
+  const [selectedId, setSelectedId] = useState(
+    OPTIMIZATION_CHALLENGE_DEFINITIONS[0]!.id,
+  );
+  const selectedDefinition = challengeDefinition(selectedId);
+  const selectedProgress =
+    challenges.progress.find((item) => item.id === selectedDefinition.id) ??
+    challenges.progress[0]!;
+  const unlocked = challengeIsUnlocked(selectedDefinition, challenges);
+  const currentValue =
+    selectedDefinition.id === "perfectionist"
+      ? selectedProgress.currentStreak
+      : selectedProgress.currentValue;
+  const target =
+    selectedProgress.tier >= 3
+      ? selectedDefinition.tiers[2]
+      : selectedDefinition.tiers[
+          Math.min(2, selectedProgress.tier) as 0 | 1 | 2
+        ];
+  const progressPercent = Math.min(100, (currentValue / target) * 100);
+  const rewardMultiplier = optimizationRewardMultiplier(challenges);
+  return (
+    <section
+      className="optimization-challenges"
+      aria-labelledby="optimization-challenges-title"
+      data-testid="optimization-challenges"
+    >
+      <div className="section-heading compact">
+        <div>
+          <span className="eyebrow">Observed goals</span>
+          <h3 id="optimization-challenges-title">Optimization challenges</h3>
+        </div>
+        <span className="counter" data-testid="challenge-reward-points">
+          {challenges.rewardPoints} insight
+        </span>
+      </div>
+      <div
+        className="optimization-challenge-strip"
+        role="tablist"
+        aria-label="Optimization challenges"
+      >
+        {OPTIMIZATION_CHALLENGE_DEFINITIONS.map((definition, index) => {
+          const progress = challenges.progress.find(
+            (item) => item.id === definition.id,
+          );
+          const isUnlocked = challengeIsUnlocked(definition, challenges);
+          return (
+            <button
+              key={definition.id}
+              type="button"
+              role="tab"
+              aria-selected={selectedId === definition.id}
+              aria-label={`Challenge ${index + 1}${isUnlocked ? "" : `, locked until ${definition.unlockAfterPoints} insight points`}`}
+              className={
+                selectedId === definition.id ? "is-selected" : undefined
+              }
+              onClick={() => setSelectedId(definition.id)}
+              data-testid={`challenge-tab-${definition.id}`}
+            >
+              <span>
+                {definition.id === "workload-tour" ? "Tour" : definition.title}
+              </span>
+              <strong>{CHALLENGE_TIER_LABELS[progress?.tier ?? 0]}</strong>
+              {!isUnlocked ? <small>LOCKED</small> : null}
+            </button>
+          );
+        })}
+      </div>
+      {challenges.lastAward ? (
+        <p
+          className="optimization-challenge-award"
+          role="status"
+          data-testid="challenge-last-award"
+        >
+          New {CHALLENGE_TIER_LABELS[challenges.lastAward.tier]} medal ·{" "}
+          {challengeDefinition(challenges.lastAward.challengeId).title} · +
+          {challenges.lastAward.rewardPoints} insight
+        </p>
+      ) : null}
+      <article
+        className="optimization-challenge-card"
+        data-testid="challenge-card"
+      >
+        <div className="optimization-challenge-card-heading">
+          <div>
+            <span className="eyebrow">
+              {unlocked
+                ? CHALLENGE_TIER_LABELS[selectedProgress.tier]
+                : "Locked"}
+            </span>
+            <h4>{selectedDefinition.title}</h4>
+          </div>
+          <strong>{selectedProgress.bestValue} best</strong>
+        </div>
+        <p className="optimization-challenge-summary">
+          {selectedDefinition.summary}
+        </p>
+        {unlocked ? (
+          <>
+            <div
+              className="optimization-challenge-progress"
+              aria-label={`${currentValue} of ${target} ${selectedDefinition.targetLabel}`}
+            >
+              <span style={{ width: `${progressPercent}%` }} />
+            </div>
+            <div className="optimization-challenge-meta">
+              <span>
+                {currentValue} / {target} this run
+              </span>
+              <span>
+                Next{" "}
+                {CHALLENGE_TIER_LABELS[Math.min(3, selectedProgress.tier + 1)]}
+              </span>
+            </div>
+          </>
+        ) : (
+          <p className="optimization-challenge-lock">
+            Earn {selectedDefinition.unlockAfterPoints} insight points to reveal
+            this challenge.
+          </p>
+        )}
+        <p className="optimization-challenge-reward">
+          {challenges.lastAward?.challengeId === selectedDefinition.id
+            ? `New ${CHALLENGE_TIER_LABELS[challenges.lastAward.tier]} medal · +${challenges.lastAward.rewardPoints} insight`
+            : `Permanent insight bonus · +${formatNumber((rewardMultiplier - 1) * 100, 1)}% throughput · −${formatNumber((rewardMultiplier - 1) * 100, 1)}% cost`}
+        </p>
+        <small>
+          Settled jobs only. Build Lab estimates never award medals.
+        </small>
+      </article>
+    </section>
+  );
+}
+
 function BuildOptimizationPanel({
   state,
   presets,
@@ -10460,12 +10607,16 @@ function BuildOptimizationPanel({
   const [rightId, setRightId] = useState<string>(options[1]?.id ?? "current");
   const [workloadId, setWorkloadId] = useState(state.workloadId);
   const [horizon, setHorizon] = useState("10");
+  const [challengeId, setChallengeId] = useState<
+    "none" | OptimizationChallengeId
+  >("none");
   const [benchmark, setBenchmark] = useState<{
     comparison: BuildComparison;
     leftId: string;
     rightId: string;
     workloadId: string;
     horizonMinutes: number;
+    challengeId: "none" | OptimizationChallengeId;
   } | null>(null);
   const [resultMode, setResultMode] = useState<"metrics" | "details">(
     "metrics",
@@ -10514,6 +10665,7 @@ function BuildOptimizationPanel({
       rightId: right.id,
       workloadId,
       horizonMinutes,
+      challengeId,
     });
   };
   const restoreRight = () => {
@@ -10550,6 +10702,32 @@ function BuildOptimizationPanel({
         ? "Build B is technically eligible for this workload."
         : comparison.right.eligibility.reason
     : "";
+  const selectedBenchmarkChallenge =
+    benchmark?.challengeId && benchmark.challengeId !== "none"
+      ? challengeDefinition(benchmark.challengeId)
+      : null;
+  const challengeOptions = OPTIMIZATION_CHALLENGE_DEFINITIONS.filter(
+    (definition) =>
+      challengeIsUnlocked(
+        definition,
+        state.meta.challenges ?? createInitialOptimizationChallenges(),
+      ),
+  );
+  const challengePreview =
+    comparison && benchmark?.challengeId && benchmark.challengeId !== "none"
+      ? challengeBenchmarkPreview(
+          benchmark.challengeId,
+          comparison.right.build ?? displayedRight.build,
+          {
+            workloadId: comparison.workloadId,
+            expectedNet: comparison.right.expectedNet,
+            expectedGross: comparison.right.expectedGross,
+            jobsPerMinute: comparison.right.jobsPerMinute,
+            successRate: comparison.right.successRate,
+            powerWatts: comparison.right.powerWatts,
+          },
+        )
+      : null;
   const metricWinnerLabel = (
     key: keyof BuildBenchmark,
     direction: MetricDirection,
@@ -10646,6 +10824,49 @@ function BuildOptimizationPanel({
             </select>
           </label>
         </div>
+        <details className="build-challenge-picker">
+          <summary data-testid="challenge-benchmark-picker">
+            Goal ·{" "}
+            {challengeId === "none"
+              ? "No challenge"
+              : challengeDefinition(challengeId).title}
+          </summary>
+          <div className="build-challenge-picker-options" role="group">
+            <button
+              type="button"
+              className={challengeId === "none" ? "is-selected" : undefined}
+              onClick={(event) => {
+                setChallengeId("none");
+                setBenchmark(null);
+                setResultMode("metrics");
+                event.currentTarget.closest("details")?.removeAttribute("open");
+              }}
+              data-testid="challenge-benchmark-option-none"
+            >
+              No challenge
+            </button>
+            {challengeOptions.map((definition) => (
+              <button
+                type="button"
+                key={definition.id}
+                className={
+                  challengeId === definition.id ? "is-selected" : undefined
+                }
+                onClick={(event) => {
+                  setChallengeId(definition.id);
+                  setBenchmark(null);
+                  setResultMode("metrics");
+                  event.currentTarget
+                    .closest("details")
+                    ?.removeAttribute("open");
+                }}
+                data-testid={`challenge-benchmark-option-${definition.id}`}
+              >
+                {definition.title}
+              </button>
+            ))}
+          </div>
+        </details>
         <div className="build-optimization-actions">
           <button
             type="button"
@@ -10711,6 +10932,15 @@ function BuildOptimizationPanel({
                 : `quote ${formatCompactCurrency(comparison.quote)}`}{" "}
               · live state unchanged
             </p>
+            {selectedBenchmarkChallenge && challengePreview ? (
+              <p
+                className={`build-challenge-preview ${challengePreview.status}`}
+                data-testid="build-challenge-preview"
+              >
+                {selectedBenchmarkChallenge.title} · {challengePreview.summary}{" "}
+                · estimate only
+              </p>
+            ) : null}
             <div
               className="build-result-modes"
               role="tablist"
@@ -10867,6 +11097,7 @@ function BuildOptimizationPanel({
           </p>
         )}
       </details>
+      {!benchmarked ? <OptimizationChallengesPanel state={state} /> : null}
     </section>
   );
 }

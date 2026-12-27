@@ -972,6 +972,8 @@ export interface MetaProgression {
    * history across a fresh run, while never carrying resources or topology.
    */
   performance?: PerformanceHistory;
+  /** Optional schema-7 local memory of earned optimization challenge tiers. */
+  challenges?: OptimizationChallengeState;
 }
 
 export type PerformanceRecordMetric =
@@ -1042,6 +1044,47 @@ export interface PerformanceHistory {
   lastRecord: PersonalPerformanceRecord | null;
   lastSettlementEventId: string | null;
   lastSettlementTick: number | null;
+}
+
+export type OptimizationChallengeId =
+  | "green-computing"
+  | "speed-demon"
+  | "perfectionist"
+  | "budget-genius"
+  | "minimalist"
+  | "heavy-lifter"
+  | "reliability-first"
+  | "workload-tour"
+  | "low-waste"
+  | "recovery-artist";
+
+export interface OptimizationChallengeProgress {
+  id: OptimizationChallengeId;
+  /** Best observed value. It never decreases across runs. */
+  bestValue: number;
+  /** Current-run value used for streak/count feedback. */
+  currentValue: number;
+  currentStreak: number;
+  currentRunId: number;
+  distinctWorkloadIds: readonly string[];
+  tier: 0 | 1 | 2 | 3;
+  lastSettlementEventId: string | null;
+}
+
+export interface OptimizationChallengeAward {
+  challengeId: OptimizationChallengeId;
+  tier: 1 | 2 | 3;
+  eventId: string;
+  rewardPoints: number;
+}
+
+export interface OptimizationChallengeState {
+  runId: number;
+  /** Permanent earned tier points. Each tier awards one point. */
+  rewardPoints: number;
+  progress: readonly OptimizationChallengeProgress[];
+  recentSettlementEventIds: readonly string[];
+  lastAward: OptimizationChallengeAward | null;
 }
 
 export type PrestigeLessonId =

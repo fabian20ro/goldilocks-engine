@@ -222,6 +222,13 @@ import {
   buildSnapshotFromState,
   isBuildSnapshotShapeValid,
 } from "./performanceHistory";
+import {
+  createInitialOptimizationChallenges,
+  isOptimizationChallengeStateValid,
+  optimizationRewardMultiplier,
+  recordOptimizationChallenge,
+  resetOptimizationChallengesForRun,
+} from "./optimizationChallenges";
 
 const MAX_LEDGER_EVENTS = 80;
 export const AUTO_UPGRADES_UNLOCK_COMPLETED = 6;
@@ -1061,7 +1068,7 @@ export function calculateMetrics(
     | "branchEnabled"
     | "rngState"
   > &
-    Partial<Pick<SimulationState, "career" | "breakthroughs">>,
+    Partial<Pick<SimulationState, "career" | "breakthroughs" | "meta">>,
 ): PipelineMetrics {
   const selectedSlots = state.slots.flatMap((slot) =>
     slot.moduleId ? [{ slot, module: getModule(slot.moduleId) }] : [],
@@ -1105,6 +1112,9 @@ export function calculateMetrics(
     state,
     state.workloadId,
   );
+  const challengeMultiplier = optimizationRewardMultiplier(
+    state.meta?.challenges,
+  );
   const thermalLoad =
     selectedHardware.watts * allocation * (0.7 + workload.computeDemand / 70) +
     selectedModules.length * 1.5;
@@ -1126,7 +1136,8 @@ export function calculateMetrics(
       orderFactor *
       (adaptiveCooling ? 1.03 : 1) *
       (overclocking ? 1.18 : 1) *
-      (1 + optimizationLevel * 0.03),
+      (1 + optimizationLevel * 0.03) *
+      challengeMultiplier,
   );
   const baseLatency = selectedModules.reduce(
     (total, item) => total + item.latency,
@@ -1204,10 +1215,11 @@ export function calculateMetrics(
     (selectedHardware.watts / 1000) * (latencySeconds / 3600) * 0.24 +
     selectedHardware.maintenance / 100;
   const adjustedOperatingCost = round(
-    operatingCost *
+    (operatingCost *
       (adaptiveCooling ? 0.96 : 1) *
       (overclocking ? 1.12 : 1) *
-      Math.max(0.82, 1 - optimizationLevel * 0.025),
+      Math.max(0.82, 1 - optimizationLevel * 0.025)) /
+      challengeMultiplier,
     3,
   );
   const candidates = [
@@ -2179,6 +2191,12 @@ function finalizeRunEnding(
     ...(recorded.meta.prestige === undefined
       ? {}
       : { prestige: prestigeProgressFor(recorded.meta) }),
+    ...(recorded.meta.performance === undefined
+      ? {}
+      : { performance: recorded.meta.performance }),
+    ...(recorded.meta.challenges === undefined
+      ? {}
+      : { challenges: recorded.meta.challenges }),
   };
   return {
     ...recorded,
@@ -2361,6 +2379,7 @@ function createInitialMetaProgression(
     completedEndingIds: [],
     replayCount: 0,
     performance: createInitialPerformanceHistory(),
+    challenges: createInitialOptimizationChallenges(),
     ...(includePrestige ? { prestige: createInitialPrestigeProgress() } : {}),
   };
 }
@@ -8774,6 +8793,7 @@ function applyValidCommand(
               prepared.meta.replayCount + 1,
             ),
             performance: performanceForFreshRun(prepared.meta),
+            challenges: challengesForFreshRun(prepared.meta),
             prestige: {
               ...previous,
               count: Math.min(previous.count + 1, MAX_META_REPLAYS),
@@ -8803,6 +8823,7 @@ function applyValidCommand(
             ...state.meta,
             replayCount: Math.min(MAX_META_REPLAYS, state.meta.replayCount + 1),
             performance: performanceForFreshRun(state.meta),
+            challenges: challengesForFreshRun(state.meta),
           },
         },
         {
@@ -10831,13 +10852,22 @@ function recordLatestSettlementPerformance(
     workloadId: event.settlementWorkloadId!,
   });
   const updated = recordSettlementPerformance(history, event, settledBuild);
-  return updated === history
+  const challengeState =
+    state.meta.challenges ?? createInitialOptimizationChallenges(history.runId);
+  const updatedChallenges = recordOptimizationChallenge(
+    challengeState,
+    event,
+    settledBuild,
+    updated,
+  );
+  return updated === history && updatedChallenges === challengeState
     ? state
     : {
         ...state,
         meta: {
           ...state.meta,
           performance: updated,
+          challenges: updatedChallenges,
         },
       };
 }
@@ -10845,6 +10875,13 @@ function recordLatestSettlementPerformance(
 function performanceForFreshRun(meta: MetaProgression): PerformanceHistory {
   const history = meta.performance ?? createInitialPerformanceHistory();
   return resetPerformanceHistoryForRun(history, history.runId + 1);
+}
+
+function challengesForFreshRun(
+  meta: MetaProgression,
+): ReturnType<typeof createInitialOptimizationChallenges> {
+  const challenges = meta.challenges ?? createInitialOptimizationChallenges();
+  return resetOptimizationChallengesForRun(challenges, challenges.runId + 1);
 }
 
 function advanceTickQuantum(
@@ -11444,7 +11481,9 @@ function isMetaProgressionValid(value: unknown): value is MetaProgression {
     isMetaProgressionCoreValid(value) &&
     (value.prestige === undefined || isPrestigeProgressValid(value.prestige)) &&
     (value.performance === undefined ||
-      isPerformanceHistoryValid(value.performance))
+      isPerformanceHistoryValid(value.performance)) &&
+    (value.challenges === undefined ||
+      isOptimizationChallengeStateValid(value.challenges))
   );
 }
 
@@ -11460,10 +11499,24 @@ function normalizeMetaProgression(value: unknown): MetaProgression | null {
       : isPerformanceHistoryValid(meta.performance)
         ? meta.performance
         : createInitialPerformanceHistory();
+  const normalizedChallenges =
+    meta.challenges === undefined
+      ? undefined
+      : isOptimizationChallengeStateValid(meta.challenges)
+        ? meta.challenges
+        : createInitialOptimizationChallenges();
   const normalizedMeta =
     normalizedPerformance === undefined
-      ? meta
-      : { ...meta, performance: normalizedPerformance };
+      ? normalizedChallenges === undefined
+        ? meta
+        : { ...meta, challenges: normalizedChallenges }
+      : {
+          ...meta,
+          performance: normalizedPerformance,
+          ...(normalizedChallenges === undefined
+            ? {}
+            : { challenges: normalizedChallenges }),
+        };
   if (normalizedMeta.prestige === undefined) return normalizedMeta;
   return {
     ...normalizedMeta,
