@@ -1,3 +1,106 @@
+# Candidate handoff — Round 248 Challenge Tracking & Smart Recommendations
+
+Implementation base: `9be92c7816202ad866d0ee3fa244254f92f86f2d`. Candidate SHA
+is returned separately after commit. Independent Verifier review and publication
+remain pending.
+
+## Implemented behavior summary
+
+- Added a versioned, fail-safe tracking preference: pin/change/unpin any
+  unlocked challenge from Build Lab, keep recommendations opt-in/out, and
+  persist the preference independently from the durable simulation save.
+- Added a compact live tracker to Build, Jobs, and Upgrades. It reads settled
+  challenge state, current streak fields, next medal, remaining count, and a
+  bounded progress bar without introducing a scroll surface or stealing the
+  simultaneous-goal pin.
+- Added deterministic contextual recommendations for all ten challenges. Each
+  recommendation uses the current build, selected workload, locks, cost,
+  ownership, and concrete blocker; actions navigate only and never auto-spend.
+  Workload Tour and Recovery Artist are labelled observed-only.
+- Added same-workload challenge impact to rig/module shopping: real pipeline
+  target resolution and metric calculations produce before/after estimates,
+  price, threshold fit/miss, observed medal progress, and explicit installed,
+  activation, available, unaffordable, locked, or unavailable state.
+- Added fitting-next-challenge guidance after medals with explicit tracking
+  controls, simultaneous-award handling, Gold-complete handling, and an
+  all-complete state. Narrow Inspect Build Lab keeps its actions above the fixed
+  navigation band.
+
+## Plan requirements covered
+
+- Challenge Tracking & Smart Recommendations scope for all ten Optimization
+  Challenges.
+- Fixed-deck/minimal visual presentation, portrait 320/393 layouts, 200% root
+  text-scale coverage, reduced-motion-compatible inherited behavior, keyboard
+  and touch-sized controls, reload persistence, malformed preference recovery,
+  and real clipping-ancestor geometry checks.
+- Preserved onboarding, goals/ROI, D-161–D-169 challenge/save contracts,
+  automation/offline/prestige behavior, and no new simulation command/schema.
+
+## Verifier findings resolved
+
+- No new immutable verifier finding was supplied for this round. The candidate
+  includes focused regression coverage for the requested tracking seam and
+  preserves the accepted Round 247 base.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run typecheck
+npm run lint
+npm run format:check
+npx vitest run --coverage=false src/ui/challengeTracking.test.ts src/ui/pipelineExperience.test.ts src/simulation/optimizationChallenges.test.ts
+E2E_PORT=5521 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-248-challenge-tracking.spec.ts tests/e2e/round-245-optimization-challenges.spec.ts tests/e2e/round-232-economy-layout.spec.ts tests/e2e/compact-surfaces.spec.ts --workers=1
+E2E_PORT=5517 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-248-challenge-tracking.spec.ts tests/e2e/round-245-optimization-challenges.spec.ts tests/e2e/round-243-build-optimization.spec.ts tests/e2e/verifier-round-241-adversarial.spec.ts tests/e2e/round-218-fixed-deck.spec.ts tests/e2e/round-232-economy-layout.spec.ts tests/e2e/round-233-economy-layout.spec.ts tests/e2e/round-217-pipeline-impact.spec.ts tests/e2e/command-deck.spec.ts tests/e2e/compact-surfaces.spec.ts --workers=1
+git diff --check
+```
+
+`./scripts/setup` pins dependencies and keeps npm/Playwright caches under the
+ignored repository `.cache/` directory. Focused unit, typecheck, lint, and
+format checks completed successfully. The final focused browser lane completed
+30/30 tests; the broader impacted lane completed 61/61 tests before the final
+installed/unavailable-card rendering refinement, and the post-refinement lane
+covered the changed challenge/economy/compact surfaces. The browser evidence
+includes screenshots from the committed challenge and existing adjacent suites.
+
+## Important architectural decisions
+
+- Tracking is advisory UI state, separate from the simulation save. It is
+  validated on read and never part of challenge scoring or reset/prestige state.
+- Shopping projection delegates module placement to the existing
+  `projectModuleImpactForWorkload` resolver and uses `calculateMetrics` plus the
+  current workload quote; no purchase/equip command is dispatched by guidance.
+- Observed progress and projected threshold fit are rendered as separate facts;
+  projections cannot award medals or claim observed outcomes.
+- The narrow Inspect Build Lab heading is hidden only inside the existing
+  320/393 fixed-deck budget because the compact tracker already carries the
+  current challenge identity there.
+
+## Known limitations and risks
+
+- Full-release commercial, WebKit, native, physical performance, and hosted
+  deployment checks remain outside this development candidate.
+- Canonical `./scripts/verify --profile=development` is intentionally deferred
+  to the fresh independent Verifier under the sequential protocol.
+- Workload Tour and Recovery Artist have no predictive threshold projection;
+  the UI deliberately reports observed-only guidance.
+
+## Checks not run
+
+- Canonical development/full-release verification intentionally not run here;
+  independent Verifier owns the fresh canonical gate.
+- Full-release commercial, WebKit, native, and hosted deployment checks were
+  not run.
+
+## Exact candidate handoff
+
+- Candidate SHA: returned separately after commit.
+- Worktree must be clean after commit. Parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Candidate handoff — Round 247 Optimization Challenges replay contract
 
 Implementation base: `b9017227dd204eeaf2fcd09058821ef6a527b31a`. Candidate SHA

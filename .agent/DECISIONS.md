@@ -4113,3 +4113,28 @@ This decision supersedes D-162's unknown-content fallback clause.
   before ending the scenario, then asserts the exact expected challenge rail
   after replay. Historical performance remains retained by its existing
   cross-run contract while run-local performance counters reset.
+
+## D-170 — Challenge tracking is an explicit, read-only guidance layer
+
+- **Preference boundary:** The tracked challenge and recommendation toggle live
+  in a separate versioned local preference. Invalid or unavailable values fail
+  safe to an unpinned, recommendation-enabled default; the preference never
+  mutates challenge progress, simultaneous-goal pins, or the simulation save.
+- **Guidance boundary:** All ten challenges receive deterministic, current-build
+  recommendations. Recommendations may navigate to Build, Jobs, or Upgrades,
+  but never buy, equip, queue, or otherwise spend automatically. Workload Tour
+  and Recovery Artist remain explicitly observed-only; projections never claim
+  a medal or observed result.
+- **Projection boundary:** Rig/module shopping uses the existing pipeline target
+  resolver and metric engine for same-workload before/after estimates. The
+  compact challenge line reports observed medal progress, threshold fit/miss,
+  availability (installed, activation, available, unaffordable, locked, or
+  unavailable), and price as separate facts. Ownership, activation, and
+  settlement remain distinct.
+- **Presentation boundary:** Build and Jobs expose a compact fixed-deck tracker;
+  Build Lab remains the detailed challenge surface and offers explicit pin,
+  recommendation-toggle, and navigation actions. After a medal, the fitting
+  next unlocked unfinished goal is suggested without silently replacing the
+  current pin. Narrow Inspect Build Lab uses the existing page budget rather
+  than opening a scroll surface; text-scale and reduced-motion behavior remain
+  inherited from the command deck.

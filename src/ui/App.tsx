@@ -157,6 +157,16 @@ import {
   OPTIMIZATION_CHALLENGE_DEFINITIONS,
 } from "../simulation/optimizationChallenges";
 import {
+  challengeProgressView,
+  challengeUpgradeImpact,
+  isOptimizationChallengeId,
+  loadChallengeTracking,
+  persistChallengeTracking,
+  recommendChallenge,
+  recommendNextChallenge,
+  type ChallengeTrackingPreference,
+} from "./challengeTracking";
+import {
   investmentFocusOptions,
   loadInvestmentFocus,
   persistInvestmentFocus,
@@ -2472,6 +2482,8 @@ function BuildView({
   reducedMotion,
   timeSpeed,
   secondaryControls,
+  trackingPreference,
+  onTrackingPreferenceChange,
 }: {
   state: SimulationState;
   command: (command: SimulationCommand) => void;
@@ -2498,7 +2510,13 @@ function BuildView({
   reducedMotion: boolean;
   timeSpeed: TimeSpeed;
   secondaryControls: ReactNode;
+  trackingPreference?: ChallengeTrackingPreference;
+  onTrackingPreferenceChange?: (next: ChallengeTrackingPreference) => void;
 }) {
+  const effectiveChallengeTracking =
+    trackingPreference ?? loadChallengeTracking();
+  const onChallengeTrackingChange =
+    onTrackingPreferenceChange ?? (() => undefined);
   const [presentation, setPresentation] = useState<"build" | "run">("build");
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [placementSource, setPlacementSource] = useState<"library" | null>(
@@ -2689,6 +2707,12 @@ function BuildView({
           onPinChange={onSimultaneousGoalPinChange}
         />
       </section>
+      <ChallengeTracker
+        state={state}
+        preference={effectiveChallengeTracking}
+        onPreferenceChange={onChallengeTrackingChange}
+        compact
+      />
       <Pipeline
         state={state}
         command={command}
@@ -3693,6 +3717,58 @@ function renderImpactRow(row: ImpactRow) {
   );
 }
 
+function ChallengeUpgradeImpact({
+  state,
+  challengeId,
+  kind,
+  itemId,
+  price,
+}: {
+  state: SimulationState;
+  challengeId: OptimizationChallengeId | null;
+  kind: "hardware" | "module";
+  itemId: string;
+  price: number;
+}) {
+  if (!challengeId) return null;
+  const challenges =
+    state.meta.challenges ?? createInitialOptimizationChallenges();
+  const progress = challengeProgressView(challengeId, challenges);
+  if (!progress.unlocked || progress.complete) return null;
+  const impact = challengeUpgradeImpact(state, challengeId, kind, itemId);
+  if (!impact) return null;
+  const availabilityLabel = {
+    installed: "Installed",
+    available: "Available · buy then activate",
+    activation: "Owned · activate in Build",
+    unaffordable: "Unaffordable at current funds",
+    locked: "Locked by catalogue timing",
+    unavailable: "Unavailable for this build",
+  }[impact.availability];
+  const thresholdLabel =
+    impact.status === "ready"
+      ? "Threshold fits"
+      : impact.status === "miss"
+        ? "Threshold misses"
+        : "Observed-only";
+  return (
+    <div
+      className={`challenge-upgrade-impact ${impact.status}`}
+      data-testid="challenge-upgrade-impact"
+      aria-label={`${progress.title} upgrade impact`}
+    >
+      <span>
+        <b>{progress.title}</b> · observed {progress.current}/{progress.target}{" "}
+        · estimate {impact.before} → {impact.after}
+      </span>
+      <small>
+        {thresholdLabel} · {availabilityLabel} · price{" "}
+        {formatCompactCurrency(price)} · no medal until settlement
+      </small>
+    </div>
+  );
+}
+
 function formatSignedRate(value: number): string {
   if (!Number.isFinite(value)) return "—";
   return `${value >= 0 ? "+" : "−"}${formatExactCurrency(Math.abs(value))}/h`;
@@ -3812,11 +3888,13 @@ function UpgradeImpactPreview({
   label,
   itemId,
   roi,
+  challengeImpact,
 }: {
   projection: PipelineImpactProjection;
   label: string;
   itemId: string;
   roi?: UpgradeRoiProjection | null;
+  challengeImpact?: ReactNode;
 }) {
   const rows = getImpactRows(projection);
   const primary =
@@ -3855,6 +3933,7 @@ function UpgradeImpactPreview({
           <strong className={delta.tone}>{delta.text}</strong>
         </div>
         {roi ? <UpgradeRoiSummary roi={roi} /> : null}
+        {challengeImpact}
       </div>
       <small>Full impact in Compare</small>
       <span className="visually-hidden">
@@ -3994,6 +4073,7 @@ function RigUpgradeCard({
   detailOpen,
   onOpenDetails,
   onCloseDetails,
+  trackedChallengeId = null,
 }: {
   state: SimulationState;
   hardwareId: string;
@@ -4001,6 +4081,7 @@ function RigUpgradeCard({
   detailOpen: boolean;
   onOpenDetails: () => void;
   onCloseDetails: () => void;
+  trackedChallengeId?: OptimizationChallengeId | null;
 }) {
   const item = getHardware(hardwareId);
   const equipped = state.hardwareId === item.id;
@@ -4077,6 +4158,26 @@ function RigUpgradeCard({
           label={item.name}
           itemId={`hardware-${item.id}`}
           roi={roi}
+          challengeImpact={
+            trackedChallengeId ? (
+              <ChallengeUpgradeImpact
+                state={state}
+                challengeId={trackedChallengeId}
+                kind="hardware"
+                itemId={item.id}
+                price={item.purchaseCost}
+              />
+            ) : null
+          }
+        />
+      ) : null}
+      {trackedChallengeId && (equipped || !impact) ? (
+        <ChallengeUpgradeImpact
+          state={state}
+          challengeId={trackedChallengeId}
+          kind="hardware"
+          itemId={item.id}
+          price={item.purchaseCost}
         />
       ) : null}
       <BreakpointPreviewList previews={breakpoints} />
@@ -4195,6 +4296,7 @@ function ModuleUpgradeCard({
   onCloseDetails,
   recommended = false,
   placementPending = false,
+  trackedChallengeId = null,
 }: {
   state: SimulationState;
   entry: ModuleInventoryEntry;
@@ -4205,6 +4307,7 @@ function ModuleUpgradeCard({
   onCloseDetails: () => void;
   recommended?: boolean;
   placementPending?: boolean;
+  trackedChallengeId?: OptimizationChallengeId | null;
 }) {
   const item = entry.module;
   const { affordable, equipped, owned } = entry;
@@ -4299,6 +4402,26 @@ function ModuleUpgradeCard({
           label={item.name}
           itemId={`module-${item.id}`}
           roi={roi}
+          challengeImpact={
+            trackedChallengeId ? (
+              <ChallengeUpgradeImpact
+                state={state}
+                challengeId={trackedChallengeId}
+                kind="module"
+                itemId={item.id}
+                price={item.purchaseCost}
+              />
+            ) : null
+          }
+        />
+      ) : null}
+      {trackedChallengeId && (equipped || !impact) ? (
+        <ChallengeUpgradeImpact
+          state={state}
+          challengeId={trackedChallengeId}
+          kind="module"
+          itemId={item.id}
+          price={item.purchaseCost}
         />
       ) : null}
       <BreakpointPreviewList previews={breakpoints} />
@@ -4564,6 +4687,8 @@ function InvestmentFocusPanel({
   personalGoal,
   onPersonalGoalChange,
   timeSpeed,
+  trackingPreference,
+  onTrackingPreferenceChange,
 }: {
   state: SimulationState;
   selected: InvestmentFocusId | null;
@@ -4571,6 +4696,8 @@ function InvestmentFocusPanel({
   personalGoal: PersonalGoalId | null;
   onPersonalGoalChange: (goal: PersonalGoalId | null) => void;
   timeSpeed: TimeSpeed;
+  trackingPreference?: ChallengeTrackingPreference;
+  onTrackingPreferenceChange?: (next: ChallengeTrackingPreference) => void;
 }) {
   const options = investmentFocusOptions(state);
   return (
@@ -4579,6 +4706,14 @@ function InvestmentFocusPanel({
       aria-labelledby="investment-focus-title"
       data-testid="investment-focus"
     >
+      {trackingPreference && onTrackingPreferenceChange ? (
+        <ChallengeTracker
+          state={state}
+          preference={trackingPreference}
+          onPreferenceChange={onTrackingPreferenceChange}
+          compact
+        />
+      ) : null}
       <div className="section-heading compact investment-focus-header">
         <div className="investment-focus-title">
           <span className="eyebrow">Player-directed goal</span>
@@ -5000,6 +5135,8 @@ function UpgradesView({
   personalGoal,
   onPersonalGoalChange,
   timeSpeed,
+  trackingPreference,
+  onTrackingPreferenceChange,
 }: {
   state: SimulationState;
   command: (command: SimulationCommand) => void;
@@ -5011,7 +5148,11 @@ function UpgradesView({
   personalGoal?: PersonalGoalId | null;
   onPersonalGoalChange: (goal: PersonalGoalId | null) => void;
   timeSpeed: TimeSpeed;
+  trackingPreference: ChallengeTrackingPreference;
+  onTrackingPreferenceChange: (next: ChallengeTrackingPreference) => void;
 }) {
+  const effectiveChallengeTracking = trackingPreference;
+  const onChallengeTrackingChange = onTrackingPreferenceChange;
   const moduleInventory = selectModuleInventory(state);
   const recommendedEntry = onboarding.recommendedModuleId
     ? moduleInventory
@@ -5094,6 +5235,12 @@ function UpgradesView({
             pendingPlacementModuleId !== null,
           )}
         />
+        <ChallengeTracker
+          state={state}
+          preference={effectiveChallengeTracking}
+          onPreferenceChange={onChallengeTrackingChange}
+          compact
+        />
       </section>
       {state.firstSession.step === "complete" ? (
         <InvestmentFocusPanel
@@ -5103,6 +5250,8 @@ function UpgradesView({
           personalGoal={personalGoal ?? null}
           onPersonalGoalChange={onPersonalGoalChange}
           timeSpeed={timeSpeed}
+          trackingPreference={effectiveChallengeTracking}
+          onTrackingPreferenceChange={onChallengeTrackingChange}
         />
       ) : null}
       {onboarding.active && recommendedEntry ? (
@@ -5143,6 +5292,7 @@ function UpgradesView({
               placementPending={
                 pendingPlacementModuleId === recommendedEntry.module.id
               }
+              trackedChallengeId={trackingPreference.trackedChallengeId}
               {...detailProps(`module:${recommendedEntry.module.id}`)}
             />
           </div>
@@ -5192,6 +5342,7 @@ function UpgradesView({
                 hardwareId={item.id}
                 command={command}
                 {...detailProps(`rig:${item.id}`)}
+                trackedChallengeId={trackingPreference.trackedChallengeId}
               />
             ))}
         </div>
@@ -5253,6 +5404,9 @@ function UpgradesView({
                         entry={entry}
                         command={command}
                         onChoose={onChooseModule}
+                        trackedChallengeId={
+                          trackingPreference.trackedChallengeId
+                        }
                         {...detailProps(`module:${entry.module.id}`)}
                       />
                     ))}
@@ -6383,6 +6537,8 @@ export function JobsView({
   timeSpeed = 1,
   onboarding,
   freshSettlementKey,
+  trackingPreference,
+  onTrackingPreferenceChange,
 }: {
   state: SimulationState;
   command: (command: SimulationCommand) => void;
@@ -6397,7 +6553,13 @@ export function JobsView({
   timeSpeed?: TimeSpeed;
   onboarding: FirstSessionPresentation;
   freshSettlementKey?: string | null;
+  trackingPreference?: ChallengeTrackingPreference;
+  onTrackingPreferenceChange?: (next: ChallengeTrackingPreference) => void;
 }) {
+  const effectiveChallengeTracking =
+    trackingPreference ?? loadChallengeTracking();
+  const onChallengeTrackingChange =
+    onTrackingPreferenceChange ?? (() => undefined);
   const [confirmClear, setConfirmClear] = useState(false);
   const [comparisonOpen, setComparisonOpen] = useState(false);
   const [comparisonPage, setComparisonPage] = useState(0);
@@ -6848,6 +7010,12 @@ export function JobsView({
   ) : null;
   const primaryDeck = (
     <>
+      <ChallengeTracker
+        state={state}
+        preference={effectiveChallengeTracking}
+        onPreferenceChange={onChallengeTrackingChange}
+        compact
+      />
       <section
         className={`panel workload-panel ${showMarketChoices ? "market-choice-deck" : ""} ${!onboarding.active && openingFundingTarget ? "has-opening-funding-deck" : ""}`}
         aria-labelledby="workload-title"
@@ -10446,7 +10614,206 @@ function OptimizationChallengeAwardToast({
   );
 }
 
-function OptimizationChallengesPanel({ state }: { state: SimulationState }) {
+function ChallengeTracker({
+  state,
+  preference,
+  onPreferenceChange,
+  compact = false,
+  suggestedChallengeId = null,
+}: {
+  state: SimulationState;
+  preference: ChallengeTrackingPreference;
+  onPreferenceChange: (next: ChallengeTrackingPreference) => void;
+  compact?: boolean;
+  suggestedChallengeId?: OptimizationChallengeId | null;
+}) {
+  const challenges =
+    state.meta.challenges ?? createInitialOptimizationChallenges();
+  const recentAwards = challenges.recentAwards ?? [];
+  const tracked = preference.trackedChallengeId
+    ? challengeProgressView(preference.trackedChallengeId, challenges)
+    : null;
+  const pinned = tracked?.unlocked ? tracked : null;
+  const medalChallengeIds = recentAwards.map((award) => award.challengeId);
+  const recommendation = preference.recommendationsEnabled
+    ? pinned && !pinned.complete
+      ? recommendChallenge(state, challenges, pinned.id)
+      : pinned
+        ? null
+        : suggestedChallengeId
+          ? recommendChallenge(state, challenges, suggestedChallengeId)
+          : recommendNextChallenge(state, challenges, medalChallengeIds)
+    : null;
+  const nextSuggestion =
+    preference.recommendationsEnabled && pinned
+      ? recommendNextChallenge(state, challenges, [pinned.id])
+      : null;
+  const medalJustEarned = recentAwards.length > 0;
+  const showNextSuggestion =
+    nextSuggestion !== null && (pinned?.complete === true || medalJustEarned);
+  const primary = pinned ?? recommendation?.challenge ?? null;
+  if (!primary) {
+    const allComplete = OPTIMIZATION_CHALLENGE_DEFINITIONS.every(
+      (definition) => challengeProgressView(definition.id, challenges).complete,
+    );
+    return (
+      <section
+        className={`challenge-tracker ${compact ? "compact" : ""}`}
+        data-testid="challenge-tracker"
+        aria-label="Challenge tracking"
+      >
+        <span className="eyebrow">Challenge tracking</span>
+        <strong>
+          {allComplete ? "All challenges complete" : "Recommendations are off"}
+        </strong>
+        <small>
+          {allComplete
+            ? "Every unlocked challenge is Gold. Keep playing to improve the live economy."
+            : "Choose a challenge in Build Lab or enable recommendations."}
+        </small>
+        {!allComplete && !preference.recommendationsEnabled ? (
+          <button
+            type="button"
+            className="secondary-action"
+            onClick={() =>
+              onPreferenceChange({
+                ...preference,
+                recommendationsEnabled: true,
+              })
+            }
+            data-testid="challenge-recommendations-enable"
+          >
+            Enable recommendations
+          </button>
+        ) : null}
+      </section>
+    );
+  }
+  return (
+    <section
+      className={`challenge-tracker ${compact ? "compact" : ""}`}
+      data-testid="challenge-tracker"
+      aria-label="Challenge tracking"
+    >
+      <div className="challenge-tracker-heading">
+        <div>
+          <span className="eyebrow">
+            {pinned?.id === primary.id
+              ? "Pinned challenge"
+              : "Suggested challenge"}
+          </span>
+          <strong>{primary.title}</strong>
+        </div>
+        <span>
+          {primary.tier >= 3 ? "GOLD" : `${primary.current}/${primary.target}`}
+          <small>
+            {primary.complete
+              ? "complete"
+              : `next ${CHALLENGE_TIER_LABELS[primary.tier + 1]} · ${primary.remaining} left`}
+          </small>
+        </span>
+      </div>
+      <div
+        className="challenge-tracker-progress"
+        role="progressbar"
+        aria-label={`${primary.title} progress`}
+        aria-valuemin={0}
+        aria-valuemax={primary.target}
+        aria-valuenow={Math.min(primary.current, primary.target)}
+      >
+        <span style={{ width: `${primary.progressPercent}%` }} />
+      </div>
+      {recommendation ? (
+        <p className="challenge-tracker-recommendation">
+          <b>{recommendation.headline}</b> {recommendation.detail}
+        </p>
+      ) : (
+        <p className="challenge-tracker-recommendation">
+          <b>{primary.complete ? "Gold complete." : "Observed progress."}</b>{" "}
+          {primary.complete
+            ? preference.recommendationsEnabled
+              ? "Choose the next fitting challenge below."
+              : "Enable recommendations to choose the next fitting challenge."
+            : "Recommendations are off; settlements still update this bar."}
+        </p>
+      )}
+      {!primary.complete ? (
+        <small className="challenge-tracker-next">
+          Next {CHALLENGE_TIER_LABELS[primary.tier + 1]} · {primary.remaining}{" "}
+          remaining
+        </small>
+      ) : null}
+      {showNextSuggestion ? (
+        <div className="challenge-tracker-suggestion">
+          <span>
+            Next fit · <b>{nextSuggestion.challenge.title}</b>
+          </span>
+          <button
+            type="button"
+            className="secondary-action"
+            onClick={() =>
+              onPreferenceChange({
+                ...preference,
+                trackedChallengeId: nextSuggestion.challenge.id,
+              })
+            }
+            data-testid="challenge-track-next"
+          >
+            Track next
+          </button>
+        </div>
+      ) : null}
+      <div className="challenge-tracker-actions">
+        {pinned ? (
+          <button
+            type="button"
+            className="text-action"
+            onClick={() =>
+              onPreferenceChange({
+                ...preference,
+                trackedChallengeId: null,
+              })
+            }
+            data-testid="challenge-unpin"
+          >
+            Unpin
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="secondary-action"
+            onClick={() =>
+              onPreferenceChange({
+                ...preference,
+                trackedChallengeId: primary.id,
+              })
+            }
+            data-testid="challenge-pin"
+          >
+            Track this
+          </button>
+        )}
+        {recommendation ? (
+          <span className="challenge-tracker-next">
+            {recommendation.actionTab} · {recommendation.actionLabel}
+          </span>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+function OptimizationChallengesPanel({
+  state,
+  trackingPreference,
+  onTrackingPreferenceChange,
+  onNavigate,
+}: {
+  state: SimulationState;
+  trackingPreference: ChallengeTrackingPreference;
+  onTrackingPreferenceChange: (next: ChallengeTrackingPreference) => void;
+  onNavigate?: (tab: "build" | "jobs" | "upgrades" | "inspect") => void;
+}) {
   const challenges =
     state.meta.challenges ?? createInitialOptimizationChallenges();
   const recentAwards =
@@ -10472,6 +10839,17 @@ function OptimizationChallengesPanel({ state }: { state: SimulationState }) {
         ];
   const progressPercent = Math.min(100, (currentValue / target) * 100);
   const rewardMultiplier = optimizationRewardMultiplier(challenges);
+  const recommendation = recommendChallenge(
+    state,
+    challenges,
+    trackingPreference.trackedChallengeId,
+  );
+  const suggestedNext =
+    selectedProgress.tier >= 3 &&
+    recommendation &&
+    recommendation.challenge.id !== selectedDefinition.id
+      ? recommendation
+      : null;
   return (
     <section
       className="optimization-challenges"
@@ -10487,6 +10865,13 @@ function OptimizationChallengesPanel({ state }: { state: SimulationState }) {
           {challenges.rewardPoints} insight
         </span>
       </div>
+      <ChallengeTracker
+        state={state}
+        preference={trackingPreference}
+        onPreferenceChange={onTrackingPreferenceChange}
+        suggestedChallengeId={selectedDefinition.id}
+        compact
+      />
       <div
         className="optimization-challenge-strip"
         role="tablist"
@@ -10595,6 +10980,65 @@ function OptimizationChallengesPanel({ state }: { state: SimulationState }) {
         <small>
           Settled jobs only. Build Lab estimates never award medals.
         </small>
+        <div className="optimization-challenge-controls">
+          <button
+            type="button"
+            className="secondary-action"
+            disabled={!unlocked}
+            onClick={() =>
+              onTrackingPreferenceChange({
+                ...trackingPreference,
+                trackedChallengeId: suggestedNext
+                  ? suggestedNext.challenge.id
+                  : trackingPreference.trackedChallengeId ===
+                      selectedDefinition.id
+                    ? null
+                    : selectedDefinition.id,
+              })
+            }
+            data-testid="challenge-panel-pin"
+          >
+            {suggestedNext
+              ? `Track next · ${suggestedNext.challenge.title}`
+              : trackingPreference.trackedChallengeId === selectedDefinition.id
+                ? "Unpin challenge"
+                : "Track challenge"}
+          </button>
+          <button
+            type="button"
+            className="secondary-action"
+            role="switch"
+            aria-checked={trackingPreference.recommendationsEnabled}
+            onClick={() =>
+              onTrackingPreferenceChange({
+                ...trackingPreference,
+                recommendationsEnabled:
+                  !trackingPreference.recommendationsEnabled,
+              })
+            }
+            data-testid="challenge-recommendations-toggle"
+          >
+            {trackingPreference.recommendationsEnabled
+              ? "Recommendations on"
+              : "Recommendations off"}
+          </button>
+          {recommendation ? (
+            <button
+              type="button"
+              className="text-action challenge-recommendation-action"
+              onClick={() => onNavigate?.(recommendation.actionTab)}
+              data-testid="challenge-recommendation-action"
+            >
+              {recommendation.actionLabel}
+            </button>
+          ) : null}
+          {recommendation &&
+          recommendation.challenge.id !== selectedDefinition.id ? (
+            <small className="challenge-next-suggestion">
+              Next fit · {recommendation.challenge.title}
+            </small>
+          ) : null}
+        </div>
       </article>
     </section>
   );
@@ -10604,10 +11048,16 @@ function BuildOptimizationPanel({
   state,
   presets,
   command,
+  trackingPreference,
+  onTrackingPreferenceChange,
+  onNavigate,
 }: {
   state: SimulationState;
   presets: readonly SavedPreset[];
   command: (command: SimulationCommand) => void;
+  trackingPreference: ChallengeTrackingPreference;
+  onTrackingPreferenceChange: (next: ChallengeTrackingPreference) => void;
+  onNavigate?: (tab: "build" | "jobs" | "upgrades" | "inspect") => void;
   label?: string;
 }) {
   const performance =
@@ -11151,7 +11601,14 @@ function BuildOptimizationPanel({
           </p>
         )}
       </details>
-      {!benchmarked ? <OptimizationChallengesPanel state={state} /> : null}
+      {!benchmarked ? (
+        <OptimizationChallengesPanel
+          state={state}
+          trackingPreference={trackingPreference}
+          onTrackingPreferenceChange={onTrackingPreferenceChange}
+          onNavigate={onNavigate}
+        />
+      ) : null}
     </section>
   );
 }
@@ -11169,6 +11626,9 @@ function InspectView({
   onConfirmDelete,
   onUndoDelete,
   supplemental,
+  trackingPreference,
+  onTrackingPreferenceChange,
+  onNavigate,
 }: {
   state: SimulationState;
   command: (command: SimulationCommand) => void;
@@ -11182,6 +11642,9 @@ function InspectView({
   onConfirmDelete: () => void;
   onUndoDelete: () => void;
   supplemental?: ReactNode;
+  trackingPreference: ChallengeTrackingPreference;
+  onTrackingPreferenceChange: (next: ChallengeTrackingPreference) => void;
+  onNavigate?: (tab: "build" | "jobs" | "upgrades" | "inspect") => void;
 }) {
   return (
     <SurfacePager
@@ -11390,6 +11853,9 @@ function InspectView({
         state={state}
         presets={presets}
         command={command}
+        trackingPreference={trackingPreference}
+        onTrackingPreferenceChange={onTrackingPreferenceChange}
+        onNavigate={onNavigate}
       />
     </SurfacePager>
   );
@@ -11445,8 +11911,27 @@ export function App() {
   );
   const [simultaneousGoalPin, setSimultaneousGoalPin] =
     useState<SimultaneousGoalPin | null>(loadSimultaneousGoalPin);
+  const [challengeTracking, setChallengeTracking] =
+    useState<ChallengeTrackingPreference>(loadChallengeTracking);
   const [reducedMotion, setReducedMotion] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+
+  const updateChallengeTracking = useCallback(
+    (next: ChallengeTrackingPreference) => {
+      const safe: ChallengeTrackingPreference = {
+        trackedChallengeId: isOptimizationChallengeId(next.trackedChallengeId)
+          ? next.trackedChallengeId
+          : null,
+        recommendationsEnabled:
+          typeof next.recommendationsEnabled === "boolean"
+            ? next.recommendationsEnabled
+            : true,
+      };
+      persistChallengeTracking(safe);
+      setChallengeTracking(safe);
+    },
+    [],
   );
   const [progressTransition, setProgressTransition] =
     useState<ProgressTransition | null>(null);
@@ -12475,6 +12960,8 @@ export function App() {
               reducedMotion={reducedMotion}
               timeSpeed={timeSpeed}
               secondaryControls={secondaryControls}
+              trackingPreference={challengeTracking}
+              onTrackingPreferenceChange={updateChallengeTracking}
             />
           ) : tab === "jobs" ? (
             <JobsView
@@ -12490,6 +12977,8 @@ export function App() {
               onPersonalGoalChange={setPersonalGoal}
               timeSpeed={timeSpeed}
               onboarding={onboarding}
+              trackingPreference={challengeTracking}
+              onTrackingPreferenceChange={updateChallengeTracking}
               freshSettlementKey={
                 progressTransition?.kind === "settlement"
                   ? progressTransition.key
@@ -12521,6 +13010,8 @@ export function App() {
               personalGoal={personalGoal}
               onPersonalGoalChange={setPersonalGoal}
               timeSpeed={timeSpeed}
+              trackingPreference={challengeTracking}
+              onTrackingPreferenceChange={updateChallengeTracking}
               onChooseModule={(moduleId) => {
                 const equippedSlot = state.slots.find(
                   (slot) => slot.moduleId === moduleId,
@@ -12557,6 +13048,9 @@ export function App() {
               onConfirmDelete={confirmPresetDelete}
               onUndoDelete={undoPresetDelete}
               supplemental={inspectSupplemental}
+              trackingPreference={challengeTracking}
+              onTrackingPreferenceChange={updateChallengeTracking}
+              onNavigate={(next) => switchTab(next)}
             />
           )}
           {showTutorial ? (
