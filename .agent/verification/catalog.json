@@ -2388,6 +2388,19 @@
         ".agent/verification/round-249.md"
       ],
       "note": "Three live goals and the post-onboarding opening deck exceed the bounded fixed region, including a 58px overflow at 320px/200% and malformed-pin text-scale coverage."
+    },
+    {
+      "id": "V-250-001",
+      "match": { "exact": ["V-250-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/App.tsx",
+        "src/ui/styles.css",
+        "tests/e2e/verifier-round-250-adversarial.spec.ts",
+        ".agent/verification/round-250.md"
+      ],
+      "note": "Pinned Jobs batch controls overflow the fixed deck at 320/393px with 200% root text: Pause and Clear waiting tasks extend beyond the viewport and lose reliable hit targets."
     }
   ],
   "supersededProbes": [
