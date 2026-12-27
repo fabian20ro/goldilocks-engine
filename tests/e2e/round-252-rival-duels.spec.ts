@@ -529,6 +529,155 @@ test("keeps the duel action reachable at 200% root text size", async ({
   });
 });
 
+test("keeps both race lanes, footer, and prep action inside every clipper", async ({
+  page,
+}) => {
+  for (const width of [320, 393]) {
+    for (const largeText of [false, true]) {
+      await seed(page);
+      await page.setViewportSize({ width, height: width === 320 ? 693 : 742 });
+      await page.goto("/");
+      await page.evaluate((key) => localStorage.removeItem(key), DUEL_KEY);
+      if (largeText) {
+        await page.evaluate(() => {
+          document.documentElement.style.fontSize = "200%";
+          document.documentElement.dataset.textScale = "large";
+        });
+      }
+      await page.getByRole("button", { name: "Career", exact: true }).click();
+      await page.locator('button[aria-label="Career section 10"]').click();
+      await page.locator('summary[aria-label="Show Rival duels"]').click();
+      const panel = page.getByTestId("rival-duels-panel");
+      const prep = panel.getByTestId("duel-open-build-lab");
+      await expect(prep).toBeVisible();
+      const prepGeometry = await prep.evaluate((element) => {
+        const clippingAncestors = [];
+        let ancestor = element.parentElement;
+        while (ancestor) {
+          const style = getComputedStyle(ancestor);
+          if (
+            [style.overflowX, style.overflowY].some((value) =>
+              ["hidden", "clip"].includes(value),
+            )
+          ) {
+            const rect = ancestor.getBoundingClientRect();
+            clippingAncestors.push({
+              selector: ancestor.className || ancestor.tagName,
+              top: rect.top,
+              bottom: rect.bottom,
+              left: rect.left,
+              right: rect.right,
+            });
+          }
+          ancestor = ancestor.parentElement;
+        }
+        const rect = element.getBoundingClientRect();
+        return {
+          rect: {
+            top: rect.top,
+            bottom: rect.bottom,
+            left: rect.left,
+            right: rect.right,
+          },
+          clippingAncestors,
+        };
+      });
+      expect(
+        prepGeometry.clippingAncestors.every(
+          (ancestor) =>
+            prepGeometry.rect.top >= ancestor.top - 1 &&
+            prepGeometry.rect.bottom <= ancestor.bottom + 1 &&
+            prepGeometry.rect.left >= ancestor.left - 1 &&
+            prepGeometry.rect.right <= ancestor.right + 1,
+        ),
+      ).toBe(true);
+
+      await panel.getByTestId("duel-start").click();
+      const race = panel.getByTestId("duel-race");
+      await expect(race).toBeVisible();
+      await page.waitForTimeout(450);
+      await expect(race.locator(".rival-duel-lane")).toHaveCount(2);
+      await expect(race.locator(":scope > small")).toContainText(
+        "Same workload",
+      );
+      await expect(race.locator(":scope > small")).toContainText(
+        "locked quote",
+      );
+      await expect(race.locator(":scope > small")).toContainText(/\d+s/);
+      const raceGeometry = await race.evaluate((element) => {
+        const clippingAncestors = [];
+        let ancestor = element.parentElement;
+        while (ancestor) {
+          const style = getComputedStyle(ancestor);
+          if (
+            [style.overflowX, style.overflowY].some((value) =>
+              ["hidden", "clip"].includes(value),
+            )
+          ) {
+            const rect = ancestor.getBoundingClientRect();
+            clippingAncestors.push({
+              selector: ancestor.className || ancestor.tagName,
+              top: rect.top,
+              bottom: rect.bottom,
+              left: rect.left,
+              right: rect.right,
+            });
+          }
+          ancestor = ancestor.parentElement;
+        }
+        const inspected = [
+          ...element.querySelectorAll(".rival-duel-lane"),
+          element.querySelector(":scope > small"),
+        ].map((item) => {
+          const rect = item!.getBoundingClientRect();
+          return {
+            top: rect.top,
+            bottom: rect.bottom,
+            left: rect.left,
+            right: rect.right,
+          };
+        });
+        return { inspected, clippingAncestors };
+      });
+      expect(raceGeometry.inspected).toHaveLength(3);
+      for (const rect of raceGeometry.inspected) {
+        const withinClippingAncestors = raceGeometry.clippingAncestors.every(
+          (ancestor) =>
+            rect.top >= ancestor.top - 1 &&
+            rect.bottom <= ancestor.bottom + 1 &&
+            rect.left >= ancestor.left - 1 &&
+            rect.right <= ancestor.right + 1,
+        );
+        expect(
+          withinClippingAncestors,
+          `${width}px/${largeText ? "large" : "normal"}: ${JSON.stringify({ rect, ancestors: raceGeometry.clippingAncestors })}`,
+        ).toBe(true);
+      }
+      const deck = await page.evaluate(() => {
+        const pageElement = document.querySelector<HTMLElement>(
+          ".surface-pager-page:has(.rival-duels-panel)",
+        );
+        const region =
+          document.querySelector<HTMLElement>(".app-scroll-region");
+        return {
+          pageFits: Boolean(
+            pageElement &&
+              pageElement.scrollHeight <= pageElement.clientHeight + 1,
+          ),
+          regionTop: region?.scrollTop ?? -1,
+          documentFits:
+            document.documentElement.scrollHeight <= innerHeight + 1,
+        };
+      });
+      expect(deck).toEqual({
+        pageFits: true,
+        regionTop: 0,
+        documentFits: true,
+      });
+    }
+  }
+});
+
 test("rematches the exact rounded contest after changing builds", async ({
   page,
 }) => {

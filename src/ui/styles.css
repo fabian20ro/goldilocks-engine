@@ -36384,6 +36384,7 @@ html[style*="font-size"]
     display: grid;
     grid-template-rows: 52px minmax(0, 1fr);
     height: 100%;
+    max-height: 100% !important;
     min-height: 0;
     overflow: hidden;
   }
@@ -36530,7 +36531,7 @@ html[style*="font-size"]
 
   html .rival-duel-race {
     box-sizing: border-box;
-    min-height: 285px;
+    min-height: 265px !important;
     gap: 8px;
     padding: 8px;
   }

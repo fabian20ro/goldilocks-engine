@@ -4357,3 +4357,18 @@ false`, and hit-tests the 44px Info target; screenshots live under
   `surface-pager-page` containing Rival Duels. The disclosure keeps the
   retained `.career-disclosure` hierarchy, all controls remain at least 44px,
   and the cast header count is bounded at 200% root text to avoid overlap.
+
+## D-181 — Rival Duels own their narrow race content budget
+
+- **Ancestor boundary:** The accepted `.career-disclosure` hierarchy is kept,
+  but its generic narrow 24rem max-height must not clip Rival Duels. Only the
+  disclosure whose page contains `.rival-duels-panel` receives `max-height:
+100%` within the existing fixed page.
+- **Race boundary:** Both lanes and the same-workload/locked-quote/countdown
+  footer are part of the race card's minimum composition. A 265px compact floor
+  fits that composition at 320px and 393px, including stylesheet 200% text;
+  the large-text cascade uses an explicit override to avoid the older 285px
+  specificity winning.
+- **Evidence boundary:** The browser regression checks Tune, both lanes, and
+  the footer against every hidden/clip ancestor for 320/393 × normal/200%, and
+  also asserts the page, app region, and document introduce no scroll.

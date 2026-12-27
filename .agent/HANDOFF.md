@@ -1,4 +1,98 @@
-# Candidate handoff — Round 253 Rival Duels semantic/layout follow-up
+# Candidate handoff — Round 254 Rival Duels clipping follow-up
+
+Implementation base: `a3e90a7220272cc02a53609f6fff632ee80e626d`.
+Candidate SHA: pending commit. Independent Verifier review and publication
+remain pending.
+
+## Implemented behavior summary
+
+- Removed the inherited narrow `.career-disclosure` 24rem ceiling from the
+  Rival Duels disclosure; the duel page now owns the full fixed-deck content
+  row through the bottom of the app region.
+- Compact race composition uses a 265px floor (including both lanes and the
+  footer) so the same-workload/locked-quote/countdown line remains visible at
+  320px and 393px, normal and stylesheet 200% text. The large-text override is
+  explicit so the earlier 285px rule cannot win by specificity.
+- Added strict browser geometry coverage for all four portrait states
+  (320/393 × normal/200%): Tune action, both race lanes, and the footer are
+  checked against every hidden/clip ancestor, with no page/document scrolling.
+- Refreshed `entry-393.png`, `race-393.png`, `sana-race-393.png`,
+  `result-393.png`, and `large-393.png`; inspected all five captures.
+
+## Plan requirements covered
+
+- Round-254 visual follow-up: real race composition, visible objective footer,
+  no clipped entry action, no scroll, and strict 320/393 plus 200% evidence.
+- Preserves Round-253 accepted hierarchy, semantic validation, portraits,
+  reduced-motion behavior, and Career page ordering.
+
+## Verifier findings resolved
+
+- Source-level clipping seam: inherited `.career-disclosure` max-height and
+  large-text race min-height were constraining the duel panel. Both are now
+  overridden only for the Rival Duels page.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npx prettier --write src/ui/styles.css tests/e2e/round-252-rival-duels.spec.ts
+npm run typecheck
+E2E_PORT=4195 npm run test:e2e -- tests/e2e/round-252-rival-duels.spec.ts tests/e2e/career-hierarchy.spec.ts tests/e2e/round-226-cast-rivals.spec.ts tests/e2e/verifier-round-252-adversarial.spec.ts --workers=1
+npm run format:check
+npm run lint
+git diff --check
+```
+
+Playwright uses pinned `@playwright/test` and the ignored repository-local
+`.cache/ms-playwright` browser cache. Refreshed screenshots:
+
+- `output/playwright/round-252-duels/entry-393.png`
+- `output/playwright/round-252-duels/race-393.png`
+- `output/playwright/round-252-duels/sana-race-393.png`
+- `output/playwright/round-252-duels/result-393.png`
+- `output/playwright/round-252-duels/large-393.png`
+
+## Checks and exact results
+
+- focused Rival Duels browser journey — **12 passed**. Includes all prior
+  entry/race/result, persistence, offline, Build Lab, rematch, and 200% paths;
+  new strict clipping regression passes all four 320/393 × normal/200% states.
+- final focused Rival Duels + retained Career/cast/adversarial browser lane —
+  **19 passed**.
+- `npm run typecheck` — passed.
+- `npm run format:check`, `npm run lint`, `npm run typecheck`, and
+  `git diff --check` — passed after the documentation update.
+
+## Important architectural decisions
+
+- The max-height and race-floor overrides are scoped to the page containing
+  `.rival-duels-panel`; other Career pager pages retain their accepted layout.
+- The browser regression measures actual clipping ancestors and DOM rectangles,
+  not only visibility or text presence. It requires both lanes and the footer
+  objective/countdown line to be present in the rendered race.
+
+## Known limitations and risks
+
+- Canonical release verification and publication remain with the independent
+  Verifier. Rival balance and the parked commercial gate remain unchanged.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` — intentionally deferred to the
+  independent Verifier under the sequential protocol.
+- WebKit, native accessibility, hosted deployment, and full release checks —
+  not run in this Implementer turn.
+
+## Exact candidate handoff
+
+- Candidate SHA: pending commit.
+- Worktree must be clean after commit; parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
+# Previous candidate handoff — Round 253 Rival Duels semantic/layout follow-up
 
 Implementation base: `aef4a890805717239a582016860c50508a66d7aa`.
 Candidate SHA: pending commit. Independent Verifier review and publication
