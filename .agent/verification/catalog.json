@@ -2401,6 +2401,32 @@
         ".agent/verification/round-250.md"
       ],
       "note": "Pinned Jobs batch controls overflow the fixed deck at 320/393px with 200% root text: Pause and Clear waiting tasks extend beyond the viewport and lose reliable hit targets."
+    },
+    {
+      "id": "V-252-001",
+      "match": { "exact": ["V-252-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/rivalDuels.ts",
+        "tests/e2e/verifier-round-252-adversarial.spec.ts",
+        ".agent/verification/round-252.md"
+      ],
+      "note": "Rival Duels accepts a persisted active timeline whose success flag disagrees with its cumulative success total, so malformed active state resumes instead of being discarded at the local persistence boundary."
+    },
+    {
+      "id": "V-252-002",
+      "match": { "exact": ["V-252-002"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/App.tsx",
+        "src/ui/styles.css",
+        "tests/e2e/verifier-round-122-adversarial.spec.ts",
+        "tests/e2e/round-123-surface-sweep.spec.ts",
+        ".agent/verification/round-252.md"
+      ],
+      "note": "The new Career Rival Duels page clips the Build Lab action below fixed navigation and exposes sub-44px level/build controls at retained portrait and 200% text boundaries; its new pager section also falls outside the retained Career disclosure hierarchy."
     }
   ],
   "supersededProbes": [
