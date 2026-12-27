@@ -2236,26 +2236,30 @@
     {
       "id": "V-243-001",
       "match": { "exact": ["V-243-001"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-244.md",
       "requirementId": "M7C-PROFILES-001",
       "regressionEvidence": [
         "src/simulation/engine.ts",
         "src/simulation/verifier-round-243-adversarial.test.ts",
-        ".agent/verification/round-243.md"
+        ".agent/verification/round-243.md",
+        ".agent/verification/round-244.md"
       ],
-      "note": "RESTORE_BUILD trusts membership in unlockedWorkloadIds without validating the workload catalog entry; a hostile unknown workload reaches recalculate and throws instead of rejecting atomically."
+      "note": "Round 244 independently verified catalog validation before unlock checks and recalculation. Unknown workload restore now rejects atomically."
     },
     {
       "id": "V-243-002",
       "match": { "exact": ["V-243-002"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-244.md",
       "requirementId": "M7C-PROFILES-001",
       "regressionEvidence": [
         "src/simulation/buildComparison.ts",
         "src/simulation/verifier-round-243-adversarial.test.ts",
-        ".agent/verification/round-243.md"
+        ".agent/verification/round-243.md",
+        ".agent/verification/round-244.md"
       ],
-      "note": "benchmarkBuild reports projections for a shape-valid duplicate or wrongly ordered topology because canProjectBuild does not enforce buildEligibility's exact topology and duplicate-module checks."
+      "note": "Round 244 independently verified exact topology, compatibility, and uniqueness checks before benchmark projection. Malformed builds return unavailable values."
     }
   ],
   "supersededProbes": [
