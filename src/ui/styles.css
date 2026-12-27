@@ -31614,6 +31614,117 @@ html[style*="font-size"]
   }
 }
 
+/* A pinned Jobs header must not turn the operational controls into an
+ * intrinsic-width carousel at large text. Keep the queue action full width,
+ * then give Pause/Resume and Clear their own bounded, hit-testable columns. */
+.jobs-content:has(
+    > .surface-pager > .surface-pager-heading > .challenge-tracker
+  )
+  > .surface-pager
+  > .surface-pager-page
+  > .jobs-primary-page
+  .workload-panel
+  > .job-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: 44px 44px;
+  height: 90px;
+  min-height: 90px;
+  max-height: 90px;
+  min-width: 0;
+  gap: 2px;
+  margin: 0;
+  padding: 0 4px;
+  overflow: hidden;
+}
+
+.jobs-content:has(
+    > .surface-pager > .surface-pager-heading > .challenge-tracker
+  )
+  > .surface-pager
+  > .surface-pager-page
+  > .jobs-primary-page
+  .workload-panel
+  > .job-actions
+  > :first-child {
+  grid-column: 1 / -1;
+}
+
+.jobs-content:has(
+    > .surface-pager > .surface-pager-heading > .challenge-tracker
+  )
+  > .surface-pager
+  > .surface-pager-page
+  > .jobs-primary-page
+  .workload-panel
+  > .job-actions
+  button {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
+  max-height: 44px;
+  padding: 4px;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Large text also needs the same bounded command deck when the challenge
+ * tracker is not pinned. The selected-workload row is operational in every
+ * Jobs state; leaving it as intrinsic-width flex creates a hidden horizontal
+ * scroll owner and pushes Pause/Clear outside the viewport. The onboarding
+ * funding composition has its own compact action layout below. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .workload-panel:not(.has-opening-funding-deck)
+    > .job-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 44px 44px;
+    height: 90px;
+    min-height: 90px;
+    max-height: 90px;
+    min-width: 0;
+    gap: 2px;
+    margin: 0;
+    padding: 0 4px;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .workload-panel:not(.has-opening-funding-deck)
+    > .job-actions
+    > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-primary-page
+    .workload-panel:not(.has-opening-funding-deck)
+    > .job-actions
+    button {
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    padding: 4px;
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 1.1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 /* Build Lab keeps the compact tracker as its visual summary at large text;
  * the existing section heading remains available in the surrounding page
  * label and would otherwise spend the same fixed row twice. */

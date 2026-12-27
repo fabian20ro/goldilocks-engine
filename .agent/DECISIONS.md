@@ -4234,3 +4234,18 @@ This decision supersedes D-162's unknown-content fallback clause.
   Build/Jobs/Upgrades × 320/393 × 100/200%, asserts `documentOverflow ===
 false`, and hit-tests the 44px Info target; screenshots live under
   `output/playwright/round-250-pinned/`.
+
+## D-175 — Jobs controls stay bounded across pinned and adjacent large-text states
+
+- **Operational-row boundary:** The selected-workload Queue/Pause-or-Resume/Clear
+  controls use a local two-row grid at large text. Queue spans the first row;
+  Pause/Resume and Clear occupy separate second-row columns. This removes the
+  intrinsic-width flex strip that pushed the latter controls outside 320/393px.
+- **State boundary:** The bounded row applies to pinned and unpinned Jobs, and
+  is exercised in active, paused, and reload/resume states. The onboarding
+  funding deck keeps its existing dedicated composition rather than inheriting
+  this rule.
+- **Evidence boundary:** Each control's rectangle is checked against the
+  viewport and fixed navigation, each center is hit-tested, and document
+  `scrollWidth` must remain within the viewport at 320/393 CSS px and 100/200%
+  root text.

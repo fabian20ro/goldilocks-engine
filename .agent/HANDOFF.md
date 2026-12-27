@@ -1,3 +1,90 @@
+# Candidate handoff — Round 251 Jobs action geometry repair
+
+Implementation base: `59f9ce2e56b894c7b659b9b43a48b175f8461128`. Candidate SHA
+is returned separately after commit. Independent Verifier review and publication
+remain pending.
+
+## Implemented behavior summary
+
+- Repaired the Jobs operational Queue/Pause-or-Resume/Clear row so large root
+  text uses a bounded two-row grid: Queue spans the first row and the two
+  secondary controls have independent columns. No intrinsic-width action
+  carousel remains in the selected-workload deck.
+- Applied the repair to both pinned and unpinned challenge-tracker states,
+  while excluding the existing onboarding funding composition, which retains
+  its dedicated compact layout.
+- Added a browser geometry regression covering 320/393 CSS px, 100/200% root
+  text, unpinned/active/paused/reload states, every action rectangle, center
+  hit-testing, fixed-navigation clearance, and document horizontal overflow.
+
+## Plan requirements covered
+
+- V-250-001: pinned Jobs action controls remain reachable inside the portrait
+  deck at large text; the adjacent unpinned state receives the same protection
+  against the same intrinsic-width failure.
+- D-173/D-174/D-175: pinned tracker docking remains in existing header space;
+  operational controls stay reachable without adding scroll or obscuring the
+  fixed navigation; onboarding funding geometry remains unchanged.
+
+## Verifier findings resolved
+
+- V-250-001 exact retained probe: **2/2 passed** at 320/393 CSS px and 200%
+  root text.
+- New Round 251 matrix: **16/16 passed** across pinned/unpinned adjacent
+  states, active/paused jobs, reload/resume, 320/393 CSS px, and 100/200%.
+- Retained adjacent challenge/layout/impact lane: **45/45 passed**.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+E2E_PORT=5646 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-251-jobs-action-geometry.spec.ts tests/e2e/verifier-round-250-adversarial.spec.ts --workers=1 --reporter=line
+E2E_PORT=5645 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-248-challenge-tracking.spec.ts tests/e2e/round-245-optimization-challenges.spec.ts tests/e2e/round-243-build-optimization.spec.ts tests/e2e/round-217-pipeline-impact.spec.ts tests/e2e/round-232-economy-layout.spec.ts tests/e2e/compact-surfaces.spec.ts tests/e2e/verifier-round-248-adversarial.spec.ts tests/e2e/round-218-fixed-deck.spec.ts --workers=1 --reporter=line
+npm run format:check
+npm run typecheck
+npm run lint
+git diff --check
+```
+
+Results: the final focused geometry run (including the exact V-250-001 probe)
+passed **18/18**; the retained adjacent lane passed **45/45**. Browser runs use
+the ignored repository-local
+`.cache/ms-playwright` cache and Playwright-managed loopback servers.
+
+## Important architectural decisions
+
+- The repair is CSS-local to the selected-workload `.job-actions` deck. It
+  keeps the existing Queue/Pause/Clear DOM and engine commands, changes no save
+  schema or simulation behavior, and introduces no new scroll owner.
+- The pinned selector remains explicit for the docked tracker. A second
+  large-text selector covers the same operational row when no tracker is
+  pinned, excluding `.has-opening-funding-deck` so its existing onboarding
+  composition is not overridden.
+- The regression uses real saved simulation state and real browser hit tests;
+  it does not call `scrollIntoView` or substitute text-only assertions.
+
+## Known limitations and risks
+
+- Full-release commercial, WebKit, native, physical performance, and hosted
+  deployment checks remain outside this development candidate.
+- The canonical development gate is deferred to the independent Verifier under
+  the sequential protocol.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` was intentionally not run by this
+  Implementer, per the sequential verifier protocol.
+- Full-release commercial, WebKit, native, and hosted deployment checks were
+  not run.
+
+## Exact candidate handoff
+
+- Candidate SHA: returned separately after commit.
+- Worktree must be clean after commit. Parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Candidate handoff — Round 250 pinned tracker retained-layout follow-up
 
 Implementation base: `7861ac55e51c45fdc5522168a7acb3e7220c7525`. Candidate SHA
