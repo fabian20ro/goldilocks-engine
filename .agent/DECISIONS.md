@@ -4337,3 +4337,23 @@ false`, and hit-tests the 44px Info target; screenshots live under
   A finished active attempt must match a persisted result, its locked contest,
   metrics, and timeline totals. A fake or orphaned completion is discarded,
   while an unfinished valid race may still resume.
+
+## D-180 — Rival Duels validate semantic lanes and meter attempts
+
+- **Timeline boundary:** A persisted lane is valid only when each point's
+  success counter advances by exactly the boolean success, elapsed time and
+  gross/cost totals are monotonic, and `net === gross - cost` within the saved
+  rounding tolerance. This rejects shape-valid forged progress for both Oren
+  and Sana during reload/offline resume.
+- **Objective boundary:** Oren must reach twenty successful jobs, including
+  any failed attempts and their retry delay. Sana must record exactly twenty
+  attempts, preserving signed net even when it is negative. Finished active
+  attempts must satisfy those same lane invariants.
+- **Race-read boundary:** Sana's lane meter represents shared-sequence
+  attempts from 0 to 20; the score remains signed net. The meter therefore
+  communicates time/progress without implying that a negative opening net is
+  complete.
+- **Deck boundary:** Narrow fixed-deck page sizing targets only the
+  `surface-pager-page` containing Rival Duels. The disclosure keeps the
+  retained `.career-disclosure` hierarchy, all controls remain at least 44px,
+  and the cast header count is bounded at 200% root text to avoid overlap.

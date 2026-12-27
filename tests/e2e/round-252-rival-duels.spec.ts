@@ -162,6 +162,18 @@ test("renders Sana with the equipped rig in a distinct race lane", async ({
   await expect(panel.getByTestId("duel-race")).toBeVisible();
   await page.waitForTimeout(450);
   await expect(panel.getByTestId("duel-player-avatar")).toBeVisible();
+  const meterWidths = await panel
+    .locator(".rival-duel-meter")
+    .evaluateAll((meters) =>
+      meters.map((meter) => {
+        const track = meter.getBoundingClientRect();
+        const fill = meter.querySelector("i")?.getBoundingClientRect();
+        return { fill: fill?.width ?? 0, track: track.width };
+      }),
+    );
+  expect(meterWidths.every(({ fill, track }) => fill > 0 && fill < track)).toBe(
+    true,
+  );
   await expect(
     panel.locator(".rival-duel-lane.rival .relationship-portrait"),
   ).toHaveAttribute("aria-label", "Sana Reyes portrait");

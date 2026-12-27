@@ -36028,7 +36028,7 @@ html[style*="font-size"]
 :is(html[data-text-scale="large"], html[style*="font-size"])
   .career-content:has(.rival-duels-panel)
   > .surface-pager
-  > .surface-pager-page {
+  > .surface-pager-page:has(.rival-duels-panel) {
   height: calc(100dvh - 210px);
   max-height: none;
   overflow: hidden;
@@ -36354,4 +36354,264 @@ html[style*="font-size"]
   min-height: 44px;
   padding: 4px 8px;
   font-size: 11px;
+}
+
+/* Rival Duels keeps the Career fixed-deck contract at narrow portrait widths.
+ * The page has one reserved disclosure row and one compact content row; extra
+ * prose remains available through Info while every action stays touchable. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  html .career-content > .surface-pager:has(.rival-duels-panel) {
+    gap: 4px;
+  }
+
+  html
+    .career-content
+    > .surface-pager:has(.rival-duels-panel)
+    > .surface-pager-page:has(.rival-duels-panel) {
+    box-sizing: border-box;
+    height: calc(100dvh - 287px) !important;
+    max-height: calc(100dvh - 287px) !important;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  html
+    .career-content
+    > .surface-pager:has(.rival-duels-panel)
+    > .surface-pager-page:has(.rival-duels-panel)
+    > .rival-duels-disclosure {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-rows: 52px minmax(0, 1fr);
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  html
+    .career-content
+    > .surface-pager:has(.rival-duels-panel)
+    > .surface-pager-page:has(.rival-duels-panel)
+    > .rival-duels-disclosure
+    > summary {
+    box-sizing: border-box;
+    height: 52px;
+    min-height: 52px;
+    padding: 8px 11px;
+  }
+
+  html .rival-duels-panel {
+    box-sizing: border-box;
+    height: auto;
+    min-height: 0;
+    gap: 4px;
+    padding: 6px;
+    overflow: hidden;
+    font-size: 12px;
+  }
+
+  html .rival-duels-heading {
+    min-height: 30px;
+    padding-right: 50px;
+  }
+
+  html .rival-duels-panel h3 {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  html .rival-duels-panel .eyebrow {
+    font-size: 9px;
+    line-height: 1;
+  }
+
+  html .rival-duel-rivals {
+    gap: 4px;
+  }
+
+  html .rival-duel-rivals button,
+  html .rival-duel-levels button {
+    box-sizing: border-box;
+    height: 44px;
+    min-height: 44px;
+    padding: 2px 4px;
+    font-size: 11px;
+  }
+
+  html .rival-duel-rivals button .relationship-portrait {
+    width: 38px;
+    height: 38px;
+  }
+
+  html .rival-duel-rivals strong {
+    font-size: 11px;
+  }
+
+  html .rival-duel-rivals small,
+  html .rival-duel-levels small {
+    font-size: 9px;
+  }
+
+  html .rival-duel-levels {
+    gap: 4px;
+  }
+
+  html .rival-duel-levels button {
+    padding: 2px;
+    font-size: 12px;
+  }
+
+  html .rival-duel-build-picker {
+    box-sizing: border-box;
+    height: 44px;
+    min-height: 44px;
+    padding: 4px;
+    font-size: 10px;
+  }
+
+  html .rival-duel-build-picker select {
+    box-sizing: border-box;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 2px 4px;
+    font-size: 11px;
+  }
+
+  html .rival-duel-objective {
+    box-sizing: border-box;
+    height: 54px;
+    min-height: 54px;
+    padding: 4px;
+    overflow: hidden;
+  }
+
+  html .rival-duel-objective .relationship-portrait {
+    width: 40px;
+    height: 40px;
+  }
+
+  html .rival-duel-objective strong {
+    display: block;
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 1.05;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html .rival-duel-objective .rival-duel-build-meta {
+    display: none;
+  }
+
+  html .rival-duel-objective .rival-duel-reward {
+    display: block;
+    overflow: hidden;
+    font-size: 10px;
+    line-height: 1.15;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html .rival-duel-start,
+  html .rival-duel-lab-link {
+    box-sizing: border-box;
+    height: 44px;
+    min-height: 44px;
+    padding: 4px 8px;
+    font-size: 12px;
+    line-height: 1.1;
+  }
+
+  html .rival-duel-note,
+  html .rival-duel-history {
+    display: none;
+  }
+
+  html .rival-duel-race {
+    box-sizing: border-box;
+    min-height: 285px;
+    gap: 8px;
+    padding: 8px;
+  }
+
+  html .rival-duel-race-head {
+    min-height: 40px;
+  }
+
+  html .rival-duel-race-head strong {
+    font-size: 12px;
+  }
+
+  html .rival-duel-lane {
+    grid-template-columns: 48px minmax(0, 1fr);
+    min-height: 84px;
+    gap: 8px;
+    padding: 6px;
+    font-size: 12px;
+  }
+
+  html .rival-duel-lane .relationship-portrait,
+  html .rival-duel-player-avatar {
+    width: 46px;
+    height: 46px;
+  }
+
+  html .rival-duel-lane-body {
+    gap: 5px;
+  }
+
+  html .rival-duel-lane-topline strong {
+    font-size: 16px;
+  }
+
+  html .rival-duel-lane small,
+  html .rival-duel-race > small {
+    font-size: 10px;
+  }
+
+  html .rival-duel-meter {
+    height: 12px;
+  }
+
+  html .rival-duel-result {
+    gap: 6px;
+    padding: 8px;
+  }
+
+  html .rival-duel-result strong {
+    font-size: 17px;
+    line-height: 1.05;
+  }
+
+  html .rival-duel-result p {
+    font-size: 11px;
+    line-height: 1.2;
+  }
+
+  html .rival-duel-result > small {
+    font-size: 10px;
+  }
+
+  html .rival-duel-result-actions {
+    gap: 4px;
+  }
+
+  html .rival-duel-result-actions button {
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    > .surface-pager
+    > .surface-pager-heading
+    > .surface-pager-count {
+    max-width: 40px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }

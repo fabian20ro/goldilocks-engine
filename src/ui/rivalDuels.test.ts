@@ -382,4 +382,63 @@ describe("rival duels", () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it("rejects semantic lane corruption for both rivals when resuming", () => {
+    const stored = new Map<string, string>();
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (key: string) => stored.get(key) ?? null,
+        setItem: (key: string, value: string) => stored.set(key, value),
+      },
+    });
+    const corrupt = (
+      memory: DuelMemory,
+      lane: "playerTimeline" | "rivalTimeline",
+    ) => {
+      const attempt = memory.active!;
+      const timeline = attempt[lane].map((point, index, points) =>
+        index > 0 && point.successes > points[index - 1]!.successes
+          ? { ...point, success: false }
+          : point,
+      );
+      return {
+        ...memory,
+        active: { ...attempt, [lane]: timeline },
+      };
+    };
+    try {
+      const oren = startDuel(
+        createInitialState(25208),
+        createInitialDuelMemory(),
+        "oren",
+        1,
+        1000,
+      );
+      expect(oren.error).toBeNull();
+      stored.set(
+        "goldilocks-rival-duels-v1",
+        JSON.stringify(corrupt(oren.memory, "playerTimeline")),
+      );
+      expect(loadDuelMemory().active).toBeNull();
+
+      const sanaState = sanaEfficiencyState(
+        createEstablishedScenarioState(25209),
+      );
+      const sana = startDuel(
+        sanaState,
+        createInitialDuelMemory(),
+        "sana",
+        1,
+        1000,
+      );
+      expect(sana.error).toBeNull();
+      stored.set(
+        "goldilocks-rival-duels-v1",
+        JSON.stringify(corrupt(sana.memory, "rivalTimeline")),
+      );
+      expect(loadDuelMemory().active).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

@@ -13,6 +13,7 @@ import {
   DUEL_REWARD_CAP,
   DUEL_REWARD_PER_CLEAR,
   DUEL_TOTAL_REWARDS,
+  DUEL_JOB_COUNT,
   duelDefinition,
   duelDisplayMetric,
   duelMargin,
@@ -196,26 +197,27 @@ export function RivalDuelsPanel({
     raceProgress?.player ?? selectedAttempt?.playerMetric ?? 0;
   const activeRivalValue =
     raceProgress?.rival ?? selectedAttempt?.rivalMetric ?? 0;
-  const progressValues = [
-    activePlayerValue,
-    activeRivalValue,
-    selectedAttempt?.rival === "oren" ? activeDefinition.jobs : 0,
-  ];
-  const progressMinimum = Math.min(...progressValues);
-  const progressRange = Math.max(
-    0.01,
-    Math.max(...progressValues) - progressMinimum,
-  );
+  // Sana's signed net is the score, not a progress bar domain: a negative
+  // opening job must not make one lane look complete. Both rivals advance
+  // against the same twenty-step test sequence, so use attempts for the
+  // visual race meter and keep the signed net in the score readout.
+  const progressTarget = selectedAttempt ? DUEL_JOB_COUNT : 1;
+  const playerProgress =
+    selectedAttempt?.rival === "sana"
+      ? (raceProgress?.playerAttempts ?? 0)
+      : (raceProgress?.playerSuccesses ?? 0);
+  const rivalProgress =
+    selectedAttempt?.rival === "sana"
+      ? (raceProgress?.rivalAttempts ?? 0)
+      : (raceProgress?.rivalSuccesses ?? 0);
+  const progressRange = Math.max(1, progressTarget);
   const progressPercent = Math.max(
     0,
-    Math.min(
-      100,
-      ((activePlayerValue - progressMinimum) / progressRange) * 100,
-    ),
+    Math.min(100, (playerProgress / progressRange) * 100),
   );
   const rivalPercent = Math.max(
     0,
-    Math.min(100, ((activeRivalValue - progressMinimum) / progressRange) * 100),
+    Math.min(100, (rivalProgress / progressRange) * 100),
   );
   const canStart =
     !memory.active &&

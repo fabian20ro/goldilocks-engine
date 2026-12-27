@@ -225,6 +225,8 @@ function validTimeline(value: unknown): value is DuelTimelinePoint[] {
   let previousElapsed = -1;
   let previousAttempt = 0;
   let previousSuccesses = 0;
+  let previousGross = 0;
+  let previousCost = 0;
   return value.every((point) => {
     if (typeof point !== "object" || point === null) return false;
     const item = point as DuelTimelinePoint;
@@ -235,16 +237,22 @@ function validTimeline(value: unknown): value is DuelTimelinePoint[] {
       nonNegativeInteger(item.successes) &&
       item.successes >= previousSuccesses &&
       item.successes <= item.attempt &&
+      item.successes - previousSuccesses === (item.success ? 1 : 0) &&
       finite(item.elapsedSeconds) &&
       item.elapsedSeconds >= previousElapsed &&
       finite(item.gross) &&
+      item.gross >= previousGross &&
       finite(item.cost) &&
       item.cost >= 0 &&
-      finite(item.net);
+      item.cost >= previousCost &&
+      finite(item.net) &&
+      Math.abs(item.net - (item.gross - item.cost)) < 0.0001;
     if (!valid) return false;
     previousAttempt = item.attempt;
     previousElapsed = item.elapsedSeconds;
     previousSuccesses = item.successes;
+    previousGross = item.gross;
+    previousCost = item.cost;
     return true;
   });
 }
@@ -339,13 +347,19 @@ function validAttempt(value: unknown): value is DuelAttempt {
     ) &&
     (attempt.rival === "oren"
       ? attempt.playerMetric === attempt.playerSuccesses &&
-        attempt.rivalMetric === attempt.rivalSuccesses
+        attempt.rivalMetric === attempt.rivalSuccesses &&
+        attempt.playerSuccesses === DUEL_JOB_COUNT &&
+        attempt.rivalSuccesses === DUEL_JOB_COUNT &&
+        attempt.playerAttempts >= DUEL_JOB_COUNT &&
+        attempt.rivalAttempts >= DUEL_JOB_COUNT
       : Math.abs(
           attempt.playerMetric - (attempt.playerGross - attempt.playerCost),
         ) < 0.0001 &&
         Math.abs(
           attempt.rivalMetric - (attempt.rivalGross - attempt.rivalCost),
-        ) < 0.0001)
+        ) < 0.0001 &&
+        attempt.playerAttempts === DUEL_JOB_COUNT &&
+        attempt.rivalAttempts === DUEL_JOB_COUNT)
   );
 }
 

@@ -328,6 +328,7 @@ test("Career hides retained detail in ordered native disclosures with labeled ke
     "Show Safe freelance-only automation",
     "Show Independent conclusion",
     "Show Diagnostics",
+    "Show Rival duels",
   ]);
   await pageTabs.nth(1).click();
   await expect(page.locator(".career-disclosure[open]")).toHaveCount(0);

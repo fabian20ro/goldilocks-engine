@@ -10478,7 +10478,7 @@ export function CareerView({
         </CareerDisclosure>
 
         <CareerDisclosure
-          className="rival-duels-disclosure"
+          className="career-disclosure rival-duels-disclosure"
           eyebrow="Head-to-head"
           title="Rival duels"
         >

@@ -1,4 +1,106 @@
-# Candidate handoff — Round 252 Rival Duels follow-up
+# Candidate handoff — Round 253 Rival Duels semantic/layout follow-up
+
+Implementation base: `aef4a890805717239a582016860c50508a66d7aa`.
+Candidate SHA: pending commit. Independent Verifier review and publication
+remain pending.
+
+## Implemented behavior summary
+
+- Active duel persistence now validates lane semantics, not only shape:
+  success counters advance exactly by each boolean success, gross/cost totals
+  are cumulative, and signed net equals gross minus cost. Oren requires twenty
+  successful jobs (including retries); Sana requires exactly twenty attempts.
+  Corrupted player or rival lanes are discarded on resume.
+- Sana's visual race meter advances on attempts from 0/20 while its score
+  remains signed net. A negative first job can no longer render a full meter.
+- Rival Duels retains the Career disclosure hierarchy and uses one scoped
+  fixed-deck cascade for 320/393px portrait and 200% root text. The rival page
+  alone receives the compact page height; retained Career pages keep their
+  destinations and order. The large-text pager count is bounded so the cast
+  header remains non-overlapping.
+- Added semantic corruption regression coverage for both rivals, Sana meter
+  geometry coverage, and the retained Career hierarchy expectation.
+
+## Plan requirements covered
+
+- V-252-001: semantic timeline validation covers both rival lanes and success
+  flag/counter disagreement recovery.
+- V-252-002: fixed-deck scope, `.career-disclosure` hierarchy, 44px controls,
+  page-specific sizing, retained Career page ordering, and 320/393px plus 200%
+  layout checks.
+
+## Verifier findings resolved
+
+- V-252-001 resolved by semantic `validTimeline` and objective-specific
+  completion validation in `validAttempt`.
+- V-252-002 resolved by scoped compact CSS, 44px build/level/actions, and the
+  retained Career hierarchy class.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npx vitest run --coverage=false src/ui/rivalDuels.test.ts
+npm run format:check
+npm run lint
+npm run typecheck
+E2E_PORT=4181 npm run test:e2e -- tests/e2e/round-252-rival-duels.spec.ts --workers=1
+E2E_PORT=4186 npm run test:e2e -- tests/e2e/career-hierarchy.spec.ts tests/e2e/compact-surfaces.spec.ts tests/e2e/round-123-surface-sweep.spec.ts tests/e2e/round-226-cast-rivals.spec.ts tests/e2e/verifier-round-121-compact.spec.ts tests/e2e/verifier-round-122-adversarial.spec.ts tests/e2e/verifier-round-123-independent.spec.ts tests/e2e/verifier-round-128-independent.spec.ts tests/e2e/verifier-round-252-adversarial.spec.ts --workers=1
+git diff --check
+```
+
+Playwright uses pinned `@playwright/test` and the ignored repository-local
+`.cache/ms-playwright` browser cache. Refreshed screenshots:
+
+- `output/playwright/round-252-duels/entry-393.png`
+- `output/playwright/round-252-duels/race-393.png`
+- `output/playwright/round-252-duels/sana-race-393.png`
+- `output/playwright/round-252-duels/result-393.png`
+- `output/playwright/round-252-duels/large-393.png`
+
+## Checks and exact results
+
+- focused unit — **8 passed** (`src/ui/rivalDuels.test.ts`), including both
+  semantic lane-corruption recovery cases.
+- typecheck, lint, and format check — passed.
+- Rival Duels browser journey — **11 passed**: entry/race/result, Sana
+  attempts meter, reload/offline, malformed recovery, 320px, 200% text,
+  Build Lab return, exact rematch, and capped reward copy.
+- impacted retained layout/adversarial browser lane — **48 passed** across
+  Career hierarchy, compact surfaces, round-123 sweeps, cast rivals,
+  verifier rounds 121/122/123/128, and round-252 adversarial checks.
+- `git diff --check` — pending final run after documentation edit.
+
+## Important architectural decisions
+
+- Timeline validation is a semantic invariant at the save boundary. The same
+  predicate protects reload, offline resume, finished-result replay, and both
+  rival objectives; no active lane is reconstructed from counters.
+- Fixed-deck CSS scopes page sizing to the page containing Rival Duels, so
+  other Career pages retain their established geometry while the duel board
+  remains no-scroll at compact portrait sizes.
+
+## Known limitations and risks
+
+- Canonical release verification and publication remain with the independent
+  Verifier. Rival balance values remain deterministic design data.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` — intentionally deferred to the
+  independent Verifier under the sequential protocol.
+- WebKit, native accessibility, hosted deployment, and full release checks —
+  not run in this Implementer turn.
+
+## Exact candidate handoff
+
+- Candidate SHA: pending commit.
+- Worktree must be clean after commit; parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
+# Previous candidate handoff — Round 252 Rival Duels follow-up
 
 Implementation base: `09b9e96b2bd392fd3ef8f3434f880ad98e661d53`.
 Candidate SHA is returned separately after commit. Independent Verifier review
