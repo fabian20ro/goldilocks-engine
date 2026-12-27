@@ -4273,3 +4273,26 @@ false`, and hit-tests the 44px Info target; screenshots live under
   level actions. It must remain reachable at 320/393px, reduced motion,
   keyboard, touch-sized controls, and 200% root text without a nested duel
   scroll surface.
+
+## D-177 — Rival Duels replay shared conditions with independent lanes
+
+- **Contest boundary:** Oren consumes the shared twenty-job condition sequence
+  until twenty successes, including elapsed retry time and per-attempt failure
+  delay. Sana consumes exactly twenty attempts and records signed gross minus
+  every attempt cost; negative net remains negative. Both lanes use the same
+  locked quote and conditions from the attempt.
+- **Opponent boundary:** Rival rate, reliability, cost, and failure delay are
+  fixed per rival/level and are never calculated from the selected player
+  build. Changing a player build can change only the player timeline/metric;
+  rival timeline, quote, and conditions stay byte-identical.
+- **Reward boundary:** Rivalry Insight is an explicit player-side reliability
+  preparation bonus, bounded at five percentage points. It never weakens or
+  rewrites the opponent. First-clear trophies/points remain idempotent.
+- **Prep boundary:** Duel entry offers the current build, owned Build Lab
+  presets, and valid historical duel builds. Preset selection passes the real
+  snapshot to the simulation projection. A loss exposes Tune build in Build
+  Lab, whose page includes a return action to the Rival Duels board.
+- **Persistence boundary:** A saved attempt is accepted only with its full
+  timeline, 20 valid conditions, signed totals, and finite durations. Older
+  memories retain valid trophy/history records while an old or malformed
+  active race is discarded rather than resumed with reconstructed conditions.

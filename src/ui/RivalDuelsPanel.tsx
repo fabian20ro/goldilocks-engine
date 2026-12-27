@@ -13,6 +13,7 @@ import {
   duelDisplayMetric,
   duelMargin,
   duelProgress,
+  duelBuildCandidates,
   duelUnlocked,
   finishDuel,
   loadDuelMemory,
@@ -20,6 +21,8 @@ import {
   startDuel,
   duelBuildBenchmark,
   type DuelLevel,
+  type DuelBuildOption,
+  type DuelContestLock,
   type DuelMemory,
   type DuelRivalId,
 } from "./rivalDuels";
@@ -44,7 +47,7 @@ function outcomeCopy(outcome: "won" | "lost" | "tied" | null): string {
 function marginCopy(attempt: NonNullable<DuelMemory["active"]>): string {
   const margin = duelMargin(attempt);
   if (attempt.rival === "oren") {
-    const seconds = Math.abs(margin) * 60;
+    const seconds = Math.abs(margin);
     return Math.abs(seconds) < 0.3
       ? "Photo finish · under 0.3s"
       : `${margin > 0 ? "Ahead" : "Behind"} by ${seconds.toFixed(1)}s`;
@@ -52,7 +55,15 @@ function marginCopy(attempt: NonNullable<DuelMemory["active"]>): string {
   return `${margin >= 0 ? "+" : "−"}$${Math.abs(margin).toFixed(2)} net margin`;
 }
 
-export function RivalDuelsPanel({ state }: { state: SimulationState }) {
+export function RivalDuelsPanel({
+  state,
+  duelPresets = [],
+  onOpenBuildLab,
+}: {
+  state: SimulationState;
+  duelPresets?: readonly Pick<DuelBuildOption, "id" | "name" | "build">[];
+  onOpenBuildLab?: () => void;
+}) {
   const [memory, setMemory] = useState<DuelMemory>(() => loadDuelMemory());
   const [selectedRival, setSelectedRival] = useState<DuelRivalId>(
     () => memory.active?.rival ?? "oren",
@@ -62,12 +73,37 @@ export function RivalDuelsPanel({ state }: { state: SimulationState }) {
   );
   const [clock, setClock] = useState(() => Date.now());
   const [error, setError] = useState<string | null>(null);
+  const [selectedBuildId, setSelectedBuildId] = useState("current");
+  const [rematchContest, setRematchContest] = useState<DuelContestLock | null>(
+    () =>
+      memory.active?.outcome !== null && memory.active
+        ? { quote: memory.active.quote, conditions: memory.active.conditions }
+        : null,
+  );
 
   const selectedDefinition = duelDefinition(selectedRival);
   const selectedAttempt = memory.active;
+  const buildCandidates = useMemo(
+    () => duelBuildCandidates(state, duelPresets, memory),
+    [duelPresets, memory, state],
+  );
+  const selectedBuild =
+    buildCandidates.find((candidate) => candidate.id === selectedBuildId) ??
+    buildCandidates[0] ??
+    null;
+  useEffect(() => {
+    if (selectedBuild && selectedBuild.id !== selectedBuildId)
+      setSelectedBuildId(selectedBuild.id);
+  }, [selectedBuild, selectedBuildId]);
   const selectedBenchmark = useMemo(
-    () => duelBuildBenchmark(state, selectedRival, selectedLevel),
-    [selectedLevel, selectedRival, state],
+    () =>
+      duelBuildBenchmark(
+        state,
+        selectedRival,
+        selectedLevel,
+        selectedBuild?.build,
+      ),
+    [selectedBuild, selectedLevel, selectedRival, state],
   );
   const raceProgress = selectedAttempt
     ? duelProgress(selectedAttempt, clock)
@@ -100,22 +136,41 @@ export function RivalDuelsPanel({ state }: { state: SimulationState }) {
     setSelectedRival(rival);
     setSelectedLevel(1);
     setError(null);
+    setRematchContest(null);
     if (memory.active) setMemory({ ...memory, active: null });
   };
 
   const start = (level = selectedLevel) => {
     setError(null);
-    const result = startDuel(state, memory, selectedRival, level);
+    if (!selectedBuild) {
+      setError("Choose a build before entering the duel.");
+      return;
+    }
+    const result = startDuel(
+      state,
+      memory,
+      selectedRival,
+      level,
+      Date.now(),
+      selectedBuild.build,
+      rematchContest ?? undefined,
+    );
     if (result.error) {
       setError(result.error);
       return;
     }
     setSelectedLevel(level);
     setMemory(result.memory);
+    setRematchContest(null);
     setClock(Date.now());
   };
 
   const rematch = () => {
+    if (memory.active?.outcome !== null && memory.active)
+      setRematchContest({
+        quote: memory.active.quote,
+        conditions: memory.active.conditions,
+      });
     setMemory({ ...memory, active: null });
     setError(null);
   };
@@ -123,6 +178,7 @@ export function RivalDuelsPanel({ state }: { state: SimulationState }) {
   const nextLevel = () => {
     const next = Math.min(5, selectedLevel + 1) as DuelLevel;
     setMemory({ ...memory, active: null });
+    setRematchContest(null);
     setSelectedLevel(next);
     setError(null);
   };
@@ -136,21 +192,34 @@ export function RivalDuelsPanel({ state }: { state: SimulationState }) {
     raceProgress?.player ?? selectedAttempt?.playerMetric ?? 0;
   const activeRivalValue =
     raceProgress?.rival ?? selectedAttempt?.rivalMetric ?? 0;
-  const activeMaximum =
-    selectedAttempt?.rival === "oren"
-      ? activeDefinition.jobs
-      : Math.max(activePlayerValue, activeRivalValue, 0.01);
-  const progressPercent = Math.min(
-    100,
-    (activePlayerValue / activeMaximum) * 100,
+  const progressValues = [
+    activePlayerValue,
+    activeRivalValue,
+    selectedAttempt?.rival === "oren" ? activeDefinition.jobs : 0,
+  ];
+  const progressMinimum = Math.min(...progressValues);
+  const progressRange = Math.max(
+    0.01,
+    Math.max(...progressValues) - progressMinimum,
   );
-  const rivalPercent = Math.min(100, (activeRivalValue / activeMaximum) * 100);
+  const progressPercent = Math.max(
+    0,
+    Math.min(
+      100,
+      ((activePlayerValue - progressMinimum) / progressRange) * 100,
+    ),
+  );
+  const rivalPercent = Math.max(
+    0,
+    Math.min(100, ((activeRivalValue - progressMinimum) / progressRange) * 100),
+  );
   const canStart =
     !memory.active &&
     duelUnlocked(memory, selectedRival, selectedLevel) &&
     selectedBenchmark.eligible;
   const currentTrophy = memory.trophies[selectedRival];
-  const currentBuild = selectedBenchmark.benchmark.build;
+  const currentBuild =
+    selectedBuild?.build ?? selectedBenchmark.benchmark.build;
   const runtimeModule = currentBuild?.slots.find(
     (slot) => slot.slotId === "runtime",
   )?.moduleId;
@@ -219,6 +288,7 @@ export function RivalDuelsPanel({ state }: { state: SimulationState }) {
                 onClick={() => {
                   setSelectedLevel(level);
                   setError(null);
+                  setRematchContest(null);
                 }}
                 data-testid={`duel-level-${selectedRival}-${level}`}
               >
@@ -242,8 +312,8 @@ export function RivalDuelsPanel({ state }: { state: SimulationState }) {
             </span>
             <strong>
               {selectedAttempt.rival === "oren"
-                ? "First to 20"
-                : "Same 20-job net"}
+                ? "First to 20 successful"
+                : "20 attempts · net after cost"}
             </strong>
           </div>
           <div className="rival-duel-lane">
@@ -254,6 +324,10 @@ export function RivalDuelsPanel({ state }: { state: SimulationState }) {
             <strong>
               {duelDisplayMetric(selectedAttempt, activePlayerValue)}
             </strong>
+            <small>
+              {raceProgress?.playerSuccesses ?? 0} successful ·{" "}
+              {raceProgress?.playerAttempts ?? 0} attempts
+            </small>
           </div>
           <div className="rival-duel-lane rival">
             <span>{activeDefinition.name}</span>
@@ -263,9 +337,14 @@ export function RivalDuelsPanel({ state }: { state: SimulationState }) {
             <strong>
               {duelDisplayMetric(selectedAttempt, activeRivalValue)}
             </strong>
+            <small>
+              {raceProgress?.rivalSuccesses ?? 0} successful ·{" "}
+              {raceProgress?.rivalAttempts ?? 0} attempts
+            </small>
           </div>
           <small>
-            Same workload · same quote ·{" "}
+            Same workload · locked quote ${selectedAttempt.quote.toFixed(2)} ·{" "}
+            shared 20-job sequence ·{" "}
             {Math.ceil(DUEL_RACE_SECONDS - (raceProgress?.elapsed ?? 0))}s
           </small>
         </div>
@@ -281,8 +360,8 @@ export function RivalDuelsPanel({ state }: { state: SimulationState }) {
           <p>
             {activeDefinition.name} · {levelLabel(activeLevel)} ·{" "}
             {finishedAttempt.rival === "oren"
-              ? `${finishedAttempt.playerRate.toFixed(1)} vs ${finishedAttempt.rivalRate.toFixed(1)} jobs/min`
-              : `${duelDisplayMetric(finishedAttempt, finishedAttempt.playerMetric)} vs ${duelDisplayMetric(finishedAttempt, finishedAttempt.rivalMetric)}`}
+              ? `${finishedAttempt.playerSuccesses}/${finishedAttempt.playerAttempts} vs ${finishedAttempt.rivalSuccesses}/${finishedAttempt.rivalAttempts} successful`
+              : `${duelDisplayMetric(finishedAttempt, finishedAttempt.playerMetric)} vs ${duelDisplayMetric(finishedAttempt, finishedAttempt.rivalMetric)} · ${finishedAttempt.playerAttempts} attempts each`}
           </p>
           <small>
             {marginCopy(finishedAttempt)} · bottleneck:{" "}
@@ -297,6 +376,16 @@ export function RivalDuelsPanel({ state }: { state: SimulationState }) {
             >
               Rematch
             </button>
+            {onOpenBuildLab ? (
+              <button
+                type="button"
+                className="secondary-action"
+                onClick={onOpenBuildLab}
+                data-testid="duel-open-build-lab"
+              >
+                Tune build in Build Lab
+              </button>
+            ) : null}
             {finishedAttempt.outcome === "won" &&
             activeLevel < 5 &&
             duelUnlocked(
@@ -318,6 +407,37 @@ export function RivalDuelsPanel({ state }: { state: SimulationState }) {
       ) : null}
       {!memory.active ? (
         <>
+          <label className="rival-duel-build-picker">
+            <span>Enter with</span>
+            <select
+              value={selectedBuild?.id ?? ""}
+              onChange={(event) => {
+                setSelectedBuildId(event.target.value);
+                setError(null);
+              }}
+              aria-label="Choose duel build"
+              data-testid="duel-build-select"
+            >
+              {buildCandidates.map((candidate) => {
+                const eligibility = duelBuildBenchmark(
+                  state,
+                  selectedRival,
+                  selectedLevel,
+                  candidate.build,
+                );
+                return (
+                  <option
+                    key={candidate.id}
+                    value={candidate.id}
+                    disabled={!eligibility.eligible}
+                  >
+                    {candidate.name} · {candidate.source}
+                    {!eligibility.eligible ? " · unavailable" : ""}
+                  </option>
+                );
+              })}
+            </select>
+          </label>
           <div className="rival-duel-objective">
             <RelationshipPortrait
               id={rivalRelationshipId[selectedRival]}
@@ -326,7 +446,7 @@ export function RivalDuelsPanel({ state }: { state: SimulationState }) {
             <div>
               <strong>{selectedDefinition.objective}</strong>
               <small>
-                Build Lab · {buildLabel} ·{" "}
+                {selectedBuild?.source ?? "current"} · {buildLabel} ·{" "}
                 {selectedBenchmark.eligible
                   ? "ready"
                   : selectedBenchmark.reason}
@@ -345,8 +465,18 @@ export function RivalDuelsPanel({ state }: { state: SimulationState }) {
           >
             Start {selectedDefinition.name} · {levelLabel(selectedLevel)}
           </button>
+          {onOpenBuildLab ? (
+            <button
+              type="button"
+              className="secondary-action rival-duel-lab-link"
+              onClick={onOpenBuildLab}
+              data-testid="duel-open-build-lab"
+            >
+              Tune or save a build in Build Lab
+            </button>
+          ) : null}
           <small className="rival-duel-note">
-            Tune the current build in Build Lab before a rematch. Duels never
+            Same locked quote and test sequence for both lanes. Duels never
             queue work or spend cash.
           </small>
         </>

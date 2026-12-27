@@ -10497,6 +10497,31 @@ html[style*="font-size"] .build-benchmark-footnote {
   background: #142033;
 }
 
+.rival-duel-build-picker {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: #111d2d;
+  color: var(--muted);
+  font-size: 0.58rem;
+}
+
+.rival-duel-build-picker select {
+  min-width: 0;
+  min-height: 2rem;
+  padding: 0.25rem 0.35rem;
+  border: 1px solid var(--line-bright);
+  border-radius: 0.3rem;
+  background: #142033;
+  color: #f0efe8;
+  font: inherit;
+}
+
 .rival-duel-objective > div {
   display: grid;
   min-width: 0;
@@ -10557,6 +10582,12 @@ html[style*="font-size"] .build-benchmark-footnote {
   white-space: nowrap;
 }
 
+.rival-duel-lane small {
+  grid-column: 2 / -1;
+  color: var(--muted);
+  font-size: 0.53rem;
+}
+
 .rival-duel-meter {
   height: 0.45rem;
   overflow: hidden;
@@ -10615,8 +10646,33 @@ html[style*="font-size"] .build-benchmark-footnote {
   flex-wrap: wrap;
 }
 
+.rival-duel-lab-link {
+  width: 100%;
+}
+
 .rival-duel-error {
   color: #e8ad83;
+}
+
+.inspect-duel-return {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid #8a6743;
+  border-radius: 0.45rem;
+  background: #111d2d;
+}
+
+.inspect-duel-return > div {
+  display: grid;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.inspect-duel-return strong {
+  font-size: 0.65rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

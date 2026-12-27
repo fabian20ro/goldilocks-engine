@@ -261,6 +261,7 @@ import { OpportunityIllustration } from "./opportunityIllustrations";
 import { RelationshipPortrait } from "./relationshipIllustrations";
 import { CastRivalryPanel, RivalEventCue } from "./CastRivalryPanel";
 import { RivalDuelsPanel } from "./RivalDuelsPanel";
+import type { DuelBuildOption } from "./rivalDuels";
 import { selectCastRivalryBoard } from "./castRivalry";
 import {
   relationshipForOpportunity,
@@ -9200,6 +9201,8 @@ export function CareerView({
   onApplySafeOfflinePolicyNow,
   completionFeedback,
   personalGoalId,
+  duelPresets,
+  onOpenDuelBuildLab,
 }: {
   state: SimulationState;
   command: (command: SimulationCommand) => void;
@@ -9212,6 +9215,8 @@ export function CareerView({
   onApplySafeOfflinePolicyNow: () => void;
   completionFeedback?: CareerCompletionFeedback | null;
   personalGoalId?: PersonalGoalId | null;
+  duelPresets?: readonly Pick<DuelBuildOption, "id" | "name" | "build">[];
+  onOpenDuelBuildLab?: () => void;
 }) {
   const career = state.career;
   const [routeDetails, setRouteDetails] = useState<CareerRoute | null>(null);
@@ -9315,13 +9320,6 @@ export function CareerView({
         initialPage={1}
         headerAction={careerRivalHeaderTools}
       >
-        <CareerDisclosure
-          className="rival-duels-disclosure"
-          eyebrow="Head-to-head"
-          title="Rival duels"
-        >
-          <RivalDuelsPanel state={state} />
-        </CareerDisclosure>
         <section
           className="panel career-overview"
           aria-labelledby="career-title"
@@ -10478,6 +10476,18 @@ export function CareerView({
         >
           <DiagnosticMemory state={state} />
         </CareerDisclosure>
+
+        <CareerDisclosure
+          className="rival-duels-disclosure"
+          eyebrow="Head-to-head"
+          title="Rival duels"
+        >
+          <RivalDuelsPanel
+            state={state}
+            duelPresets={duelPresets}
+            onOpenBuildLab={onOpenDuelBuildLab}
+          />
+        </CareerDisclosure>
       </SurfacePager>
     </>
   );
@@ -11293,6 +11303,7 @@ function BuildOptimizationPanel({
   trackingPreference,
   onTrackingPreferenceChange,
   onNavigate,
+  duelReturn,
 }: {
   state: SimulationState;
   presets: readonly SavedPreset[];
@@ -11300,6 +11311,7 @@ function BuildOptimizationPanel({
   trackingPreference: ChallengeTrackingPreference;
   onTrackingPreferenceChange: (next: ChallengeTrackingPreference) => void;
   onNavigate?: (tab: "build" | "jobs" | "upgrades" | "inspect") => void;
+  duelReturn?: ReactNode;
   label?: string;
 }) {
   const performance =
@@ -11498,6 +11510,7 @@ function BuildOptimizationPanel({
       data-testid="build-optimization-panel"
       data-benchmarked={benchmarked ? "true" : "false"}
     >
+      {duelReturn}
       <details className="build-optimization-disclosure">
         <summary>Compare builds and run a benchmark</summary>
         <div className="build-optimization-controls">
@@ -11871,6 +11884,7 @@ function InspectView({
   trackingPreference,
   onTrackingPreferenceChange,
   onNavigate,
+  duelReturn,
 }: {
   state: SimulationState;
   command: (command: SimulationCommand) => void;
@@ -11887,6 +11901,7 @@ function InspectView({
   trackingPreference: ChallengeTrackingPreference;
   onTrackingPreferenceChange: (next: ChallengeTrackingPreference) => void;
   onNavigate?: (tab: "build" | "jobs" | "upgrades" | "inspect") => void;
+  duelReturn?: ReactNode;
 }) {
   return (
     <SurfacePager
@@ -12098,6 +12113,7 @@ function InspectView({
         trackingPreference={trackingPreference}
         onTrackingPreferenceChange={onTrackingPreferenceChange}
         onNavigate={onNavigate}
+        duelReturn={duelReturn}
       />
     </SurfacePager>
   );
@@ -12136,6 +12152,7 @@ export function App() {
   const [moduleDetail, setModuleDetail] = useState<ModuleDetail | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
   const [presets, setPresets] = useState<SavedPreset[]>(loadPresets);
+  const [duelBuildLabReturn, setDuelBuildLabReturn] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [deletedPreset, setDeletedPreset] = useState<DeletedPreset | null>(
     null,
@@ -12693,6 +12710,41 @@ export function App() {
     });
   };
 
+  const openDuelBuildLab = () => {
+    setDuelBuildLabReturn(true);
+    switchTab("inspect");
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        document
+          .querySelector<HTMLButtonElement>(
+            'button[aria-label="Inspect section 5"]',
+          )
+          ?.click();
+      });
+    });
+  };
+
+  const returnToDuelPrep = () => {
+    setDuelBuildLabReturn(false);
+    switchTab("career");
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        document
+          .querySelector<HTMLButtonElement>(
+            'button[aria-label="Career section 10"]',
+          )
+          ?.click();
+        requestAnimationFrame(() => {
+          const summary = document.querySelector<HTMLElement>(
+            'summary[aria-label="Show Rival duels"]',
+          );
+          if (summary && !summary.parentElement?.hasAttribute("open"))
+            summary.click();
+        });
+      });
+    });
+  };
+
   const dismissReturnBriefing = () => {
     setReturnBriefingDismissed(true);
     setCareerCompletionFeedback((current) =>
@@ -13032,6 +13084,28 @@ export function App() {
       onTimeSpeedChange={setTimeSpeed}
     />
   );
+  const duelReturn = duelBuildLabReturn ? (
+    <section
+      className="inspect-duel-return"
+      aria-label="Rival duel build return"
+      data-testid="duel-build-lab-return"
+    >
+      <div>
+        <span className="eyebrow">Duel prep</span>
+        <strong>
+          Test the next configuration, then return to the match board.
+        </strong>
+      </div>
+      <button
+        type="button"
+        className="secondary-action"
+        onClick={returnToDuelPrep}
+        data-testid="return-to-duels"
+      >
+        Return to Rival Duels
+      </button>
+    </section>
+  ) : null;
   const inspectSupplemental = (
     <>
       <UpgradeFeedback state={state} />
@@ -13240,6 +13314,12 @@ export function App() {
               onApplySafeOfflinePolicyNow={applySafeOfflinePolicyNow}
               completionFeedback={careerCompletionFeedback}
               personalGoalId={personalGoal}
+              duelPresets={presets.map((preset) => ({
+                id: preset.id,
+                name: preset.name,
+                build: buildSnapshotFromPreset(state, preset),
+              }))}
+              onOpenDuelBuildLab={openDuelBuildLab}
             />
           ) : tab === "upgrades" ? (
             <UpgradesView
@@ -13290,6 +13370,7 @@ export function App() {
               onConfirmDelete={confirmPresetDelete}
               onUndoDelete={undoPresetDelete}
               supplemental={inspectSupplemental}
+              duelReturn={duelReturn}
               trackingPreference={challengeTracking}
               onTrackingPreferenceChange={updateChallengeTracking}
               onNavigate={(next) => switchTab(next)}

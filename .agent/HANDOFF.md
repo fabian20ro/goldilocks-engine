@@ -1,3 +1,123 @@
+# Candidate handoff — Round 252 Rival Duels follow-up
+
+Implementation base: `ce3931233068b40178abe5c75120941d95f1b03c`.
+Candidate SHA is returned separately after commit. Independent Verifier review
+and publication remain pending.
+
+## Implemented behavior summary
+
+- Replaced player-derived rival projections with a deterministic, persisted
+  two-lane contest: one locked quote and twenty shared job conditions.
+- Oren now runs until twenty successful jobs, retrying failures with real
+  elapsed delay and recording attempts. Sana runs exactly twenty attempts and
+  records signed gross minus every attempt cost, including negative net.
+- Rival rate, reliability, cost, and failure delay are independent fixed
+  per-level configurations. Build changes alter only the player lane; rival
+  timeline, quote, and conditions stay unchanged.
+- Race animation reads cumulative persisted lane timelines. Results show
+  success/attempt counts or signed net, explicit margin/tie handling, and the
+  current bottleneck.
+- Duel prep now selects the real current build, owned Build Lab preset, or
+  valid historical duel build. A loss offers Tune build in Build Lab; the
+  Inspect Build Lab page has an explicit Return to Rival Duels action.
+- First-clear Insight is an explicit, bounded player reliability preparation
+  bonus; it never weakens the rival. Saved old trophy/history records survive,
+  while old or malformed active races are discarded rather than reconstructed.
+
+## Plan requirements covered
+
+- Round-252 Rival Duels: both rivals, five levels, same locked workloads/quotes,
+  deterministic fair conditions, actual owned build selection, animated race,
+  loss/recovery path, records/trophies, and meaningful permanent reward.
+- Preserves D-145/D-146 and D-161–D-175 Career pager destinations/order,
+  compact fixed-deck presentation, portraits, reduced motion, and 320/393px
+  plus 200% root text reachability.
+- Rule of Three evidence: valid race, malformed/locked recovery, and
+  reload/offline/non-mutating lifecycle. Unit coverage proves all ten levels
+  are startable and both Oren and Sana demonstrate loss → changed build → win
+  while their opponent lane remains fixed.
+
+## Verifier findings resolved
+
+- Removed Sana's `playerMetric * margin` opponent derivation and all metric
+  clamping.
+- Replaced the ten-minute projection with the requested 20-job/20-attempt
+  contest accounting.
+- Added real failure retries, cumulative timelines, shared condition/quote
+  persistence, independent rival targets, selectable owned builds, and Build
+  Lab return navigation.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npx vitest run --coverage=false src/ui/rivalDuels.test.ts
+npm run format:check
+npm run lint
+npm run typecheck
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-252-rival-duels.spec.ts --workers=1
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/career.spec.ts tests/e2e/round-243-build-optimization.spec.ts --workers=1
+git diff --check
+```
+
+Playwright uses pinned `@playwright/test` and the ignored repository-local
+`.cache/ms-playwright` browser cache. Focused browser evidence screenshots:
+
+- `output/playwright/round-252-duels/entry-393.png`
+- `output/playwright/round-252-duels/race-393.png`
+- `output/playwright/round-252-duels/result-393.png`
+- `output/playwright/round-252-duels/large-393.png`
+
+## Checks and exact results
+
+- focused unit — **6 passed** (`src/ui/rivalDuels.test.ts`).
+- typecheck — passed.
+- lint — passed.
+- `npm run format:check` — passed.
+- focused Rival Duels browser lane — **7 passed**: entry/race/result,
+  rematch/reload, preset selection plus Build Lab return after loss,
+  malformed memory, offline resume, 320px reduced motion/clipping, and 200%
+  text reachability.
+- retained Career browser lane — **17 passed**.
+- retained Build Lab browser lane — **4 passed**.
+- screenshots inspected from all four paths above; race capture shows
+  cumulative 3-vs-2 job progress.
+
+## Important architectural decisions
+
+- `src/ui/rivalDuels.ts` is pure projection/record logic. `startDuel` snapshots
+  the selected owned build and never dispatches queue, resource, ledger, or
+  settlement commands.
+- Timeline points are immutable attempt data; reload/offline resumes the same
+  sequence rather than recalculating a rival. Sana net is intentionally signed.
+- `duelBuildCandidates` deduplicates current, presets, and valid result builds;
+  Build Lab navigation is an explicit return path, not a new primary tab.
+- See D-177 in `.agent/DECISIONS.md` for the fairness, reward, prep, and save
+  boundaries.
+
+## Known limitations and risks
+
+- Rival target arrays are deterministic design values; later balance passes may
+  tune them without changing the saved-attempt contract.
+- The Worker continues ordinary idle ticks while a duel is open; duel logic
+  does not spend resources or create live records.
+- WebKit, native accessibility, hosted deployment, and the canonical release
+  verifier remain outside this Implementer turn.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` — intentionally deferred to the
+  independent Verifier under the sequential protocol.
+- Full-release commercial, WebKit, native, and hosted checks — not run.
+
+## Exact candidate handoff
+
+- Candidate SHA: returned separately after commit.
+- Worktree must be clean after commit. Parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Candidate handoff — Round 251 Jobs action geometry repair
 
 Implementation base: `59f9ce2e56b894c7b659b9b43a48b175f8461128`. Candidate SHA

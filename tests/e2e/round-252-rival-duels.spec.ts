@@ -6,6 +6,7 @@ import {
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 const DUEL_KEY = "goldilocks-rival-duels-v1";
+const PRESET_KEY = "goldilocks-pipeline-presets-v2";
 
 async function seed(page: Page) {
   const state = createEstablishedScenarioState(252);
@@ -31,7 +32,7 @@ async function openDuels(page: Page, width = 393) {
   await page.setViewportSize({ width, height: 742 });
   await page.goto("/");
   await page.getByRole("button", { name: "Career", exact: true }).click();
-  await page.locator(".surface-pager-tabs button").first().click();
+  await page.locator('button[aria-label="Career section 10"]').click();
   await page.locator('summary[aria-label="Show Rival duels"]').click();
 }
 
@@ -46,6 +47,9 @@ test("starts a deterministic Oren race without touching the live simulation", as
   await test.info().attach("rival-duel-entry-393", {
     body: await page.screenshot(),
     contentType: "image/png",
+  });
+  await page.screenshot({
+    path: "output/playwright/round-252-duels/entry-393.png",
   });
   const before = await page.evaluate((key) => {
     const save = JSON.parse(localStorage.getItem(key) ?? "null");
@@ -65,15 +69,22 @@ test("starts a deterministic Oren race without touching the live simulation", as
   await expect(
     panel.getByTestId("duel-race").locator(".rival-duel-meter"),
   ).toHaveCount(2);
+  await page.waitForTimeout(450);
   await test.info().attach("rival-duel-race-393", {
     body: await page.screenshot(),
     contentType: "image/png",
+  });
+  await page.screenshot({
+    path: "output/playwright/round-252-duels/race-393.png",
   });
   await page.waitForTimeout(7400);
   await expect(panel.getByTestId("duel-result")).toBeVisible({ timeout: 3000 });
   await test.info().attach("rival-duel-result-393", {
     body: await page.screenshot(),
     contentType: "image/png",
+  });
+  await page.screenshot({
+    path: "output/playwright/round-252-duels/result-393.png",
   });
   const after = await page.evaluate((key) => {
     const save = JSON.parse(localStorage.getItem(key) ?? "null");
@@ -125,11 +136,54 @@ test("keeps a cleared trophy and opens the next level after a rematch result", a
   await expect(page.getByTestId("duel-trophy-count")).toContainText("troph");
   await page.reload();
   await page.getByRole("button", { name: "Career", exact: true }).click();
-  await page.locator(".surface-pager-tabs button").first().click();
+  await page.locator('button[aria-label="Career section 10"]').click();
   await page.locator('summary[aria-label="Show Rival duels"]').click();
   await expect(page.getByTestId("duel-trophy-count")).toContainText(
     "1 insight",
   );
+});
+
+test("uses an owned preset in prep and returns from Build Lab after a loss", async ({
+  page,
+}) => {
+  await seed(page);
+  const state = createEstablishedScenarioState(25208);
+  await page.addInitScript(
+    ({ key, preset }) => localStorage.setItem(key, JSON.stringify([preset])),
+    {
+      key: PRESET_KEY,
+      preset: {
+        id: "slow-duel-preset",
+        name: "Slow duel test",
+        slots: state.slots,
+        hardwareId: state.hardwareId,
+        workloadId: state.workloadId,
+        branchEnabled: state.branchEnabled,
+        computeAllocation: 25,
+        memoryReserve: state.memoryReserve,
+        activeExpansionId: state.activeExpansionId,
+        modelTierId: state.career.activeModelTierId,
+        quantization: state.career.quantization,
+        careerSpecialization: state.career.specialization,
+      },
+    },
+  );
+  await openDuels(page);
+  const panel = page.getByTestId("rival-duels-panel");
+  await panel.getByTestId("duel-build-select").selectOption("slow-duel-preset");
+  await expect(panel.getByTestId("duel-build-select")).toHaveValue(
+    "slow-duel-preset",
+  );
+  await panel.getByTestId("duel-start").click();
+  await page.waitForTimeout(7400);
+  await expect(panel.getByTestId("duel-result")).toHaveClass(/lost/, {
+    timeout: 3000,
+  });
+  await panel.getByTestId("duel-open-build-lab").click();
+  await expect(page.getByTestId("duel-build-lab-return")).toBeVisible();
+  await page.getByTestId("return-to-duels").click();
+  await expect(page.getByTestId("rival-duels-panel")).toBeVisible();
+  await expect(page.getByTestId("duel-result")).toContainText("Rival takes");
 });
 
 test("malformed duel memory recovers without hiding Career", async ({
@@ -162,7 +216,7 @@ test("resumes an active duel after reload while the browser is offline", async (
 
   await page.reload();
   await page.getByRole("button", { name: "Career", exact: true }).click();
-  await page.locator(".surface-pager-tabs button").first().click();
+  await page.locator('button[aria-label="Career section 10"]').click();
   await page.locator('summary[aria-label="Show Rival duels"]').click();
   const resumed = page.getByTestId("rival-duels-panel");
   await expect(resumed.getByTestId("duel-race")).toBeVisible();
@@ -287,4 +341,7 @@ test("keeps the duel action reachable at 200% root text size", async ({
   });
   expect(geometry.top).toBeGreaterThanOrEqual(0);
   expect(geometry.bottom).toBeLessThanOrEqual(geometry.viewportHeight);
+  await page.screenshot({
+    path: "output/playwright/round-252-duels/large-393.png",
+  });
 });
