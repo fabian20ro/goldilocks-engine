@@ -2284,6 +2284,19 @@
         ".agent/verification/round-245.md"
       ],
       "note": "The challenge validator accepts current-run progress above the retained personal best, so malformed optional memory can start a run with impossible progress instead of resetting the challenge rail."
+    },
+    {
+      "id": "V-246-001",
+      "match": { "exact": ["V-246-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/App.tsx",
+        "tests/e2e/verifier-round-031.spec.ts",
+        "src/simulation/optimizationChallenges.test.ts",
+        ".agent/verification/round-246.md"
+      ],
+      "note": "The new durable challenge rail is retained by Replay next scenario, but the retained Round 031 browser acceptance still asserts the pre-challenge exact meta shape and fails consistently before checking the intended lifecycle."
     }
   ],
   "supersededProbes": [
