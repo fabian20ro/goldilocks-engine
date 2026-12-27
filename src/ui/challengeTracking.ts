@@ -563,6 +563,13 @@ export interface ChallengeUpgradeImpact {
   metricLabel: string;
   metricBefore: string;
   metricAfter: string;
+  /**
+   * Fixed-width, metric-first values for the shopping-card glance. Keep the
+   * full strings above for Compare; these values must fit the 320px deck.
+   */
+  compactBefore: string;
+  compactAfter: string;
+  compactThreshold: string;
   threshold: string;
   status: "ready" | "miss" | "unknown";
   availability:
@@ -656,48 +663,79 @@ export function challengeUpgradeImpact(
   let metricLabel = "Projected throughput";
   let metricBefore = `${beforeMetrics.throughputPerMinute.toFixed(1)}/m`;
   let metricAfter = `${afterMetrics.throughputPerMinute.toFixed(1)}/m`;
+  let compactBefore = metricBefore;
+  let compactAfter = metricAfter;
+  let compactThreshold = "threshold";
   let threshold = "Compare the projected threshold, then settle to observe it";
   switch (challengeId) {
     case "green-computing":
       metricLabel = "Power · net";
       metricBefore = `${Math.round(beforePower)} W · ${beforeOffer.expectedNet >= 0 ? "+" : "−"}$${Math.abs(beforeOffer.expectedNet).toFixed(2)}`;
       metricAfter = `${Math.round(afterPower)} W · ${afterOffer.expectedNet >= 0 ? "+" : "−"}$${Math.abs(afterOffer.expectedNet).toFixed(2)}`;
+      compactBefore = `${Math.round(beforePower)} W`;
+      compactAfter = `${Math.round(afterPower)} W`;
+      compactThreshold = afterPower <= 60 ? "≤60 W" : ">60 W";
       threshold = "≤60 W and positive settled net";
       break;
     case "speed-demon":
       metricLabel = "Expected successful rate";
       metricBefore = `${beforeExpectedSuccessfulRate.toFixed(1)}/m`;
       metricAfter = `${afterExpectedSuccessfulRate.toFixed(1)}/m`;
+      compactBefore = `${beforeExpectedSuccessfulRate.toFixed(1)}/m`;
+      compactAfter = `${afterExpectedSuccessfulRate.toFixed(1)}/m`;
+      compactThreshold =
+        afterExpectedSuccessfulRate >= SPEED_THRESHOLD ? "≥15/m" : "<15/m";
       threshold = "15 successful deliveries/min observed in a settled window";
       break;
     case "perfectionist":
       metricLabel = "Reliability context";
       metricBefore = `${(beforeMetrics.reliability * 100).toFixed(1)}%`;
       metricAfter = `${(afterMetrics.reliability * 100).toFixed(1)}%`;
+      compactBefore = `${(beforeMetrics.reliability * 100).toFixed(0)}%`;
+      compactAfter = `${(afterMetrics.reliability * 100).toFixed(0)}%`;
+      compactThreshold = "5 wins";
       threshold = "Five settled successes; forecast does not award the streak";
       break;
     case "reliability-first":
       metricLabel = "Reliability context";
       metricBefore = `${(beforeMetrics.reliability * 100).toFixed(1)}%`;
       metricAfter = `${(afterMetrics.reliability * 100).toFixed(1)}%`;
+      compactBefore = `${(beforeMetrics.reliability * 100).toFixed(0)}%`;
+      compactAfter = `${(afterMetrics.reliability * 100).toFixed(0)}%`;
+      compactThreshold = "5 wins";
       threshold = "Five settled successes; forecast does not award the window";
       break;
     case "budget-genius":
       metricLabel = "Hardware cost · net";
       metricBefore = `$${getHardware(state.hardwareId).purchaseCost} · ${beforeOffer.expectedNet >= 0 ? "+" : "−"}$${Math.abs(beforeOffer.expectedNet).toFixed(2)}`;
       metricAfter = `$${getHardware(candidate.hardwareId).purchaseCost} · ${afterOffer.expectedNet >= 0 ? "+" : "−"}$${Math.abs(afterOffer.expectedNet).toFixed(2)}`;
+      compactBefore = `$${getHardware(state.hardwareId).purchaseCost}`;
+      compactAfter = `$${getHardware(candidate.hardwareId).purchaseCost}`;
+      compactThreshold =
+        (findHardware(candidate.hardwareId)?.purchaseCost ?? Infinity) <= 50
+          ? "≤$50"
+          : ">$50";
       threshold = "Hardware purchase cost ≤$50 and positive settled net";
       break;
     case "minimalist":
       metricLabel = "Process modules · net";
       metricBefore = `${beforeProcessModules} · ${beforeOffer.expectedNet >= 0 ? "+" : "−"}$${Math.abs(beforeOffer.expectedNet).toFixed(2)}`;
       metricAfter = `${afterProcessModules} · ${afterOffer.expectedNet >= 0 ? "+" : "−"}$${Math.abs(afterOffer.expectedNet).toFixed(2)}`;
+      compactBefore = `${beforeProcessModules} modules`;
+      compactAfter = `${afterProcessModules} modules`;
+      compactThreshold = afterProcessModules <= 3 ? "≤3" : ">3";
       threshold = "Long Document, ≤3 process modules, positive settled net";
       break;
     case "heavy-lifter":
       metricLabel = "Long Document net";
       metricBefore = `${state.workloadId === "long-document" ? "selected" : "not selected"} · ${beforeOffer.expectedNet >= 0 ? "+" : "−"}$${Math.abs(beforeOffer.expectedNet).toFixed(2)}`;
       metricAfter = `${candidate.workloadId === "long-document" ? "selected" : "not selected"} · ${afterOffer.expectedNet >= 0 ? "+" : "−"}$${Math.abs(afterOffer.expectedNet).toFixed(2)}`;
+      compactBefore =
+        state.workloadId === "long-document" ? "Long Doc" : "other";
+      compactAfter =
+        candidate.workloadId === "long-document" ? "Long Doc" : "other";
+      compactThreshold =
+        candidate.workloadId === "long-document" ? "+net" : "select";
       threshold = "Long Document and positive settled net";
       break;
     case "low-waste": {
@@ -713,6 +751,10 @@ export function challengeUpgradeImpact(
       metricLabel = "Projected waste";
       metricBefore = beforeWaste === null ? "—" : `${beforeWaste.toFixed(1)}%`;
       metricAfter = afterWaste === null ? "—" : `${afterWaste.toFixed(1)}%`;
+      compactBefore = beforeWaste === null ? "—" : `${beforeWaste.toFixed(0)}%`;
+      compactAfter = afterWaste === null ? "—" : `${afterWaste.toFixed(0)}%`;
+      compactThreshold =
+        afterWaste !== null && afterWaste <= 35 ? "≤35%" : ">35%";
       threshold = "≤35% operating waste on positive settled net";
       break;
     }
@@ -720,12 +762,18 @@ export function challengeUpgradeImpact(
       metricLabel = "Observed workloads";
       metricBefore = "Observed only";
       metricAfter = "Observed only";
+      compactBefore = "observed";
+      compactAfter = "observed";
+      compactThreshold = "2 workloads";
       threshold = "Two distinct settled workloads";
       break;
     case "recovery-artist":
       metricLabel = "Recovery evidence";
       metricBefore = "Observed only";
       metricAfter = "Observed only";
+      compactBefore = "fail";
+      compactAfter = "success";
+      compactThreshold = "fail → win";
       threshold = "Failed settlement followed by successful settlement";
       break;
   }
@@ -774,6 +822,9 @@ export function challengeUpgradeImpact(
     metricLabel,
     metricBefore,
     metricAfter,
+    compactBefore,
+    compactAfter,
+    compactThreshold,
     threshold,
     status:
       !candidateChanged ||

@@ -3768,7 +3768,7 @@ function ChallengeUpgradeImpact({
         data-testid="challenge-upgrade-impact-detail"
         aria-label={`${progress.title} full upgrade impact`}
       >
-        <h4>{progress.title} challenge fit</h4>
+        <h4>{progress.title} · projected fit</h4>
         <dl>
           <div>
             <dt>Observed medal</dt>
@@ -3803,9 +3803,7 @@ function ChallengeUpgradeImpact({
             </dd>
           </div>
         </dl>
-        <p>
-          No medal until a real settled result; this projection never spends.
-        </p>
+        <p>Forecast only · settle to verify; no spending.</p>
       </section>
     );
   }
@@ -3816,12 +3814,16 @@ function ChallengeUpgradeImpact({
       aria-label={`${progress.title} upgrade impact`}
       title={`${progress.title}. ${impact.metricLabel}: ${impact.metricBefore} to ${impact.metricAfter}. ${thresholdLabel}. ${impact.threshold}. ${availabilityLabel}. Price ${formatCompactCurrency(price)}.`}
     >
-      <span>
-        <b>{progress.title}</b> · {impact.metricLabel} {impact.metricBefore} →{" "}
-        {impact.metricAfter}
+      <span className="challenge-impact-compact-line">
+        <span className="visually-hidden">{progress.title} · </span>
+        <b>
+          {impact.compactBefore} → {impact.compactAfter}
+        </b>
+        <span aria-hidden="true"> · </span>
+        <b>{impact.compactThreshold}</b>
       </span>
       <small>
-        {observedSpeed ?? `${thresholdLabel} · Compare for details`}
+        {observedSpeed ?? `${thresholdLabel} · ${availabilityLabel}`}
       </small>
     </div>
   );
@@ -3925,6 +3927,7 @@ function UpgradeImpactDetails({
       className="upgrade-impact-details"
       aria-label="Full projected pipeline impact"
     >
+      {challengeImpact}
       {roi ? <UpgradeRoiSummary roi={roi} details /> : null}
       <div className="upgrade-impact-details-heading">
         <span className="eyebrow">Projected impact</span>
@@ -3933,7 +3936,6 @@ function UpgradeImpactDetails({
       <div className="upgrade-impact-details-rows">
         {getImpactRows(projection).map(renderImpactRow)}
       </div>
-      {challengeImpact}
       <small>
         {projection.replacedModuleId
           ? "Replaces the current module in this position."
@@ -4821,6 +4823,7 @@ function InvestmentFocusPanel({
           preference={trackingPreference}
           onPreferenceChange={onTrackingPreferenceChange}
           compact
+          showGuidanceInfo={false}
         />
       ) : null}
       <div className="section-heading compact investment-focus-header">
@@ -5349,6 +5352,7 @@ function UpgradesView({
           preference={effectiveChallengeTracking}
           onPreferenceChange={onChallengeTrackingChange}
           compact
+          showGuidanceInfo={false}
         />
       </section>
       {state.firstSession.step === "complete" ? (
@@ -5433,6 +5437,10 @@ function UpgradesView({
         <div className="upgrade-list">
           {[...hardware]
             .sort((a, b) => {
+              const challengeRank = (id: string) =>
+                trackingPreference.trackedChallengeId && id !== state.hardwareId
+                  ? 0
+                  : 1;
               const rank = (id: string, cost: number) =>
                 state.ownedHardwareIds.includes(id)
                   ? 0
@@ -5440,6 +5448,7 @@ function UpgradesView({
                     ? 1
                     : 2;
               return (
+                challengeRank(a.id) - challengeRank(b.id) ||
                 rank(a.id, a.purchaseCost) - rank(b.id, b.purchaseCost) ||
                 a.purchaseCost - b.purchaseCost
               );
@@ -10729,12 +10738,14 @@ function ChallengeTracker({
   onPreferenceChange,
   compact = false,
   suggestedChallengeId = null,
+  showGuidanceInfo = true,
 }: {
   state: SimulationState;
   preference: ChallengeTrackingPreference;
   onPreferenceChange: (next: ChallengeTrackingPreference) => void;
   compact?: boolean;
   suggestedChallengeId?: OptimizationChallengeId | null;
+  showGuidanceInfo?: boolean;
 }) {
   const challenges =
     state.meta.challenges ?? createInitialOptimizationChallenges();
@@ -10761,6 +10772,9 @@ function ChallengeTracker({
   const showNextSuggestion =
     nextSuggestion !== null && (pinned?.complete === true || medalJustEarned);
   const primary = pinned ?? recommendation?.challenge ?? null;
+  const guidance =
+    recommendation ?? (showNextSuggestion ? nextSuggestion : null);
+  const [guidanceOpen, setGuidanceOpen] = useState(false);
   if (!primary) {
     const allComplete = OPTIMIZATION_CHALLENGE_DEFINITIONS.every(
       (definition) => challengeProgressView(definition.id, challenges).complete,
@@ -10821,6 +10835,18 @@ function ChallengeTracker({
               : `next ${CHALLENGE_TIER_LABELS[primary.tier + 1]} · ${primary.remaining} left`}
           </small>
         </span>
+        {guidance && showGuidanceInfo ? (
+          <button
+            type="button"
+            className="challenge-tracker-info"
+            aria-label="Show challenge guidance"
+            aria-expanded={guidanceOpen}
+            onClick={() => setGuidanceOpen((open) => !open)}
+            data-testid="challenge-tracker-info"
+          >
+            Info
+          </button>
+        ) : null}
       </div>
       <div
         className="challenge-tracker-progress"
@@ -10919,6 +10945,31 @@ function ChallengeTracker({
           </span>
         ) : null}
       </div>
+      {guidanceOpen && guidance ? (
+        <div
+          className="challenge-tracker-guidance"
+          role="dialog"
+          aria-label={`${guidance.challenge.title} guidance`}
+          data-testid="challenge-tracker-guidance"
+        >
+          <div className="challenge-tracker-guidance-heading">
+            <strong>{guidance.headline}</strong>
+            <button
+              type="button"
+              className="details-close"
+              onClick={() => setGuidanceOpen(false)}
+            >
+              Close
+            </button>
+          </div>
+          <p>{guidance.detail}</p>
+          <small>
+            {guidance.confidence === "observed"
+              ? "Observed evidence · settle again to confirm"
+              : "Configuration hint · spending and activation stay explicit"}
+          </small>
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -11130,10 +11181,10 @@ function OptimizationChallengesPanel({
           >
             {suggestedNext &&
             trackingPreference.trackedChallengeId !== selectedDefinition.id
-              ? `Track next · ${suggestedNext.challenge.title}`
+              ? "Track next"
               : trackingPreference.trackedChallengeId === selectedDefinition.id
-                ? "Unpin challenge"
-                : "Track challenge"}
+                ? "Unpin"
+                : "Track"}
           </button>
           <button
             type="button"
@@ -11150,8 +11201,8 @@ function OptimizationChallengesPanel({
             data-testid="challenge-recommendations-toggle"
           >
             {trackingPreference.recommendationsEnabled
-              ? "Recommendations on"
-              : "Recommendations off"}
+              ? "Hints on"
+              : "Hints off"}
           </button>
           {suggestedNext &&
           trackingPreference.trackedChallengeId === selectedDefinition.id ? (
@@ -11166,7 +11217,7 @@ function OptimizationChallengesPanel({
               }
               data-testid="challenge-panel-track-next"
             >
-              Track next · {suggestedNext.challenge.title}
+              Track next
             </button>
           ) : recommendation ? (
             <button
@@ -11175,7 +11226,13 @@ function OptimizationChallengesPanel({
               onClick={() => onNavigate?.(recommendation.actionTab)}
               data-testid="challenge-recommendation-action"
             >
-              {recommendation.actionLabel}
+              {recommendation.actionTab === "jobs"
+                ? "Jobs"
+                : recommendation.actionTab === "build"
+                  ? "Build"
+                  : recommendation.actionTab === "upgrades"
+                    ? "Upgrades"
+                    : "Inspect"}
             </button>
           ) : null}
           {recommendation &&

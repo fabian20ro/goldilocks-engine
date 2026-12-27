@@ -4158,3 +4158,24 @@ This decision supersedes D-162's unknown-content fallback clause.
   is scrollable rather than growing the deck. Cost/threshold/availability rows
   are verified by scrolling their actual clipping ancestor; no purchase or
   equip command is triggered by projection guidance.
+
+### D-171 superseding presentation amendment — metric-first, no-scroll guidance
+
+- **Glance boundary:** Shopping cards expose a compact 11px metric-first line
+  (`before → after · threshold result`) using fixed-width values. The challenge
+  name remains available to assistive technology and in Compare; the glance
+  never relies on an ellipsized title to communicate the decision.
+- **Detail boundary:** Compare renders the challenge-fit section first, before
+  ROI and secondary pipeline rows. Its fixed 88px label rail keeps the value
+  column wide enough for `Installed`, full availability, price, and threshold
+  at 320px and 200% root text. The challenge section itself is visible without
+  scrolling; unrelated Compare detail retains its existing disclosure.
+- **Guidance boundary:** Compact tracker recommendations have a fixed 44px
+  `Info` target. Tapping it opens the complete current-build recommendation in
+  a fixed viewport dialog, with observed/configuration provenance and no
+  ancestor clipping. Build Lab actions use short labels (`Hints on/off`,
+  `Track`, `Track next`, `Jobs`, `Build`, `Upgrades`, `Inspect`).
+- **Evidence boundary:** Browser checks assert `scrollWidth`/Range geometry,
+  fixed-dialog bounds, 44px hit testing, 200% row fit, real uninstalled rig
+  and module cards, Speed Demon advice, settled Jobs progress, and explicit
+  next-goal acceptance. Guidance checks do not call `scrollIntoView`.

@@ -21,6 +21,7 @@ async function seed(page: Page) {
       value: JSON.stringify(
         sealSaveRecord({
           ...state,
+          resources: { ...state.resources, money: 20 },
           meta: {
             ...state.meta,
             challenges: {
@@ -108,6 +109,33 @@ async function seedSettledGreen(page: Page) {
   );
 }
 
+async function seedSpeedDemon(page: Page) {
+  const state = createEstablishedScenarioState(251);
+  await page.addInitScript(
+    ({ saveKey, trackingKey, value }) => {
+      localStorage.setItem(saveKey, value);
+      localStorage.setItem(
+        trackingKey,
+        JSON.stringify({
+          trackedChallengeId: "speed-demon",
+          recommendationsEnabled: true,
+        }),
+      );
+      localStorage.setItem("goldilocks-quick-start-dismissed-v1", "true");
+    },
+    {
+      saveKey: SAVE_KEY,
+      trackingKey: TRACKING_KEY,
+      value: JSON.stringify(
+        sealSaveRecord({
+          ...state,
+          resources: { ...state.resources, money: 20 },
+        }),
+      ),
+    },
+  );
+}
+
 async function openBuildLab(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "Inspect", exact: true }).click();
@@ -161,7 +189,7 @@ test("pins a challenge in Build Lab and keeps live tracking after reload", async
   await page.keyboard.press("Space");
   await expect(
     page.getByTestId("challenge-recommendations-toggle"),
-  ).toContainText("Recommendations off");
+  ).toContainText("Hints off");
   await expect(page.getByTestId("challenge-panel-track-next")).toHaveCount(0);
 });
 
@@ -188,9 +216,31 @@ test("shows upgrade impact separately from observed challenge progress", async (
     "Green computing",
   );
   await page.locator(".surface-pager-tabs button").nth(4).click();
-  const impactPanel = page.getByTestId("challenge-upgrade-impact").first();
+  const impactCard = page
+    .locator(".upgrade-inventory-section.available .upgrade-card")
+    .first();
+  const impactPanel = impactCard.getByTestId("challenge-upgrade-impact");
   await expect(impactPanel).toContainText("Green computing");
-  await expect(impactPanel).toContainText("Power");
+  await expect(impactPanel).toContainText("→");
+  await expect(impactPanel).toContainText("60 W");
+  const compactLine = impactPanel.locator(".challenge-impact-compact-line");
+  const compactTextGeometry = await compactLine.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const rect = element.getBoundingClientRect();
+    const rangeRect = range.getBoundingClientRect();
+    return {
+      clientWidth: element.clientWidth,
+      scrollWidth: element.scrollWidth,
+      rangeRight: rangeRect.right,
+      elementRight: rect.right,
+      clipped: rangeRect.right > rect.right + 0.5,
+    };
+  });
+  expect(compactTextGeometry.scrollWidth).toBeLessThanOrEqual(
+    compactTextGeometry.clientWidth + 1,
+  );
+  expect(compactTextGeometry.clipped).toBe(false);
   const compactGeometry = await impactPanel.evaluate((element) => {
     const rect = element.getBoundingClientRect();
     return {
@@ -208,9 +258,6 @@ test("shows upgrade impact separately from observed challenge progress", async (
     return { bottom: rect.bottom, pageBottom: pageRect?.bottom ?? rect.bottom };
   });
   expect(bounds.bottom).toBeLessThanOrEqual(bounds.pageBottom + 1);
-  const impactCard = impactPanel.locator(
-    "xpath=ancestor::article[contains(@class, 'upgrade-card')]",
-  );
   await page.screenshot({
     path: "output/playwright/round-248-followup-upgrade-impact-320.png",
   });
@@ -297,9 +344,8 @@ test("upgrade details stay reachable at 200% root text", async ({ page }) => {
   await page.getByRole("button", { name: "Upgrades", exact: true }).click();
   await page.locator(".surface-pager-tabs button").nth(4).click();
   const impactCard = page
-    .getByTestId("challenge-upgrade-impact")
-    .first()
-    .locator("xpath=ancestor::article[contains(@class, 'upgrade-card')]");
+    .locator(".upgrade-inventory-section.available .upgrade-card")
+    .first();
   await impactCard.locator("summary").click();
   const detail = impactCard.getByTestId("challenge-upgrade-impact-detail");
   await expect(detail).toBeVisible();
@@ -319,25 +365,32 @@ test("upgrade details stay reachable at 200% root text", async ({ page }) => {
   expect(detailBounds.bodyBottom).toBeLessThanOrEqual(
     detailBounds.viewportHeight + 1,
   );
-  expect(detailBounds.scrollHeight).toBeGreaterThan(detailBounds.clientHeight);
-  const purchase = detail.getByText("Purchase", { exact: true });
-  await purchase.scrollIntoViewIfNeeded();
-  const purchaseBounds = await purchase.evaluate((element) => {
-    const rect = element.getBoundingClientRect();
-    const body = element
-      .closest<HTMLElement>(".upgrade-details-body")!
-      .getBoundingClientRect();
-    return {
-      top: rect.top,
-      bottom: rect.bottom,
-      bodyTop: body.top,
-      bodyBottom: body.bottom,
-    };
-  });
-  expect(purchaseBounds.top).toBeGreaterThanOrEqual(purchaseBounds.bodyTop - 1);
-  expect(purchaseBounds.bottom).toBeLessThanOrEqual(
-    purchaseBounds.bodyBottom + 1,
-  );
+  const detailRows = detail.locator("dl > div");
+  expect(await detailRows.count()).toBeGreaterThanOrEqual(4);
+  for (let index = 0; index < (await detailRows.count()); index += 1) {
+    const rowGeometry = await detailRows.nth(index).evaluate((element) => {
+      const row = element.getBoundingClientRect();
+      const value = element.querySelector<HTMLElement>("dd")!;
+      const valueRect = value.getBoundingClientRect();
+      return {
+        rowLeft: row.left,
+        rowRight: row.right,
+        valueLeft: valueRect.left,
+        valueRight: valueRect.right,
+        valueScrollWidth: value.scrollWidth,
+        valueClientWidth: value.clientWidth,
+      };
+    });
+    expect(rowGeometry.valueLeft).toBeGreaterThanOrEqual(
+      rowGeometry.rowLeft - 1,
+    );
+    expect(rowGeometry.valueRight).toBeLessThanOrEqual(
+      rowGeometry.rowRight + 1,
+    );
+    expect(rowGeometry.valueScrollWidth).toBeLessThanOrEqual(
+      rowGeometry.valueClientWidth + 1,
+    );
+  }
   await page.screenshot({
     path: "output/playwright/round-248-followup-upgrade-detail-320-200.png",
   });
@@ -366,6 +419,61 @@ test("settled work updates the pinned tracker with real progress", async ({
   });
 });
 
+test("opens full Speed Demon advice without scrolling the live deck", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 393, height: 742 });
+  await seedSpeedDemon(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Jobs", exact: true }).click();
+  const tracker = page.getByTestId("challenge-tracker").first();
+  await expect(tracker).toContainText("Speed demon");
+  const info = tracker.getByTestId("challenge-tracker-info");
+  await expect(info).toHaveAttribute("aria-expanded", "false");
+  const infoGeometry = await info.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    const hit = document.elementFromPoint(
+      rect.left + rect.width / 2,
+      rect.top + rect.height / 2,
+    );
+    return {
+      width: rect.width,
+      height: rect.height,
+      hitInside: hit === element || element.contains(hit),
+    };
+  });
+  expect(infoGeometry.width).toBeGreaterThanOrEqual(44);
+  expect(infoGeometry.height).toBeGreaterThanOrEqual(44);
+  expect(infoGeometry.hitInside).toBe(true);
+  await info.click();
+  const guidance = page.getByTestId("challenge-tracker-guidance");
+  await expect(guidance).toContainText("Try Precision Cleaner");
+  await expect(guidance).toContainText("Observed successful rate");
+  const guidanceGeometry = await guidance.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    return {
+      top: rect.top,
+      bottom: rect.bottom,
+      viewportHeight: window.innerHeight,
+      position: style.position,
+      scrollHeight: element.scrollHeight,
+      clientHeight: element.clientHeight,
+    };
+  });
+  expect(guidanceGeometry.position).toBe("fixed");
+  expect(guidanceGeometry.top).toBeGreaterThanOrEqual(0);
+  expect(guidanceGeometry.bottom).toBeLessThanOrEqual(
+    guidanceGeometry.viewportHeight + 1,
+  );
+  expect(guidanceGeometry.scrollHeight).toBeLessThanOrEqual(
+    guidanceGeometry.clientHeight + 1,
+  );
+  await page.screenshot({
+    path: "output/playwright/round-248-followup-speed-advice-393.png",
+  });
+});
+
 test("suggests and explicitly accepts a fitting next challenge after Gold", async ({
   page,
 }) => {
@@ -375,10 +483,12 @@ test("suggests and explicitly accepts a fitting next challenge after Gold", asyn
   const panel = page.getByTestId("optimization-challenges");
   await expect(panel).toContainText("Next fit");
   const accept = panel.getByTestId("challenge-panel-pin");
-  await expect(accept).toContainText("Unpin challenge");
+  await expect(accept).toContainText("Unpin");
   const nextAction = panel.getByTestId("challenge-panel-track-next");
   await expect(nextAction).toContainText("Track next");
-  const nextTitle = (await nextAction.innerText()).replace("Track next · ", "");
+  const nextTitle = (
+    await panel.locator(".challenge-next-suggestion-visible b").innerText()
+  ).replace(/^Next fit · /, "");
   await page.screenshot({
     path: "output/playwright/round-248-followup-next-suggestion-393.png",
   });

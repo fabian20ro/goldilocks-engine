@@ -110,6 +110,9 @@ describe("challenge tracking", () => {
     expect(impact?.metricLabel.length).toBeGreaterThan(3);
     expect(impact?.metricBefore.length).toBeGreaterThan(0);
     expect(impact?.metricAfter.length).toBeGreaterThan(0);
+    expect(impact?.compactBefore.length).toBeGreaterThan(0);
+    expect(impact?.compactAfter.length).toBeGreaterThan(0);
+    expect(impact?.compactThreshold.length).toBeGreaterThan(0);
     expect(impact?.threshold.length).toBeGreaterThan(10);
     if (id === "perfectionist" || id === "reliability-first") {
       expect(impact?.status).toBe("unknown");

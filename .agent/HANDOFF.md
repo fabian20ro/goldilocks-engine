@@ -1,6 +1,6 @@
-# Candidate handoff — Round 248 follow-up: legible tracking and actionable guidance
+# Candidate handoff — Round 248 follow-up: metric-first guidance closure
 
-Implementation base: `c7fe8850672b8b7f9f31452ee99d2e63e50c0f31`. Candidate SHA
+Implementation base: `deb406fd83350ad6a626a84e5182c1857de22535`. Candidate SHA
 is returned separately after commit. Independent Verifier review and publication
 remain pending.
 
@@ -25,6 +25,15 @@ remain pending.
   contains a reachable, scrollable challenge-fit detail for both rig and module
   cards with observed medal, before→after metric, threshold, availability, and
   price. Direct equipped-card rendering no longer collapses to a title sliver.
+- Follow-up closure makes the compact line metric-first (`before → after ·
+threshold result`), puts the challenge-fit section first in Compare, and
+  fixes the label rail so `Installed`, full availability, price, and threshold
+  remain visible at 320px and 200% root text. Pinned shopping shelves put a
+  real uninstalled rig/module comparison before the owned shelf.
+- Added a fixed 44px tracker `Info` target. It opens the full current-build
+  recommendation in a fixed, non-clipped dialog with observed/configuration
+  provenance. Build Lab controls are short and legible: `Hints on/off`,
+  `Track`, `Track next`, `Jobs`, `Build`, `Upgrades`, and `Inspect`.
 - Corrected Minimalist to count catalog slot types (`findSlot(...).type ===
 "process"`), Speed Demon to show observed successful rate separately from
   attempts/forecast, and reliability guidance to avoid a 99.9% prerequisite or
@@ -62,16 +71,19 @@ npm run typecheck
 npm run lint
 npm run format:check
 npx vitest run --coverage=false src/ui/challengeTracking.test.ts src/ui/pipelineExperience.test.ts src/simulation/optimizationChallenges.test.ts
+E2E_PORT=4174 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-248-challenge-tracking.spec.ts
 E2E_PORT=5521 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-248-challenge-tracking.spec.ts tests/e2e/round-245-optimization-challenges.spec.ts tests/e2e/round-232-economy-layout.spec.ts tests/e2e/compact-surfaces.spec.ts --workers=1
+E2E_PORT=4175 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-248-challenge-tracking.spec.ts tests/e2e/round-245-optimization-challenges.spec.ts tests/e2e/round-243-build-optimization.spec.ts tests/e2e/round-217-pipeline-impact.spec.ts tests/e2e/round-232-economy-layout.spec.ts tests/e2e/compact-surfaces.spec.ts --workers=1
 E2E_PORT=5517 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-248-challenge-tracking.spec.ts tests/e2e/round-245-optimization-challenges.spec.ts tests/e2e/round-243-build-optimization.spec.ts tests/e2e/verifier-round-241-adversarial.spec.ts tests/e2e/round-218-fixed-deck.spec.ts tests/e2e/round-232-economy-layout.spec.ts tests/e2e/round-233-economy-layout.spec.ts tests/e2e/round-217-pipeline-impact.spec.ts tests/e2e/command-deck.spec.ts tests/e2e/compact-surfaces.spec.ts --workers=1
 git diff --check
 ```
 
 `./scripts/setup` pins dependencies and keeps npm/Playwright caches under the
 ignored repository `.cache/` directory. Focused unit, typecheck, lint, and
-format checks completed successfully. The follow-up unit lane passed 29/29 and
-the focused browser lane passed 5/5 after the final impact-width fix. Browser
-evidence inspected from:
+format checks completed successfully. The follow-up unit lane passed 45/45 and
+the focused browser lane passed 6/6 after the final impact-width and no-scroll
+guidance fixes. The impacted combined browser lane passed 39/39, including the
+12/12 compact fixed-deck cases. Browser evidence inspected from:
 
 - `output/playwright/round-248-followup-pinned-tracker-393.png`
 - `output/playwright/round-248-followup-settled-progress-393.png`
@@ -80,6 +92,7 @@ evidence inspected from:
 - `output/playwright/round-248-followup-upgrade-detail-320-200.png`
 - `output/playwright/round-248-followup-rig-detail-320.png`
 - `output/playwright/round-248-followup-next-suggestion-393.png`
+- `output/playwright/round-248-followup-speed-advice-393.png`
 
 ## Important architectural decisions
 
@@ -91,9 +104,16 @@ evidence inspected from:
 - Observed progress and projected threshold fit are rendered as separate facts;
   projections cannot award medals or claim observed outcomes.
 - Compact challenge metric text is fixed at 11px minimum and spans equipped
-  card columns; full facts stay in the existing Compare disclosure, whose
-  200%-root body scrolls to the cost/threshold rows without changing the
-  shopping action.
+  card columns; full facts stay in the existing Compare disclosure, with the
+  challenge section first and all its rows visible without scrolling the
+  guidance. The existing body remains available for unrelated secondary
+  Compare rows and never changes the shopping action.
+- Recommendation detail is a fixed viewport dialog opened from the compact
+  tracker `Info` target. It is not trapped by a clipping ancestor and does not
+  auto-scroll the page or spend resources. Upgrades keeps the existing global
+  screen-info affordance instead of adding a third fixed target to its already
+  full catalogue deck; Build and Jobs retain the compact recommendation Info
+  target where the live guidance is surfaced.
 - After any medal, next-goal selection is opt-in. When the current challenge is
   pinned, `Unpin challenge` remains available beside a separate `Track next`
   action; the recommendations switch controls both recommendation text and
@@ -112,7 +132,7 @@ evidence inspected from:
   the UI deliberately reports observed-only guidance.
 - Compact next-fit copy is intentionally bounded to the fixed-deck line; the
   Build Lab card repeats the next challenge and provides the full explicit
-  action while Compare owns detailed shopping facts.
+  action while the tracker `Info` dialog owns full recommendation detail.
 
 ## Checks not run
 
