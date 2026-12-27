@@ -2,9 +2,11 @@ import {
   findHardware,
   findLocalModelTier,
   findModule,
+  findPipelineExpansion,
   findSlot,
   findWorkload,
 } from "./catalog";
+import { isCareerSpecializationId } from "./careerSpecializations";
 import { isBuildSnapshotShapeValid } from "./performanceHistory";
 import type {
   BuildSnapshot,
@@ -76,7 +78,7 @@ export const OPTIMIZATION_CHALLENGE_DEFINITIONS: readonly OptimizationChallengeD
     {
       id: "minimalist",
       title: "Minimalist",
-      summary: "Clear Long Document with three modules or fewer.",
+      summary: "Clear Long Document with three process modules or fewer.",
       targetLabel: "lean Long Document jobs",
       tiers: [1, 3, 10],
       unlockAfterPoints: 2,
@@ -155,6 +157,7 @@ export function createInitialOptimizationChallenges(
     ),
     recentSettlementEventIds: [],
     lastAward: null,
+    recentAwards: [],
   };
 }
 
@@ -182,8 +185,25 @@ function challengeIdsMatch(
     progress.length === OPTIMIZATION_CHALLENGE_DEFINITIONS.length &&
     progress.every(
       (item, index) =>
+        typeof item === "object" &&
+        item !== null &&
         item.id === OPTIMIZATION_CHALLENGE_DEFINITIONS[index]?.id,
     )
+  );
+}
+
+function awardIsValid(value: unknown): value is OptimizationChallengeAward {
+  if (typeof value !== "object" || value === null) return false;
+  const award = value as OptimizationChallengeAward;
+  return (
+    OPTIMIZATION_CHALLENGE_DEFINITIONS.some(
+      (definition) => definition.id === award.challengeId,
+    ) &&
+    validText(award.eventId) &&
+    (award.tier === 1 || award.tier === 2 || award.tier === 3) &&
+    validCounter(award.rewardPoints) &&
+    award.rewardPoints >= 1 &&
+    award.rewardPoints <= 3
   );
 }
 
@@ -195,32 +215,44 @@ export function isOptimizationChallengeStateValid(
   if (
     !validCounter(state.runId) ||
     !validCounter(state.rewardPoints) ||
+    state.rewardPoints > OPTIMIZATION_CHALLENGE_DEFINITIONS.length * 3 ||
     !Array.isArray(state.progress) ||
     !challengeIdsMatch(state.progress) ||
     !Array.isArray(state.recentSettlementEventIds) ||
     state.recentSettlementEventIds.length > MAX_CHALLENGE_EVENT_IDS ||
-    !state.recentSettlementEventIds.every((id) => validText(id))
+    !state.recentSettlementEventIds.every((id) => validText(id)) ||
+    new Set(state.recentSettlementEventIds).size !==
+      state.recentSettlementEventIds.length ||
+    (state.recentAwards !== undefined &&
+      (!Array.isArray(state.recentAwards) ||
+        state.recentAwards.length > OPTIMIZATION_CHALLENGE_DEFINITIONS.length ||
+        !state.recentAwards.every(awardIsValid)))
   )
     return false;
-  if (
-    state.lastAward !== null &&
-    (typeof state.lastAward !== "object" ||
-      !validText(state.lastAward.eventId) ||
-      !validCounter(state.lastAward.rewardPoints) ||
-      !validTier(state.lastAward.tier) ||
-      (state.lastAward.tier as number) === 0 ||
-      !OPTIMIZATION_CHALLENGE_DEFINITIONS.some(
-        (definition) => definition.id === state.lastAward?.challengeId,
-      ))
-  )
-    return false;
-  return state.progress.every(
-    (item) =>
+  if (state.lastAward !== null && !awardIsValid(state.lastAward)) return false;
+  const totalTierPoints = state.progress.reduce(
+    (sum, item) => sum + (validTier(item.tier) ? item.tier : 0),
+    0,
+  );
+  if (totalTierPoints !== state.rewardPoints) return false;
+  if (state.recentAwards !== undefined) {
+    const lastRecentAward = state.recentAwards.at(-1) ?? null;
+    if (
+      (state.lastAward === null) !== (lastRecentAward === null) ||
+      (state.lastAward !== null &&
+        JSON.stringify(state.lastAward) !== JSON.stringify(lastRecentAward))
+    )
+      return false;
+  }
+  return state.progress.every((item) => {
+    const definition = challengeDefinition(item.id);
+    const valuesValid =
       validCounter(item.bestValue) &&
       validCounter(item.currentValue) &&
       validCounter(item.currentStreak) &&
-      validCounter(item.currentRunId) &&
+      item.currentRunId === state.runId &&
       validTier(item.tier) &&
+      item.tier === challengeTierFor(definition, item.bestValue) &&
       Array.isArray(item.distinctWorkloadIds) &&
       item.distinctWorkloadIds.length <= 64 &&
       (item.distinctWorkloadIds as readonly unknown[]).every((id: unknown) =>
@@ -229,8 +261,20 @@ export function isOptimizationChallengeStateValid(
       new Set(item.distinctWorkloadIds).size ===
         item.distinctWorkloadIds.length &&
       (item.lastSettlementEventId === null ||
-        validText(item.lastSettlementEventId)),
-  );
+        validText(item.lastSettlementEventId));
+    if (!valuesValid) return false;
+    if (!challengeIsUnlocked(definition, state)) {
+      return (
+        item.bestValue === 0 &&
+        item.currentValue === 0 &&
+        item.currentStreak === 0 &&
+        item.tier === 0 &&
+        item.distinctWorkloadIds.length === 0 &&
+        item.lastSettlementEventId === null
+      );
+    }
+    return true;
+  });
 }
 
 export function challengeDefinition(
@@ -279,6 +323,7 @@ export function resetOptimizationChallengesForRun(
     })),
     recentSettlementEventIds: [],
     lastAward: null,
+    recentAwards: [],
   };
 }
 
@@ -293,12 +338,17 @@ function recentWindow(
 
 function speedWindowQualifies(performance: PerformanceHistory): boolean {
   const entries = recentWindow(performance, 3);
-  const first = entries[0];
-  const last = entries.at(-1);
-  if (!first || !last || entries.length < 3 || last.tick <= first.tick)
+  const successful = entries.filter((entry) => entry.success);
+  const first = successful[0];
+  const last = successful.at(-1);
+  if (successful.length < 2 || !first || !last || last.tick <= first.tick)
     return false;
   const minutes = (last.tick - first.tick) / 60_000;
-  return minutes > 0 && entries.length / minutes >= 15;
+  // The first successful delivery is the window anchor, not an elapsed
+  // interval. Failures remain in the measured window but never inflate the
+  // numerator. This matches the engine's delivery cadence rather than
+  // counting the anchor as a completed interval.
+  return minutes > 0 && (successful.length - 1) / minutes >= 15;
 }
 
 function reliabilityWindowQualifies(performance: PerformanceHistory): boolean {
@@ -326,19 +376,52 @@ function positiveNet(event: LedgerEvent): boolean {
 }
 
 function moduleCount(build: BuildSnapshot): number {
-  return build.slots.filter((slot) => slot.moduleId !== null).length;
+  return build.slots.filter(
+    (slot) =>
+      slot.moduleId !== null && findSlot(slot.slotId)?.type === "process",
+  ).length;
 }
 
 function challengeBuildIsKnown(build: BuildSnapshot): boolean {
+  const expectedSlotIds = build.activeExpansionId
+    ? [
+        "source",
+        "prepare",
+        "runtime",
+        "verify",
+        "process-4",
+        "process-5",
+        "process-6",
+        "sink",
+      ]
+    : ["source", "prepare", "runtime", "verify", "sink"];
+  if (
+    !findHardware(build.hardwareId) ||
+    !findWorkload(build.workloadId) ||
+    !findLocalModelTier(build.modelTierId) ||
+    (build.activeExpansionId !== null &&
+      !findPipelineExpansion(build.activeExpansionId)) ||
+    (build.careerSpecialization !== null &&
+      !isCareerSpecializationId(build.careerSpecialization)) ||
+    build.slots.length !== expectedSlotIds.length ||
+    build.slots.some((slot, index) => slot.slotId !== expectedSlotIds[index])
+  )
+    return false;
+  const moduleIds = new Set<string>();
   return (
     Boolean(findHardware(build.hardwareId)) &&
     Boolean(findWorkload(build.workloadId)) &&
     Boolean(findLocalModelTier(build.modelTierId)) &&
-    build.slots.every(
-      (slot) =>
-        Boolean(findSlot(slot.slotId)) &&
-        (slot.moduleId === null || Boolean(findModule(slot.moduleId))),
-    )
+    build.slots.every((slot) => {
+      const catalogSlot = findSlot(slot.slotId);
+      if (!catalogSlot) return false;
+      if (slot.moduleId === null) return catalogSlot.type === "process";
+      const module = findModule(slot.moduleId);
+      if (!module || !module.slotTypes.includes(catalogSlot.type)) return false;
+      if (moduleIds.has(module.id)) return false;
+      moduleIds.add(module.id);
+      return true;
+    })
   );
 }
 
@@ -452,7 +535,17 @@ export function recordOptimizationChallenge(
   );
   let rewardPoints = state.rewardPoints;
   let lastAward: OptimizationChallengeAward | null = null;
+  const awards: OptimizationChallengeAward[] = [];
   const progress = state.progress.map((current) => {
+    const definition = challengeDefinition(current.id);
+    if (!challengeIsUnlocked(definition, state))
+      return {
+        ...current,
+        currentValue: 0,
+        currentStreak: 0,
+        distinctWorkloadIds: [],
+        lastSettlementEventId: null,
+      };
     const value = tierValue(current.id, state, event, build, performance);
     const bestValue = Math.max(current.bestValue, value);
     const nextTier = challengeTierFor(
@@ -468,6 +561,7 @@ export function recordOptimizationChallenge(
         eventId: event.id,
         rewardPoints: delta,
       };
+      awards.push(lastAward);
     }
     const nextStreak = event.kind === "success" ? current.currentStreak + 1 : 0;
     return {
@@ -487,6 +581,7 @@ export function recordOptimizationChallenge(
     progress,
     recentSettlementEventIds: eventIds,
     lastAward,
+    recentAwards: awards,
   };
 }
 
@@ -519,8 +614,11 @@ export function challengeBenchmarkPreview(
         : { status: "miss", summary: "Needs positive net at 60 W or less" };
     case "speed-demon":
       return (result.jobsPerMinute ?? 0) >= 15
-        ? { status: "ready", summary: "Window reaches 15 jobs/min" }
-        : { status: "miss", summary: "Needs 15 jobs/min in a settled window" };
+        ? { status: "ready", summary: "Window reaches 15 successful jobs/min" }
+        : {
+            status: "miss",
+            summary: "Needs 15 successful jobs/min in a settled window",
+          };
     case "perfectionist":
       return (result.successRate ?? 0) >= 99.9
         ? { status: "ready", summary: "Build is reliable enough for a streak" }
@@ -534,7 +632,7 @@ export function challengeBenchmarkPreview(
         ? { status: "ready", summary: "Lean Long Document build fits" }
         : {
             status: "miss",
-            summary: "Needs Long Document, ≤3 modules, positive net",
+            summary: "Needs Long Document, ≤3 process modules, positive net",
           };
     case "heavy-lifter":
       return build.workloadId === "long-document" && positive

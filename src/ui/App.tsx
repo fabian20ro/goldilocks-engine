@@ -10410,9 +10410,48 @@ function metricWinner(
 
 const CHALLENGE_TIER_LABELS = ["Unranked", "Bronze", "Silver", "Gold"] as const;
 
+function OptimizationChallengeAwardToast({
+  state,
+}: {
+  state: SimulationState;
+}) {
+  const awards = state.meta.challenges?.recentAwards ?? [];
+  if (awards.length === 0) return null;
+  return (
+    <aside
+      className="challenge-award-toast"
+      role="status"
+      aria-live="polite"
+      data-testid="challenge-award-toast"
+    >
+      <span className="challenge-award-toast-mark" aria-hidden="true">
+        MEDAL
+      </span>
+      <span>
+        <strong>
+          {awards.length === 1
+            ? `${CHALLENGE_TIER_LABELS[awards[0]!.tier]} earned`
+            : `${awards.length} medals earned`}
+        </strong>
+        <small>
+          {awards
+            .map(
+              (award) =>
+                `${challengeDefinition(award.challengeId).title} · +${award.rewardPoints} insight`,
+            )
+            .join(" · ")}
+        </small>
+      </span>
+    </aside>
+  );
+}
+
 function OptimizationChallengesPanel({ state }: { state: SimulationState }) {
   const challenges =
     state.meta.challenges ?? createInitialOptimizationChallenges();
+  const recentAwards =
+    challenges.recentAwards ??
+    (challenges.lastAward ? [challenges.lastAward] : []);
   const [selectedId, setSelectedId] = useState(
     OPTIMIZATION_CHALLENGE_DEFINITIONS[0]!.id,
   );
@@ -10480,15 +10519,18 @@ function OptimizationChallengesPanel({ state }: { state: SimulationState }) {
           );
         })}
       </div>
-      {challenges.lastAward ? (
+      {recentAwards.length ? (
         <p
           className="optimization-challenge-award"
           role="status"
           data-testid="challenge-last-award"
         >
-          New {CHALLENGE_TIER_LABELS[challenges.lastAward.tier]} medal ·{" "}
-          {challengeDefinition(challenges.lastAward.challengeId).title} · +
-          {challenges.lastAward.rewardPoints} insight
+          {recentAwards
+            .map(
+              (award) =>
+                `New ${CHALLENGE_TIER_LABELS[award.tier]} · ${challengeDefinition(award.challengeId).title} · +${award.rewardPoints} insight`,
+            )
+            .join(" · ")}
         </p>
       ) : null}
       <article
@@ -10509,6 +10551,14 @@ function OptimizationChallengesPanel({ state }: { state: SimulationState }) {
         <p className="optimization-challenge-summary">
           {selectedDefinition.summary}
         </p>
+        <div
+          className="optimization-challenge-targets"
+          aria-label="Bronze Silver Gold targets"
+        >
+          <span>Bronze {selectedDefinition.tiers[0]}</span>
+          <span>Silver {selectedDefinition.tiers[1]}</span>
+          <span>Gold {selectedDefinition.tiers[2]}</span>
+        </div>
         {unlocked ? (
           <>
             <div
@@ -10522,8 +10572,9 @@ function OptimizationChallengesPanel({ state }: { state: SimulationState }) {
                 {currentValue} / {target} this run
               </span>
               <span>
-                Next{" "}
-                {CHALLENGE_TIER_LABELS[Math.min(3, selectedProgress.tier + 1)]}
+                {selectedProgress.tier >= 3
+                  ? "Gold complete"
+                  : `Next ${CHALLENGE_TIER_LABELS[selectedProgress.tier + 1]}`}
               </span>
             </div>
           </>
@@ -10534,9 +10585,12 @@ function OptimizationChallengesPanel({ state }: { state: SimulationState }) {
           </p>
         )}
         <p className="optimization-challenge-reward">
-          {challenges.lastAward?.challengeId === selectedDefinition.id
-            ? `New ${CHALLENGE_TIER_LABELS[challenges.lastAward.tier]} medal · +${challenges.lastAward.rewardPoints} insight`
-            : `Permanent insight bonus · +${formatNumber((rewardMultiplier - 1) * 100, 1)}% throughput · −${formatNumber((rewardMultiplier - 1) * 100, 1)}% cost`}
+          {(() => {
+            const selectedAward = recentAwards.find(
+              (award) => award.challengeId === selectedDefinition.id,
+            );
+            return `${selectedAward ? `New ${CHALLENGE_TIER_LABELS[selectedAward.tier]} medal · +${selectedAward.rewardPoints} insight · ` : ""}Permanent insight bonus · +${formatNumber((rewardMultiplier - 1) * 100, 1)}% throughput · −${formatNumber((rewardMultiplier - 1) * 100, 1)}% cost`;
+          })()}
         </p>
         <small>
           Settled jobs only. Build Lab estimates never award medals.
@@ -12360,6 +12414,7 @@ export function App() {
             transition={progressTransition}
             reducedMotion={reducedMotion}
           />
+          <OptimizationChallengeAwardToast state={state} />
           <OpportunityDock
             state={state}
             command={command}

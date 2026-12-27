@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { createInitialBreakthroughState } from "./breakthroughs";
 import {
   challengeIsUnlocked,
   challengeDefinition,
   createInitialOptimizationChallenges,
   isOptimizationChallengeStateValid,
   optimizationRewardMultiplier,
+  OPTIMIZATION_CHALLENGE_DEFINITIONS,
   recordOptimizationChallenge,
   resetOptimizationChallengesForRun,
 } from "./optimizationChallenges";
@@ -18,6 +20,7 @@ import {
   createEstablishedScenarioState,
   restoreSimulationState,
   sealSaveRecord,
+  sealSimulationState,
   tick,
 } from "./engine";
 import type { BuildSnapshot, LedgerEvent } from "./types";
@@ -76,6 +79,174 @@ function settle(
   };
 }
 
+function challengesWithInsight(
+  points: number,
+): ReturnType<typeof createInitialOptimizationChallenges> {
+  const state = createInitialOptimizationChallenges();
+  const awardedIds = new Set(
+    state.progress
+      .filter((item) => item.id !== "perfectionist")
+      .slice(0, points)
+      .map((item) => item.id),
+  );
+  return {
+    ...state,
+    rewardPoints: points,
+    progress: state.progress.map((item) => {
+      if (!awardedIds.has(item.id)) return item;
+      const definition = challengeDefinition(item.id);
+      return {
+        ...item,
+        bestValue: definition.tiers[0],
+        tier: 1 as const,
+      };
+    }),
+  };
+}
+
+const STARTER_MODULES = [
+  "request-buffer",
+  "stream-intake",
+  "basic-cleaner",
+  "context-packer",
+  "full-model",
+  "quantized-model",
+  "batch-runtime",
+  "smoke-check",
+  "robust-eval",
+  "delivery-gate",
+  "fast-export",
+] as const;
+
+function drainQueuedJobs(
+  state: ReturnType<typeof createEstablishedScenarioState>,
+): ReturnType<typeof createEstablishedScenarioState> {
+  let next = state;
+  for (let index = 0; index < 40; index += 1) {
+    if (!next.jobs.activeTask && next.jobs.queued === 0) break;
+    next = tick(next, 60);
+  }
+  return next;
+}
+
+function queueAndDrain(
+  state: ReturnType<typeof createEstablishedScenarioState>,
+  count: number,
+): ReturnType<typeof createEstablishedScenarioState> {
+  return drainQueuedJobs(applyCommand(state, { type: "QUEUE_JOBS", count }));
+}
+
+function engineProgressionBaseline(): ReturnType<
+  typeof createEstablishedScenarioState
+> {
+  let state = createEstablishedScenarioState(1);
+  state = sealSimulationState({
+    ...state,
+    computeAllocation: 25,
+    resources: { ...state.resources, money: 100 },
+  });
+  const workloads = [
+    "interactive-chat",
+    "batch-classification",
+    "competition-run",
+  ] as const;
+  for (let round = 0; round < 12; round += 1) {
+    for (const workloadId of workloads) {
+      state = applyCommand(state, { type: "SET_WORKLOAD", workloadId });
+      state = queueAndDrain(state, 3);
+    }
+  }
+  return state;
+}
+
+function configureFastEngineBuild(
+  state: ReturnType<typeof createEstablishedScenarioState>,
+): ReturnType<typeof createEstablishedScenarioState> {
+  const baseline = state.breakthroughs?.evidenceBaseline;
+  const workloadDemand = state.workloadDemand.map((item, index) =>
+    index === 0
+      ? {
+          ...item,
+          successfulCompletions: Math.max(
+            item.successfulCompletions,
+            (baseline?.workloadCompletions[item.workloadId] ?? 0) + 3,
+          ),
+        }
+      : item,
+  );
+  const jobsCompleted = Math.max(
+    state.jobs.completed,
+    (baseline?.jobsCompleted ?? 0) + 12,
+  );
+  const electricityKwh = Math.max(
+    state.resources.electricityKwh,
+    (baseline?.electricityKwh ?? 0) + 0.05,
+  );
+  const reputation = Math.max(state.resources.reputation, 0.3);
+  const proof = {
+    jobsProgress: jobsCompleted - (baseline?.jobsCompleted ?? 0),
+    heatExposure: electricityKwh - (baseline?.electricityKwh ?? 0),
+    repeatedWorkload: Math.max(
+      3,
+      ...workloadDemand.map(
+        (item) =>
+          item.successfulCompletions -
+          (baseline?.workloadCompletions[item.workloadId] ?? 0),
+      ),
+    ),
+    autoJobsProgress: 0,
+    reputation,
+    hasExpansion: false,
+    autoJobsUnlocked: false,
+  };
+  const breakthroughs = state.breakthroughs ?? createInitialBreakthroughState();
+  return sealSimulationState({
+    ...state,
+    hardwareId: "workstation-gpu",
+    ownedHardwareIds: ["bedroom-cpu", "used-gpu", "workstation-gpu"],
+    computeAllocation: 25,
+    jobs: { ...state.jobs, completed: jobsCompleted },
+    resources: { ...state.resources, money: 100, electricityKwh, reputation },
+    workloadDemand,
+    slots: [
+      { slotId: "source", moduleId: "stream-intake" },
+      { slotId: "prepare", moduleId: "basic-cleaner" },
+      { slotId: "runtime", moduleId: "batch-runtime" },
+      { slotId: "verify", moduleId: "smoke-check" },
+      { slotId: "sink", moduleId: "fast-export" },
+    ],
+    ownedModuleIds: STARTER_MODULES,
+    breakthroughs: {
+      ...breakthroughs,
+      discoveredIds: ["adaptive-cooling", "experimental-overclocking"],
+      activeIds: ["adaptive-cooling", "experimental-overclocking"],
+      discoveryProof: {
+        "adaptive-cooling": proof,
+        "experimental-overclocking": proof,
+      },
+    },
+  });
+}
+
+function configureLongDocumentBuild(
+  state: ReturnType<typeof createEstablishedScenarioState>,
+): ReturnType<typeof createEstablishedScenarioState> {
+  return sealSimulationState({
+    ...state,
+    hardwareId: "workstation-gpu",
+    ownedHardwareIds: ["bedroom-cpu", "used-gpu", "workstation-gpu"],
+    resources: { ...state.resources, money: 100 },
+    slots: [
+      { slotId: "source", moduleId: "request-buffer" },
+      { slotId: "prepare", moduleId: "basic-cleaner" },
+      { slotId: "runtime", moduleId: "quantized-model" },
+      { slotId: "verify", moduleId: "smoke-check" },
+      { slotId: "sink", moduleId: "delivery-gate" },
+    ],
+    ownedModuleIds: STARTER_MODULES,
+  });
+}
+
 describe("optimization challenges", () => {
   it("credits real settlements, medals, and the permanent insight bonus", () => {
     let challenges = createInitialOptimizationChallenges();
@@ -100,7 +271,7 @@ describe("optimization challenges", () => {
   });
 
   it("keeps streaks honest and credits recovery after a failure", () => {
-    let challenges = createInitialOptimizationChallenges();
+    let challenges = challengesWithInsight(7);
     let performance = createInitialPerformanceHistory();
     for (const [index, success] of [true, true, false, true].entries()) {
       const result = settle(
@@ -120,6 +291,90 @@ describe("optimization challenges", () => {
     expect(perfectionist?.currentStreak).toBe(1);
     expect(perfectionist?.bestValue).toBe(2);
     expect(recovery?.currentValue).toBe(1);
+  });
+
+  it("does not accumulate hidden progress while a challenge is locked", () => {
+    const state = createInitialOptimizationChallenges();
+    let performance = createInitialPerformanceHistory();
+    const result = settle(state, performance, event("locked-job", 2_000));
+    performance = result.performance;
+    const budget = result.challenges.progress.find(
+      (item) => item.id === "budget-genius",
+    );
+    expect(performance.totalSettlements).toBe(1);
+    expect(budget).toMatchObject({
+      bestValue: 0,
+      currentValue: 0,
+      tier: 0,
+    });
+    expect(result.challenges.rewardPoints).toBe(0);
+  });
+
+  it("measures speed from successful intervals without counting the anchor or failures", () => {
+    let challenges = createInitialOptimizationChallenges();
+    let performance = createInitialPerformanceHistory();
+    for (const [index, success] of [true, false, true].entries()) {
+      const result = settle(
+        challenges,
+        performance,
+        event(`speed-failure-${index}`, index * 4_000, success),
+      );
+      challenges = result.challenges;
+      performance = result.performance;
+    }
+    expect(
+      challenges.progress.find((item) => item.id === "speed-demon")
+        ?.currentValue,
+    ).toBe(0);
+
+    challenges = createInitialOptimizationChallenges();
+    performance = createInitialPerformanceHistory();
+    for (const [index, success] of [true, true, true].entries()) {
+      const result = settle(
+        challenges,
+        performance,
+        event(`speed-success-${index}`, [0, 4_000, 12_000][index]!, success),
+      );
+      challenges = result.challenges;
+      performance = result.performance;
+    }
+    expect(
+      challenges.progress.find((item) => item.id === "speed-demon")
+        ?.currentValue,
+    ).toBe(1);
+  });
+
+  it("retains every simultaneous medal and clears only transient feedback", () => {
+    const initial = createInitialOptimizationChallenges();
+    const prepared = {
+      ...initial,
+      rewardPoints: 2,
+      progress: initial.progress.map((item) =>
+        item.id === "green-computing" || item.id === "perfectionist"
+          ? {
+              ...item,
+              bestValue: 9,
+              currentValue: 9,
+              currentStreak: item.id === "perfectionist" ? 9 : 0,
+              tier: 1 as const,
+            }
+          : item,
+      ),
+    };
+    const first = settle(
+      prepared,
+      createInitialPerformanceHistory(),
+      event("simultaneous-award", 10_000),
+    );
+    expect(first.challenges.recentAwards).toHaveLength(2);
+    expect(first.challenges.lastAward?.challengeId).toBe("perfectionist");
+    const cleared = settle(
+      first.challenges,
+      first.performance,
+      event("feedback-cleared", 12_000, false),
+    );
+    expect(cleared.challenges.recentAwards).toEqual([]);
+    expect(cleared.challenges.lastAward).toBeNull();
   });
 
   it("deduplicates replayed events and resets only run-local progress", () => {
@@ -170,6 +425,27 @@ describe("optimization challenges", () => {
     expect(isOptimizationChallengeStateValid({})).toBe(false);
     const state = createInitialOptimizationChallenges();
     expect(
+      isOptimizationChallengeStateValid({
+        ...state,
+        progress: [null, ...state.progress.slice(1)],
+      }),
+    ).toBe(false);
+    expect(
+      isOptimizationChallengeStateValid({ ...state, rewardPoints: 1 }),
+    ).toBe(false);
+    expect(
+      isOptimizationChallengeStateValid({
+        ...state,
+        progress: state.progress.map((item, index) =>
+          index === 0 ? { ...item, tier: 1, bestValue: 0 } : item,
+        ),
+        rewardPoints: 1,
+      }),
+    ).toBe(false);
+    expect(
+      isOptimizationChallengeStateValid({ ...state, recentAwards: null }),
+    ).toBe(false);
+    expect(
       challengeIsUnlocked(challengeDefinition("green-computing"), state),
     ).toBe(true);
     expect(
@@ -183,6 +459,35 @@ describe("optimization challenges", () => {
       createInitialPerformanceHistory(),
     );
     expect(updated).toEqual(state);
+
+    const duplicateSlotBuild = {
+      ...build,
+      slots: build.slots.map((slot, index) =>
+        index === 3 ? { ...slot, slotId: "runtime" } : slot,
+      ),
+    };
+    expect(
+      recordOptimizationChallenge(
+        state,
+        event("malformed-topology", 2_000),
+        duplicateSlotBuild,
+        createInitialPerformanceHistory(),
+      ),
+    ).toEqual(state);
+    const missingBoundaryModule = {
+      ...build,
+      slots: build.slots.map((slot, index) =>
+        index === 0 ? { ...slot, moduleId: null } : slot,
+      ),
+    };
+    expect(
+      recordOptimizationChallenge(
+        state,
+        event("malformed-boundary", 3_000),
+        missingBoundaryModule,
+        createInitialPerformanceHistory(),
+      ),
+    ).toEqual(state);
   });
 
   it("updates from the real settlement boundary and retains rewards after a reset", () => {
@@ -197,6 +502,59 @@ describe("optimization challenges", () => {
     expect(
       state.meta.challenges?.progress.every((item) => item.currentValue === 0),
     ).toBe(true);
+  });
+
+  it("proves every Bronze/Silver/Gold target with real engine settlements", () => {
+    let state = engineProgressionBaseline();
+    expect(state.meta.challenges?.rewardPoints).toBeGreaterThanOrEqual(7);
+
+    state = configureFastEngineBuild(state);
+    state = applyCommand(state, {
+      type: "SET_WORKLOAD",
+      workloadId: "interactive-chat",
+    });
+    state = queueAndDrain(state, 50);
+    const speed = state.meta.challenges?.progress.find(
+      (item) => item.id === "speed-demon",
+    );
+    expect(speed?.bestValue).toBeGreaterThanOrEqual(
+      challengeDefinition("speed-demon").tiers[2],
+    );
+
+    state = configureLongDocumentBuild(state);
+    state = applyCommand(state, {
+      type: "SET_WORKLOAD",
+      workloadId: "long-document",
+    });
+    for (let index = 0; index < 15; index += 1) state = queueAndDrain(state, 1);
+
+    state = sealSimulationState({
+      ...state,
+      unlockedWorkloadIds: [
+        "interactive-chat",
+        "batch-classification",
+        "long-document",
+        "competition-run",
+        "code-generation",
+        "evaluation-audit",
+        "small-finetune",
+        "tool-agent",
+      ],
+    });
+    for (const workloadId of ["code-generation", "evaluation-audit"] as const) {
+      state = applyCommand(state, { type: "SET_WORKLOAD", workloadId });
+      state = queueAndDrain(state, 1);
+    }
+
+    const progress = new Map(
+      state.meta.challenges?.progress.map((item) => [item.id, item]) ?? [],
+    );
+    for (const definition of OPTIMIZATION_CHALLENGE_DEFINITIONS) {
+      expect(progress.get(definition.id)?.bestValue).toBeGreaterThanOrEqual(
+        definition.tiers[2],
+      );
+    }
+    expect(state.jobs.completed + state.jobs.failed).toBeGreaterThan(100);
   });
 
   it("recovers malformed optional challenge memory without discarding the run", () => {

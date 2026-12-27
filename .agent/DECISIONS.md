@@ -4065,3 +4065,27 @@ This decision supersedes D-162's unknown-content fallback clause.
   permanent effect. Benchmark results hide the full challenge card to preserve
   the fixed deck and show only a compact estimate line. Large text keeps the
   medal/progress/target card within the 320px portrait budget.
+
+## D-167 — Challenge pacing and feedback close at the settlement boundary
+
+- **Unlock boundary:** A challenge is eligible only when its insight threshold
+  was met before the current settlement. Newly unlocked goals start at zero on
+  the next settlement; locked goals never accumulate hidden progress. Optional
+  challenge memory validates tier-to-best-value and reward-point consistency,
+  rejects null/malformed progress and invalid topology, and recovers as an
+  empty rail when corrupt.
+- **Speed boundary:** Speed Demon measures successful deliveries over elapsed
+  successful intervals in a three-settlement window. The first success anchors
+  the interval; failures remain in elapsed cadence but do not inflate the
+  numerator. The 15 jobs/min Gold target is proven by a valid late-game engine
+  build and real `tick` settlements.
+- **Minimalist boundary:** The engine always requires valid input/output slots;
+  Minimalist therefore counts configurable process modules and explicitly says
+  “three process modules or fewer.” This keeps the Long Document condition
+  difficult while reachable in a valid build.
+- **Feedback boundary:** One settlement can award multiple tiers. The durable
+  `recentAwards` rail retains every simultaneous award for UI acknowledgement,
+  then clears on the next non-awarding settlement. A global compact medal toast
+  keeps feedback visible on Jobs and other gameplay surfaces, while the Build
+  Lab card keeps the condition, all tier targets, and permanent bonus readable
+  at 200% text. Gold displays “Gold complete,” never “Next Gold.”

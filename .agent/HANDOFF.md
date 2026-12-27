@@ -1,3 +1,105 @@
+# Candidate handoff — Round 245 Optimization Challenges follow-up
+
+Implementation base: `b3e63703b29eb9581fe258cc164e0c2acd7c63aa`. Candidate SHA
+is returned separately after commit. Independent Verifier review and publication
+remain pending.
+
+## Implemented behavior summary
+
+- Locked challenges are gated before scoring; they never carry hidden progress
+  into their unlock. Challenge saves reject null progress, forged point/tier
+  combinations, duplicate event IDs, malformed awards, and invalid build
+  topology/content. Corrupt optional memory still recovers without discarding
+  the playable run.
+- Speed Demon now uses successful deliveries over elapsed successful intervals,
+  with failures excluded from the numerator and the first delivery treated as
+  an anchor. A real engine reachability test drives every challenge through
+  Bronze/Silver/Gold targets, including Speed Demon 15, Minimalist 10, and
+  Heavy Lifter 15.
+- One settlement may award multiple medals. `recentAwards` retains the full
+  simultaneous set for feedback, clears after a non-awarding settlement, and
+  renders a compact global medal toast on gameplay surfaces outside Build Lab.
+- The challenge card keeps the condition, Bronze/Silver/Gold targets, current
+  progress, permanent insight bonus, and “Gold complete” state readable at
+  320px with 200% text. Minimalist explicitly counts process modules because
+  valid engine builds require input/output boundary modules.
+
+## Plan requirements covered
+
+- Progressive unlock pacing with no pre-unlock carryover.
+- Successful-settlement speed condition and reproducible late-game engine
+  reachability for all ten challenge Gold targets.
+- Optional-memory corruption recovery, forged point/tier rejection, and
+  D-165 catalog/topology/build-boundary validation.
+- Simultaneous medal feedback, gameplay-visible toast, fixed-deck portrait
+  geometry, 200% text readability, and false “Next Gold” correction.
+
+## Verifier findings resolved
+
+- Follow-up gaps from the Round 245 freeze review: locked scoring, speed
+  cadence, real reachability proof, corrupt-memory hardening, large-text
+  condition/bonus visibility, simultaneous awards, Gold label, and gameplay
+  feedback.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npm run build
+npx vitest run --coverage=false src/simulation/optimizationChallenges.test.ts
+E2E_PORT=5450 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-245-optimization-challenges.spec.ts --workers=1
+E2E_PORT=5450 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-245-optimization-challenges.spec.ts tests/e2e/round-243-build-optimization.spec.ts tests/e2e/command-deck.spec.ts tests/e2e/compact-surfaces.spec.ts tests/e2e/verifier-round-241-adversarial.spec.ts --workers=1
+git diff --check
+```
+
+Focused evidence: optimization unit lane passed **12/12** after the follow-up;
+the challenge browser lane passed **5/5** at 320×693 and 393×742, including
+locked, earned, large-text, Gold-complete, and gameplay-toast journeys.
+The final full unit suite passed **1,073/1,073** and the retained browser lane
+passed **34/34**.
+
+Screenshots:
+
+- `output/playwright/round-246-challenge-locked-393.png`
+- `output/playwright/round-246-challenge-award-320-large.png`
+- `output/playwright/round-246-challenge-award-toast-393.png`
+
+## Important architectural decisions
+
+- `recentAwards` is optional for old schema-7 challenge rails; valid legacy
+  rails remain readable, while new writes always include the bounded array.
+- Challenge unlock checks use the pre-settlement reward-point snapshot, so one
+  settlement cannot recursively score a freshly revealed goal.
+- Speed and reachability evidence live in engine-owned `tick` tests; no direct
+  synthetic ledger injection certifies a challenge target.
+
+## Known limitations and risks
+
+- Build Lab remains estimate-only for observed sequence goals such as Workload
+  Tour and Recovery Artist; only settled engine evidence awards them.
+- Canonical `./scripts/verify --profile=development` is intentionally deferred
+  to the fresh independent Verifier for this candidate.
+- Full-release commercial, WebKit, native, physical performance, and hosted
+  deployment checks remain outside this development candidate.
+
+## Checks not run
+
+- Canonical development/full-release verification intentionally not run here;
+  independent Verifier owns the fresh canonical gate.
+- Full-release commercial, WebKit, native, and hosted deployment checks were not
+  run.
+
+## Exact candidate handoff
+
+- Candidate SHA: returned separately after commit.
+- Worktree must be clean after commit. Parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Candidate handoff — Round 245 Optimization Challenges
 
 Implementation base: `b617cb0f24ee84422c20fd60a3b981c55a489a60`. Candidate SHA

@@ -1085,6 +1085,8 @@ export interface OptimizationChallengeState {
   progress: readonly OptimizationChallengeProgress[];
   recentSettlementEventIds: readonly string[];
   lastAward: OptimizationChallengeAward | null;
+  /** All tier awards produced by the latest settlement, for simultaneous feedback. */
+  recentAwards?: readonly OptimizationChallengeAward[];
 }
 
 export type PrestigeLessonId =

@@ -8378,6 +8378,46 @@ html[data-text-scale="large"] .auto-upgrades-preview {
   border-color: #3e6170;
 }
 
+.challenge-award-toast {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0.35rem 0.75rem 0;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--signal);
+  border-radius: 0.4rem;
+  background: #152b36;
+  color: var(--text);
+  box-shadow: 0 0.3rem 0.8rem rgb(0 0 0 / 18%);
+}
+
+.challenge-award-toast-mark {
+  color: var(--signal);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.52rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.challenge-award-toast > span:last-child {
+  display: grid;
+  min-width: 0;
+  gap: 0.1rem;
+}
+
+.challenge-award-toast strong {
+  font-size: 0.66rem;
+}
+
+.challenge-award-toast small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.56rem;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .optimization-challenges {
   margin: 0.35rem 0.75rem 0.75rem;
   padding-top: 0.45rem;
@@ -8502,6 +8542,15 @@ html[data-text-scale="large"] .auto-upgrades-preview {
   display: flex;
   justify-content: space-between;
   gap: 0.5rem;
+  color: var(--ink-strong);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.54rem;
+}
+
+.optimization-challenge-targets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.55rem;
   color: var(--ink-strong);
   font-family: "IBM Plex Mono", monospace;
   font-size: 0.54rem;
@@ -8867,15 +8916,58 @@ html[style*="font-size"] .optimization-challenge-card p {
   font-size: 10px !important;
 }
 
+html[data-text-scale="large"] .optimization-challenge-card > small,
+html[style*="font-size"] .optimization-challenge-card > small {
+  display: none;
+}
+
 html[data-text-scale="large"] .optimization-challenge-summary,
 html[style*="font-size"] .optimization-challenge-summary,
 html[data-text-scale="large"] .optimization-challenge-award,
 html[style*="font-size"] .optimization-challenge-award,
 html[data-text-scale="large"] .optimization-challenge-reward,
-html[style*="font-size"] .optimization-challenge-reward,
-html[data-text-scale="large"] .optimization-challenge-card > small,
-html[style*="font-size"] .optimization-challenge-card > small {
+html[style*="font-size"] .optimization-challenge-reward {
+  display: block;
+  font-size: 9px !important;
+  line-height: 1.2;
+}
+
+html[data-text-scale="large"] .optimization-challenge-summary,
+html[style*="font-size"] .optimization-challenge-summary {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-text-scale="large"] .optimization-challenge-targets,
+html[style*="font-size"] .optimization-challenge-targets {
+  gap: 2px 6px;
+  font-size: 8px !important;
+}
+
+html[data-text-scale="large"] .optimization-challenge-award,
+html[style*="font-size"] .optimization-challenge-award {
   display: none;
+}
+
+html[data-text-scale="large"] .optimization-challenge-card,
+html[style*="font-size"] .optimization-challenge-card {
+  gap: 2px;
+  padding: 4px 6px;
+}
+
+html[data-text-scale="large"] .optimization-challenge-progress,
+html[style*="font-size"] .optimization-challenge-progress {
+  height: 6px;
+}
+
+html[data-text-scale="large"] .optimization-challenge-meta,
+html[style*="font-size"] .optimization-challenge-meta,
+html[data-text-scale="large"] .optimization-challenge-reward,
+html[style*="font-size"] .optimization-challenge-reward {
+  font-size: 8px !important;
+  line-height: 1.15;
 }
 
 html[data-text-scale="large"] .optimization-challenge-card,
