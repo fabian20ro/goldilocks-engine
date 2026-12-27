@@ -44,7 +44,7 @@ export const DUEL_DEFINITIONS: readonly DuelDefinition[] = [
     rivalCosts: [0.065, 0.065, 0.065, 0.065, 0.065],
     failureDelaySeconds: [5, 5, 5.5, 5.5, 6],
     unlockWins: 0,
-    reward: "Rivalry insight · +1% player reliability prep",
+    reward: "Rivalry insight · +0.5% player reliability prep",
   },
   {
     id: "sana",
@@ -59,16 +59,19 @@ export const DUEL_DEFINITIONS: readonly DuelDefinition[] = [
     // Sana's final bracket is expensive to run. The rising operating cost is
     // part of the efficiency challenge: the rival gets better, but a lean,
     // reliable player build can still beat her net at level five.
-    rivalCosts: [0.12, 0.13, 0.14, 0.15, 0.245],
+    rivalCosts: [0.12, 0.13, 0.14, 0.26, 0.445],
     failureDelaySeconds: [2, 2, 2.25, 2.25, 2.5],
     unlockWins: 0,
-    reward: "Rivalry insight · +1% player reliability prep",
+    reward: "Rivalry insight · +0.5% player reliability prep",
   },
 ] as const;
 
 export const DUEL_STORAGE_KEY = "goldilocks-rival-duels-v1";
 export const DUEL_RACE_SECONDS = 7;
 export const DUEL_JOB_COUNT = 20;
+export const DUEL_REWARD_PER_CLEAR = 0.005;
+export const DUEL_REWARD_CAP = 0.05;
+export const DUEL_TOTAL_REWARDS = 10;
 
 const rivalIds: readonly DuelRivalId[] = ["oren", "sana"];
 const levels: readonly DuelLevel[] = [1, 2, 3, 4, 5];
@@ -246,6 +249,26 @@ function validTimeline(value: unknown): value is DuelTimelinePoint[] {
   });
 }
 
+function timelineMatchesTotals(
+  timeline: readonly DuelTimelinePoint[],
+  attempts: number,
+  successes: number,
+  duration: number,
+  gross: number,
+  cost: number,
+): boolean {
+  const last = timeline.at(-1);
+  return Boolean(
+    last &&
+      last.attempt === attempts &&
+      last.successes === successes &&
+      Math.abs(last.elapsedSeconds - duration) < 0.0001 &&
+      Math.abs(last.gross - gross) < 0.0001 &&
+      Math.abs(last.cost - cost) < 0.0001 &&
+      Math.abs(last.net - (gross - cost)) < 0.0001,
+  );
+}
+
 function validAttempt(value: unknown): value is DuelAttempt {
   if (typeof value !== "object" || value === null) return false;
   const attempt = value as DuelAttempt;
@@ -268,7 +291,7 @@ function validAttempt(value: unknown): value is DuelAttempt {
     attempt.rivalReliability <= 1 &&
     finite(attempt.playerPrepBonus) &&
     attempt.playerPrepBonus >= 0 &&
-    attempt.playerPrepBonus <= 0.1 &&
+    attempt.playerPrepBonus <= DUEL_REWARD_CAP &&
     finite(attempt.quote) &&
     attempt.quote >= 0 &&
     validConditions(attempt.conditions) &&
@@ -291,11 +314,48 @@ function validAttempt(value: unknown): value is DuelAttempt {
     typeof attempt.bottleneck === "string" &&
     attempt.bottleneck.length > 0 &&
     finite(attempt.startedAt) &&
-    (attempt.finishedAt === null || finite(attempt.finishedAt)) &&
+    (attempt.outcome === null
+      ? attempt.finishedAt === null
+      : finite(attempt.finishedAt)) &&
     (attempt.outcome === null ||
       attempt.outcome === "won" ||
       attempt.outcome === "lost" ||
-      attempt.outcome === "tied")
+      attempt.outcome === "tied") &&
+    timelineMatchesTotals(
+      attempt.playerTimeline,
+      attempt.playerAttempts,
+      attempt.playerSuccesses,
+      attempt.playerDuration,
+      attempt.playerGross,
+      attempt.playerCost,
+    ) &&
+    timelineMatchesTotals(
+      attempt.rivalTimeline,
+      attempt.rivalAttempts,
+      attempt.rivalSuccesses,
+      attempt.rivalDuration,
+      attempt.rivalGross,
+      attempt.rivalCost,
+    ) &&
+    (attempt.rival === "oren"
+      ? attempt.playerMetric === attempt.playerSuccesses &&
+        attempt.rivalMetric === attempt.rivalSuccesses
+      : Math.abs(
+          attempt.playerMetric - (attempt.playerGross - attempt.playerCost),
+        ) < 0.0001 &&
+        Math.abs(
+          attempt.rivalMetric - (attempt.rivalGross - attempt.rivalCost),
+        ) < 0.0001)
+  );
+}
+
+function validClearedLevels(value: unknown): value is DuelLevel[] {
+  if (!Array.isArray(value) || value.length > levels.length) return false;
+  const unique = Array.from(new Set(value as DuelLevel[])).sort(
+    (a, b) => a - b,
+  );
+  return unique.every(
+    (level, index) => levels.includes(level) && level === index + 1,
   );
 }
 
@@ -341,8 +401,8 @@ function validMemoryEnvelope(value: unknown): value is DuelMemory {
         nonNegativeInteger(memory.trophies?.[id]) &&
         memory.trophies[id] <= 5,
     ) &&
-    memory.clearedLevels.oren.every((level) => levels.includes(level)) &&
-    memory.clearedLevels.sana.every((level) => levels.includes(level))
+    validClearedLevels(memory.clearedLevels.oren) &&
+    validClearedLevels(memory.clearedLevels.sana)
   );
 }
 
@@ -364,6 +424,33 @@ function normalizedResults(results: readonly DuelResult[]): DuelResult[] {
   });
 }
 
+function validSavedActive(
+  active: unknown,
+  results: readonly DuelResult[],
+  clearedLevels: DuelMemory["clearedLevels"],
+): active is DuelAttempt {
+  if (!validAttempt(active)) return false;
+  if (active.outcome === null) return true;
+  if (
+    active.outcome === "won" &&
+    !clearedLevels[active.rival].includes(active.level)
+  )
+    return false;
+  const margin = round(duelMargin(active));
+  return results.some(
+    (result) =>
+      result.rival === active.rival &&
+      result.level === active.level &&
+      result.outcome === active.outcome &&
+      result.finishedAt === active.finishedAt &&
+      result.playerMetric === active.playerMetric &&
+      result.rivalMetric === active.rivalMetric &&
+      result.quote === active.quote &&
+      result.margin === margin &&
+      JSON.stringify(result.conditions) === JSON.stringify(active.conditions),
+  );
+}
+
 function normalizeLoadedMemory(parsed: DuelMemory): DuelMemory {
   const orenLevels = [...new Set(parsed.clearedLevels.oren)].sort(
     (a, b) => a - b,
@@ -376,15 +463,21 @@ function normalizeLoadedMemory(parsed: DuelMemory): DuelMemory {
   // hand-edited or interrupted local save.
   const wins = { oren: orenLevels.length, sana: sanaLevels.length };
   const trophies = { oren: orenLevels.length, sana: sanaLevels.length };
-  const rivalryPoints = Math.min(10, wins.oren + wins.sana);
+  const results = normalizedResults(parsed.results.filter(validResult)).slice(
+    -50,
+  );
+  const clearedLevels = { oren: orenLevels, sana: sanaLevels };
+  const rivalryPoints = Math.min(DUEL_TOTAL_REWARDS, wins.oren + wins.sana);
   return {
     version: 1,
     wins,
-    clearedLevels: { oren: orenLevels, sana: sanaLevels },
+    clearedLevels,
     trophies,
     rivalryPoints,
-    results: normalizedResults(parsed.results.filter(validResult)).slice(-50),
-    active: validAttempt(parsed.active) ? parsed.active : null,
+    results,
+    active: validSavedActive(parsed.active, results, clearedLevels)
+      ? parsed.active
+      : null,
   };
 }
 
@@ -613,7 +706,10 @@ export function startDuel(
   const quote = contest?.quote ?? projected.benchmark.quote;
   // Insight is an explicit player-side preparation perk. It never mutates the
   // rival's fixed rate, reliability, cost, quote, or locked condition sequence.
-  const playerPrepBonus = Math.min(0.05, memory.rivalryPoints * 0.01);
+  const playerPrepBonus = Math.min(
+    DUEL_REWARD_CAP,
+    memory.rivalryPoints * DUEL_REWARD_PER_CLEAR,
+  );
   const playerReliability = Math.min(
     0.999,
     metrics.reliability + playerPrepBonus,
@@ -804,7 +900,10 @@ export function finishDuel(memory: DuelMemory, now = Date.now()): DuelMemory {
       ...memory.trophies,
       [attempt.rival]: memory.trophies[attempt.rival] + (firstClear ? 1 : 0),
     },
-    rivalryPoints: Math.min(10, memory.rivalryPoints + (firstClear ? 1 : 0)),
+    rivalryPoints: Math.min(
+      DUEL_TOTAL_REWARDS,
+      memory.rivalryPoints + (firstClear ? 1 : 0),
+    ),
     results: [...memory.results, result].slice(-50),
   };
 }

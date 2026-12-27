@@ -4318,3 +4318,22 @@ false`, and hit-tests the 44px Info target; screenshots live under
 - **Replay boundary:** Rematch reuses the rounded persisted quote and exact
   twenty-condition sequence even after selecting another eligible build or
   returning from Build Lab.
+
+## D-179 — Rival Duels use an equipped player marker and a ten-clear reward ledger
+
+- **Supersession:** This decision updates the D-177 reward amount from one
+  percentage point per clear to the bounded half-point ledger below; its
+  fairness and player-side-only constraints remain in force.
+- **Identity boundary:** The player race lane uses the equipped-rig semantic
+  glyph and accessible label `Your equipped rig`; rival lanes continue to use
+  their cast portraits, so the two sides are never represented by the same
+  Oren portrait.
+- **Reward boundary:** Every one of the ten first clears grants +0.5 percentage
+  points of player reliability preparation. The global ledger caps at +5% only
+  after all ten clears; rematches never grant another point and the prep board
+  says `Already cleared` for a cleared level.
+- **Save boundary:** Cleared levels are accepted only as a contiguous prefix
+  after duplicate normalization; gaps or invalid levels reset the duel record.
+  A finished active attempt must match a persisted result, its locked contest,
+  metrics, and timeline totals. A fake or orphaned completion is discarded,
+  while an unfinished valid race may still resume.

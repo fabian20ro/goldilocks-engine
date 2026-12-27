@@ -269,6 +269,7 @@ describe("rival duels", () => {
     expect(prepared.memory.active?.playerPrepBonus).toBeGreaterThan(
       plain.memory.active?.playerPrepBonus ?? 0,
     );
+    expect(prepared.memory.active?.playerPrepBonus).toBe(0.025);
     expect(prepared.memory.active?.rivalTimeline).toEqual(
       plain.memory.active?.rivalTimeline,
     );
@@ -342,6 +343,41 @@ describe("rival duels", () => {
         }),
       );
       expect(loadDuelMemory()).toEqual(createInitialDuelMemory());
+
+      storage.setItem("goldilocks-rival-duels-v1", JSON.stringify(finished));
+      expect(loadDuelMemory().active?.outcome).toBe("won");
+
+      storage.setItem(
+        "goldilocks-rival-duels-v1",
+        JSON.stringify({
+          version: 1,
+          wins: { oren: 2, sana: 0 },
+          clearedLevels: { oren: [1, 3], sana: [] },
+          trophies: { oren: 2, sana: 0 },
+          rivalryPoints: 2,
+          results: [],
+          active: null,
+        }),
+      );
+      expect(loadDuelMemory()).toEqual(createInitialDuelMemory());
+
+      storage.setItem(
+        "goldilocks-rival-duels-v1",
+        JSON.stringify({
+          version: 1,
+          wins: { oren: 1, sana: 0 },
+          clearedLevels: { oren: [1], sana: [] },
+          trophies: { oren: 1, sana: 0 },
+          rivalryPoints: 1,
+          results: [],
+          active: {
+            ...original,
+            finishedAt: 8000,
+            outcome: "won",
+          },
+        }),
+      );
+      expect(loadDuelMemory().active).toBeNull();
     } finally {
       vi.unstubAllGlobals();
     }

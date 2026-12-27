@@ -1,6 +1,6 @@
 # Candidate handoff — Round 252 Rival Duels follow-up
 
-Implementation base: `ce3931233068b40178abe5c75120941d95f1b03c`.
+Implementation base: `09b9e96b2bd392fd3ef8f3434f880ad98e661d53`.
 Candidate SHA is returned separately after commit. Independent Verifier review
 and publication remain pending.
 
@@ -14,16 +14,20 @@ and publication remain pending.
 - Rival rate, reliability, cost, and failure delay are independent fixed
   per-level configurations. Build changes alter only the player lane; rival
   timeline, quote, and conditions stay unchanged.
-- Race animation reads cumulative persisted lane timelines. Results show
+- Race animation reads cumulative persisted lane timelines. The player lane
+  uses the equipped-rig marker while each rival lane shows its cast portrait.
+  Results show
   success/attempt counts or signed net, explicit margin/tie handling, and the
-  current bottleneck. Each lane now has a cast portrait, large live score, and
-  visually expanding cumulative meter.
+  current bottleneck, with large live scores and visually expanding cumulative
+  meters.
 - Duel prep now selects the real current build, owned Build Lab preset, or
   valid historical duel build. A loss offers Tune build in Build Lab; the
   Inspect Build Lab page has an explicit Return to Rival Duels action.
-- First-clear Insight is an explicit, bounded player reliability preparation
-  bonus; it never weakens the rival. Saved old trophy/history records survive,
-  while old or malformed active races are discarded rather than reconstructed.
+- Each of the ten first-clear trophies grants +0.5 percentage points of
+  explicit player reliability preparation, capped at +5% only after all ten;
+  rematches say `Already cleared` and never grant another point. The bonus
+  never weakens the rival. Saved old trophy/history records survive, while old
+  or malformed active races are discarded rather than reconstructed.
 - At normal and explicit 200% root text, Rival Duels remains a compact fixed
   deck: both rivals, all level controls, build selection, Start, Tune, and
   result actions stay visible and center-hit-testable. Explanatory copy is
@@ -32,8 +36,9 @@ and publication remain pending.
 - The five levels for each rival are proven by sequential actual wins. Sana's
   final two levels use a legal owned efficiency build; her level-five target is
   attainable but no longer an identical easy clear. Duplicate cleared levels
-  normalize to one trophy, invalid counters fail closed, and the UI explicitly
-  shows the +5% prep cap after all ten first clears.
+  normalize to one trophy; gaps, invalid counters, and orphaned finished
+  attempts fail closed. The UI explicitly shows the +5% prep cap after all ten
+  first clears.
 
 ## Plan requirements covered
 
@@ -48,7 +53,8 @@ and publication remain pending.
   reload/offline/non-mutating lifecycle. Unit coverage proves all ten levels
   are sequential actual wins with eligible builds, and both Oren and Sana
   demonstrate loss → changed build → win while their opponent lane remains
-  fixed.
+  fixed; malformed storage covers duplicate normalization, non-contiguous
+  levels, and fake finished-active rejection.
 
 ## Verifier findings resolved
 
@@ -61,8 +67,9 @@ and publication remain pending.
   Lab return navigation.
 - Added fixed-deck 200% text containment, portrait-led race lanes, control
   rectangle/center hit tests, sequential ten-win balance evidence, exact
-  rounded rematch replay, duplicate trophy normalization, and capped reward
-  copy.
+  rounded rematch replay, duplicate trophy normalization, contiguous-level
+  validation, fake completion rejection, distinct player/rival identity, and
+  capped reward copy.
 
 ## Setup, startup, and verification commands
 
@@ -84,6 +91,7 @@ Playwright uses pinned `@playwright/test` and the ignored repository-local
 
 - `output/playwright/round-252-duels/entry-393.png`
 - `output/playwright/round-252-duels/race-393.png`
+- `output/playwright/round-252-duels/sana-race-393.png`
 - `output/playwright/round-252-duels/result-393.png`
 - `output/playwright/round-252-duels/large-393.png`
 
@@ -91,22 +99,29 @@ Playwright uses pinned `@playwright/test` and the ignored repository-local
 
 - focused unit — **7 passed** (`src/ui/rivalDuels.test.ts`), including ten
   sequential actual wins, Sana's legal level-five build, rounded rematch
-  replay, and duplicate/invalid trophy recovery.
+  replay, duplicate/invalid trophy recovery, contiguous-level rejection, and
+  valid-finished versus orphaned-active persistence.
 - typecheck — passed.
 - lint — passed.
 - `npm run format:check` — passed.
 - `PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e --
-tests/e2e/round-252-rival-duels.spec.ts --workers=1` — **10 passed**:
-  entry/race/result,
+tests/e2e/round-252-rival-duels.spec.ts --workers=1` — **11 passed**:
+  entry/race/result with equipped-rig and Oren portrait assertions, Sana race
+  portrait capture, and
   rematch/reload, preset selection plus Build Lab return after loss,
   malformed memory, offline resume, capped reward copy, 320px reduced
   motion/clipping, full 320/393px 200% control rectangle/center hit testing,
   and exact rematch after changing builds.
-- retained Career browser lane — **17 passed**.
-- retained Build Lab browser lane — **4 passed**.
-- screenshots inspected from all four paths above; race capture shows
-  portrait-led cumulative 3-vs-2 job progress, and the 200% capture keeps the
-  full Rival Duels board and result controls in frame.
+  The first sandbox launch could not bind loopback (`EPERM`); the same command
+  reran with approved loopback access and passed.
+- retained Career + Build Lab browser lane — **20 passed, 1 transient timeout**;
+  the unrelated Career Worker persistence test was rerun in isolation and
+  passed (**1 passed**).
+  Rerun command: `PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/career.spec.ts -g "visibly holds a failed Career save" --workers=1`.
+- screenshots inspected from all five paths above; Oren and Sana race captures
+  show the equipped-rig player marker against the correct rival portrait, and
+  the 200% capture keeps the full Rival Duels board and result controls in
+  frame.
 
 ## Important architectural decisions
 
@@ -117,8 +132,8 @@ tests/e2e/round-252-rival-duels.spec.ts --workers=1` — **10 passed**:
   sequence rather than recalculating a rival. Sana net is intentionally signed.
 - `duelBuildCandidates` deduplicates current, presets, and valid result builds;
   Build Lab navigation is an explicit return path, not a new primary tab.
-- See D-177 in `.agent/DECISIONS.md` for the fairness, reward, prep, and save
-  boundaries.
+- See D-177–D-179 in `.agent/DECISIONS.md` for the fairness, reward, identity,
+  prep, and save boundaries.
 
 ## Known limitations and risks
 

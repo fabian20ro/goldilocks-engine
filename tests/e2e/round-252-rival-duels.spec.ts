@@ -66,6 +66,13 @@ test("starts a deterministic Oren race without touching the live simulation", as
   await panel.getByTestId("duel-start").click();
   await expect(panel.getByTestId("duel-race")).toBeVisible();
   await expect(panel.getByTestId("duel-race")).toContainText("Same workload");
+  await expect(panel.getByTestId("duel-player-avatar")).toHaveAttribute(
+    "aria-label",
+    "Your equipped rig",
+  );
+  await expect(
+    panel.locator(".rival-duel-lane.rival .relationship-portrait"),
+  ).toHaveAttribute("aria-label", "Oren Vale portrait");
   await expect(
     panel.getByTestId("duel-race").locator(".rival-duel-meter"),
   ).toHaveCount(2);
@@ -133,6 +140,7 @@ test("keeps a cleared trophy and opens the next level after a rematch result", a
   await expect(panel.getByTestId("duel-result")).toBeVisible({ timeout: 3000 });
   await panel.getByTestId("duel-rematch").click();
   await expect(panel.getByTestId("duel-start")).toBeVisible();
+  await expect(panel).toContainText("Already cleared");
   await expect(page.getByTestId("duel-trophy-count")).toContainText("troph");
   await page.reload();
   await page.getByRole("button", { name: "Career", exact: true }).click();
@@ -141,6 +149,29 @@ test("keeps a cleared trophy and opens the next level after a rematch result", a
   await expect(page.getByTestId("duel-trophy-count")).toContainText(
     "1 insight",
   );
+});
+
+test("renders Sana with the equipped rig in a distinct race lane", async ({
+  page,
+}) => {
+  await seed(page);
+  await openDuels(page);
+  const panel = page.getByTestId("rival-duels-panel");
+  await panel.getByTestId("duel-rival-sana").click();
+  await panel.getByTestId("duel-start").click();
+  await expect(panel.getByTestId("duel-race")).toBeVisible();
+  await page.waitForTimeout(450);
+  await expect(panel.getByTestId("duel-player-avatar")).toBeVisible();
+  await expect(
+    panel.locator(".rival-duel-lane.rival .relationship-portrait"),
+  ).toHaveAttribute("aria-label", "Sana Reyes portrait");
+  await test.info().attach("rival-duel-sana-race-393", {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
+  await page.screenshot({
+    path: "output/playwright/round-252-duels/sana-race-393.png",
+  });
 });
 
 test("shows the permanent reward cap after both five-level series", async ({

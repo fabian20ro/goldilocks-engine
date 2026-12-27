@@ -6,9 +6,13 @@ import {
 } from "../simulation/catalog";
 import type { SimulationState } from "../simulation/types";
 import { RelationshipPortrait } from "./relationshipIllustrations";
+import { DecorativeGlyph, glyphs } from "./glyphs";
 import {
   DUEL_DEFINITIONS,
   DUEL_RACE_SECONDS,
+  DUEL_REWARD_CAP,
+  DUEL_REWARD_PER_CLEAR,
+  DUEL_TOTAL_REWARDS,
   duelDefinition,
   duelDisplayMetric,
   duelMargin,
@@ -218,13 +222,18 @@ export function RivalDuelsPanel({
     duelUnlocked(memory, selectedRival, selectedLevel) &&
     selectedBenchmark.eligible;
   const currentTrophy = memory.trophies[selectedRival];
-  const prepPercent = Math.min(5, memory.rivalryPoints);
-  const rewardCopy =
-    currentTrophy >= 5
-      ? memory.rivalryPoints >= 10
-        ? "All 10 trophies claimed · reliability prep capped at +5%"
-        : `Series complete · reliability prep remains +${prepPercent}%`
-      : `First clear · +1% player reliability prep · ${currentTrophy}/5 trophies`;
+  const selectedIsCleared =
+    memory.clearedLevels[selectedRival].includes(selectedLevel);
+  const prepPercent =
+    Math.min(DUEL_REWARD_CAP, memory.rivalryPoints * DUEL_REWARD_PER_CLEAR) *
+    100;
+  const rewardCopy = selectedIsCleared
+    ? memory.rivalryPoints >= DUEL_TOTAL_REWARDS
+      ? `Already cleared · all 10 trophies claimed · reliability prep capped at +${DUEL_REWARD_CAP * 100}%`
+      : `Already cleared · reliability prep +${prepPercent.toFixed(1)}% · ${memory.rivalryPoints}/10 trophies`
+    : memory.rivalryPoints >= DUEL_TOTAL_REWARDS
+      ? `All 10 trophies claimed · reliability prep capped at +${DUEL_REWARD_CAP * 100}%`
+      : `First clear · +0.5% reliability prep · ${memory.rivalryPoints}/10 trophies`;
   const currentBuild =
     selectedBuild?.build ?? selectedBenchmark.benchmark.build;
   const runtimeModule = currentBuild?.slots.find(
@@ -335,11 +344,14 @@ export function RivalDuelsPanel({
             </strong>
           </div>
           <div className="rival-duel-lane">
-            <RelationshipPortrait
-              id="oren-rival"
-              size="compact"
-              expression="focused"
-            />
+            <span
+              className="rival-duel-player-avatar"
+              role="img"
+              aria-label="Your equipped rig"
+              data-testid="duel-player-avatar"
+            >
+              <DecorativeGlyph>{glyphs.equipment.rig}</DecorativeGlyph>
+            </span>
             <div className="rival-duel-lane-body">
               <div className="rival-duel-lane-topline">
                 <span>You</span>

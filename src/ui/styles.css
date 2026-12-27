@@ -10634,6 +10634,23 @@ html[style*="font-size"] .build-benchmark-footnote {
   font-size: 0.64rem;
 }
 
+.rival-duel-player-avatar {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  border: 1px solid var(--cyan);
+  border-radius: 0.6rem;
+  background: linear-gradient(145deg, #19374a, #102236);
+  color: var(--cyan);
+  box-shadow: inset 0 0 0 2px #8bc9d91a;
+}
+
+.rival-duel-player-avatar > .semantic-glyph {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
 .rival-duel-lane.rival {
   color: #e8ad83;
   background: #2a1e2b;
@@ -36262,6 +36279,12 @@ html[style*="font-size"]
 :is(html[data-text-scale="large"], html[style*="font-size"])
   .rival-duel-lane
   .relationship-portrait {
+  width: 46px;
+  height: 46px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-player-avatar {
   width: 46px;
   height: 46px;
 }
