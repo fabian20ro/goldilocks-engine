@@ -4179,3 +4179,9 @@ This decision supersedes D-162's unknown-content fallback clause.
   fixed-dialog bounds, 44px hit testing, 200% row fit, real uninstalled rig
   and module cards, Speed Demon advice, settled Jobs progress, and explicit
   next-goal acceptance. Guidance checks do not call `scrollIntoView`.
+- **Speed recommendation boundary:** Speed Demon recommendations reject any
+  projected gain below `+0.1/m`, so rounded `+0.0/m` purchases never appear.
+  The current valid free compute-budget step is evaluated first and wins when
+  it supplies a material or target-crossing gain; otherwise the guidance names
+  a material rig/module save target or truthfully says to keep the current
+  build and settle measured work.

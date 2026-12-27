@@ -1,6 +1,6 @@
 # Candidate handoff — Round 248 follow-up: metric-first guidance closure
 
-Implementation base: `deb406fd83350ad6a626a84e5182c1857de22535`. Candidate SHA
+Implementation base: `8c261e6c39a748f0a3ce785b7e967767f121bc81`. Candidate SHA
 is returned separately after commit. Independent Verifier review and publication
 remain pending.
 
@@ -34,6 +34,12 @@ threshold result`), puts the challenge-fit section first in Compare, and
   recommendation in a fixed, non-clipped dialog with observed/configuration
   provenance. Build Lab controls are short and legible: `Hints on/off`,
   `Track`, `Track next`, `Jobs`, `Build`, `Upgrades`, and `Inspect`.
+- Corrected Speed Demon advice to reject projected gains below `+0.1/m`, which
+  prevents rounded `+0.0/m` purchase recommendations. It evaluates valid free
+  compute-budget steps first (the seeded case now recommends 85% for +0.3/m),
+  then material upgrades/save targets, otherwise gives an honest measured-work
+  next step. Updated the real Speed Demon screenshot and exact unit/browser
+  assertions.
 - Corrected Minimalist to count catalog slot types (`findSlot(...).type ===
 "process"`), Speed Demon to show observed successful rate separately from
   attempts/forecast, and reliability guidance to avoid a 99.9% prerequisite or
@@ -72,6 +78,8 @@ npm run lint
 npm run format:check
 npx vitest run --coverage=false src/ui/challengeTracking.test.ts src/ui/pipelineExperience.test.ts src/simulation/optimizationChallenges.test.ts
 E2E_PORT=4174 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-248-challenge-tracking.spec.ts
+E2E_PORT=4176 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-248-challenge-tracking.spec.ts --workers=1
+E2E_PORT=4177 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-248-challenge-tracking.spec.ts tests/e2e/round-245-optimization-challenges.spec.ts tests/e2e/round-243-build-optimization.spec.ts tests/e2e/round-217-pipeline-impact.spec.ts tests/e2e/round-232-economy-layout.spec.ts tests/e2e/compact-surfaces.spec.ts --workers=1
 E2E_PORT=5521 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-248-challenge-tracking.spec.ts tests/e2e/round-245-optimization-challenges.spec.ts tests/e2e/round-232-economy-layout.spec.ts tests/e2e/compact-surfaces.spec.ts --workers=1
 E2E_PORT=4175 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-248-challenge-tracking.spec.ts tests/e2e/round-245-optimization-challenges.spec.ts tests/e2e/round-243-build-optimization.spec.ts tests/e2e/round-217-pipeline-impact.spec.ts tests/e2e/round-232-economy-layout.spec.ts tests/e2e/compact-surfaces.spec.ts --workers=1
 E2E_PORT=5517 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-248-challenge-tracking.spec.ts tests/e2e/round-245-optimization-challenges.spec.ts tests/e2e/round-243-build-optimization.spec.ts tests/e2e/verifier-round-241-adversarial.spec.ts tests/e2e/round-218-fixed-deck.spec.ts tests/e2e/round-232-economy-layout.spec.ts tests/e2e/round-233-economy-layout.spec.ts tests/e2e/round-217-pipeline-impact.spec.ts tests/e2e/command-deck.spec.ts tests/e2e/compact-surfaces.spec.ts --workers=1
@@ -80,7 +88,7 @@ git diff --check
 
 `./scripts/setup` pins dependencies and keeps npm/Playwright caches under the
 ignored repository `.cache/` directory. Focused unit, typecheck, lint, and
-format checks completed successfully. The follow-up unit lane passed 45/45 and
+format checks completed successfully. The follow-up unit lane passed 46/46 and
 the focused browser lane passed 6/6 after the final impact-width and no-scroll
 guidance fixes. The impacted combined browser lane passed 39/39, including the
 12/12 compact fixed-deck cases. Browser evidence inspected from:
@@ -114,6 +122,9 @@ guidance fixes. The impacted combined browser lane passed 39/39, including the
   screen-info affordance instead of adding a third fixed target to its already
   full catalogue deck; Build and Jobs retain the compact recommendation Info
   target where the live guidance is surfaced.
+- Speed Demon does not advertise negligible gains. The recommendation engine
+  uses a material `+0.1/m` floor, target-crossing priority, and free allocation
+  tuning before purchase guidance.
 - After any medal, next-goal selection is opt-in. When the current challenge is
   pinned, `Unpin challenge` remains available beside a separate `Track next`
   action; the recommendations switch controls both recommendation text and

@@ -296,6 +296,33 @@ describe("challenge tracking", () => {
     expect(recommendation?.actionTab).toBe("jobs");
   });
 
+  it("rejects rounded-zero Speed Demon purchases and prefers a material free tune", () => {
+    const base = createInitialState(255);
+    const state = {
+      ...base,
+      resources: { ...base.resources, money: 20 },
+    };
+    const recommendation = recommendChallenge(
+      state,
+      createInitialOptimizationChallenges(),
+      "speed-demon",
+    );
+    expect(recommendation?.headline).toBe("Tune compute budget to 85%");
+    expect(recommendation?.detail).toContain("+0.3/m");
+    expect(recommendation?.detail).toContain("no purchase");
+    expect(recommendation?.detail).not.toContain("Precision Cleaner");
+    expect(recommendation?.detail).not.toContain("+0.0/m");
+
+    const tuned = { ...state, computeAllocation: 85 };
+    const tunedRecommendation = recommendChallenge(
+      tuned,
+      createInitialOptimizationChallenges(),
+      "speed-demon",
+    );
+    expect(tunedRecommendation?.detail).not.toContain("+0.0/m");
+    expect(tunedRecommendation?.detail).not.toContain("Precision Cleaner");
+  });
+
   it("uses catalog process slot types for Minimalist and keeps reliability observational", () => {
     const state = {
       ...createInitialState(254),

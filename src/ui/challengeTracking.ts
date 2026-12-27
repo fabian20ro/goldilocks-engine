@@ -154,6 +154,7 @@ export interface SpeedObservation {
 }
 
 const SPEED_THRESHOLD = 15;
+const SPEED_MATERIAL_GAIN = 0.1;
 
 /**
  * Uses the same three-entry evidence window as the settlement scorer. The
@@ -203,18 +204,64 @@ interface UpgradeHint {
   id: string;
   name: string;
   price: number;
-  availability: "available" | "activation";
+  availability: ChallengeUpgradeImpact["availability"];
   gain: number;
+  projectedRate: number;
+  crossesTarget: boolean;
 }
 
-function bestSpeedUpgradeHint(state: SimulationState): UpgradeHint | null {
+interface SpeedAllocationHint {
+  percent: number;
+  gain: number;
+  projectedRate: number;
+  crossesTarget: boolean;
+}
+
+function bestSpeedAllocationHint(
+  state: SimulationState,
+): SpeedAllocationHint | null {
+  const before = calculateMetrics(state);
+  const beforeRate = before.throughputPerMinute * before.reliability;
+  const quote = getWorkloadQuote(state, state.workloadId);
+  const candidates: SpeedAllocationHint[] = [];
+  for (let percent = 25; percent <= 100; percent += 5) {
+    if (percent === state.computeAllocation) continue;
+    const projected = calculateMetrics({
+      ...state,
+      computeAllocation: percent,
+    });
+    const projectedOffer = estimateWorkloadOffer(projected, quote);
+    if (projectedOffer.guaranteedFailure) continue;
+    const projectedRate = projected.throughputPerMinute * projected.reliability;
+    const gain = projectedRate - beforeRate;
+    if (gain < SPEED_MATERIAL_GAIN) continue;
+    candidates.push({
+      percent,
+      gain,
+      projectedRate,
+      crossesTarget:
+        beforeRate < SPEED_THRESHOLD && projectedRate >= SPEED_THRESHOLD,
+    });
+  }
+  candidates.sort(
+    (left, right) =>
+      Number(right.crossesTarget) - Number(left.crossesTarget) ||
+      right.gain - left.gain,
+  );
+  return candidates[0] ?? null;
+}
+
+function bestSpeedUpgradeHint(
+  state: SimulationState,
+  includeUnavailable = false,
+): UpgradeHint | null {
   const before = calculateMetrics(state);
   const beforeRate = before.throughputPerMinute * before.reliability;
   const candidates = [
     ...hardware.map((item) => ({ kind: "hardware" as const, item })),
     ...modules.map((item) => ({ kind: "module" as const, item })),
   ]
-    .map(({ kind, item }) => {
+    .map(({ kind, item }): UpgradeHint | null => {
       if (
         (kind === "hardware" && item.id === state.hardwareId) ||
         (kind === "module" &&
@@ -222,7 +269,13 @@ function bestSpeedUpgradeHint(state: SimulationState): UpgradeHint | null {
       )
         return null;
       const availability = challengeUpgradeAvailability(state, kind, item.id);
-      if (availability !== "available" && availability !== "activation")
+      if (availability === "installed" || availability === "unavailable")
+        return null;
+      if (
+        !includeUnavailable &&
+        availability !== "available" &&
+        availability !== "activation"
+      )
         return null;
       const candidate = candidateBuildForUpgrade(state, kind, item.id);
       const changed =
@@ -243,7 +296,9 @@ function bestSpeedUpgradeHint(state: SimulationState): UpgradeHint | null {
       if (projectedOffer.guaranteedFailure) return null;
       const gain =
         projected.throughputPerMinute * projected.reliability - beforeRate;
-      if (gain <= 0) return null;
+      if (gain < SPEED_MATERIAL_GAIN) return null;
+      const projectedRate =
+        projected.throughputPerMinute * projected.reliability;
       return {
         kind,
         id: item.id,
@@ -251,10 +306,17 @@ function bestSpeedUpgradeHint(state: SimulationState): UpgradeHint | null {
         price: item.purchaseCost,
         availability,
         gain,
+        projectedRate,
+        crossesTarget:
+          beforeRate < SPEED_THRESHOLD && projectedRate >= SPEED_THRESHOLD,
       };
     })
     .filter((item): item is UpgradeHint => item !== null)
-    .sort((left, right) => right.gain - left.gain);
+    .sort(
+      (left, right) =>
+        Number(right.crossesTarget) - Number(left.crossesTarget) ||
+        right.gain - left.gain,
+    );
   return candidates[0] ?? null;
 }
 
@@ -378,13 +440,40 @@ function recommendationFor(
         actionTab = "jobs";
         confidence = "observed";
       } else {
-        const hint = bestSpeedUpgradeHint(state);
-        headline = hint ? `Try ${hint.name}` : "Raise the delivery rate";
-        detail = hint
-          ? `Observed successful rate ${observed}; attempt rate ${attempts}; modeled expected successful rate ${expected}, ${Math.max(0, SPEED_THRESHOLD - speed.expectedSuccessfulRate).toFixed(1)}/m below target. ${hint.name} projects +${hint.gain.toFixed(1)}/m for ${hint.price === 0 ? "no purchase cost" : `$${hint.price}`} (${hint.availability}); buy/equip remains explicit.`
-          : `Observed successful rate ${observed}; attempt rate ${attempts}; modeled expected successful rate ${expected}. Raise allocation or choose a compatible upgrade, then settle a real window.`;
-        actionLabel = hint ? "Compare upgrades" : "Open Build";
-        actionTab = hint ? "upgrades" : "build";
+        const allocationHint = bestSpeedAllocationHint(state);
+        const affordableHint = allocationHint
+          ? null
+          : bestSpeedUpgradeHint(state);
+        const hint =
+          allocationHint || affordableHint
+            ? null
+            : bestSpeedUpgradeHint(state, true);
+        const gap = Math.max(
+          0,
+          SPEED_THRESHOLD - speed.expectedSuccessfulRate,
+        ).toFixed(1);
+        if (allocationHint) {
+          headline = `Tune compute budget to ${allocationHint.percent}%`;
+          detail = `Observed successful rate ${observed}; attempt rate ${attempts}; modeled expected successful rate ${expected}, ${gap}/m below target. ${allocationHint.percent}% projects ${allocationHint.projectedRate.toFixed(1)}/m (+${allocationHint.gain.toFixed(1)}/m) with no purchase. Set the slider in Jobs, then settle a real window.`;
+          actionLabel = "Open Jobs";
+          actionTab = "jobs";
+        } else if (affordableHint || hint) {
+          const upgrade = affordableHint ?? hint!;
+          const future =
+            upgrade.availability !== "available" &&
+            upgrade.availability !== "activation";
+          headline = future
+            ? `Save for ${upgrade.name}`
+            : `Try ${upgrade.name}`;
+          detail = `Observed successful rate ${observed}; attempt rate ${attempts}; modeled expected successful rate ${expected}, ${gap}/m below target. ${upgrade.name} projects ${upgrade.projectedRate.toFixed(1)}/m (+${upgrade.gain.toFixed(1)}/m) for ${upgrade.price === 0 ? "no purchase cost" : `$${upgrade.price}`} (${upgrade.availability}); buy/equip remains explicit.`;
+          actionLabel = "Compare upgrades";
+          actionTab = "upgrades";
+        } else {
+          headline = "Keep the current build";
+          detail = `Observed successful rate ${observed}; attempt rate ${attempts}; modeled expected successful rate ${expected}, ${gap}/m below target. No current allocation or rig/module change gives a material rate gain; settle a real window and keep purchases explicit.`;
+          actionLabel = "Queue measured job";
+          actionTab = "jobs";
+        }
         confidence = "configuration";
       }
       break;

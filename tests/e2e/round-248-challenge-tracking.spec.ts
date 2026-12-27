@@ -447,7 +447,10 @@ test("opens full Speed Demon advice without scrolling the live deck", async ({
   expect(infoGeometry.hitInside).toBe(true);
   await info.click();
   const guidance = page.getByTestId("challenge-tracker-guidance");
-  await expect(guidance).toContainText("Try Precision Cleaner");
+  await expect(guidance).toContainText("Tune compute budget to 85%");
+  await expect(guidance).toContainText("+0.3/m");
+  await expect(guidance).toContainText("no purchase");
+  await expect(guidance).not.toContainText("Precision Cleaner");
   await expect(guidance).toContainText("Observed successful rate");
   const guidanceGeometry = await guidance.evaluate((element) => {
     const rect = element.getBoundingClientRect();
