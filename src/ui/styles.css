@@ -35428,18 +35428,18 @@ html[style*="font-size"]
   }
 }
 
-/* When a challenge is pinned, put a real comparison card before the owned
- * shelf. The equipped card remains available in Compare, but the first swipe
- * now answers "what changes?" instead of repeating the installed baseline. */
+/* Put the actionable comparison shelf before the owned baseline. This is the
+ * first fixed-deck card even before a challenge is pinned, so the impact and
+ * purchase target stay reachable without a horizontal swipe. */
 @media (max-width: 31rem) and (max-height: 48rem) {
   .upgrades-content
-    .upgrade-inventory-sections:has(.challenge-upgrade-impact)
+    .upgrade-inventory-sections
     > .upgrade-inventory-section.available {
     order: -3;
   }
 
   .upgrades-content
-    .upgrade-inventory-sections:has(.challenge-upgrade-impact)
+    .upgrade-inventory-sections
     > .upgrade-inventory-section.owned {
     order: -2;
   }

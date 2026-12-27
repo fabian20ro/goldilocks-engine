@@ -172,7 +172,7 @@ export function speedObservation(state: SimulationState): SpeedObservation {
         .slice(-3)
     : [];
   const successes = entries.filter((entry) => entry.success).length;
-  const first = entries[0];
+  const first = entries.find((entry) => entry.success);
   const last = entries.at(-1);
   if (!first || !last || entries.length < 2 || last.tick <= first.tick) {
     return {
@@ -392,6 +392,14 @@ function recommendationFor(
   let actionLabel = "Queue a measured job";
   let actionTab: ChallengeRecommendation["actionTab"] = "jobs";
   let confidence: ChallengeRecommendation["confidence"] = "observed";
+  const markCapacityBlocked = () => {
+    headline = "Clear the capacity blocker";
+    detail =
+      "This build cannot settle the selected workload safely yet. Reduce memory pressure or add the missing model stage in Build before counting progress.";
+    actionLabel = "Open Build";
+    actionTab = "build";
+    confidence = "configuration";
+  };
 
   switch (id) {
     case "green-computing":
@@ -402,12 +410,7 @@ function recommendationFor(
         actionTab = "build";
         confidence = "configuration";
       } else if (offer.guaranteedFailure) {
-        headline = "Clear the capacity blocker";
-        detail =
-          "This build cannot settle the selected workload safely yet. Reduce memory pressure or add the missing model stage in Build before counting a low-power job.";
-        actionLabel = "Open Build";
-        actionTab = "build";
-        confidence = "configuration";
+        markCapacityBlocked();
       } else {
         headline = "Settle profitable work under 60 W";
         detail = `${challenge.remaining} profitable low-power job${challenge.remaining === 1 ? "" : "s"} remain. The live offer is ready to observe.`;
@@ -492,7 +495,9 @@ function recommendationFor(
       }
       break;
     case "budget-genius":
-      if (hardware && hardware.purchaseCost > 50) {
+      if (offer.guaranteedFailure) {
+        markCapacityBlocked();
+      } else if (hardware && hardware.purchaseCost > 50) {
         headline = "Switch to a budget rig";
         detail = `${hardware.name} costs ${hardware.purchaseCost} at purchase. Equip an owned rig at $50 or less to qualify new profitable jobs.`;
         actionLabel = "Open Upgrades";
@@ -510,6 +515,10 @@ function recommendationFor(
           "Minimalist only advances on profitable Long Document settlements with three or fewer process modules.";
         actionLabel = "Open Jobs";
         actionTab = "jobs";
+      } else if (offer.guaranteedFailure) {
+        const processModules = processModuleCount(currentBuildSnapshot(state));
+        markCapacityBlocked();
+        detail = `${processModules} process modules are installed. This Long Document cannot settle safely yet; reduce memory pressure or add the missing model stage in Build before counting progress.`;
       } else {
         const processModules = processModuleCount(currentBuildSnapshot(state));
         headline =
@@ -524,19 +533,23 @@ function recommendationFor(
       }
       break;
     case "heavy-lifter":
-      headline =
-        state.workloadId === "long-document"
-          ? "Repeat the profitable heavy workload"
-          : "Switch to Long Document";
-      detail =
-        state.workloadId === "long-document"
-          ? `${challenge.remaining} profitable Long Document job${challenge.remaining === 1 ? "" : "s"} remain.`
-          : "Heavy Lifter only advances on profitable Long Document settlements.";
-      actionLabel =
-        state.workloadId === "long-document"
-          ? "Queue Long Document"
-          : "Open Jobs";
-      actionTab = "jobs";
+      if (state.workloadId === "long-document" && offer.guaranteedFailure) {
+        markCapacityBlocked();
+      } else {
+        headline =
+          state.workloadId === "long-document"
+            ? "Repeat the profitable heavy workload"
+            : "Switch to Long Document";
+        detail =
+          state.workloadId === "long-document"
+            ? `${challenge.remaining} profitable Long Document job${challenge.remaining === 1 ? "" : "s"} remain.`
+            : "Heavy Lifter only advances on profitable Long Document settlements.";
+        actionLabel =
+          state.workloadId === "long-document"
+            ? "Queue Long Document"
+            : "Open Jobs";
+        actionTab = "jobs";
+      }
       break;
     case "workload-tour": {
       const unlocked = state.unlockedWorkloadIds.filter(
@@ -552,7 +565,9 @@ function recommendationFor(
       break;
     }
     case "low-waste":
-      if (offer.expectedGrossPayout > 0) {
+      if (offer.guaranteedFailure) {
+        markCapacityBlocked();
+      } else if (offer.expectedGrossPayout > 0) {
         const waste = 1 - offer.expectedNet / offer.expectedGrossPayout;
         headline =
           waste <= 0.35

@@ -1,3 +1,102 @@
+# Candidate handoff — Round 249 verifier-finding repair
+
+Implementation base: `2d02a352d79b885a2f798ef52f91a95562a24a55`. Candidate SHA
+is returned separately after commit. Independent Verifier review and publication
+remain pending.
+
+## Implemented behavior summary
+
+- Speed Demon evidence now anchors elapsed time at the first successful delivery
+  in the retained three-entry window. Attempts, successes, observed successful
+  rate, and modeled rate remain separate; a leading failure cannot inflate the
+  observed rate.
+- Recommendations now share the engine's `guaranteedFailure` truth for budget,
+  Minimalist, Heavy Lifter, and Low Waste. Impossible Long Document work routes
+  to Build with a capacity blocker and never calls the work profitable or sends
+  the player to Jobs. Minimalist still reports catalog-derived process count.
+- Challenge guidance closes from the keyboard with Escape after Info is opened;
+  the listener is mounted only while the fixed dialog is open.
+- The mobile fixed-deck upgrade catalogue consistently orders the available
+  comparison shelf before the owned baseline, including an unpinned/no-tracker
+  state. Real impact cards therefore stay inside the 320/393 viewport and at
+  200% root text.
+
+## Plan requirements covered
+
+- Challenge Tracking & Smart Recommendations retained all ten challenge paths,
+  observed-vs-projected separation, explicit navigation-only actions, and the
+  compact fixed-deck presentation.
+- M7D save/UI stability retained deterministic current-build guidance,
+  malformed-preference recovery, reload-safe preferences, keyboard/touch
+  targets, and no new save schema or simulation command.
+
+## Verifier findings resolved
+
+- `V-248-001` — first-success speed evidence anchor now ignores a failure before
+  the first successful delivery.
+- `V-248-002` — impossible workload recommendations now use the shared engine
+  capacity blocker and avoid misleading profitable claims or Jobs routing.
+- `V-248-003` — Info guidance dialog now closes on Escape.
+- `V-248-004` — retained fixed-deck available impact card now remains bounded at
+  320/393px with 16px/32px root text.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npx vitest run --coverage=false src/ui/challengeTracking.round248.adversarial.test.ts src/ui/challengeTracking.test.ts
+E2E_PORT=5600 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/verifier-round-248-adversarial.spec.ts --workers=1 --reporter=line
+E2E_PORT=5603 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-218-fixed-deck.spec.ts --workers=1 --reporter=line
+E2E_PORT=5604 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-248-challenge-tracking.spec.ts tests/e2e/round-245-optimization-challenges.spec.ts tests/e2e/round-243-build-optimization.spec.ts tests/e2e/round-217-pipeline-impact.spec.ts tests/e2e/round-232-economy-layout.spec.ts tests/e2e/compact-surfaces.spec.ts --workers=1 --reporter=line
+npm run typecheck
+npm run lint
+npm run format:check
+git diff --check
+```
+
+Focused adversarial tracking unit tests passed 33/33. The Escape browser
+regression passed 1/1. The retained fixed-deck suite passed 5/5. The adjacent
+challenge/pipeline/economy/compact browser lane passed 39/39. Typecheck, lint,
+format, and diff checks passed. Canonical `./scripts/verify --profile=development`
+is intentionally deferred to the fresh independent Verifier.
+
+## Important architectural decisions
+
+- Speed evidence uses the same retained run window and counts delivery
+  intervals from the first observed success; no forecast is converted into a
+  medal claim.
+- `estimateWorkloadOffer(...).guaranteedFailure` is the single recommendation
+  blocker for capacity-impossible work. The guidance remains read-only and
+  navigates to Build for recovery.
+- Available-first ordering is a fixed-deck layout contract independent of
+  challenge pin state, so shopping impact remains reachable before any swipe.
+- Rule-of-Three checks cover normal speed history, leading-failure adversarial
+  history, and retained-window lifecycle; normal and impossible recommendations
+  plus reload/layout neighbors; and mouse/keyboard Escape plus portrait/large
+  text geometry.
+
+## Known limitations and risks
+
+- Full-release commercial, WebKit, native, physical performance, and hosted
+  deployment checks remain outside this development candidate.
+- The canonical development/full-release gate remains the independent
+  Verifier's responsibility.
+
+## Checks not run
+
+- Canonical `./scripts/verify --profile=development` was not run by this
+  Implementer, per the sequential verifier protocol.
+- Full-release commercial, WebKit, native, and hosted deployment checks were
+  not run.
+
+## Exact candidate handoff
+
+- Candidate SHA: returned separately after commit.
+- Worktree must be clean after commit. Parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Candidate handoff — Round 248 follow-up: metric-first guidance closure
 
 Implementation base: `8c261e6c39a748f0a3ce785b7e967767f121bc81`. Candidate SHA

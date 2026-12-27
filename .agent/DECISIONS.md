@@ -4185,3 +4185,20 @@ This decision supersedes D-162's unknown-content fallback clause.
   it supplies a material or target-crossing gain; otherwise the guidance names
   a material rig/module save target or truthfully says to keep the current
   build and settle measured work.
+
+## D-172 — Round 249 retained-guidance truth and fixed-deck repair
+
+- **Evidence boundary:** Speed Demon elapsed time starts at the first successful
+  retained delivery, while attempts, successes, observed successful rate, and
+  modeled expected rate remain separate. A leading failure is real evidence,
+  not an anchor that inflates the success rate.
+- **Blocker boundary:** Recommendation branches that describe profitable work
+  or route to Jobs must first honor the shared engine offer. When
+  `guaranteedFailure` is true, budget, Minimalist, Heavy Lifter, and Low Waste
+  route to Build with a capacity blocker and do not claim profitability.
+- **Interaction boundary:** The fixed challenge guidance dialog closes on
+  Escape as well as its visible Close control. The listener exists only while
+  guidance is open.
+- **Deck boundary:** The available upgrade comparison shelf precedes the owned
+  shelf at compact portrait widths regardless of pin state, keeping an actual
+  impact card bounded in the viewport before any horizontal swipe.

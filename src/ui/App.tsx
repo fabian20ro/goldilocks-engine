@@ -10775,6 +10775,16 @@ function ChallengeTracker({
   const guidance =
     recommendation ?? (showNextSuggestion ? nextSuggestion : null);
   const [guidanceOpen, setGuidanceOpen] = useState(false);
+  useEffect(() => {
+    if (!guidanceOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      setGuidanceOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [guidanceOpen]);
   if (!primary) {
     const allComplete = OPTIMIZATION_CHALLENGE_DEFINITIONS.every(
       (definition) => challengeProgressView(definition.id, challenges).complete,
