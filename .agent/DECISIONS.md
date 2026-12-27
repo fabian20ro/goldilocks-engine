@@ -4138,3 +4138,23 @@ This decision supersedes D-162's unknown-content fallback clause.
   current pin. Narrow Inspect Build Lab uses the existing page budget rather
   than opening a scroll surface; text-scale and reduced-motion behavior remain
   inherited from the command deck.
+
+## D-171 — Challenge guidance stays legible, observed, and reversible
+
+- **Metric boundary:** The compact shopping line is a visible 11px minimum
+  before→after challenge metric. Direct equipped-card challenge rows span the
+  two-column portrait card; Compare remains the reachable source for full
+  threshold, availability, and price facts on both rigs and modules.
+- **Evidence boundary:** Speed Demon reports observed successful deliveries,
+  attempt rate, and modeled expected successful rate as separate values. A
+  forecast never awards a medal. Minimalist counts only catalog slots whose
+  `findSlot` type is `process`; Reliability-first and Perfectionist projections
+  are context-only and do not require a 99.9% claim.
+- **Next-goal boundary:** Bronze, Silver, and Gold medals may expose a fitting
+  next unlocked unfinished challenge, but only an explicit `Track next` action
+  changes the pin. `Unpin challenge` remains independently available, and the
+  recommendations switch removes both recommendation and next-goal actions.
+- **Disclosure boundary:** At 200% root text, the existing fixed Compare body
+  is scrollable rather than growing the deck. Cost/threshold/availability rows
+  are verified by scrolling their actual clipping ancestor; no purchase or
+  equip command is triggered by projection guidance.

@@ -15,6 +15,7 @@ import {
   loadChallengeTracking,
   recommendNextChallenge,
   recommendChallenge,
+  speedObservation,
 } from "./challengeTracking";
 
 beforeEach(() => {
@@ -84,6 +85,35 @@ describe("challenge tracking", () => {
     expect(impact?.before).toContain("W");
     expect(impact?.after).toContain("W");
     expect(JSON.stringify(state)).toBe(before);
+  });
+
+  it.each([
+    "green-computing",
+    "speed-demon",
+    "perfectionist",
+    "budget-genius",
+    "minimalist",
+    "heavy-lifter",
+    "reliability-first",
+    "workload-tour",
+    "low-waste",
+    "recovery-artist",
+  ] as const)("keeps %s projection and medal evidence separate", (id) => {
+    const state = createInitialState(248);
+    const impact = challengeUpgradeImpact(
+      state,
+      id,
+      "module",
+      "precision-cleaner",
+    );
+    expect(impact).not.toBeNull();
+    expect(impact?.metricLabel.length).toBeGreaterThan(3);
+    expect(impact?.metricBefore.length).toBeGreaterThan(0);
+    expect(impact?.metricAfter.length).toBeGreaterThan(0);
+    expect(impact?.threshold.length).toBeGreaterThan(10);
+    if (id === "perfectionist" || id === "reliability-first") {
+      expect(impact?.status).toBe("unknown");
+    }
   });
 
   it.each([
@@ -209,5 +239,87 @@ describe("challenge tracking", () => {
     expect(
       challengeUpgradeImpact(state, "recovery-artist", "hardware", "used-gpu"),
     ).toMatchObject({ status: "unknown" });
+  });
+
+  it("reports Speed Demon evidence as successful rate, attempts, and forecast", () => {
+    const state = createInitialState(253);
+    const withHistory = {
+      ...state,
+      meta: {
+        ...state.meta,
+        performance: {
+          ...state.meta.performance!,
+          recent: [
+            {
+              settlementEventId: "speed-1",
+              tick: 0,
+              workloadId: state.workloadId,
+              economicNet: 1,
+              success: true,
+              runId: state.meta.performance!.runId,
+            },
+            {
+              settlementEventId: "speed-2",
+              tick: 2_000,
+              workloadId: state.workloadId,
+              economicNet: 1,
+              success: true,
+              runId: state.meta.performance!.runId,
+            },
+            {
+              settlementEventId: "speed-3",
+              tick: 4_000,
+              workloadId: state.workloadId,
+              economicNet: 1,
+              success: false,
+              runId: state.meta.performance!.runId,
+            },
+          ],
+        },
+      },
+    };
+    const observation = speedObservation(withHistory);
+    expect(observation.observedSuccessfulRate).toBe(15);
+    expect(observation.attemptRate).toBe(45);
+    expect(observation.expectedSuccessfulRate).toBeGreaterThanOrEqual(0);
+    const recommendation = recommendChallenge(
+      withHistory,
+      createInitialOptimizationChallenges(),
+      "speed-demon",
+    );
+    expect(recommendation?.headline).toBe("Keep the measured pace");
+    expect(recommendation?.detail).toContain("Attempt rate");
+    expect(recommendation?.detail).toContain("Observed successful rate");
+    expect(recommendation?.actionTab).toBe("jobs");
+  });
+
+  it("uses catalog process slot types for Minimalist and keeps reliability observational", () => {
+    const state = {
+      ...createInitialState(254),
+      workloadId: "long-document",
+    };
+    const challenges = {
+      ...createInitialOptimizationChallenges(),
+      rewardPoints: 2,
+    };
+    const minimalist = recommendChallenge(state, challenges, "minimalist");
+    expect(minimalist?.detail).toContain("3 process modules");
+    const reliability = recommendChallenge(
+      state,
+      challenges,
+      "reliability-first",
+    );
+    expect(reliability?.detail).not.toContain("99.9% prerequisite");
+    expect(
+      challengeUpgradeImpact(
+        state,
+        "reliability-first",
+        "hardware",
+        "used-gpu",
+      ),
+    ).toMatchObject({
+      status: "unknown",
+      threshold: expect.stringContaining("settled"),
+    });
   });
 });

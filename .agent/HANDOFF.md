@@ -1,6 +1,6 @@
-# Candidate handoff — Round 248 Challenge Tracking & Smart Recommendations
+# Candidate handoff — Round 248 follow-up: legible tracking and actionable guidance
 
-Implementation base: `9be92c7816202ad866d0ee3fa244254f92f86f2d`. Candidate SHA
+Implementation base: `c7fe8850672b8b7f9f31452ee99d2e63e50c0f31`. Candidate SHA
 is returned separately after commit. Independent Verifier review and publication
 remain pending.
 
@@ -21,10 +21,19 @@ remain pending.
   target resolution and metric calculations produce before/after estimates,
   price, threshold fit/miss, observed medal progress, and explicit installed,
   activation, available, unaffordable, locked, or unavailable state.
+- Made the compact impact metric a real 11px full-width card row. Compare now
+  contains a reachable, scrollable challenge-fit detail for both rig and module
+  cards with observed medal, before→after metric, threshold, availability, and
+  price. Direct equipped-card rendering no longer collapses to a title sliver.
+- Corrected Minimalist to count catalog slot types (`findSlot(...).type ===
+"process"`), Speed Demon to show observed successful rate separately from
+  attempts/forecast, and reliability guidance to avoid a 99.9% prerequisite or
+  guaranteed-failure claim.
 - Added fitting-next-challenge guidance after medals with explicit tracking
-  controls, simultaneous-award handling, Gold-complete handling, and an
-  all-complete state. Narrow Inspect Build Lab keeps its actions above the fixed
-  navigation band.
+  controls visible even for Bronze/Silver, simultaneous-award handling,
+  Gold-complete handling, and an all-complete state. Unpin remains an independent
+  action; recommendation-off removes next/recommendation actions. Narrow
+  Inspect Build Lab keeps its actions above the fixed navigation band.
 
 ## Plan requirements covered
 
@@ -60,11 +69,17 @@ git diff --check
 
 `./scripts/setup` pins dependencies and keeps npm/Playwright caches under the
 ignored repository `.cache/` directory. Focused unit, typecheck, lint, and
-format checks completed successfully. The final focused browser lane completed
-30/30 tests; the broader impacted lane completed 61/61 tests before the final
-installed/unavailable-card rendering refinement, and the post-refinement lane
-covered the changed challenge/economy/compact surfaces. The browser evidence
-includes screenshots from the committed challenge and existing adjacent suites.
+format checks completed successfully. The follow-up unit lane passed 29/29 and
+the focused browser lane passed 5/5 after the final impact-width fix. Browser
+evidence inspected from:
+
+- `output/playwright/round-248-followup-pinned-tracker-393.png`
+- `output/playwright/round-248-followup-settled-progress-393.png`
+- `output/playwright/round-248-followup-upgrade-impact-320.png`
+- `output/playwright/round-248-followup-upgrade-detail-320.png`
+- `output/playwright/round-248-followup-upgrade-detail-320-200.png`
+- `output/playwright/round-248-followup-rig-detail-320.png`
+- `output/playwright/round-248-followup-next-suggestion-393.png`
 
 ## Important architectural decisions
 
@@ -75,6 +90,14 @@ includes screenshots from the committed challenge and existing adjacent suites.
   current workload quote; no purchase/equip command is dispatched by guidance.
 - Observed progress and projected threshold fit are rendered as separate facts;
   projections cannot award medals or claim observed outcomes.
+- Compact challenge metric text is fixed at 11px minimum and spans equipped
+  card columns; full facts stay in the existing Compare disclosure, whose
+  200%-root body scrolls to the cost/threshold rows without changing the
+  shopping action.
+- After any medal, next-goal selection is opt-in. When the current challenge is
+  pinned, `Unpin challenge` remains available beside a separate `Track next`
+  action; the recommendations switch controls both recommendation text and
+  next-goal actions.
 - The narrow Inspect Build Lab heading is hidden only inside the existing
   320/393 fixed-deck budget because the compact tracker already carries the
   current challenge identity there.
@@ -87,6 +110,9 @@ includes screenshots from the committed challenge and existing adjacent suites.
   to the fresh independent Verifier under the sequential protocol.
 - Workload Tour and Recovery Artist have no predictive threshold projection;
   the UI deliberately reports observed-only guidance.
+- Compact next-fit copy is intentionally bounded to the fixed-deck line; the
+  Build Lab card repeats the next challenge and provides the full explicit
+  action while Compare owns detailed shopping facts.
 
 ## Checks not run
 

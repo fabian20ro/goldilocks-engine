@@ -5,10 +5,13 @@ import {
   getWorkloadQuote,
 } from "../simulation/engine";
 import {
+  hardware,
   findHardware,
   findModule,
+  findSlot,
   getHardware,
   getWorkload,
+  modules,
 } from "../simulation/catalog";
 import { currentBuildSnapshot } from "../simulation/buildComparison";
 import type {
@@ -140,6 +143,128 @@ export interface ChallengeRecommendation {
   confidence: "observed" | "configuration";
 }
 
+export interface SpeedObservation {
+  attempts: number;
+  successes: number;
+  elapsedMinutes: number | null;
+  observedSuccessfulRate: number | null;
+  attemptRate: number | null;
+  expectedSuccessfulRate: number;
+  gapToThreshold: number | null;
+}
+
+const SPEED_THRESHOLD = 15;
+
+/**
+ * Uses the same three-entry evidence window as the settlement scorer. The
+ * first successful delivery anchors elapsed time; it is not counted as a
+ * completed interval. A one-entry window is intentionally unmeasured.
+ */
+export function speedObservation(state: SimulationState): SpeedObservation {
+  const metrics = calculateMetrics(state);
+  const expectedSuccessfulRate =
+    metrics.throughputPerMinute * metrics.reliability;
+  const performance = state.meta.performance;
+  const entries = performance
+    ? performance.recent
+        .filter((entry) => entry.runId === performance.runId)
+        .slice(-3)
+    : [];
+  const successes = entries.filter((entry) => entry.success).length;
+  const first = entries[0];
+  const last = entries.at(-1);
+  if (!first || !last || entries.length < 2 || last.tick <= first.tick) {
+    return {
+      attempts: entries.length,
+      successes,
+      elapsedMinutes: null,
+      observedSuccessfulRate: null,
+      attemptRate: null,
+      expectedSuccessfulRate,
+      gapToThreshold: null,
+    };
+  }
+  const elapsedMinutes = (last.tick - first.tick) / 60_000;
+  const observedSuccessfulRate = Math.max(0, successes - 1) / elapsedMinutes;
+  const attemptRate = entries.length / elapsedMinutes;
+  return {
+    attempts: entries.length,
+    successes,
+    elapsedMinutes,
+    observedSuccessfulRate,
+    attemptRate,
+    expectedSuccessfulRate,
+    gapToThreshold: Math.max(0, SPEED_THRESHOLD - observedSuccessfulRate),
+  };
+}
+
+interface UpgradeHint {
+  kind: "hardware" | "module";
+  id: string;
+  name: string;
+  price: number;
+  availability: "available" | "activation";
+  gain: number;
+}
+
+function bestSpeedUpgradeHint(state: SimulationState): UpgradeHint | null {
+  const before = calculateMetrics(state);
+  const beforeRate = before.throughputPerMinute * before.reliability;
+  const candidates = [
+    ...hardware.map((item) => ({ kind: "hardware" as const, item })),
+    ...modules.map((item) => ({ kind: "module" as const, item })),
+  ]
+    .map(({ kind, item }) => {
+      if (
+        (kind === "hardware" && item.id === state.hardwareId) ||
+        (kind === "module" &&
+          state.slots.some((slot) => slot.moduleId === item.id))
+      )
+        return null;
+      const availability = challengeUpgradeAvailability(state, kind, item.id);
+      if (availability !== "available" && availability !== "activation")
+        return null;
+      const candidate = candidateBuildForUpgrade(state, kind, item.id);
+      const changed =
+        candidate.hardwareId !== state.hardwareId ||
+        candidate.slots.some(
+          (slot, index) => slot.moduleId !== state.slots[index]?.moduleId,
+        );
+      if (!changed) return null;
+      const projected = calculateMetrics({
+        ...state,
+        hardwareId: candidate.hardwareId,
+        slots: candidate.slots,
+      });
+      const projectedOffer = estimateWorkloadOffer(
+        projected,
+        getWorkloadQuote(state, state.workloadId),
+      );
+      if (projectedOffer.guaranteedFailure) return null;
+      const gain =
+        projected.throughputPerMinute * projected.reliability - beforeRate;
+      if (gain <= 0) return null;
+      return {
+        kind,
+        id: item.id,
+        name: item.name,
+        price: item.purchaseCost,
+        availability,
+        gain,
+      };
+    })
+    .filter((item): item is UpgradeHint => item !== null)
+    .sort((left, right) => right.gain - left.gain);
+  return candidates[0] ?? null;
+}
+
+function processModuleCount(build: BuildSnapshot): number {
+  return build.slots.filter(
+    (slot) =>
+      slot.moduleId !== null && findSlot(slot.slotId)?.type === "process",
+  ).length;
+}
+
 function challengeFitScore(
   id: OptimizationChallengeId,
   state: SimulationState,
@@ -162,16 +287,14 @@ function challengeFitScore(
     case "speed-demon":
       return metrics.throughputPerMinute >= 15 ? 7 : 3;
     case "perfectionist":
-      return metrics.reliability >= 0.999 ? 7 : 4;
+      return metrics.reliability >= 0.95 ? 7 : 4;
     case "budget-genius":
       return hardware && hardware.purchaseCost <= 50 && offer.expectedNet > 0
         ? 6
         : 2;
     case "minimalist":
       return state.workloadId === "long-document" &&
-        state.slots.filter(
-          (slot) => slot.slotId.startsWith("process-") && slot.moduleId,
-        ).length <= 3
+        processModuleCount(currentBuildSnapshot(state)) <= 3
         ? 7
         : 1;
     case "heavy-lifter":
@@ -179,7 +302,7 @@ function challengeFitScore(
         ? 6
         : 1;
     case "reliability-first":
-      return metrics.reliability >= 0.999 ? 7 : 4;
+      return metrics.reliability >= 0.95 ? 7 : 4;
     case "workload-tour":
       return 5;
     case "low-waste":
@@ -216,29 +339,67 @@ function recommendationFor(
         actionLabel = "Open Build";
         actionTab = "build";
         confidence = "configuration";
+      } else if (offer.guaranteedFailure) {
+        headline = "Clear the capacity blocker";
+        detail =
+          "This build cannot settle the selected workload safely yet. Reduce memory pressure or add the missing model stage in Build before counting a low-power job.";
+        actionLabel = "Open Build";
+        actionTab = "build";
+        confidence = "configuration";
       } else {
         headline = "Settle profitable work under 60 W";
-        detail = `${challenge.remaining} profitable low-power job${challenge.remaining === 1 ? "" : "s"} remain. The live offer is ${offer.guaranteedFailure ? "not safe yet" : "ready to observe"}.`;
+        detail = `${challenge.remaining} profitable low-power job${challenge.remaining === 1 ? "" : "s"} remain. The live offer is ready to observe.`;
       }
       break;
-    case "speed-demon":
-      headline = "Shorten the delivery window";
-      detail = `${challenge.remaining} measured fast window${challenge.remaining === 1 ? "" : "s"} remain. Raise throughput with a compatible module or faster rig, then settle enough jobs to observe it.`;
-      actionLabel = "Compare upgrades";
-      actionTab = "upgrades";
-      confidence = "configuration";
+    case "speed-demon": {
+      const speed = speedObservation(state);
+      const observed =
+        speed.observedSuccessfulRate === null
+          ? "not measured yet"
+          : `${speed.observedSuccessfulRate.toFixed(1)}/m`;
+      const attempts =
+        speed.attemptRate === null
+          ? "not measured yet"
+          : `${speed.attemptRate.toFixed(1)}/m`;
+      const expected = `${speed.expectedSuccessfulRate.toFixed(1)}/m`;
+      if (
+        speed.observedSuccessfulRate !== null &&
+        speed.observedSuccessfulRate >= SPEED_THRESHOLD
+      ) {
+        headline = "Keep the measured pace";
+        detail = `Observed successful rate ${observed} meets ${SPEED_THRESHOLD}/m. Attempt rate ${attempts}; modeled expected successful rate ${expected}. Settle another measured window to extend the medal.`;
+        actionLabel = "Queue measured job";
+        actionTab = "jobs";
+        confidence = "observed";
+      } else if (speed.expectedSuccessfulRate >= SPEED_THRESHOLD) {
+        headline = "Settle to confirm the pace";
+        detail = `Modeled expected successful rate ${expected} reaches ${SPEED_THRESHOLD}/m, but observed successful rate is ${observed}. Attempt rate ${attempts}; settle a real window before calling it a medal.`;
+        actionLabel = "Queue measured job";
+        actionTab = "jobs";
+        confidence = "observed";
+      } else {
+        const hint = bestSpeedUpgradeHint(state);
+        headline = hint ? `Try ${hint.name}` : "Raise the delivery rate";
+        detail = hint
+          ? `Observed successful rate ${observed}; attempt rate ${attempts}; modeled expected successful rate ${expected}, ${Math.max(0, SPEED_THRESHOLD - speed.expectedSuccessfulRate).toFixed(1)}/m below target. ${hint.name} projects +${hint.gain.toFixed(1)}/m for ${hint.price === 0 ? "no purchase cost" : `$${hint.price}`} (${hint.availability}); buy/equip remains explicit.`
+          : `Observed successful rate ${observed}; attempt rate ${attempts}; modeled expected successful rate ${expected}. Raise allocation or choose a compatible upgrade, then settle a real window.`;
+        actionLabel = hint ? "Compare upgrades" : "Open Build";
+        actionTab = hint ? "upgrades" : "build";
+        confidence = "configuration";
+      }
       break;
+    }
     case "perfectionist":
     case "reliability-first":
-      if (metrics.reliability < 0.999) {
-        headline = "Remove the reliability bottleneck";
-        detail = `Modeled reliability is ${Math.round(metrics.reliability * 100)}%. Reduce overclock or use a more reliable module before starting the streak.`;
+      if (metrics.reliability < 0.8) {
+        headline = "Reduce the failure risk";
+        detail = `Modeled reliability is ${Math.round(metrics.reliability * 100)}%. Lower allocation or remove a fragile module before starting; the goal is awarded only from settled successes.`;
         actionLabel = "Open Build";
         actionTab = "build";
         confidence = "configuration";
       } else {
         headline = "Start a clean measured streak";
-        detail = `${challenge.remaining} successful settlement${challenge.remaining === 1 ? "" : "s"} remain. A failure resets the current streak.`;
+        detail = `${challenge.remaining} successful settlement${challenge.remaining === 1 ? "" : "s"} remain. A failure resets the current streak; modeled reliability is context, not a guarantee.`;
       }
       break;
     case "budget-genius":
@@ -261,9 +422,7 @@ function recommendationFor(
         actionLabel = "Open Jobs";
         actionTab = "jobs";
       } else {
-        const processModules = state.slots.filter(
-          (slot) => slot.slotId.startsWith("process-") && slot.moduleId,
-        ).length;
+        const processModules = processModuleCount(currentBuildSnapshot(state));
         headline =
           processModules <= 3
             ? "Settle a lean Long Document"
@@ -401,6 +560,10 @@ export function candidateBuildForUpgrade(
 export interface ChallengeUpgradeImpact {
   before: string;
   after: string;
+  metricLabel: string;
+  metricBefore: string;
+  metricAfter: string;
+  threshold: string;
   status: "ready" | "miss" | "unknown";
   availability:
     | "installed"
@@ -484,15 +647,100 @@ export function challengeUpgradeImpact(
   const afterPower = afterHardware.watts * (state.computeAllocation / 100);
   const before = `${Math.round(beforeMetrics.throughputPerMinute * 10) / 10}/m · ${Math.round(beforePower)}W · ${beforeOffer.expectedNet >= 0 ? "+" : "−"}$${Math.abs(beforeOffer.expectedNet).toFixed(2)}`;
   const after = `${Math.round(afterMetrics.throughputPerMinute * 10) / 10}/m · ${Math.round(afterPower)}W · ${afterOffer.expectedNet >= 0 ? "+" : "−"}$${Math.abs(afterOffer.expectedNet).toFixed(2)}`;
+  const beforeExpectedSuccessfulRate =
+    beforeMetrics.throughputPerMinute * beforeMetrics.reliability;
+  const afterExpectedSuccessfulRate =
+    afterMetrics.throughputPerMinute * afterMetrics.reliability;
+  const beforeProcessModules = processModuleCount(currentBuildSnapshot(state));
+  const afterProcessModules = processModuleCount(candidate);
+  let metricLabel = "Projected throughput";
+  let metricBefore = `${beforeMetrics.throughputPerMinute.toFixed(1)}/m`;
+  let metricAfter = `${afterMetrics.throughputPerMinute.toFixed(1)}/m`;
+  let threshold = "Compare the projected threshold, then settle to observe it";
+  switch (challengeId) {
+    case "green-computing":
+      metricLabel = "Power · net";
+      metricBefore = `${Math.round(beforePower)} W · ${beforeOffer.expectedNet >= 0 ? "+" : "−"}$${Math.abs(beforeOffer.expectedNet).toFixed(2)}`;
+      metricAfter = `${Math.round(afterPower)} W · ${afterOffer.expectedNet >= 0 ? "+" : "−"}$${Math.abs(afterOffer.expectedNet).toFixed(2)}`;
+      threshold = "≤60 W and positive settled net";
+      break;
+    case "speed-demon":
+      metricLabel = "Expected successful rate";
+      metricBefore = `${beforeExpectedSuccessfulRate.toFixed(1)}/m`;
+      metricAfter = `${afterExpectedSuccessfulRate.toFixed(1)}/m`;
+      threshold = "15 successful deliveries/min observed in a settled window";
+      break;
+    case "perfectionist":
+      metricLabel = "Reliability context";
+      metricBefore = `${(beforeMetrics.reliability * 100).toFixed(1)}%`;
+      metricAfter = `${(afterMetrics.reliability * 100).toFixed(1)}%`;
+      threshold = "Five settled successes; forecast does not award the streak";
+      break;
+    case "reliability-first":
+      metricLabel = "Reliability context";
+      metricBefore = `${(beforeMetrics.reliability * 100).toFixed(1)}%`;
+      metricAfter = `${(afterMetrics.reliability * 100).toFixed(1)}%`;
+      threshold = "Five settled successes; forecast does not award the window";
+      break;
+    case "budget-genius":
+      metricLabel = "Hardware cost · net";
+      metricBefore = `$${getHardware(state.hardwareId).purchaseCost} · ${beforeOffer.expectedNet >= 0 ? "+" : "−"}$${Math.abs(beforeOffer.expectedNet).toFixed(2)}`;
+      metricAfter = `$${getHardware(candidate.hardwareId).purchaseCost} · ${afterOffer.expectedNet >= 0 ? "+" : "−"}$${Math.abs(afterOffer.expectedNet).toFixed(2)}`;
+      threshold = "Hardware purchase cost ≤$50 and positive settled net";
+      break;
+    case "minimalist":
+      metricLabel = "Process modules · net";
+      metricBefore = `${beforeProcessModules} · ${beforeOffer.expectedNet >= 0 ? "+" : "−"}$${Math.abs(beforeOffer.expectedNet).toFixed(2)}`;
+      metricAfter = `${afterProcessModules} · ${afterOffer.expectedNet >= 0 ? "+" : "−"}$${Math.abs(afterOffer.expectedNet).toFixed(2)}`;
+      threshold = "Long Document, ≤3 process modules, positive settled net";
+      break;
+    case "heavy-lifter":
+      metricLabel = "Long Document net";
+      metricBefore = `${state.workloadId === "long-document" ? "selected" : "not selected"} · ${beforeOffer.expectedNet >= 0 ? "+" : "−"}$${Math.abs(beforeOffer.expectedNet).toFixed(2)}`;
+      metricAfter = `${candidate.workloadId === "long-document" ? "selected" : "not selected"} · ${afterOffer.expectedNet >= 0 ? "+" : "−"}$${Math.abs(afterOffer.expectedNet).toFixed(2)}`;
+      threshold = "Long Document and positive settled net";
+      break;
+    case "low-waste": {
+      const beforeWaste =
+        beforeOffer.expectedGrossPayout > 0
+          ? (1 - beforeOffer.expectedNet / beforeOffer.expectedGrossPayout) *
+            100
+          : null;
+      const afterWaste =
+        afterOffer.expectedGrossPayout > 0
+          ? (1 - afterOffer.expectedNet / afterOffer.expectedGrossPayout) * 100
+          : null;
+      metricLabel = "Projected waste";
+      metricBefore = beforeWaste === null ? "—" : `${beforeWaste.toFixed(1)}%`;
+      metricAfter = afterWaste === null ? "—" : `${afterWaste.toFixed(1)}%`;
+      threshold = "≤35% operating waste on positive settled net";
+      break;
+    }
+    case "workload-tour":
+      metricLabel = "Observed workloads";
+      metricBefore = "Observed only";
+      metricAfter = "Observed only";
+      threshold = "Two distinct settled workloads";
+      break;
+    case "recovery-artist":
+      metricLabel = "Recovery evidence";
+      metricBefore = "Observed only";
+      metricAfter = "Observed only";
+      threshold = "Failed settlement followed by successful settlement";
+      break;
+  }
   const ready = (() => {
     switch (challengeId) {
       case "green-computing":
         return afterPower <= 60 && afterOffer.expectedNet > 0;
       case "speed-demon":
-        return afterMetrics.throughputPerMinute >= 15;
+        return (
+          !afterOffer.guaranteedFailure &&
+          afterExpectedSuccessfulRate >= SPEED_THRESHOLD
+        );
       case "perfectionist":
       case "reliability-first":
-        return afterMetrics.reliability >= 0.999;
+        return false;
       case "budget-genius":
         return (
           (findHardware(candidate.hardwareId)?.purchaseCost ?? Infinity) <=
@@ -501,9 +749,7 @@ export function challengeUpgradeImpact(
       case "minimalist":
         return (
           candidate.workloadId === "long-document" &&
-          candidate.slots.filter(
-            (slot) => slot.slotId.startsWith("process-") && slot.moduleId,
-          ).length <= 3 &&
+          afterProcessModules <= 3 &&
           afterOffer.expectedNet > 0
         );
       case "heavy-lifter":
@@ -525,8 +771,19 @@ export function challengeUpgradeImpact(
   return {
     before,
     after,
+    metricLabel,
+    metricBefore,
+    metricAfter,
+    threshold,
     status:
-      !candidateChanged || observedOnly ? "unknown" : ready ? "ready" : "miss",
+      !candidateChanged ||
+      observedOnly ||
+      challengeId === "perfectionist" ||
+      challengeId === "reliability-first"
+        ? "unknown"
+        : ready
+          ? "ready"
+          : "miss",
     availability: challengeUpgradeAvailability(state, kind, itemId),
   };
 }

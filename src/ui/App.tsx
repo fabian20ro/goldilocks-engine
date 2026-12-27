@@ -164,6 +164,7 @@ import {
   persistChallengeTracking,
   recommendChallenge,
   recommendNextChallenge,
+  speedObservation,
   type ChallengeTrackingPreference,
 } from "./challengeTracking";
 import {
@@ -3723,12 +3724,14 @@ function ChallengeUpgradeImpact({
   kind,
   itemId,
   price,
+  details = false,
 }: {
   state: SimulationState;
   challengeId: OptimizationChallengeId | null;
   kind: "hardware" | "module";
   itemId: string;
   price: number;
+  details?: boolean;
 }) {
   if (!challengeId) return null;
   const challenges =
@@ -3747,23 +3750,78 @@ function ChallengeUpgradeImpact({
   }[impact.availability];
   const thresholdLabel =
     impact.status === "ready"
-      ? "Threshold fits"
+      ? "Projected threshold fits"
       : impact.status === "miss"
-        ? "Threshold misses"
-        : "Observed-only";
+        ? "Projected threshold misses"
+        : "Observed-only; settle to verify";
+  const speed = challengeId === "speed-demon" ? speedObservation(state) : null;
+  const observedSpeed =
+    speed?.observedSuccessfulRate === null
+      ? "Observed successful rate not measured"
+      : speed
+        ? `Observed successful ${speed.observedSuccessfulRate.toFixed(1)}/m · gap ${speed.gapToThreshold?.toFixed(1)}/m`
+        : null;
+  if (details) {
+    return (
+      <section
+        className="challenge-upgrade-impact details"
+        data-testid="challenge-upgrade-impact-detail"
+        aria-label={`${progress.title} full upgrade impact`}
+      >
+        <h4>{progress.title} challenge fit</h4>
+        <dl>
+          <div>
+            <dt>Observed medal</dt>
+            <dd>
+              {progress.current}/{progress.target} {progress.targetLabel} ·{" "}
+              {progress.complete ? "Gold" : `next ${progress.remaining} left`}
+            </dd>
+          </div>
+          <div>
+            <dt>Projection</dt>
+            <dd>
+              {impact.metricLabel} · {impact.metricBefore} →{" "}
+              {impact.metricAfter}
+            </dd>
+          </div>
+          {observedSpeed ? (
+            <div>
+              <dt>Speed evidence</dt>
+              <dd>{observedSpeed}</dd>
+            </div>
+          ) : null}
+          <div>
+            <dt>Threshold</dt>
+            <dd>
+              {thresholdLabel} · {impact.threshold}
+            </dd>
+          </div>
+          <div>
+            <dt>Purchase</dt>
+            <dd>
+              {availabilityLabel} · Price {formatCompactCurrency(price)}
+            </dd>
+          </div>
+        </dl>
+        <p>
+          No medal until a real settled result; this projection never spends.
+        </p>
+      </section>
+    );
+  }
   return (
     <div
       className={`challenge-upgrade-impact ${impact.status}`}
       data-testid="challenge-upgrade-impact"
       aria-label={`${progress.title} upgrade impact`}
+      title={`${progress.title}. ${impact.metricLabel}: ${impact.metricBefore} to ${impact.metricAfter}. ${thresholdLabel}. ${impact.threshold}. ${availabilityLabel}. Price ${formatCompactCurrency(price)}.`}
     >
       <span>
-        <b>{progress.title}</b> · observed {progress.current}/{progress.target}{" "}
-        · estimate {impact.before} → {impact.after}
+        <b>{progress.title}</b> · {impact.metricLabel} {impact.metricBefore} →{" "}
+        {impact.metricAfter}
       </span>
       <small>
-        {thresholdLabel} · {availabilityLabel} · price{" "}
-        {formatCompactCurrency(price)} · no medal until settlement
+        {observedSpeed ?? `${thresholdLabel} · Compare for details`}
       </small>
     </div>
   );
@@ -3855,10 +3913,12 @@ function UpgradeImpactDetails({
   projection,
   roi,
   breakpoints = [],
+  challengeImpact,
 }: {
   projection: PipelineImpactProjection;
   roi?: UpgradeRoiProjection | null;
   breakpoints?: readonly BreakpointPreview[];
+  challengeImpact?: ReactNode;
 }) {
   return (
     <section
@@ -3873,6 +3933,7 @@ function UpgradeImpactDetails({
       <div className="upgrade-impact-details-rows">
         {getImpactRows(projection).map(renderImpactRow)}
       </div>
+      {challengeImpact}
       <small>
         {projection.replacedModuleId
           ? "Replaces the current module in this position."
@@ -4199,9 +4260,33 @@ function RigUpgradeCard({
             projection={impact}
             roi={roi}
             breakpoints={breakpoints}
+            challengeImpact={
+              trackedChallengeId ? (
+                <ChallengeUpgradeImpact
+                  state={state}
+                  challengeId={trackedChallengeId}
+                  kind="hardware"
+                  itemId={item.id}
+                  price={item.purchaseCost}
+                  details
+                />
+              ) : null
+            }
           />
         ) : (
-          <BreakpointDetails previews={breakpoints} />
+          <>
+            {trackedChallengeId ? (
+              <ChallengeUpgradeImpact
+                state={state}
+                challengeId={trackedChallengeId}
+                kind="hardware"
+                itemId={item.id}
+                price={item.purchaseCost}
+                details
+              />
+            ) : null}
+            <BreakpointDetails previews={breakpoints} />
+          </>
         )}
         <dl className="stat-grid">
           <div>
@@ -4437,9 +4522,33 @@ function ModuleUpgradeCard({
             projection={impact}
             roi={roi}
             breakpoints={breakpoints}
+            challengeImpact={
+              trackedChallengeId ? (
+                <ChallengeUpgradeImpact
+                  state={state}
+                  challengeId={trackedChallengeId}
+                  kind="module"
+                  itemId={item.id}
+                  price={item.purchaseCost}
+                  details
+                />
+              ) : null
+            }
           />
         ) : (
-          <BreakpointDetails previews={breakpoints} />
+          <>
+            {trackedChallengeId ? (
+              <ChallengeUpgradeImpact
+                state={state}
+                challengeId={trackedChallengeId}
+                kind="module"
+                itemId={item.id}
+                price={item.purchaseCost}
+                details
+              />
+            ) : null}
+            <BreakpointDetails previews={breakpoints} />
+          </>
         )}
         <dl className="stat-grid module-stats">
           <div>
@@ -10729,12 +10838,23 @@ function ChallengeTracker({
         </p>
       ) : (
         <p className="challenge-tracker-recommendation">
-          <b>{primary.complete ? "Gold complete." : "Observed progress."}</b>{" "}
-          {primary.complete
-            ? preference.recommendationsEnabled
-              ? "Choose the next fitting challenge below."
-              : "Enable recommendations to choose the next fitting challenge."
-            : "Recommendations are off; settlements still update this bar."}
+          {showNextSuggestion ? (
+            <>
+              <b>Next fit · {nextSuggestion.challenge.title}</b>{" "}
+              {nextSuggestion.detail}
+            </>
+          ) : (
+            <>
+              <b>
+                {primary.complete ? "Gold complete." : "Observed progress."}
+              </b>{" "}
+              {primary.complete
+                ? preference.recommendationsEnabled
+                  ? "Choose the next fitting challenge below."
+                  : "Enable recommendations to choose the next fitting challenge."
+                : "Recommendations are off; settlements still update this bar."}
+            </>
+          )}
         </p>
       )}
       {!primary.complete ? (
@@ -10839,16 +10959,19 @@ function OptimizationChallengesPanel({
         ];
   const progressPercent = Math.min(100, (currentValue / target) * 100);
   const rewardMultiplier = optimizationRewardMultiplier(challenges);
-  const recommendation = recommendChallenge(
-    state,
-    challenges,
-    trackingPreference.trackedChallengeId,
-  );
+  const recommendation = trackingPreference.recommendationsEnabled
+    ? recommendChallenge(
+        state,
+        challenges,
+        trackingPreference.trackedChallengeId,
+      )
+    : null;
+  const selectedHasMedal =
+    selectedProgress.tier > 0 ||
+    recentAwards.some((award) => award.challengeId === selectedDefinition.id);
   const suggestedNext =
-    selectedProgress.tier >= 3 &&
-    recommendation &&
-    recommendation.challenge.id !== selectedDefinition.id
-      ? recommendation
+    trackingPreference.recommendationsEnabled && selectedHasMedal
+      ? recommendNextChallenge(state, challenges, [selectedDefinition.id])
       : null;
   return (
     <section
@@ -10977,6 +11100,12 @@ function OptimizationChallengesPanel({
             return `${selectedAward ? `New ${CHALLENGE_TIER_LABELS[selectedAward.tier]} medal · +${selectedAward.rewardPoints} insight · ` : ""}Permanent insight bonus · +${formatNumber((rewardMultiplier - 1) * 100, 1)}% throughput · −${formatNumber((rewardMultiplier - 1) * 100, 1)}% cost`;
           })()}
         </p>
+        {suggestedNext ? (
+          <p className="challenge-next-suggestion-visible">
+            <b>Next fit · {suggestedNext.challenge.title}</b>{" "}
+            {suggestedNext.detail}
+          </p>
+        ) : null}
         <small>
           Settled jobs only. Build Lab estimates never award medals.
         </small>
@@ -10988,17 +11117,19 @@ function OptimizationChallengesPanel({
             onClick={() =>
               onTrackingPreferenceChange({
                 ...trackingPreference,
-                trackedChallengeId: suggestedNext
-                  ? suggestedNext.challenge.id
-                  : trackingPreference.trackedChallengeId ===
-                      selectedDefinition.id
+                trackedChallengeId:
+                  trackingPreference.trackedChallengeId ===
+                  selectedDefinition.id
                     ? null
-                    : selectedDefinition.id,
+                    : suggestedNext
+                      ? suggestedNext.challenge.id
+                      : selectedDefinition.id,
               })
             }
             data-testid="challenge-panel-pin"
           >
-            {suggestedNext
+            {suggestedNext &&
+            trackingPreference.trackedChallengeId !== selectedDefinition.id
               ? `Track next · ${suggestedNext.challenge.title}`
               : trackingPreference.trackedChallengeId === selectedDefinition.id
                 ? "Unpin challenge"
@@ -11022,7 +11153,22 @@ function OptimizationChallengesPanel({
               ? "Recommendations on"
               : "Recommendations off"}
           </button>
-          {recommendation ? (
+          {suggestedNext &&
+          trackingPreference.trackedChallengeId === selectedDefinition.id ? (
+            <button
+              type="button"
+              className="text-action challenge-recommendation-action"
+              onClick={() =>
+                onTrackingPreferenceChange({
+                  ...trackingPreference,
+                  trackedChallengeId: suggestedNext.challenge.id,
+                })
+              }
+              data-testid="challenge-panel-track-next"
+            >
+              Track next · {suggestedNext.challenge.title}
+            </button>
+          ) : recommendation ? (
             <button
               type="button"
               className="text-action challenge-recommendation-action"
