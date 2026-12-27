@@ -16,26 +16,39 @@ and publication remain pending.
   timeline, quote, and conditions stay unchanged.
 - Race animation reads cumulative persisted lane timelines. Results show
   success/attempt counts or signed net, explicit margin/tie handling, and the
-  current bottleneck.
+  current bottleneck. Each lane now has a cast portrait, large live score, and
+  visually expanding cumulative meter.
 - Duel prep now selects the real current build, owned Build Lab preset, or
   valid historical duel build. A loss offers Tune build in Build Lab; the
   Inspect Build Lab page has an explicit Return to Rival Duels action.
 - First-clear Insight is an explicit, bounded player reliability preparation
   bonus; it never weakens the rival. Saved old trophy/history records survive,
   while old or malformed active races are discarded rather than reconstructed.
+- At normal and explicit 200% root text, Rival Duels remains a compact fixed
+  deck: both rivals, all level controls, build selection, Start, Tune, and
+  result actions stay visible and center-hit-testable. Explanatory copy is
+  behind the corner Info control; the enlarged screenshot no longer cuts the
+  duel header away.
+- The five levels for each rival are proven by sequential actual wins. Sana's
+  final two levels use a legal owned efficiency build; her level-five target is
+  attainable but no longer an identical easy clear. Duplicate cleared levels
+  normalize to one trophy, invalid counters fail closed, and the UI explicitly
+  shows the +5% prep cap after all ten first clears.
 
 ## Plan requirements covered
 
 - Round-252 Rival Duels: both rivals, five levels, same locked workloads/quotes,
   deterministic fair conditions, actual owned build selection, animated race,
-  loss/recovery path, records/trophies, and meaningful permanent reward.
+  loss/recovery path, sequential actual wins, records/trophies, exact rematches,
+  and meaningful permanent reward.
 - Preserves D-145/D-146 and D-161–D-175 Career pager destinations/order,
   compact fixed-deck presentation, portraits, reduced motion, and 320/393px
   plus 200% root text reachability.
 - Rule of Three evidence: valid race, malformed/locked recovery, and
   reload/offline/non-mutating lifecycle. Unit coverage proves all ten levels
-  are startable and both Oren and Sana demonstrate loss → changed build → win
-  while their opponent lane remains fixed.
+  are sequential actual wins with eligible builds, and both Oren and Sana
+  demonstrate loss → changed build → win while their opponent lane remains
+  fixed.
 
 ## Verifier findings resolved
 
@@ -46,6 +59,10 @@ and publication remain pending.
 - Added real failure retries, cumulative timelines, shared condition/quote
   persistence, independent rival targets, selectable owned builds, and Build
   Lab return navigation.
+- Added fixed-deck 200% text containment, portrait-led race lanes, control
+  rectangle/center hit tests, sequential ten-win balance evidence, exact
+  rounded rematch replay, duplicate trophy normalization, and capped reward
+  copy.
 
 ## Setup, startup, and verification commands
 
@@ -57,7 +74,7 @@ npx vitest run --coverage=false src/ui/rivalDuels.test.ts
 npm run format:check
 npm run lint
 npm run typecheck
-PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-252-rival-duels.spec.ts --workers=1
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-252-rival-duels.spec.ts --workers=1
 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/career.spec.ts tests/e2e/round-243-build-optimization.spec.ts --workers=1
 git diff --check
 ```
@@ -72,18 +89,24 @@ Playwright uses pinned `@playwright/test` and the ignored repository-local
 
 ## Checks and exact results
 
-- focused unit — **6 passed** (`src/ui/rivalDuels.test.ts`).
+- focused unit — **7 passed** (`src/ui/rivalDuels.test.ts`), including ten
+  sequential actual wins, Sana's legal level-five build, rounded rematch
+  replay, and duplicate/invalid trophy recovery.
 - typecheck — passed.
 - lint — passed.
 - `npm run format:check` — passed.
-- focused Rival Duels browser lane — **7 passed**: entry/race/result,
+- `PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e --
+tests/e2e/round-252-rival-duels.spec.ts --workers=1` — **10 passed**:
+  entry/race/result,
   rematch/reload, preset selection plus Build Lab return after loss,
-  malformed memory, offline resume, 320px reduced motion/clipping, and 200%
-  text reachability.
+  malformed memory, offline resume, capped reward copy, 320px reduced
+  motion/clipping, full 320/393px 200% control rectangle/center hit testing,
+  and exact rematch after changing builds.
 - retained Career browser lane — **17 passed**.
 - retained Build Lab browser lane — **4 passed**.
 - screenshots inspected from all four paths above; race capture shows
-  cumulative 3-vs-2 job progress.
+  portrait-led cumulative 3-vs-2 job progress, and the 200% capture keeps the
+  full Rival Duels board and result controls in frame.
 
 ## Important architectural decisions
 

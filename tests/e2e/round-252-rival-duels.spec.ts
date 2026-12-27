@@ -143,6 +143,35 @@ test("keeps a cleared trophy and opens the next level after a rematch result", a
   );
 });
 
+test("shows the permanent reward cap after both five-level series", async ({
+  page,
+}) => {
+  await seed(page);
+  await page.addInitScript(
+    ({ key }) =>
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          version: 1,
+          wins: { oren: 5, sana: 5 },
+          clearedLevels: {
+            oren: [1, 2, 3, 4, 5],
+            sana: [1, 2, 3, 4, 5],
+          },
+          trophies: { oren: 5, sana: 5 },
+          rivalryPoints: 10,
+          results: [],
+          active: null,
+        }),
+      ),
+    { key: DUEL_KEY },
+  );
+  await openDuels(page);
+  const panel = page.getByTestId("rival-duels-panel");
+  await expect(panel).toContainText("reliability prep capped at +5%");
+  await expect(panel).not.toContainText("First clear · +1%");
+});
+
 test("uses an owned preset in prep and returns from Build Lab after a loss", async ({
   page,
 }) => {
@@ -328,20 +357,257 @@ test("keeps the duel action reachable at 200% root text size", async ({
   await page.evaluate(() => {
     document.documentElement.style.fontSize = "200%";
   });
-  const start = page.getByTestId("duel-start");
-  await start.scrollIntoViewIfNeeded();
-  await expect(start).toBeVisible();
-  const geometry = await start.evaluate((element) => {
-    const rect = element.getBoundingClientRect();
-    return {
-      top: rect.top,
-      bottom: rect.bottom,
-      viewportHeight: document.documentElement.clientHeight,
+  const panel = page.getByTestId("rival-duels-panel");
+  const prepControls = [
+    "duel-rival-oren",
+    "duel-rival-sana",
+    "duel-level-oren-1",
+    "duel-level-oren-2",
+    "duel-level-oren-3",
+    "duel-level-oren-4",
+    "duel-level-oren-5",
+    "duel-build-select",
+    "duel-start",
+    "duel-open-build-lab",
+  ];
+  for (const testId of prepControls)
+    await expect(panel.getByTestId(testId)).toBeVisible();
+  const prepGeometry = await page.evaluate((ids) => {
+    const viewport = {
+      width: document.documentElement.clientWidth,
+      height: document.documentElement.clientHeight,
     };
-  });
-  expect(geometry.top).toBeGreaterThanOrEqual(0);
-  expect(geometry.bottom).toBeLessThanOrEqual(geometry.viewportHeight);
+    const scrollRegion =
+      document.querySelector<HTMLElement>(".app-scroll-region");
+    const page = document.querySelector<HTMLElement>(".surface-pager-page");
+    return {
+      viewport,
+      scrollTop: scrollRegion?.scrollTop ?? 0,
+      pageFits: page ? page.scrollHeight <= page.clientHeight + 1 : false,
+      controls: ids.map((testId) => {
+        const element = document.querySelector<HTMLElement>(
+          `[data-testid="${testId}"]`,
+        );
+        if (!element) return { testId, missing: true };
+        const rect = element.getBoundingClientRect();
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        const hit = document.elementFromPoint(x, y);
+        return {
+          testId,
+          missing: false,
+          top: rect.top,
+          bottom: rect.bottom,
+          left: rect.left,
+          right: rect.right,
+          width: rect.width,
+          height: rect.height,
+          hit: Boolean(hit && (hit === element || element.contains(hit))),
+        };
+      }),
+    };
+  }, prepControls);
+  expect(prepGeometry.scrollTop).toBe(0);
+  expect(prepGeometry.pageFits).toBe(true);
+  for (const control of prepGeometry.controls) {
+    expect(control.missing).toBe(false);
+    expect(control.width).toBeGreaterThanOrEqual(40);
+    expect(control.height).toBeGreaterThanOrEqual(40);
+    expect(control.top).toBeGreaterThanOrEqual(0);
+    expect(control.bottom).toBeLessThanOrEqual(prepGeometry.viewport.height);
+    expect(control.left).toBeGreaterThanOrEqual(0);
+    expect(control.right).toBeLessThanOrEqual(prepGeometry.viewport.width);
+    expect(control.hit).toBe(true);
+  }
+
+  // Hit-test both rival cards before starting the actual round.
+  for (const testId of ["duel-rival-sana", "duel-rival-oren"]) {
+    const box = await panel.getByTestId(testId).boundingBox();
+    expect(box).not.toBeNull();
+    await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  }
+  const start = panel.getByTestId("duel-start");
+  await expect(start).toContainText("Oren");
+  await start.click();
+  await expect(panel.getByTestId("duel-race")).toBeVisible();
+  await page.waitForTimeout(7400);
+  await expect(panel.getByTestId("duel-result")).toBeVisible({ timeout: 3000 });
+  for (const testId of [
+    "duel-rematch",
+    "duel-open-build-lab",
+    "duel-next-level",
+  ])
+    await expect(panel.getByTestId(testId)).toBeVisible();
+  const resultGeometry = await page.evaluate(
+    (ids) => {
+      const viewport = {
+        width: document.documentElement.clientWidth,
+        height: document.documentElement.clientHeight,
+      };
+      return ids.map((testId) => {
+        const element = document.querySelector<HTMLElement>(
+          `[data-testid="${testId}"]`,
+        );
+        if (!element) return { testId, missing: true };
+        const rect = element.getBoundingClientRect();
+        const hit = document.elementFromPoint(
+          rect.left + rect.width / 2,
+          rect.top + rect.height / 2,
+        );
+        return {
+          testId,
+          missing: false,
+          top: rect.top,
+          bottom: rect.bottom,
+          left: rect.left,
+          right: rect.right,
+          width: rect.width,
+          height: rect.height,
+          hit: Boolean(hit && (hit === element || element.contains(hit))),
+          viewportWidth: viewport.width,
+          viewportHeight: viewport.height,
+        };
+      });
+    },
+    ["duel-rematch", "duel-open-build-lab", "duel-next-level"],
+  );
+  for (const control of resultGeometry) {
+    expect(control.missing).toBe(false);
+    expect(control.width).toBeGreaterThanOrEqual(40);
+    expect(control.height).toBeGreaterThanOrEqual(40);
+    expect(control.top).toBeGreaterThanOrEqual(0);
+    expect(control.bottom).toBeLessThanOrEqual(control.viewportHeight ?? 0);
+    expect(control.left).toBeGreaterThanOrEqual(0);
+    expect(control.right).toBeLessThanOrEqual(control.viewportWidth ?? 0);
+    expect(control.hit).toBe(true);
+  }
   await page.screenshot({
     path: "output/playwright/round-252-duels/large-393.png",
   });
+});
+
+test("rematches the exact rounded contest after changing builds", async ({
+  page,
+}) => {
+  await seed(page);
+  const state = createEstablishedScenarioState(25209);
+  await page.addInitScript(
+    ({ key, preset }) => localStorage.setItem(key, JSON.stringify([preset])),
+    {
+      key: PRESET_KEY,
+      preset: {
+        id: "round-252-rematch-build",
+        name: "Rematch low-power build",
+        slots: state.slots,
+        hardwareId: state.hardwareId,
+        workloadId: state.workloadId,
+        branchEnabled: state.branchEnabled,
+        computeAllocation: 25,
+        memoryReserve: state.memoryReserve,
+        activeExpansionId: state.activeExpansionId,
+        modelTierId: state.career.activeModelTierId,
+        quantization: state.career.quantization,
+        careerSpecialization: state.career.specialization,
+      },
+    },
+  );
+  await openDuels(page, 393);
+  const panel = page.getByTestId("rival-duels-panel");
+  await panel.getByTestId("duel-start").click();
+  await page.waitForTimeout(7400);
+  await expect(panel.getByTestId("duel-result")).toBeVisible({ timeout: 3000 });
+  const first = await page.evaluate((key) => {
+    const memory = JSON.parse(localStorage.getItem(key) ?? "null");
+    return memory?.active;
+  }, DUEL_KEY);
+  expect(first?.quote).toBeGreaterThan(0);
+  await panel.getByTestId("duel-rematch").click();
+  await panel
+    .getByTestId("duel-build-select")
+    .selectOption("round-252-rematch-build");
+  await panel.getByTestId("duel-start").click();
+  const rematch = await page.evaluate((key) => {
+    const memory = JSON.parse(localStorage.getItem(key) ?? "null");
+    return memory?.active;
+  }, DUEL_KEY);
+  expect(rematch.quote).toBe(first.quote);
+  expect(rematch.conditions).toEqual(first.conditions);
+  expect(rematch.build.computeAllocation).toBe(25);
+});
+
+test("keeps every 320px prep control hit-testable at 200% text", async ({
+  page,
+}) => {
+  await seed(page);
+  await openDuels(page, 320);
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  const panel = page.getByTestId("rival-duels-panel");
+  const controls = [
+    "duel-rival-oren",
+    "duel-rival-sana",
+    "duel-level-oren-1",
+    "duel-level-oren-2",
+    "duel-level-oren-3",
+    "duel-level-oren-4",
+    "duel-level-oren-5",
+    "duel-build-select",
+    "duel-start",
+    "duel-open-build-lab",
+  ];
+  for (const testId of controls)
+    await expect(panel.getByTestId(testId)).toBeVisible();
+  const geometry = await page.evaluate((ids) => {
+    const viewport = {
+      width: document.documentElement.clientWidth,
+      height: document.documentElement.clientHeight,
+    };
+    const pageSurface = document.querySelector<HTMLElement>(
+      ".surface-pager-page",
+    );
+    const scrollRegion =
+      document.querySelector<HTMLElement>(".app-scroll-region");
+    return {
+      viewport,
+      pageFits: pageSurface
+        ? pageSurface.scrollHeight <= pageSurface.clientHeight + 1
+        : false,
+      scrollTop: scrollRegion?.scrollTop ?? 0,
+      controls: ids.map((testId) => {
+        const element = document.querySelector<HTMLElement>(
+          `[data-testid="${testId}"]`,
+        );
+        if (!element) return { testId, missing: true };
+        const rect = element.getBoundingClientRect();
+        const hit = document.elementFromPoint(
+          rect.left + rect.width / 2,
+          rect.top + rect.height / 2,
+        );
+        return {
+          testId,
+          missing: false,
+          top: rect.top,
+          bottom: rect.bottom,
+          left: rect.left,
+          right: rect.right,
+          width: rect.width,
+          height: rect.height,
+          hit: Boolean(hit && (hit === element || element.contains(hit))),
+        };
+      }),
+    };
+  }, controls);
+  expect(geometry.pageFits).toBe(true);
+  expect(geometry.scrollTop).toBe(0);
+  for (const control of geometry.controls) {
+    expect(control.missing).toBe(false);
+    expect(control.width).toBeGreaterThanOrEqual(40);
+    expect(control.height).toBeGreaterThanOrEqual(40);
+    expect(control.top).toBeGreaterThanOrEqual(0);
+    expect(control.bottom).toBeLessThanOrEqual(geometry.viewport.height);
+    expect(control.left).toBeGreaterThanOrEqual(0);
+    expect(control.right).toBeLessThanOrEqual(geometry.viewport.width);
+    expect(control.hit).toBe(true);
+  }
 });

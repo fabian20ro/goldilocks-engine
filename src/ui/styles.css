@@ -10410,7 +10410,9 @@ html[style*="font-size"] .build-benchmark-footnote {
 }
 
 .rival-duels-heading {
+  position: relative;
   justify-content: space-between;
+  padding-right: 3rem;
 }
 
 .rival-duels-heading h3 {
@@ -10552,6 +10554,64 @@ html[style*="font-size"] .build-benchmark-footnote {
   background: #132d3d;
 }
 
+.rival-duel-info {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  right: 0;
+}
+
+.rival-duel-info > summary {
+  display: grid;
+  width: 2.45rem;
+  min-width: 44px;
+  height: 2.45rem;
+  min-height: 44px;
+  place-items: center;
+  border: 1px solid var(--line-bright);
+  border-radius: 50%;
+  background: #182436;
+  color: var(--acid);
+  cursor: pointer;
+  font-family: Georgia, serif;
+  font-size: 1.05rem;
+  font-weight: 800;
+  list-style: none;
+}
+
+.rival-duel-info > summary::-webkit-details-marker {
+  display: none;
+}
+
+.rival-duel-info[open] > summary {
+  border-color: var(--acid);
+  background: #493920;
+}
+
+.rival-duel-info > div {
+  position: absolute;
+  z-index: 10;
+  top: 3rem;
+  right: 0;
+  width: min(17rem, calc(100vw - 2rem));
+  padding: 0.6rem;
+  border: 1px solid var(--line-bright);
+  border-radius: 0.45rem;
+  background: #0e1725;
+  box-shadow: 0 0.8rem 1.8rem #000b;
+}
+
+.rival-duel-info strong {
+  font-size: 0.66rem;
+}
+
+.rival-duel-info p {
+  margin: 0.3rem 0 0;
+  color: var(--muted);
+  font-size: 0.58rem;
+  line-height: 1.35;
+}
+
 .rival-duel-race-head {
   justify-content: space-between;
 }
@@ -10562,37 +10622,58 @@ html[style*="font-size"] .build-benchmark-footnote {
 
 .rival-duel-lane {
   display: grid;
-  grid-template-columns: 3.2rem minmax(0, 1fr) 4rem;
+  grid-template-columns: 3.2rem minmax(0, 1fr);
   align-items: center;
   gap: 0.35rem;
   min-width: 0;
+  min-height: 4.2rem;
+  padding: 0.28rem;
+  border: 1px solid #40536d;
+  border-radius: 0.42rem;
+  background: #102236;
   font-size: 0.64rem;
 }
 
 .rival-duel-lane.rival {
   color: #e8ad83;
+  background: #2a1e2b;
 }
 
-.rival-duel-lane strong {
+.rival-duel-lane-body {
+  display: grid;
+  min-width: 0;
+  gap: 0.25rem;
+}
+
+.rival-duel-lane-topline {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.rival-duel-lane-topline strong {
   overflow: hidden;
   font-family: "SFMono-Regular", Consolas, monospace;
-  font-size: 0.6rem;
+  font-size: 0.78rem;
+  line-height: 1;
   text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .rival-duel-lane small {
-  grid-column: 2 / -1;
   color: var(--muted);
   font-size: 0.53rem;
 }
 
 .rival-duel-meter {
-  height: 0.45rem;
+  height: 0.72rem;
   overflow: hidden;
   border-radius: 99px;
   background: #26364b;
+  box-shadow: inset 0 0 0 1px #526783;
 }
 
 .rival-duel-meter i {
@@ -10601,10 +10682,12 @@ html[style*="font-size"] .build-benchmark-footnote {
   border-radius: inherit;
   background: var(--cyan);
   transition: width 120ms linear;
+  box-shadow: 0 0 0.65rem rgb(139 201 217 / 68%);
 }
 
 .rival-duel-lane.rival .rival-duel-meter i {
   background: #d78a72;
+  box-shadow: 0 0 0.65rem rgb(215 138 114 / 62%);
 }
 
 .rival-duel-race > small {
@@ -35920,4 +36003,332 @@ html[style*="font-size"]
     font-size: 11px;
     line-height: 1;
   }
+}
+
+/* Rival Duels is a compact instrument. At an explicit 200% root text size the
+ * surrounding Career pager remains a fixed deck; optional prose lives behind
+ * the corner Info control. */
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .career-content:has(.rival-duels-panel)
+  > .surface-pager
+  > .surface-pager-page {
+  height: calc(100dvh - 210px);
+  max-height: none;
+  overflow: hidden;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .career-content:has(.rival-duels-panel)
+  > .surface-pager {
+  gap: 4px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel {
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+  gap: 4px;
+  padding: 6px;
+  overflow: hidden;
+  font-size: 12px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel
+  h3 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel
+  .eyebrow {
+  font-size: 9px;
+  line-height: 1;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-heading {
+  min-height: 30px;
+  padding-right: 50px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-heading
+  .counter {
+  max-width: 13rem;
+  overflow: hidden;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"]) .rival-duel-info {
+  top: -1px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-info
+  > summary {
+  width: 44px;
+  height: 44px;
+  font-size: 18px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-info
+  > div {
+  top: 48px;
+  width: min(280px, calc(100vw - 20px));
+  padding: 8px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-info
+  strong {
+  font-size: 12px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-info
+  p {
+  font-size: 11px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-rivals {
+  gap: 4px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-rivals
+  button {
+  box-sizing: border-box;
+  height: 44px;
+  min-height: 44px;
+  padding: 2px 4px;
+  font-size: 11px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-rivals
+  button
+  .relationship-portrait {
+  width: 38px;
+  height: 38px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-rivals
+  strong {
+  font-size: 11px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-rivals
+  small {
+  font-size: 9px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-levels {
+  gap: 4px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-levels
+  button {
+  box-sizing: border-box;
+  height: 44px;
+  min-height: 44px;
+  padding: 2px;
+  font-size: 12px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-levels
+  small {
+  font-size: 8px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-build-picker {
+  box-sizing: border-box;
+  height: 44px;
+  min-height: 44px;
+  padding: 4px;
+  font-size: 10px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-build-picker
+  select {
+  box-sizing: border-box;
+  height: 40px;
+  min-height: 40px;
+  padding: 2px 4px;
+  font-size: 11px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-objective {
+  box-sizing: border-box;
+  height: 54px;
+  min-height: 54px;
+  padding: 4px;
+  overflow: hidden;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-objective
+  .relationship-portrait {
+  width: 40px;
+  height: 40px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-objective
+  strong {
+  display: block;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.05;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-objective
+  .rival-duel-build-meta {
+  display: none;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-objective
+  .rival-duel-reward {
+  display: block;
+  overflow: hidden;
+  font-size: 10px;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"]) .rival-duel-start,
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-lab-link {
+  box-sizing: border-box;
+  height: 44px;
+  min-height: 44px;
+  padding: 4px 8px;
+  font-size: 12px;
+  line-height: 1.1;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"]) .rival-duel-note,
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-history {
+  display: none;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"]) .rival-duel-race {
+  box-sizing: border-box;
+  min-height: 285px;
+  gap: 8px;
+  padding: 8px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-race-head {
+  min-height: 40px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-race-head
+  strong {
+  font-size: 12px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"]) .rival-duel-lane {
+  grid-template-columns: 48px minmax(0, 1fr);
+  min-height: 84px;
+  gap: 8px;
+  padding: 6px;
+  font-size: 12px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-lane
+  .relationship-portrait {
+  width: 46px;
+  height: 46px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-lane-body {
+  gap: 5px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-lane-topline
+  strong {
+  font-size: 16px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-lane
+  small {
+  font-size: 10px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"]) .rival-duel-meter {
+  height: 12px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-race
+  > small {
+  font-size: 10px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-result {
+  gap: 6px;
+  padding: 8px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-result
+  strong {
+  font-size: 17px;
+  line-height: 1.05;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-result
+  p {
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-result
+  > small {
+  font-size: 10px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-result-actions {
+  gap: 4px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-result-actions
+  button {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 4px 8px;
+  font-size: 11px;
 }

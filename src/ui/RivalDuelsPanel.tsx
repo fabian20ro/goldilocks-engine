@@ -218,6 +218,13 @@ export function RivalDuelsPanel({
     duelUnlocked(memory, selectedRival, selectedLevel) &&
     selectedBenchmark.eligible;
   const currentTrophy = memory.trophies[selectedRival];
+  const prepPercent = Math.min(5, memory.rivalryPoints);
+  const rewardCopy =
+    currentTrophy >= 5
+      ? memory.rivalryPoints >= 10
+        ? "All 10 trophies claimed · reliability prep capped at +5%"
+        : `Series complete · reliability prep remains +${prepPercent}%`
+      : `First clear · +1% player reliability prep · ${currentTrophy}/5 trophies`;
   const currentBuild =
     selectedBuild?.build ?? selectedBenchmark.benchmark.build;
   const runtimeModule = currentBuild?.slots.find(
@@ -238,6 +245,17 @@ export function RivalDuelsPanel({
           {memory.rivalryPoints} insight · {currentTrophy}{" "}
           {currentTrophy === 1 ? "trophy" : "trophies"}
         </span>
+        <details className="rival-duel-info">
+          <summary aria-label="Rival duels info">i</summary>
+          <div>
+            <strong>Equal test, useful result</strong>
+            <p>
+              Both lanes replay one locked quote and the same twenty job
+              conditions. The result is a pure build comparison: no live queue,
+              cash, or reputation changes.
+            </p>
+          </div>
+        </details>
       </div>
       <div
         className="rival-duel-rivals"
@@ -317,30 +335,54 @@ export function RivalDuelsPanel({
             </strong>
           </div>
           <div className="rival-duel-lane">
-            <span>You</span>
-            <div className="rival-duel-meter">
-              <i style={{ width: `${progressPercent}%` }} />
+            <RelationshipPortrait
+              id="oren-rival"
+              size="compact"
+              expression="focused"
+            />
+            <div className="rival-duel-lane-body">
+              <div className="rival-duel-lane-topline">
+                <span>You</span>
+                <strong>
+                  {duelDisplayMetric(selectedAttempt, activePlayerValue)}
+                </strong>
+              </div>
+              <div
+                className="rival-duel-meter"
+                aria-label={`Your progress ${Math.round(progressPercent)} percent`}
+              >
+                <i style={{ width: `${progressPercent}%` }} />
+              </div>
+              <small>
+                {raceProgress?.playerSuccesses ?? 0} successful ·{" "}
+                {raceProgress?.playerAttempts ?? 0} attempts
+              </small>
             </div>
-            <strong>
-              {duelDisplayMetric(selectedAttempt, activePlayerValue)}
-            </strong>
-            <small>
-              {raceProgress?.playerSuccesses ?? 0} successful ·{" "}
-              {raceProgress?.playerAttempts ?? 0} attempts
-            </small>
           </div>
           <div className="rival-duel-lane rival">
-            <span>{activeDefinition.name}</span>
-            <div className="rival-duel-meter">
-              <i style={{ width: `${rivalPercent}%` }} />
+            <RelationshipPortrait
+              id={rivalRelationshipId[activeRival]}
+              size="compact"
+              expression="focused"
+            />
+            <div className="rival-duel-lane-body">
+              <div className="rival-duel-lane-topline">
+                <span>{activeDefinition.name}</span>
+                <strong>
+                  {duelDisplayMetric(selectedAttempt, activeRivalValue)}
+                </strong>
+              </div>
+              <div
+                className="rival-duel-meter"
+                aria-label={`${activeDefinition.name} progress ${Math.round(rivalPercent)} percent`}
+              >
+                <i style={{ width: `${rivalPercent}%` }} />
+              </div>
+              <small>
+                {raceProgress?.rivalSuccesses ?? 0} successful ·{" "}
+                {raceProgress?.rivalAttempts ?? 0} attempts
+              </small>
             </div>
-            <strong>
-              {duelDisplayMetric(selectedAttempt, activeRivalValue)}
-            </strong>
-            <small>
-              {raceProgress?.rivalSuccesses ?? 0} successful ·{" "}
-              {raceProgress?.rivalAttempts ?? 0} attempts
-            </small>
           </div>
           <small>
             Same workload · locked quote ${selectedAttempt.quote.toFixed(2)} ·{" "}
@@ -445,15 +487,13 @@ export function RivalDuelsPanel({
             />
             <div>
               <strong>{selectedDefinition.objective}</strong>
-              <small>
+              <small className="rival-duel-build-meta">
                 {selectedBuild?.source ?? "current"} · {buildLabel} ·{" "}
                 {selectedBenchmark.eligible
                   ? "ready"
                   : selectedBenchmark.reason}
               </small>
-              <small className="rival-duel-reward">
-                First clear · {selectedDefinition.reward}
-              </small>
+              <small className="rival-duel-reward">{rewardCopy}</small>
             </div>
           </div>
           <button
@@ -475,10 +515,6 @@ export function RivalDuelsPanel({
               Tune or save a build in Build Lab
             </button>
           ) : null}
-          <small className="rival-duel-note">
-            Same locked quote and test sequence for both lanes. Duels never
-            queue work or spend cash.
-          </small>
         </>
       ) : null}
       {error ? (

@@ -1,13 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   createEstablishedScenarioState,
   createInitialState,
 } from "../simulation/engine";
+import { currentBuildSnapshot } from "../simulation/buildComparison";
 import {
   createInitialDuelMemory,
   duelBuildBenchmark,
   duelProgress,
   finishDuel,
+  loadDuelMemory,
   startDuel,
   type DuelMemory,
 } from "./rivalDuels";
@@ -43,6 +45,30 @@ function poorSanaBuild(
           ? { ...slot, moduleId: "batch-runtime" }
           : slot.slotId === "sink"
             ? { ...slot, moduleId: "fast-export" }
+            : slot,
+    ),
+  };
+}
+
+function sanaEfficiencyState(
+  state: ReturnType<typeof createEstablishedScenarioState>,
+) {
+  return {
+    ...state,
+    workloadId: "batch-classification" as const,
+    ownedModuleIds: [
+      ...state.ownedModuleIds,
+      "precision-cleaner",
+      "cup-bracket-replay",
+      "trace-eval",
+    ],
+    slots: state.slots.map((slot) =>
+      slot.slotId === "runtime"
+        ? { ...slot, moduleId: "cup-bracket-replay" }
+        : slot.slotId === "verify"
+          ? { ...slot, moduleId: "trace-eval" }
+          : slot.slotId === "prepare"
+            ? { ...slot, moduleId: "precision-cleaner" }
             : slot,
     ),
   };
@@ -147,17 +173,39 @@ describe("rival duels", () => {
     );
   });
 
-  it("makes all ten levels startable and demonstrates loss-to-win for both rivals", () => {
+  it("wins all ten levels sequentially with real eligible builds", () => {
     const state = createEstablishedScenarioState(25205);
-    const memory = clearedMemory();
     for (const rival of ["oren", "sana"] as const) {
+      let memory = createInitialDuelMemory();
+      const margins: number[] = [];
+      const builds = new Set<string>();
       for (const level of [1, 2, 3, 4, 5] as const) {
-        const started = startDuel(state, memory, rival, level, 1000);
-        expect(started.error).toBeNull();
-        expect(finishDuel(started.memory, 8000).active?.outcome).toMatch(
-          /won|lost|tied/,
+        // Sana's final two rounds deliberately require a leaner owned build;
+        // Oren's starter rig remains competitive but with a narrowing margin.
+        const duelState =
+          rival === "sana" && level >= 4 ? sanaEfficiencyState(state) : state;
+        const selectedBuild = currentBuildSnapshot(duelState);
+        expect(
+          duelBuildBenchmark(duelState, rival, level, selectedBuild).eligible,
+        ).toBe(true);
+        const started = startDuel(
+          duelState,
+          memory,
+          rival,
+          level,
+          1000,
+          selectedBuild,
         );
+        expect(started.error).toBeNull();
+        const finished = finishDuel(started.memory, 8000);
+        expect(finished.active?.outcome).toBe("won");
+        expect(finished.clearedLevels[rival]).toContain(level);
+        margins.push(finished.results.at(-1)?.margin ?? 0);
+        builds.add(JSON.stringify(selectedBuild));
+        memory = { ...finished, active: null };
       }
+      expect(new Set(margins).size).toBeGreaterThan(1);
+      if (rival === "sana") expect(builds.size).toBeGreaterThan(1);
     }
 
     const poorOren = { ...state, computeAllocation: 25 };
@@ -230,5 +278,72 @@ describe("rival duels", () => {
     expect(prepared.memory.active?.conditions).toEqual(
       plain.memory.active?.conditions,
     );
+  });
+
+  it("rounds a rematch quote once and recovers duplicate or invalid trophies", () => {
+    const state = createInitialState(25207);
+    const first = startDuel(state, createInitialDuelMemory(), "oren", 1, 1000);
+    expect(first.error).toBeNull();
+    const original = first.memory.active!;
+    const finished = finishDuel(first.memory, 8000);
+    const rematch = startDuel(
+      state,
+      { ...finished, active: null },
+      "oren",
+      1,
+      9000,
+      original.build,
+      {
+        quote: original.quote + 0.00004,
+        conditions: original.conditions,
+      },
+    );
+    expect(rematch.error).toBeNull();
+    expect(rematch.memory.active?.quote).toBe(original.quote);
+    expect(rematch.memory.active?.conditions).toEqual(original.conditions);
+
+    const stored = new Map<string, string>();
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (key: string) => stored.get(key) ?? null,
+        setItem: (key: string, value: string) => stored.set(key, value),
+      },
+    });
+    const storage = window.localStorage;
+    try {
+      storage.setItem(
+        "goldilocks-rival-duels-v1",
+        JSON.stringify({
+          version: 1,
+          wins: { oren: 5, sana: 2 },
+          clearedLevels: { oren: [1, 1, 2], sana: [1, 1] },
+          trophies: { oren: 5, sana: 2 },
+          rivalryPoints: 3,
+          results: [],
+          active: null,
+        }),
+      );
+      const normalized = loadDuelMemory();
+      expect(normalized.clearedLevels).toEqual({ oren: [1, 2], sana: [1] });
+      expect(normalized.wins).toEqual({ oren: 2, sana: 1 });
+      expect(normalized.trophies).toEqual({ oren: 2, sana: 1 });
+      expect(normalized.rivalryPoints).toBe(3);
+
+      storage.setItem(
+        "goldilocks-rival-duels-v1",
+        JSON.stringify({
+          version: 1,
+          wins: { oren: 6, sana: 0 },
+          clearedLevels: { oren: [1, 2, 3, 4, 5], sana: [] },
+          trophies: { oren: 6, sana: 0 },
+          rivalryPoints: 6,
+          results: [],
+          active: null,
+        }),
+      );
+      expect(loadDuelMemory()).toEqual(createInitialDuelMemory());
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

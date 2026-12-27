@@ -4296,3 +4296,25 @@ false`, and hit-tests the 44px Info target; screenshots live under
   timeline, 20 valid conditions, signed totals, and finite durations. Older
   memories retain valid trophy/history records while an old or malformed
   active race is discarded rather than resumed with reconstructed conditions.
+
+## D-178 — Rival Duels fit the fixed deck and reward honest progression
+
+- **Portrait budget:** Rival Duels keep the existing Career pager fixed at
+  normal and explicit 200% root text. Optional contest prose is behind a
+  corner Info target; entry, race, and result actions remain in the viewport
+  without a nested duel scroll surface.
+- **Race read:** Each animated lane uses the relevant cast portrait, cumulative
+  score, attempts/successes, and a visibly expanding progress meter. Result
+  actions remain 44px hit targets and expose Rematch, Tune build, and the next
+  unlocked level where applicable.
+- **Progression boundary:** Both rivals' five-level series is proven by
+  sequential actual wins, not merely unlocked starts. Sana's final rounds
+  require a legal owned efficiency build; her level-five rival target remains
+  attainable while its cost rises progressively.
+- **Reward boundary:** Cleared levels are the canonical trophy ledger on load;
+  duplicate levels re-normalize counters and invalid counters fail closed. Once
+  all ten first-clear rewards are claimed, the UI says the reliability prep is
+  capped at +5% instead of promising another +1%.
+- **Replay boundary:** Rematch reuses the rounded persisted quote and exact
+  twenty-condition sequence even after selecting another eligible build or
+  returning from Build Lab.

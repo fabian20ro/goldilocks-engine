@@ -56,7 +56,10 @@ export const DUEL_DEFINITIONS: readonly DuelDefinition[] = [
     rivalRates: [3.4, 3.8, 4.2, 4.6, 5],
     rivalMargins: [1, 1, 1, 1, 1],
     rivalReliabilities: [0.72, 0.75, 0.78, 0.81, 0.84],
-    rivalCosts: [0.12, 0.13, 0.14, 0.15, 0.16],
+    // Sana's final bracket is expensive to run. The rising operating cost is
+    // part of the efficiency challenge: the rival gets better, but a lean,
+    // reliable player build can still beat her net at level five.
+    rivalCosts: [0.12, 0.13, 0.14, 0.15, 0.245],
     failureDelaySeconds: [2, 2, 2.25, 2.25, 2.5],
     unlockWins: 0,
     reward: "Rivalry insight · +1% player reliability prep",
@@ -334,11 +337,55 @@ function validMemoryEnvelope(value: unknown): value is DuelMemory {
     rivalIds.every(
       (id) =>
         nonNegativeInteger(memory.wins?.[id]) &&
-        nonNegativeInteger(memory.trophies?.[id]),
+        memory.wins[id] <= 5 &&
+        nonNegativeInteger(memory.trophies?.[id]) &&
+        memory.trophies[id] <= 5,
     ) &&
     memory.clearedLevels.oren.every((level) => levels.includes(level)) &&
     memory.clearedLevels.sana.every((level) => levels.includes(level))
   );
+}
+
+function normalizedResults(results: readonly DuelResult[]): DuelResult[] {
+  const seen = new Set<string>();
+  return results.filter((result) => {
+    const key = JSON.stringify([
+      result.rival,
+      result.level,
+      result.outcome,
+      result.finishedAt,
+      result.margin,
+      result.quote,
+      result.conditions,
+    ]);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function normalizeLoadedMemory(parsed: DuelMemory): DuelMemory {
+  const orenLevels = [...new Set(parsed.clearedLevels.oren)].sort(
+    (a, b) => a - b,
+  );
+  const sanaLevels = [...new Set(parsed.clearedLevels.sana)].sort(
+    (a, b) => a - b,
+  );
+  // Cleared levels are the canonical trophy ledger. Re-deriving counters here
+  // removes duplicate trophy claims and keeps unlocks/rewards coherent after a
+  // hand-edited or interrupted local save.
+  const wins = { oren: orenLevels.length, sana: sanaLevels.length };
+  const trophies = { oren: orenLevels.length, sana: sanaLevels.length };
+  const rivalryPoints = Math.min(10, wins.oren + wins.sana);
+  return {
+    version: 1,
+    wins,
+    clearedLevels: { oren: orenLevels, sana: sanaLevels },
+    trophies,
+    rivalryPoints,
+    results: normalizedResults(parsed.results.filter(validResult)).slice(-50),
+    active: validAttempt(parsed.active) ? parsed.active : null,
+  };
 }
 
 /**
@@ -353,18 +400,7 @@ export function loadDuelMemory(): DuelMemory {
     if (!raw) return createInitialDuelMemory();
     const parsed: unknown = JSON.parse(raw);
     if (!validMemoryEnvelope(parsed)) return createInitialDuelMemory();
-    return {
-      version: 1,
-      wins: { oren: parsed.wins.oren, sana: parsed.wins.sana },
-      clearedLevels: {
-        oren: [...new Set(parsed.clearedLevels.oren)].sort((a, b) => a - b),
-        sana: [...new Set(parsed.clearedLevels.sana)].sort((a, b) => a - b),
-      },
-      trophies: { oren: parsed.trophies.oren, sana: parsed.trophies.sana },
-      rivalryPoints: parsed.rivalryPoints,
-      results: parsed.results.filter(validResult).slice(-50),
-      active: validAttempt(parsed.active) ? parsed.active : null,
-    };
+    return normalizeLoadedMemory(parsed);
   } catch {
     return createInitialDuelMemory();
   }
