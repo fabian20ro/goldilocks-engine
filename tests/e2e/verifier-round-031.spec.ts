@@ -1,4 +1,10 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import {
+  applyCommand,
+  createEstablishedScenarioState,
+  sealSaveRecord,
+  tick,
+} from "../../src/simulation/engine";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 
@@ -28,8 +34,34 @@ type ReplaySnapshot = {
       lastSettlementEventId?: string | null;
       lastSettlementTick?: number | null;
     };
+    challenges?: {
+      runId?: number;
+      rewardPoints?: number;
+      progress?: readonly {
+        id?: string;
+        bestValue?: number;
+        currentValue?: number;
+        currentStreak?: number;
+        currentRunId?: number;
+        distinctWorkloadIds?: readonly string[];
+        tier?: number;
+        lastSettlementEventId?: string | null;
+      }[];
+      recentSettlementEventIds?: readonly string[];
+      lastAward?: unknown;
+      recentAwards?: readonly unknown[];
+    };
   };
 };
+
+function seededReplaySave(): string {
+  let state = createEstablishedScenarioState(31_247);
+  state = applyCommand(state, { type: "QUEUE_JOBS", count: 3 });
+  state = tick(state, 30);
+  return JSON.stringify(
+    sealSaveRecord(state as unknown as Record<string, unknown>),
+  );
+}
 
 async function waitForSave(page: Page): Promise<void> {
   await expect
@@ -118,6 +150,10 @@ async function assertScaledPostmortem(
   });
   try {
     await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript(
+      ({ key, value }) => localStorage.setItem(key, value),
+      { key: SAVE_KEY, value: seededReplaySave() },
+    );
     await page.goto("/");
     await waitForSave(page);
     await page.evaluate(() => {
@@ -166,31 +202,50 @@ async function assertScaledPostmortem(
     await page.screenshot({ path: screenshotPath, fullPage: true });
 
     const beforeReplay = await savedState(page);
+    const beforeChallenges = beforeReplay.meta?.challenges;
+    expect(beforeChallenges?.rewardPoints).toBeGreaterThan(0);
+    expect(
+      beforeChallenges?.progress?.some((item) => (item.currentValue ?? 0) > 0),
+    ).toBe(true);
+    const beforePerformance = beforeReplay.meta?.performance;
+    expect(beforePerformance).toBeDefined();
     await page.getByRole("button", { name: "Replay next scenario" }).click();
     await expect
       .poll(async () => (await savedState(page)).career?.runEnding ?? null)
       .toBeNull();
     const replayed = await savedState(page);
     expect(replayed.seed).toBe((beforeReplay.seed ?? 0) + 1);
+    const replayRunId = (beforeChallenges?.runId ?? 0) + 1;
+    const expectedReplayPerformance = {
+      ...beforePerformance,
+      runId: (beforePerformance?.runId ?? 0) + 1,
+      runSettlements: 0,
+      runSuccesses: 0,
+      lastRecord: null,
+      lastSettlementEventId: null,
+      lastSettlementTick: null,
+    };
     expect(replayed.meta).toEqual({
       completedEndingIds: ["tutorial-loop"],
       replayCount: 1,
       unlockedDiagnosticIds: ["decision-history"],
-      performance: {
-        runId: 1,
-        totalSettlements: 0,
-        runSettlements: 0,
-        runSuccesses: 0,
-        recent: [],
-        best: {
-          net: null,
-          netPerHour: null,
-          deliveriesPerMinute: null,
-          successRate: null,
-        },
-        lastRecord: null,
-        lastSettlementEventId: null,
-        lastSettlementTick: null,
+      performance: expectedReplayPerformance,
+      challenges: {
+        runId: replayRunId,
+        rewardPoints: beforeChallenges?.rewardPoints,
+        progress: beforeChallenges?.progress?.map((item) => ({
+          id: item.id,
+          bestValue: item.bestValue,
+          currentValue: 0,
+          currentStreak: 0,
+          currentRunId: replayRunId,
+          distinctWorkloadIds: [],
+          tier: item.tier,
+          lastSettlementEventId: null,
+        })),
+        recentSettlementEventIds: [],
+        lastAward: null,
+        recentAwards: [],
       },
     });
     expect(pageErrors).toEqual([]);

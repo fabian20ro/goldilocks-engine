@@ -1,3 +1,80 @@
+# Candidate handoff — Round 247 Optimization Challenges replay contract
+
+Implementation base: `b9017227dd204eeaf2fcd09058821ef6a527b31a`. Candidate SHA
+is returned separately after commit. Independent Verifier review and publication
+remain pending.
+
+## Implemented behavior summary
+
+- Retained Round 031 replay acceptance now includes the complete durable
+  challenge rail instead of comparing the pre-challenge meta shape.
+- The replay probe seeds a real engine settlement, proves reward points and
+  current-run progress existed before replay, then asserts permanent medal
+  tier/best/reward retention and reset `currentValue`, streak, workload set,
+  settlement IDs, transient awards, and incremented run ID.
+- The expected performance rail is derived from the pre-replay snapshot:
+  historical totals/recent/bests remain retained while run-local counters and
+  last-record fields reset. No production replay semantics were weakened.
+
+## Plan requirements covered
+
+- Resolved `V-246-001`: strict replay acceptance now asserts the challenge
+  state expected by D-166–D-169 and verifies permanent-vs-run-local behavior.
+- Preserved existing postmortem, next-seed, portrait large-text, and offline
+  replay boundaries.
+
+## Verifier findings resolved
+
+- `V-246-001` — retained Round 031 replay acceptance was stale after adding the
+  durable optimization-challenge rail.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npx prettier --check tests/e2e/verifier-round-031.spec.ts .agent/DECISIONS.md .agent/HANDOFF.md
+npm run typecheck
+E2E_PORT=5470 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/verifier-round-031.spec.ts --grep "postmortem and next-seed replay" --workers=1
+E2E_PORT=5472 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/verifier-round-035.spec.ts --grep "resets a stale matching saturated checkpoint" --workers=1
+git diff --check
+```
+
+Focused replay evidence: Round 031 replay acceptance passed **1/1** at both
+320px and 393px with 200% text; the adjacent Round 035 stale-checkpoint probe
+passed **1/1** in isolation. The first combined run reproduced Round 035's
+pre-existing order-sensitive failure; the exact isolated probe passed.
+
+## Important architectural decisions
+
+- This is a retained acceptance-contract repair only. The test derives the
+  expected historical performance rail from the actual pre-replay save and
+  computes challenge reset fields explicitly, preventing a broad
+  `objectContaining` escape hatch.
+- The seed uses `createEstablishedScenarioState`, real `QUEUE_JOBS`, and real
+  `tick`; the challenge reward is not synthetic UI/localStorage memory.
+
+## Known limitations and risks
+
+- Canonical `./scripts/verify --profile=development` is intentionally deferred
+  to the fresh independent Verifier under the sequential protocol.
+- Full-release commercial, WebKit, native, physical performance, and hosted
+  deployment checks remain outside this development candidate.
+
+## Checks not run
+
+- Canonical development/full-release verification intentionally not run here;
+  independent Verifier owns the fresh canonical gate.
+- Full-release commercial, WebKit, native, and hosted deployment checks were not
+  run.
+
+## Exact candidate handoff
+
+- Candidate SHA: returned separately after commit.
+- Worktree must be clean after commit. Parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Candidate handoff — Round 246 Optimization Challenges save-consistency repair
 
 Implementation base: `1e70b409343dab6af59ea63eb001eee00bfa3b12`. Candidate SHA

@@ -4102,3 +4102,14 @@ This decision supersedes D-162's unknown-content fallback clause.
   value therefore discards only the optional challenge rail at restore; valid
   simultaneous awards, reloads, prestige resets, and automation settlements
   retain their consistent rail.
+
+## D-169 — Replay retains challenge history and resets only run-local challenge state
+
+- **Replay boundary:** The retained next-scenario replay acceptance includes the
+  complete challenge rail. Permanent reward points, medal tiers, and personal
+  bests survive the new run; current value, streak, distinct-workload set,
+  settlement IDs, and transient awards reset with the incremented run ID.
+- **Evidence boundary:** The browser replay probe seeds a real engine settlement
+  before ending the scenario, then asserts the exact expected challenge rail
+  after replay. Historical performance remains retained by its existing
+  cross-run contract while run-local performance counters reset.
