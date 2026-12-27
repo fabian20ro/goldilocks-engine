@@ -2708,12 +2708,14 @@ function BuildView({
           onPinChange={onSimultaneousGoalPinChange}
         />
       </section>
-      <ChallengeTracker
-        state={state}
-        preference={effectiveChallengeTracking}
-        onPreferenceChange={onChallengeTrackingChange}
-        compact
-      />
+      {effectiveChallengeTracking.trackedChallengeId ? (
+        <ChallengeTracker
+          state={state}
+          preference={effectiveChallengeTracking}
+          onPreferenceChange={onChallengeTrackingChange}
+          compact
+        />
+      ) : null}
       <Pipeline
         state={state}
         command={command}
@@ -4798,8 +4800,6 @@ function InvestmentFocusPanel({
   personalGoal,
   onPersonalGoalChange,
   timeSpeed,
-  trackingPreference,
-  onTrackingPreferenceChange,
 }: {
   state: SimulationState;
   selected: InvestmentFocusId | null;
@@ -4807,8 +4807,6 @@ function InvestmentFocusPanel({
   personalGoal: PersonalGoalId | null;
   onPersonalGoalChange: (goal: PersonalGoalId | null) => void;
   timeSpeed: TimeSpeed;
-  trackingPreference?: ChallengeTrackingPreference;
-  onTrackingPreferenceChange?: (next: ChallengeTrackingPreference) => void;
 }) {
   const options = investmentFocusOptions(state);
   return (
@@ -4817,15 +4815,6 @@ function InvestmentFocusPanel({
       aria-labelledby="investment-focus-title"
       data-testid="investment-focus"
     >
-      {trackingPreference && onTrackingPreferenceChange ? (
-        <ChallengeTracker
-          state={state}
-          preference={trackingPreference}
-          onPreferenceChange={onTrackingPreferenceChange}
-          compact
-          showGuidanceInfo={false}
-        />
-      ) : null}
       <div className="section-heading compact investment-focus-header">
         <div className="investment-focus-title">
           <span className="eyebrow">Player-directed goal</span>
@@ -5291,6 +5280,38 @@ function UpgradesView({
     onOpenDetails: () => setSelectedDetailId(id),
     onCloseDetails: () => setSelectedDetailId(null),
   });
+  const autoUpgradesHeaderAction = autoUpgradesReady ? (
+    <ItemDetailsDisclosure
+      summary="Open Auto Upgrades policy"
+      title="Auto Upgrades"
+      open={selectedDetailId === "auto-upgrades"}
+      onOpen={() => setSelectedDetailId("auto-upgrades")}
+      onClose={() => setSelectedDetailId(null)}
+    >
+      <AutoUpgradesPanel state={state} command={command} />
+    </ItemDetailsDisclosure>
+  ) : (
+    <span
+      className="progression-header-preview"
+      title="Auto Upgrades unlocks after six manual jobs, 0.25 reputation, and Auto Jobs"
+    >
+      Auto Upgrades · locked
+    </span>
+  );
+  const surfaceHeaderAction = effectiveChallengeTracking.trackedChallengeId ? (
+    <div className="surface-pager-header-actions">
+      <ChallengeTracker
+        state={state}
+        preference={effectiveChallengeTracking}
+        onPreferenceChange={onChallengeTrackingChange}
+        compact
+        docked
+      />
+      {autoUpgradesHeaderAction}
+    </div>
+  ) : (
+    autoUpgradesHeaderAction
+  );
   return (
     <SurfacePager
       label="Upgrades"
@@ -5301,26 +5322,7 @@ function UpgradesView({
             ? 1
             : 0
       }
-      headerAction={
-        autoUpgradesReady ? (
-          <ItemDetailsDisclosure
-            summary="Open Auto Upgrades policy"
-            title="Auto Upgrades"
-            open={selectedDetailId === "auto-upgrades"}
-            onOpen={() => setSelectedDetailId("auto-upgrades")}
-            onClose={() => setSelectedDetailId(null)}
-          >
-            <AutoUpgradesPanel state={state} command={command} />
-          </ItemDetailsDisclosure>
-        ) : (
-          <span
-            className="progression-header-preview"
-            title="Auto Upgrades unlocks after six manual jobs, 0.25 reputation, and Auto Jobs"
-          >
-            Auto Upgrades · locked
-          </span>
-        )
-      }
+      headerAction={surfaceHeaderAction}
     >
       <section className="panel store-intro" aria-labelledby="upgrades-title">
         <div className="section-heading">
@@ -5347,13 +5349,6 @@ function UpgradesView({
             pendingPlacementModuleId !== null,
           )}
         />
-        <ChallengeTracker
-          state={state}
-          preference={effectiveChallengeTracking}
-          onPreferenceChange={onChallengeTrackingChange}
-          compact
-          showGuidanceInfo={false}
-        />
       </section>
       {state.firstSession.step === "complete" ? (
         <InvestmentFocusPanel
@@ -5363,8 +5358,6 @@ function UpgradesView({
           personalGoal={personalGoal ?? null}
           onPersonalGoalChange={onPersonalGoalChange}
           timeSpeed={timeSpeed}
-          trackingPreference={effectiveChallengeTracking}
-          onTrackingPreferenceChange={onChallengeTrackingChange}
         />
       ) : null}
       {onboarding.active && recommendedEntry ? (
@@ -7128,12 +7121,14 @@ export function JobsView({
   ) : null;
   const primaryDeck = (
     <>
-      <ChallengeTracker
-        state={state}
-        preference={effectiveChallengeTracking}
-        onPreferenceChange={onChallengeTrackingChange}
-        compact
-      />
+      {onboarding.active && effectiveChallengeTracking.trackedChallengeId ? (
+        <ChallengeTracker
+          state={state}
+          preference={effectiveChallengeTracking}
+          onPreferenceChange={onChallengeTrackingChange}
+          compact
+        />
+      ) : null}
       <section
         className={`panel workload-panel ${showMarketChoices ? "market-choice-deck" : ""} ${!onboarding.active && openingFundingTarget ? "has-opening-funding-deck" : ""}`}
         aria-labelledby="workload-title"
@@ -7397,6 +7392,17 @@ export function JobsView({
       <SurfacePager
         key={`${state.lastSettlement?.taskId ?? "no-settlement"}:${state.jobs.activeTask?.id ?? "no-active"}:${state.jobs.parallelTask?.id ?? "no-parallel"}:${waitingCount > 0 ? "queued" : "empty"}`}
         label="Jobs"
+        headerAction={
+          effectiveChallengeTracking.trackedChallengeId ? (
+            <ChallengeTracker
+              state={state}
+              preference={effectiveChallengeTracking}
+              onPreferenceChange={onChallengeTrackingChange}
+              compact
+              docked
+            />
+          ) : null
+        }
         initialPage={
           autoPolicyPage !== null
             ? autoPolicyPage
@@ -10737,6 +10743,7 @@ function ChallengeTracker({
   preference,
   onPreferenceChange,
   compact = false,
+  docked = false,
   suggestedChallengeId = null,
   showGuidanceInfo = true,
 }: {
@@ -10744,6 +10751,7 @@ function ChallengeTracker({
   preference: ChallengeTrackingPreference;
   onPreferenceChange: (next: ChallengeTrackingPreference) => void;
   compact?: boolean;
+  docked?: boolean;
   suggestedChallengeId?: OptimizationChallengeId | null;
   showGuidanceInfo?: boolean;
 }) {
@@ -10791,7 +10799,7 @@ function ChallengeTracker({
     );
     return (
       <section
-        className={`challenge-tracker ${compact ? "compact" : ""}`}
+        className={`challenge-tracker ${compact ? "compact" : ""} ${docked ? "docked" : ""}`}
         data-testid="challenge-tracker"
         aria-label="Challenge tracking"
       >
@@ -10824,7 +10832,7 @@ function ChallengeTracker({
   }
   return (
     <section
-      className={`challenge-tracker ${compact ? "compact" : ""}`}
+      className={`challenge-tracker ${compact ? "compact" : ""} ${docked ? "docked" : ""}`}
       data-testid="challenge-tracker"
       aria-label="Challenge tracking"
     >

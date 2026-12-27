@@ -8839,6 +8839,43 @@ html[style*="font-size"] .challenge-tracker-recommendation {
   white-space: nowrap;
 }
 
+/* A pinned tracker is part of the destination header, not another deck row.
+ * This preserves the baseline fixed-height geometry when tracking is unused
+ * and gives the active preference a reachable 44px Info target. */
+.surface-pager-header-actions {
+  display: flex;
+  min-width: 0;
+  max-width: min(65%, 22rem);
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.3rem;
+}
+
+.surface-pager-header-actions:has(.challenge-tracker)
+  .progression-header-preview {
+  display: none;
+}
+
+.challenge-tracker.compact.docked {
+  flex: 0 1 14rem;
+  width: min(14rem, 100%);
+  height: 44px;
+  min-height: 44px;
+  max-height: 44px;
+  margin: 0;
+  padding: 3px 4px;
+  grid-template-rows: 17px 12px 4px;
+}
+
+.challenge-tracker.compact.docked .challenge-tracker-heading strong {
+  font-size: 11px;
+}
+
+.challenge-tracker.compact.docked .challenge-tracker-recommendation {
+  font-size: 9px;
+  line-height: 1.1;
+}
+
 .challenge-tracker.compact .challenge-tracker-recommendation b {
   color: var(--signal);
 }
@@ -31443,42 +31480,6 @@ html[data-text-scale="large"]
   }
 }
 
-/* The app marks a manually enlarged root as the large text scale at runtime.
- * Keep those same 320px rules active after that attribute mutation. */
-@media (max-width: 350px) and (max-height: 720px) {
-  html[data-text-scale="large"] .challenge-tracker.compact {
-    height: 54px;
-    min-height: 54px;
-    max-height: 54px;
-    grid-template-rows: 22px 15px 4px;
-  }
-
-  html[data-text-scale="large"]
-    .build-content
-    > .mission-card:not(.onboarding-mission) {
-    grid-template-rows: 80px 44px 0;
-    height: 140px !important;
-    min-height: 140px !important;
-    max-height: 140px !important;
-    overflow: hidden;
-  }
-
-  html[data-text-scale="large"]
-    .build-content
-    > .mission-card:not(.onboarding-mission):has(.simultaneous-goals) {
-    grid-template-rows: 40px 44px 48px;
-  }
-}
-
-@media (min-width: 351px) and (max-width: 430px) and (max-height: 48rem) {
-  html[data-text-scale="large"] .challenge-tracker.compact {
-    height: 54px;
-    min-height: 54px;
-    max-height: 54px;
-    grid-template-rows: 22px 15px 4px;
-  }
-}
-
 /* Build Lab keeps the compact tracker as its visual summary at large text;
  * the existing section heading remains available in the surrounding page
  * label and would otherwise spend the same fixed row twice. */
@@ -31494,60 +31495,7 @@ html[data-text-scale="large"]
   }
 }
 
-/* The opening Jobs market deck already has a measured 8px safety margin.
- * The live tracker uses that margin instead of moving queue actions below
- * the fixed navigation. */
-.jobs-content:has(.market-choice-deck) > .challenge-tracker.compact {
-  height: 51px;
-  min-height: 51px;
-  max-height: 51px;
-  grid-template-rows: 20px 14px 4px;
-}
-
 @media (max-width: 31rem) and (max-height: 48rem) {
-  /* The owned catalogue is the first actionable comparison.  Keep the empty
-   * available state adjacent, but never make a player swipe past it before
-   * reaching a card with a real upgrade impact. */
-  .upgrades-content
-    .upgrade-inventory-sections
-    > .upgrade-inventory-section.owned {
-    order: -2;
-  }
-
-  .upgrades-content
-    .upgrade-inventory-sections
-    > .upgrade-inventory-section.available {
-    order: -1;
-  }
-
-  .jobs-content > .workload-panel.market-choice-deck {
-    grid-template-rows: 48px 162px 76px 44px 90px;
-  }
-
-  .jobs-content > .workload-panel.market-choice-deck > .market-choice-panel {
-    height: 162px;
-    max-height: 162px;
-  }
-
-  html[data-text-scale="large"]
-    .jobs-content
-    > .workload-panel.market-choice-deck {
-    grid-template-rows: 64px 164px 82px 44px 90px;
-  }
-
-  html[data-text-scale="large"]
-    .jobs-content
-    > .workload-panel.market-choice-deck
-    > .market-choice-panel {
-    height: 164px;
-    max-height: 164px;
-  }
-
-  .jobs-content > .workload-panel.market-choice-deck > .job-actions {
-    position: relative;
-    top: -3px;
-  }
-
   .upgrades-content .upgrade-card:has(.challenge-upgrade-impact) {
     grid-template-rows: 72px 56px 45px;
     height: 199px !important;
@@ -34915,175 +34863,6 @@ html[style*="font-size"]
   line-height: 1.1 !important;
 }
 
-/* Challenge tracking adds one compact instrument to Build. Rebalance the
- * narrowest live-goal deck after the legacy rem-sized recipes so that the
- * pipeline and fixed navigation retain their original bounds. */
-@media (max-width: 350px) and (max-height: 48rem) {
-  html:not([data-text-scale="large"]) .challenge-tracker.compact,
-  html[style*="font-size"]:not([data-text-scale="large"])
-    .challenge-tracker.compact {
-    height: 54px;
-    min-height: 54px;
-    max-height: 54px;
-    grid-template-rows: 22px 15px 4px;
-  }
-
-  html:not([data-text-scale="large"])
-    .build-content
-    > .mission-card:not(.onboarding-mission):has(.simultaneous-goals) {
-    grid-template-rows: 40px 44px 48px;
-    height: 140px !important;
-    min-height: 140px !important;
-    max-height: 140px !important;
-    overflow: hidden;
-  }
-
-  html:not([data-text-scale="large"])
-    .build-content
-    > .mission-card:not(.onboarding-mission):has(.simultaneous-goals)
-    > div:nth-child(-n + 2) {
-    min-height: 0;
-    overflow: hidden;
-  }
-
-  html:not([data-text-scale="large"])
-    .build-content
-    > .mission-card:not(.onboarding-mission):has(.simultaneous-goals)
-    > div:nth-child(-n + 2)
-    .eyebrow {
-    font-size: 8px;
-    line-height: 1;
-  }
-
-  html:not([data-text-scale="large"])
-    .build-content
-    > .mission-card:not(.onboarding-mission):has(.simultaneous-goals)
-    > div:nth-child(-n + 2)
-    strong {
-    display: block;
-    overflow: hidden;
-    font-size: 10px;
-    line-height: 1.05;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  html:not([data-text-scale="large"])
-    .build-content
-    > .mission-card:not(.onboarding-mission):has(.simultaneous-goals)
-    .simultaneous-goals {
-    min-height: 0;
-    gap: 1px;
-    overflow: hidden;
-  }
-
-  html:not([data-text-scale="large"])
-    .build-content
-    > .mission-card:not(.onboarding-mission):has(.simultaneous-goals)
-    .simultaneous-goals-heading {
-    min-height: 0;
-    font-size: 8px;
-    line-height: 1;
-  }
-
-  html:not([data-text-scale="large"])
-    .build-content
-    > .mission-card:not(.onboarding-mission):has(.simultaneous-goals)
-    .simultaneous-goals-grid {
-    min-height: 0;
-    height: 38px;
-  }
-
-  html:not([data-text-scale="large"])
-    .build-content
-    > .mission-card:not(.onboarding-mission):has(.simultaneous-goals)
-    .simultaneous-goal {
-    min-height: 0;
-    height: 38px;
-    gap: 0;
-    padding: 2px;
-    overflow: hidden;
-  }
-
-  html:not([data-text-scale="large"])
-    .build-content
-    > .mission-card:not(.onboarding-mission):has(.simultaneous-goals)
-    .simultaneous-goal-label {
-    font-size: 7px;
-    line-height: 1;
-  }
-
-  html:not([data-text-scale="large"])
-    .build-content
-    > .mission-card:not(.onboarding-mission):has(.simultaneous-goals)
-    .simultaneous-goal
-    strong {
-    overflow: hidden;
-    font-size: 10px;
-    line-height: 1;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  html:not([data-text-scale="large"])
-    .build-content
-    > .mission-card:not(.onboarding-mission):has(.simultaneous-goals)
-    .simultaneous-goal-progress {
-    height: 3px;
-    min-height: 3px;
-    max-height: 3px;
-  }
-
-  html:not([data-text-scale="large"])
-    .build-content
-    > .mission-card:not(.onboarding-mission):has(.simultaneous-goals)
-    .simultaneous-goal-compact-row {
-    min-height: 9px;
-    font-size: 9px;
-    line-height: 1;
-  }
-
-  html[style*="font-size"]:not([data-text-scale="large"])
-    .build-content
-    > .mission-card:not(.onboarding-mission):not(:has(.simultaneous-goals)) {
-    grid-template-rows: 80px 44px 0;
-    height: 140px !important;
-    min-height: 140px !important;
-    max-height: 140px !important;
-    overflow: hidden;
-  }
-
-  html[style*="font-size"]:not([data-text-scale="large"])
-    .build-content
-    > .mission-card:not(.onboarding-mission):not(:has(.simultaneous-goals))
-    > div:nth-child(-n + 2) {
-    min-height: 0;
-    overflow: hidden;
-  }
-
-  html[style*="font-size"]:not([data-text-scale="large"])
-    .build-content
-    > .mission-card:not(.onboarding-mission):not(:has(.simultaneous-goals))
-    > div:nth-child(-n + 2)
-    .eyebrow {
-    font-size: 10px;
-    line-height: 1;
-  }
-
-  html[style*="font-size"]:not([data-text-scale="large"])
-    .build-content
-    > .mission-card:not(.onboarding-mission):not(:has(.simultaneous-goals))
-    > div:nth-child(-n + 2)
-    strong {
-    display: block;
-    overflow: hidden;
-    font-size: 12px;
-    line-height: 1.05;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
-
 /* At 200% text the challenge detail card keeps its medal rails and both
  * tracking controls in one bounded surface. Reward copy is intentionally a
  * one-line status; the full explanation remains in the existing Info/detail
@@ -35139,34 +34918,6 @@ html[style*="font-size"]
  * the older fixed-deck recipes so the new tracker does not re-open their
  * reserved rows. */
 @media (max-width: 31rem) and (max-height: 48rem) {
-  .jobs-content > .workload-panel.market-choice-deck {
-    grid-template-rows: 48px 162px 76px 44px 90px;
-  }
-
-  .jobs-content > .workload-panel.market-choice-deck > .market-choice-panel {
-    height: 162px;
-    max-height: 162px;
-  }
-
-  html[data-text-scale="large"]
-    .jobs-content
-    > .workload-panel.market-choice-deck {
-    grid-template-rows: 64px 164px 82px 44px 90px;
-  }
-
-  html[data-text-scale="large"]
-    .jobs-content
-    > .workload-panel.market-choice-deck
-    > .market-choice-panel {
-    height: 164px;
-    max-height: 164px;
-  }
-
-  .jobs-content > .workload-panel.market-choice-deck > .job-actions {
-    position: relative;
-    top: -3px;
-  }
-
   .upgrades-content .upgrade-card:has(.challenge-upgrade-impact) {
     grid-template-rows: 72px 56px 45px;
     height: 199px !important;
@@ -35428,19 +35179,183 @@ html[style*="font-size"]
   }
 }
 
-/* Put the actionable comparison shelf before the owned baseline. This is the
- * first fixed-deck card even before a challenge is pinned, so the impact and
- * purchase target stay reachable without a horizontal swipe. */
-@media (max-width: 31rem) and (max-height: 48rem) {
-  .upgrades-content
-    .upgrade-inventory-sections
-    > .upgrade-inventory-section.available {
-    order: -3;
+/* Round 250: keep the selected-goal actions reachable at 320px with browser
+ * text enlargement. The picker remains a 44px target; the card keeps its
+ * title/progress signal while its secondary impact copy stays in the existing
+ * details route. */
+@media (max-width: 350px) and (max-height: 720px) {
+  html[data-text-scale="large"]
+    .optimization-challenges
+    > .challenge-tracker.compact {
+    height: 54px;
+    min-height: 54px;
+    max-height: 54px;
+    grid-template-rows: 22px 15px 4px;
   }
 
-  .upgrades-content
-    .upgrade-inventory-sections
-    > .upgrade-inventory-section.owned {
-    order: -2;
+  html[data-text-scale="large"]
+    .upgrades-content
+    .investment-focus-panel
+    .personal-goal-panel-header {
+    grid-template-rows: 44px 76px;
+    height: 120px;
+    min-height: 120px;
+    max-height: 120px;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .personal-goal-panel-header
+    .personal-goal-card {
+    height: 76px;
+    min-height: 76px;
+    max-height: 76px;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .personal-goal-panel-header
+    .personal-goal-title-row {
+    height: 29px;
+    min-height: 29px;
+    max-height: 29px;
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .personal-goal-panel-header
+    .personal-goal-cost,
+  html[data-text-scale="large"]
+    .upgrades-content
+    .personal-goal-panel-header
+    .personal-goal-impact {
+    display: none;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .personal-goal-panel-header
+    .personal-goal-copy {
+    gap: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .upgrades-content
+    .personal-goal-panel-header
+    .personal-goal-meta {
+    min-height: 11px;
+    max-height: 11px;
+    overflow: hidden;
+  }
+}
+
+/* Round 250: the old inline-font-size safeguard is intentionally superseded
+ * only for the live, three-goal rail. Keep the two 44px presentation controls,
+ * but compress the visual goal cards to their metric-first essentials. */
+@media (max-width: 350px) and (max-height: 720px) {
+  html[data-text-scale="large"]
+    .build-content
+    > .mission-card:not(.onboarding-mission):has(.simultaneous-goals) {
+    grid-template-rows: 40px 44px 42px;
+    height: 140px !important;
+    min-height: 140px !important;
+    max-height: 140px !important;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .mission-card:not(.onboarding-mission):has(.simultaneous-goals)
+    > div:nth-child(-n + 2) {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .mission-card:not(.onboarding-mission):has(.simultaneous-goals)
+    > div:nth-child(-n + 2)
+    strong {
+    display: block;
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 1.05;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .mission-card:not(.onboarding-mission):has(.simultaneous-goals)
+    .simultaneous-goals {
+    min-height: 0;
+    gap: 1px;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .mission-card:not(.onboarding-mission):has(.simultaneous-goals)
+    .simultaneous-goals-heading {
+    min-height: 0;
+    font-size: 8px;
+    line-height: 1;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .mission-card:not(.onboarding-mission):has(.simultaneous-goals)
+    .simultaneous-goals-grid {
+    min-height: 0;
+    height: 37px;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .mission-card:not(.onboarding-mission):has(.simultaneous-goals)
+    .simultaneous-goal {
+    min-height: 0;
+    height: 37px;
+    gap: 0;
+    padding: 2px;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .mission-card:not(.onboarding-mission):has(.simultaneous-goals)
+    .simultaneous-goal
+    strong {
+    margin-top: 0;
+    overflow: hidden;
+    font-size: 10px;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .mission-card:not(.onboarding-mission):has(.simultaneous-goals)
+    .simultaneous-goal-progress {
+    height: 3px;
+    min-height: 3px;
+    max-height: 3px;
+    margin-top: 0;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .mission-card:not(.onboarding-mission):has(.simultaneous-goals)
+    .simultaneous-goal-compact-row {
+    min-height: 11px;
+    height: 11px;
+    font-size: 11px;
+    line-height: 1;
   }
 }

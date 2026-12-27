@@ -1,3 +1,100 @@
+# Candidate handoff — Round 250 retained fixed-deck repair
+
+Implementation base: `37d473f95631cef2f0189721c666725528230453`. Candidate SHA
+is returned separately after commit. Independent Verifier review and publication
+remain pending.
+
+## Implemented behavior summary
+
+- Removed the unconditional tracker flow row from normal Build, Jobs, and
+  Upgrades surfaces. A valid pinned tracker is now docked in the existing
+  `SurfacePager` header; Build Lab retains its detailed tracker surface.
+- Restored the no-pin Upgrades header shape by passing the existing Auto
+  Upgrades action directly when no tracker is pinned. Pinned header actions
+  remain compact and 44px-reachable.
+- Added a 320px/200% personal-goal budget that keeps the 44px goal picker and
+  both `Focus this goal` actions above navigation while moving secondary impact
+  copy to the existing details route.
+- Added a 320px/200% simultaneous-goal rail budget scoped to the live-goal
+  mission only. The objective, presentation controls, three cards, and 11px
+  progress rows stay inside the mission clipping ancestor.
+- Restored the Build Lab compact tracker’s 54px large-text budget, scoped to
+  `.optimization-challenges`, preserving Round 245 medal-panel bounds without
+  reintroducing global deck geometry overrides.
+
+## Plan requirements covered
+
+- V-249 fixed-deck contract across Build, Jobs, Upgrades, Build Lab, onboarding,
+  malformed pin, reload, 320/393 CSS px, and 100/200% text.
+- Pinned tracking remains visible and actionable; unpinned surfaces retain
+  their accepted baseline geometry.
+- Existing onboarding, goals/ROI, D-161–D-172 challenge/save contracts,
+  automation/offline/prestige, shopping projections, and fixed Info disclosure
+  remain intact.
+
+## Verifier findings resolved
+
+- `V-249-001` — Jobs fixed-deck controls no longer clip after tracker removal
+  from normal flow; retained 320/393 and 100/200% sweep passes.
+- `V-249-002` — Upgrades focus actions and Build Lab actions remain reachable;
+  no-pin Upgrades no longer gains a wrapper-induced overflow row.
+- `V-249-003` — simultaneous goals, malformed-pin 200% text, and opening-deck
+  geometry remain inside their real clipping ancestors.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run format:check
+npm run lint
+npm run typecheck
+npm run build
+npx vitest run --coverage=false src/ui/challengeTracking.test.ts src/ui/challengeTracking.round248.adversarial.test.ts
+E2E_PORT=5623 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-123-surface-sweep.spec.ts tests/e2e/round-148-upgrades-focus-deck.spec.ts tests/e2e/round-224-opening-deck.spec.ts tests/e2e/round-234-simultaneous-goals.spec.ts tests/e2e/verifier-round-223-adversarial.spec.ts --workers=1 --reporter=line
+E2E_PORT=5627 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-248-challenge-tracking.spec.ts tests/e2e/round-245-optimization-challenges.spec.ts tests/e2e/round-243-build-optimization.spec.ts tests/e2e/round-217-pipeline-impact.spec.ts tests/e2e/round-232-economy-layout.spec.ts tests/e2e/compact-surfaces.spec.ts tests/e2e/verifier-round-248-adversarial.spec.ts tests/e2e/round-218-fixed-deck.spec.ts --workers=1 --reporter=line
+git diff --check
+```
+
+Results: focused challenge unit lane 33/33; retained Round 249 fixed-deck
+lane 21/21; complete retained challenge/layout lane 45/45; format, lint,
+typecheck, build, and diff checks passed. Browser runs use the ignored
+repository-local `.cache/ms-playwright` cache and Playwright-managed loopback
+servers. Canonical `./scripts/verify --profile=development` is intentionally
+deferred to the fresh independent Verifier.
+
+## Important architectural decisions
+
+- A tracker is a normal flow child only inside Build Lab. Outside it, a valid
+  pin occupies existing `SurfacePager` header space; no pin produces no tracker
+  row and no baseline layout change.
+- Narrow 200% rules are scoped to the exact live challenge/personal-goal seam;
+  global mission, market, and inventory ordering overrides were removed.
+- The mission rail keeps the two 44px presentation controls, metric-first goal
+  cards, and 11px compact progress labels; secondary copy remains available in
+  existing detail surfaces.
+
+## Known limitations and risks
+
+- Full-release commercial, WebKit, native, physical performance, and hosted
+  deployment checks remain outside this development candidate.
+- Canonical `./scripts/verify --profile=development` remains the independent
+  Verifier's responsibility.
+
+## Checks not run
+
+- Canonical `./scripts/verify --profile=development` was not run by this
+  Implementer, per the sequential verifier protocol.
+- Full-release commercial, WebKit, native, and hosted deployment checks were
+  not run.
+
+## Exact candidate handoff
+
+- Candidate SHA: returned separately after commit.
+- Worktree must be clean after commit. Parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Candidate handoff — Round 249 verifier-finding repair
 
 Implementation base: `2d02a352d79b885a2f798ef52f91a95562a24a55`. Candidate SHA

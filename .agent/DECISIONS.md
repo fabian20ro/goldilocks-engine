@@ -4202,3 +4202,17 @@ This decision supersedes D-162's unknown-content fallback clause.
 - **Deck boundary:** The available upgrade comparison shelf precedes the owned
   shelf at compact portrait widths regardless of pin state, keeping an actual
   impact card bounded in the viewport before any horizontal swipe.
+
+## D-173 — Round 250 tracker docking and scoped fixed-deck budgets
+
+- **Tracker boundary:** Outside Build Lab, a challenge tracker renders only
+  when a valid challenge is pinned and occupies existing `SurfacePager`
+  header-action space. With no pin, normal Build, Jobs, and Upgrades preserve
+  their accepted geometry and do not gain a flow row.
+- **Large-text boundary:** 320px/200% personal-goal, simultaneous-goal, and
+  Build Lab tracker budgets are scoped to their exact live surfaces. The
+  mission keeps its two 44px presentation controls and 11px progress labels;
+  secondary detail copy remains available through existing disclosures.
+- **Reversal condition:** If fresh verification finds a valid pinned state that
+  needs more header density, adjust the docked header or its exact surface
+  budget; do not restore global mission, market, or inventory geometry rules.
