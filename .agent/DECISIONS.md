@@ -4216,3 +4216,21 @@ This decision supersedes D-162's unknown-content fallback clause.
 - **Reversal condition:** If fresh verification finds a valid pinned state that
   needs more header density, adjust the docked header or its exact surface
   budget; do not restore global mission, market, or inventory geometry rules.
+
+## D-174 — Round 250 pinned-header follow-up
+
+- **Pinned surface boundary:** Build's pinned tracker belongs inside the
+  existing workstation scene, at the lower-left art margin. It must not add a
+  mission-to-pipeline flow row or cover the central workstation action.
+- **Compact header boundary:** A docked tracker keeps a 44px row at every text
+  scale. Its heading uses a short `current/target` score and a 44px Info target;
+  the challenge name remains readable at 320px/200% rather than collapsing to
+  an initial. Full next-medal copy remains in the existing Info disclosure.
+- **Narrow Jobs boundary:** At 320px/200%, the pinned Jobs pager owns a 44px
+  heading and a 414px total deck budget. The recovered space is taken from the
+  empty tail, leaving Queue/Pause/Clear above the fixed navigation.
+- **Evidence boundary:** The retained 15-spec lane and adjacent 45-spec
+  challenge/layout lane must pass. The committed pinned matrix covers
+  Build/Jobs/Upgrades × 320/393 × 100/200%, asserts `documentOverflow ===
+false`, and hit-tests the 44px Info target; screenshots live under
+  `output/playwright/round-250-pinned/`.

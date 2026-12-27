@@ -346,11 +346,13 @@ function WorkstationHero({
   onInspect,
   onOpenArtwork,
   variant = "stage",
+  headerAction,
 }: {
   state: SimulationState;
   onInspect: () => void;
   onOpenArtwork: () => void;
   variant?: "header" | "stage";
+  headerAction?: ReactNode;
 }) {
   const workshopStage = selectWorkshopStage(state);
   const progression = selectProgressionDisclosure(state);
@@ -479,6 +481,9 @@ function WorkstationHero({
         </span>
         <span className="bedroom-desk" />
       </div>
+      {headerAction ? (
+        <div className="workstation-header-action">{headerAction}</div>
+      ) : null}
       <div className="workstation-copy" aria-hidden="true">
         <span className="workstation-kicker">{workshopStage.label}</span>
         <strong>
@@ -2616,6 +2621,17 @@ function BuildView({
         state={state}
         onInspect={() => onSelectStage(selectedStageId)}
         onOpenArtwork={onOpenArtwork}
+        headerAction={
+          effectiveChallengeTracking.trackedChallengeId ? (
+            <ChallengeTracker
+              state={state}
+              preference={effectiveChallengeTracking}
+              onPreferenceChange={onChallengeTrackingChange}
+              compact
+              docked
+            />
+          ) : null
+        }
       />
       <FirstSessionGuide presentation={onboarding} currentTab="build" />
       <section
@@ -2708,14 +2724,6 @@ function BuildView({
           onPinChange={onSimultaneousGoalPinChange}
         />
       </section>
-      {effectiveChallengeTracking.trackedChallengeId ? (
-        <ChallengeTracker
-          state={state}
-          preference={effectiveChallengeTracking}
-          onPreferenceChange={onChallengeTrackingChange}
-          compact
-        />
-      ) : null}
       <Pipeline
         state={state}
         command={command}
@@ -10782,6 +10790,11 @@ function ChallengeTracker({
   const primary = pinned ?? recommendation?.challenge ?? null;
   const guidance =
     recommendation ?? (showNextSuggestion ? nextSuggestion : null);
+  const compactProgressLabel = primary
+    ? primary.complete
+      ? "done"
+      : `${CHALLENGE_TIER_LABELS[primary.tier + 1]!.charAt(0)}·${primary.remaining}`
+    : "";
   const [guidanceOpen, setGuidanceOpen] = useState(false);
   useEffect(() => {
     if (!guidanceOpen) return;
@@ -10847,7 +10860,7 @@ function ChallengeTracker({
         </div>
         <span>
           {primary.tier >= 3 ? "GOLD" : `${primary.current}/${primary.target}`}
-          <small>
+          <small data-compact-label={compactProgressLabel}>
             {primary.complete
               ? "complete"
               : `next ${CHALLENGE_TIER_LABELS[primary.tier + 1]} · ${primary.remaining} left`}

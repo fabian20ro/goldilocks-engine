@@ -8864,7 +8864,40 @@ html[style*="font-size"] .challenge-tracker-recommendation {
   max-height: 44px;
   margin: 0;
   padding: 3px 4px;
+  gap: 0;
   grid-template-rows: 17px 12px 4px;
+}
+
+.challenge-tracker.compact.docked .challenge-tracker-heading {
+  gap: 3px;
+}
+
+.challenge-tracker.compact.docked .challenge-tracker-heading > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.challenge-tracker.compact.docked .challenge-tracker-heading > span {
+  flex: 0 0 auto;
+  font-size: 9px;
+}
+
+.challenge-tracker.compact.docked .challenge-tracker-heading > span small {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0;
+}
+
+.challenge-tracker.compact.docked
+  .challenge-tracker-heading
+  > span
+  small::after {
+  content: attr(data-compact-label);
+  color: var(--muted);
+  font-size: 8px;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .challenge-tracker.compact.docked .challenge-tracker-heading strong {
@@ -31477,6 +31510,107 @@ html[data-text-scale="large"]
     > .expansion-card
     > .purchase-reason {
     display: none;
+  }
+}
+
+/* A docked tracker shares the pager heading's existing 44px budget at every
+ * text scale. Its Info control is already a 44px target; enlarged copy stays
+ * in the fixed guidance disclosure instead of expanding the header row. */
+html[data-text-scale="large"] .challenge-tracker.compact.docked,
+html[style*="font-size"] .challenge-tracker.compact.docked {
+  height: 44px;
+  min-height: 44px;
+  max-height: 44px;
+  gap: 0;
+  grid-template-rows: 17px 12px 4px;
+}
+
+html[data-text-scale="large"]
+  .challenge-tracker.compact.docked
+  .challenge-tracker-heading
+  strong,
+html[style*="font-size"]
+  .challenge-tracker.compact.docked
+  .challenge-tracker-heading
+  strong {
+  font-size: 11px;
+}
+
+html[data-text-scale="large"]
+  .challenge-tracker.compact.docked
+  .challenge-tracker-recommendation,
+html[style*="font-size"]
+  .challenge-tracker.compact.docked
+  .challenge-tracker-recommendation {
+  font-size: 9px;
+  line-height: 1.1;
+}
+
+/* Build has no pager heading. Dock its pinned tracker into the existing
+ * workstation scene instead of inserting another mission-to-pipeline row;
+ * the left-bottom art margin keeps the central workstation action clear. */
+.build-content > .workstation-stage .workstation-header-action {
+  position: absolute;
+  z-index: 12;
+  bottom: 4px;
+  left: 4px;
+  display: flex;
+  width: min(68%, 14rem);
+  min-width: 0;
+  pointer-events: none;
+}
+
+.build-content
+  > .workstation-stage
+  .workstation-header-action
+  .challenge-tracker {
+  width: 100%;
+  min-width: 0;
+  pointer-events: auto;
+}
+
+/* Jobs' 320px large-text deck has a 24px legacy heading. A pinned tracker
+ * owns that heading's compact 44px budget; the page gives the recovered 20px
+ * back from its empty tail so Queue/Pause/Clear remain above navigation. */
+@media (max-width: 350px) and (max-height: 720px) {
+  html[data-text-scale="large"]
+    .jobs-content:has(.surface-pager-heading > .challenge-tracker)
+    > .surface-pager {
+    height: 414px;
+    min-height: 0;
+    max-height: 414px;
+    grid-template-rows: 44px 48px minmax(0, 1fr);
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(.surface-pager-heading > .challenge-tracker)
+    > .surface-pager
+    > .surface-pager-heading {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(.surface-pager-heading > .challenge-tracker)
+    > .surface-pager
+    > .surface-pager-heading
+    > .surface-pager-count {
+    height: 22px;
+    min-height: 0;
+    max-height: 22px;
+    align-self: center;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(.surface-pager-heading > .challenge-tracker)
+    > .surface-pager
+    > .surface-pager-page {
+    height: auto;
+    min-height: 0;
+    max-height: none;
   }
 }
 

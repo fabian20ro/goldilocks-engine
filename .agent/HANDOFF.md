@@ -1,3 +1,96 @@
+# Candidate handoff — Round 250 pinned tracker retained-layout follow-up
+
+Implementation base: `7861ac55e51c45fdc5522168a7acb3e7220c7525`. Candidate SHA
+is returned separately after commit. Independent Verifier review and publication
+remain pending.
+
+## Implemented behavior summary
+
+- Docked the valid pinned Build tracker into the existing workstation hero;
+  Build no longer inserts a tracker flow row between mission and pipeline.
+- Kept Jobs and Upgrades trackers in the existing pager header budget, with a
+  fixed 44px dock at normal and 200% text. Compact headings now retain a
+  readable challenge name, `current/target` score, recommendation line, and
+  44px Info target.
+- Scoped the 320px/200% Jobs fix to pinned tracker state: the header is 44px,
+  the pager is 414px, and the recovered tail keeps Queue/Pause/Clear above the
+  fixed navigation. Unpinned fixed-deck geometry is unchanged.
+- Added `scripts/round-250-pinned-matrix.mjs` for reproducible screenshots and
+  hit tests across Build, Jobs, and Upgrades at 320/393 CSS px and 100/200%
+  root text.
+
+## Plan requirements covered
+
+- V-249 retained fixed-deck geometry across the missing 15 spec files.
+- Pinned Jobs/Build/Upgrades remain visible without obscuring header or bottom
+  navigation at the required portrait widths and text scale.
+- Existing onboarding, goals/ROI, D-161–D-174 challenge/save contracts,
+  automation/offline/prestige, shopping projections, and fixed Info disclosure
+  remain intact.
+
+## Verifier findings resolved
+
+- The retained 15-spec lane was rerun after the repair: **61/61 passed**.
+- The adjacent challenge/layout/impact lane was rerun after the repair:
+  **45/45 passed**.
+- The pinned matrix covers all 12 combinations; every result reports
+  `documentOverflow: false`, `trackerAboveNav: true`, and a successful Info
+  center hit. The compact title remains measurable at 320px/200% instead of
+  collapsing to a one-letter sliver.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright node --import tsx scripts/round-250-pinned-matrix.mjs
+E2E_PORT=5632 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-130-visual.spec.ts tests/e2e/round-138-workshop-stages.spec.ts tests/e2e/round-225-world-identity.spec.ts tests/e2e/verifier-round-121-compact.spec.ts tests/e2e/verifier-round-121-normal.spec.ts tests/e2e/verifier-round-122-adversarial.spec.ts tests/e2e/verifier-round-123-independent.spec.ts tests/e2e/verifier-round-126-hit-testing.spec.ts tests/e2e/verifier-round-128-independent.spec.ts tests/e2e/verifier-round-133-independent.spec.ts tests/e2e/verifier-round-134-independent.spec.ts tests/e2e/verifier-round-136-independent.spec.ts tests/e2e/verifier-round-137-adversarial.spec.ts tests/e2e/verifier-round-138-adversarial.spec.ts tests/e2e/verifier-round-219-adversarial.spec.ts --workers=1 --reporter=line
+E2E_PORT=5633 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-248-challenge-tracking.spec.ts tests/e2e/round-245-optimization-challenges.spec.ts tests/e2e/round-243-build-optimization.spec.ts tests/e2e/round-217-pipeline-impact.spec.ts tests/e2e/round-232-economy-layout.spec.ts tests/e2e/compact-surfaces.spec.ts tests/e2e/verifier-round-248-adversarial.spec.ts tests/e2e/round-218-fixed-deck.spec.ts --workers=1 --reporter=line
+git diff --check
+```
+
+Results: retained 15-spec lane 61/61; adjacent challenge/layout lane 45/45;
+pinned matrix 12/12 geometry and screenshots. Browser runs use the ignored
+repository-local `.cache/ms-playwright` cache and Playwright-managed loopback
+servers. Canonical `./scripts/verify --profile=development` is intentionally
+deferred to the fresh independent Verifier.
+
+Screenshot evidence (all 12 files):
+`output/playwright/round-250-pinned/{build,jobs,upgrades}-{320,393}-{16,32}.png`.
+Representative inspected files: `build-320-32.png`, `jobs-320-32.png`, and
+`upgrades-320-32.png`; each shows the pinned challenge name, compact score,
+recommendation, and Info target without pushing the navigation band.
+
+## Important architectural decisions
+
+- Build's tracker is absolutely positioned only inside the workstation hero;
+  the central workstation action and mission/pipeline ordering remain intact.
+- Docked tracker heading density is local to `.challenge-tracker.compact.docked`:
+  no global mission, market, or inventory geometry override was restored.
+- The narrow Jobs rule is conditional on both the pinned tracker and the exact
+  320px/720px viewport budget; no-pin Jobs keeps the accepted baseline.
+
+## Known limitations and risks
+
+- Full-release commercial, WebKit, native, physical performance, and hosted
+  deployment checks remain outside this development candidate.
+- Canonical `./scripts/verify --profile=development` remains the independent
+  Verifier's responsibility.
+
+## Checks not run
+
+- Canonical `./scripts/verify --profile=development` was not run by this
+  Implementer, per the sequential verifier protocol.
+- Full-release commercial, WebKit, native, and hosted deployment checks were
+  not run.
+
+## Exact candidate handoff
+
+- Candidate SHA: returned separately after commit.
+- Worktree must be clean after commit. Parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Candidate handoff — Round 250 retained fixed-deck repair
 
 Implementation base: `37d473f95631cef2f0189721c666725528230453`. Candidate SHA
