@@ -4249,3 +4249,27 @@ false`, and hit-tests the 44px Info target; screenshots live under
   viewport and fixed navigation, each center is hit-tested, and document
   `scrollWidth` must remain within the viewport at 320/393 CSS px and 100/200%
   root text.
+
+## D-176 — Rival Duels use deterministic build projections and durable insight
+
+- **Contest boundary:** Rival Duels are a Career-side projection. Oren races
+  the current owned Build Lab configuration to finish 20 fixed interactive-chat
+  jobs first; Sana compares net from 20 fixed batch-classification jobs. The
+  workload, quote, build snapshot, and rival target are identical for the
+  attempt and never enter the live queue.
+- **Progression boundary:** Each rival has five deterministic levels. Level N
+  opens after N−1 first clears for that rival; a first clear records one trophy
+  and one Rivalry Insight, with duplicate rematches idempotent. Insight gives a
+  bounded one-percent-per-point softening of the rival's future target, making
+  the permanent reward meaningful without changing the engine economy.
+- **Lifecycle boundary:** Duel memory is a separate versioned local record.
+  Malformed records fail closed, active attempts retain their immutable build
+  snapshot across reload/offline, and reset/prestige/queue/resource/ledger
+  state remains outside the duel projection. Invalid or unowned build/workload
+  inputs cannot start a duel.
+- **Presentation boundary:** The feature is the first compact Career page,
+  using the existing Oren/Sana portraits, two visual race lanes, explicit
+  win/tie/loss margin, bottleneck-ready Build Lab label, Rematch, and Next
+  level actions. It must remain reachable at 320/393px, reduced motion,
+  keyboard, touch-sized controls, and 200% root text without a nested duel
+  scroll surface.

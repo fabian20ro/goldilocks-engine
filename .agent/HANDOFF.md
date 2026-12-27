@@ -13554,3 +13554,96 @@ deferred to the independent Verifier.
   independent Verifier under the sequential protocol.
 - Full-release commercial verification and hosted deployment remain out of
   scope under D-044.
+
+# Candidate handoff — Round 252 Rival Duels
+
+## Implemented behavior summary
+
+- Added Career Rival Duels for Oren (speed, first to 20 interactive-chat jobs)
+  and Sana (efficiency, higher net from the same 20 batch-classification jobs).
+- Added five deterministic levels per rival, real current Build Lab snapshot
+  benchmarking, fixed workloads/quotes, animated two-lane progress, explicit
+  win/tie/loss margin and bottleneck, Rematch, and Next level.
+- Added versioned independent duel memory with trophies, first-clear Rivalry
+  Insight, durable result history, malformed-save fail-closed loading,
+  locked/out-of-order guards, and idempotent first-clear rewards. Insight
+  softens future rival targets by one percentage point per point, capped at ten.
+- Duels never queue work, spend cash, write simulation ledger/settlement/
+  challenge records, or dispatch commands. Active attempts retain their
+  immutable build snapshot across reload/offline.
+- Added compact portraits, Career discovery, 320/393px fixed-deck styling,
+  reduced-motion meter behavior, keyboard/touch-sized controls, and 200% root
+  text reachability without a nested duel scroll surface.
+
+## Plan requirements covered
+
+- Round-252 Rival Duels slice: Oren/Sana, five levels each, equitable
+  deterministic workloads, real owned Build Lab configuration, visible
+  race/result states, rematch/next level, persistent trophies, and meaningful
+  permanent reward.
+- Preserves accepted D-145/146 and D-161–175 cast, visual identity, fixed-deck,
+  text-density, challenge, and navigation boundaries.
+- Rule of Three: valid race; malformed/locked recovery; lifecycle/reload and
+  non-mutating simulation. Unit evidence proves all ten levels can start and
+  loss -> better owned build -> win.
+
+## Verifier findings resolved
+
+- No unresolved findings existed at the supplied Round-251 PASS candidate.
+  This candidate adds focused Rival Duels regression coverage.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+./scripts/run
+npm run typecheck
+npm run lint
+npx prettier --check src/ui/App.tsx src/ui/RivalDuelsPanel.tsx src/ui/rivalDuels.ts src/ui/rivalDuels.test.ts src/ui/styles.css tests/e2e/round-252-rival-duels.spec.ts .agent/DECISIONS.md .agent/HANDOFF.md
+npx vitest run --coverage=false src/ui/rivalDuels.test.ts
+npm run build
+E2E_PORT=5699 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-252-rival-duels.spec.ts
+git diff --check
+```
+
+Playwright uses pinned `@playwright/test` and ignored `.cache/ms-playwright`;
+`scripts/run-e2e` starts deterministic loopback and Playwright cleans it up.
+Final screenshots: entry/race/result at 393px and reduced-motion result at
+320px under `playwright-report/data/`.
+
+## Checks and exact results
+
+- typecheck — passed.
+- lint — passed.
+- focused Prettier — passed.
+- focused Vitest — 5 tests passed.
+- build — passed; existing Vite chunk-size advisory remains.
+- final Rival Duels E2E — 6 tests passed: 393px entry/race/result,
+  rematch/reload persistence, malformed memory, active reload/offline resume,
+  320px reduced-motion keyboard/clipping, and 200% root-text reachability.
+
+## Important architectural decisions
+
+- `src/ui/rivalDuels.ts` is pure projection/record logic. `benchmarkBuild`
+  receives the fixed duel workload and snapshots the current owned build;
+  `startDuel` never dispatches a simulation command.
+- Rival targets are stored on attempts at start, so reload/offline cannot
+  recalculate a different opponent or workload.
+- First-clear rewards are bounded and keyed by rival/level; duplicate finishes
+  cannot create additional trophies, points, or result records.
+- The panel is an explicit Career page/disclosure, not a new bottom-nav tab.
+
+## Known limitations and risks
+
+- Rival targets are deterministic design values, not a hidden rival save; later
+  balancing may tune the five target arrays.
+- The Worker continues ordinary idle ticks while a duel is open; duel code does
+  not spend resources or create queue/record effects.
+- WebKit, native VoiceOver/TalkBack, physical performance, and parked
+  full-release M7B remain outside this development candidate.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` — deferred to the independent
+  Verifier under the sequential protocol.
+- Full-release commercial verification and publication — not run.

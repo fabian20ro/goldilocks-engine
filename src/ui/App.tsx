@@ -260,6 +260,7 @@ import workshopLaboratoryArt from "../assets/workshop-stage-laboratory.webp?inli
 import { OpportunityIllustration } from "./opportunityIllustrations";
 import { RelationshipPortrait } from "./relationshipIllustrations";
 import { CastRivalryPanel, RivalEventCue } from "./CastRivalryPanel";
+import { RivalDuelsPanel } from "./RivalDuelsPanel";
 import { selectCastRivalryBoard } from "./castRivalry";
 import {
   relationshipForOpportunity,
@@ -9314,6 +9315,13 @@ export function CareerView({
         initialPage={1}
         headerAction={careerRivalHeaderTools}
       >
+        <CareerDisclosure
+          className="rival-duels-disclosure"
+          eyebrow="Head-to-head"
+          title="Rival duels"
+        >
+          <RivalDuelsPanel state={state} />
+        </CareerDisclosure>
         <section
           className="panel career-overview"
           aria-labelledby="career-title"
