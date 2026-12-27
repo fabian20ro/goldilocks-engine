@@ -1,3 +1,82 @@
+# Candidate handoff — Round 246 Optimization Challenges save-consistency repair
+
+Implementation base: `1e70b409343dab6af59ea63eb001eee00bfa3b12`. Candidate SHA
+is returned separately after commit. Independent Verifier review and publication
+remain pending.
+
+## Implemented behavior summary
+
+- Challenge validator now binds `lastAward`/`recentAwards` to the latest
+  retained settlement event, matching durable challenge tier and progress
+  event; duplicate challenge/event award entries are rejected and reward deltas
+  cannot exceed the awarded tier.
+- Current-run progress is required to stay at or below personal best. Malformed
+  optional challenge memory therefore normalizes to an empty challenge rail at
+  restore without discarding the playable save.
+- Added lifecycle evidence for normal simultaneous medals, non-award recovery,
+  reload, RESET/PRESTIGE_RESTART retention, and offline automation/reload.
+
+## Plan requirements covered
+
+- Resolved V-245-001: forged award memory no longer validates independently of
+  durable progress and the retained settlement rail.
+- Resolved V-245-002: impossible current-run progress above personal best is
+  rejected and recovered as optional-memory corruption.
+- Preserved settlement-only awards, idempotent event identity, bounded rewards,
+  progressive unlocks, prestige/reset persistence, and automation lifecycle.
+
+## Verifier findings resolved
+
+- `V-245-001` — award/progress/event consistency.
+- `V-245-002` — current progress cannot exceed personal best.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npx prettier --check src/simulation/optimizationChallenges.ts src/simulation/optimizationChallenges.test.ts .agent/DECISIONS.md .agent/HANDOFF.md
+npm run typecheck
+npm run lint
+npx vitest run --coverage=false src/simulation/optimizationChallenges.round245.adversarial.test.ts src/simulation/optimizationChallenges.test.ts
+git diff --check
+```
+
+Focused evidence: adversarial save-boundary and challenge lifecycle suites
+passed **16/16** after the repair. The lifecycle test covers simultaneous
+awards, recovery clearing, sealed reload, RESET/PRESTIGE_RESTART retention, and
+offline automation followed by reload. Full unit suite passed **1,077/1,077**;
+production build passed.
+
+## Important architectural decisions
+
+- The new consistency check is pure validation; it does not change scoring or
+  economy behavior. Old schema-7 rails without `recentAwards` use `lastAward`
+  as the compatibility fallback.
+- Award validity is tied to the latest settlement because the UI rail is
+  explicitly transient and is replaced/cleared on the next settlement.
+
+## Known limitations and risks
+
+- Canonical `./scripts/verify --profile=development` is intentionally deferred
+  to the fresh independent Verifier under the sequential protocol.
+- Full-release commercial, WebKit, native, physical performance, and hosted
+  deployment checks remain outside this development candidate.
+
+## Checks not run
+
+- Canonical development/full-release verification intentionally not run here;
+  independent Verifier owns the fresh canonical gate.
+- Full-release commercial, WebKit, native, and hosted deployment checks were not
+  run.
+
+## Exact candidate handoff
+
+- Candidate SHA: returned separately after commit.
+- Worktree must be clean after commit. Parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Candidate handoff — Round 245 Optimization Challenges follow-up
 
 Implementation base: `b3e63703b29eb9581fe258cc164e0c2acd7c63aa`. Candidate SHA

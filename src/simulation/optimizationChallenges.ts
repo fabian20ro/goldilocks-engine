@@ -207,6 +207,20 @@ function awardIsValid(value: unknown): value is OptimizationChallengeAward {
   );
 }
 
+function awardMatchesDurableProgress(
+  state: OptimizationChallengeState,
+  award: OptimizationChallengeAward,
+): boolean {
+  const progress = state.progress.find((item) => item.id === award.challengeId);
+  return (
+    progress !== undefined &&
+    progress.tier === award.tier &&
+    progress.lastSettlementEventId === award.eventId &&
+    state.recentSettlementEventIds.at(-1) === award.eventId &&
+    award.rewardPoints <= award.tier
+  );
+}
+
 export function isOptimizationChallengeStateValid(
   value: unknown,
 ): value is OptimizationChallengeState {
@@ -244,11 +258,24 @@ export function isOptimizationChallengeStateValid(
     )
       return false;
   }
+  const retainedAwards =
+    state.recentAwards ?? (state.lastAward === null ? [] : [state.lastAward]);
+  if (
+    retainedAwards.length > 0 &&
+    (new Set(retainedAwards.map((award) => award.challengeId)).size !==
+      retainedAwards.length ||
+      new Set(retainedAwards.map((award) => award.eventId)).size !== 1 ||
+      !retainedAwards.every((award) =>
+        awardMatchesDurableProgress(state, award),
+      ))
+  )
+    return false;
   return state.progress.every((item) => {
     const definition = challengeDefinition(item.id);
     const valuesValid =
       validCounter(item.bestValue) &&
       validCounter(item.currentValue) &&
+      item.currentValue <= item.bestValue &&
       validCounter(item.currentStreak) &&
       item.currentRunId === state.runId &&
       validTier(item.tier) &&

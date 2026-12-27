@@ -18,6 +18,10 @@ import {
   applyCommand,
   calculateMetrics,
   createEstablishedScenarioState,
+  createInitialAutoJobsState,
+  createInitialAutoRoutingState,
+  createInitialAutoUpgradesState,
+  createInitialOfflineAutomation,
   restoreSimulationState,
   sealSaveRecord,
   sealSimulationState,
@@ -368,6 +372,7 @@ describe("optimization challenges", () => {
     );
     expect(first.challenges.recentAwards).toHaveLength(2);
     expect(first.challenges.lastAward?.challengeId).toBe("perfectionist");
+    expect(isOptimizationChallengeStateValid(first.challenges)).toBe(true);
     const cleared = settle(
       first.challenges,
       first.performance,
@@ -375,6 +380,7 @@ describe("optimization challenges", () => {
     );
     expect(cleared.challenges.recentAwards).toEqual([]);
     expect(cleared.challenges.lastAward).toBeNull();
+    expect(isOptimizationChallengeStateValid(cleared.challenges)).toBe(true);
   });
 
   it("deduplicates replayed events and resets only run-local progress", () => {
@@ -501,6 +507,121 @@ describe("optimization challenges", () => {
     expect(state.meta.challenges?.rewardPoints).toBe(earned);
     expect(
       state.meta.challenges?.progress.every((item) => item.currentValue === 0),
+    ).toBe(true);
+    expect(isOptimizationChallengeStateValid(state.meta.challenges)).toBe(true);
+  });
+
+  it("keeps award/progress consistency through reload, prestige, and automation", () => {
+    let earned = createEstablishedScenarioState(245_906);
+    earned = applyCommand(earned, { type: "QUEUE_JOBS", count: 5 });
+    earned = tick(earned, 60);
+    const earnedChallenges = earned.meta.challenges!;
+    expect(isOptimizationChallengeStateValid(earnedChallenges)).toBe(true);
+
+    const reloaded = restoreSimulationState(
+      sealSimulationState(earned),
+      earned.seed,
+    );
+    expect(isOptimizationChallengeStateValid(reloaded.meta.challenges)).toBe(
+      true,
+    );
+    expect(reloaded.meta.challenges?.rewardPoints).toBe(
+      earnedChallenges.rewardPoints,
+    );
+
+    const readyForPrestige = sealSimulationState({
+      ...earned,
+      jobs: { ...earned.jobs, completed: 12 },
+      resources: { ...earned.resources, reputation: 0.8 },
+      career: {
+        ...earned.career,
+        exitAchieved: true,
+        savings: 24,
+        unpaidCosts: 0,
+        costsPaid: 4,
+        competition: { ...earned.career.competition, submissions: 1 },
+        product: { ...earned.career.product, released: true },
+        unlockedModelTierIds: [
+          ...new Set([...earned.career.unlockedModelTierIds, "kiln-13b"]),
+        ],
+        evaluation: {
+          ...earned.career.evaluation,
+          coverage: 0.72,
+          privateAssessment: "credible",
+          privateEvaluations: 2,
+          evaluationSpend: 1.5,
+        },
+      },
+      workloadDemand: earned.workloadDemand.map((item, index) => ({
+        ...item,
+        successfulCompletions: index < 3 ? 1 : 0,
+      })),
+      meta: {
+        ...earned.meta,
+        prestige: {
+          count: 0,
+          earnedLessonIds: [
+            "evidence-notebook",
+            "cost-map",
+            "recovery-playbook",
+            "demand-scout",
+          ],
+          activeLessonId: null,
+        },
+      },
+    });
+    const prestiged = applyCommand(readyForPrestige, {
+      type: "PRESTIGE_RESTART",
+      lessonId: "cost-map",
+      seed: 245_907,
+    });
+    expect(isOptimizationChallengeStateValid(prestiged.meta.challenges)).toBe(
+      true,
+    );
+    expect(prestiged.meta.challenges?.rewardPoints).toBe(
+      earnedChallenges.rewardPoints,
+    );
+
+    const automationReady = sealSimulationState({
+      ...earned,
+      jobs: { ...earned.jobs, completed: 6 },
+      resources: { ...earned.resources, money: 40, reputation: 0.5 },
+      autoJobs: {
+        ...createInitialAutoJobsState(),
+        unlocked: true,
+        enabled: true,
+        manualCompleted: 6,
+        unlockEarnedAtManualCompleted: 6,
+        minMarginPercent: 0,
+        reserveCash: 1,
+      },
+      autoRouting: createInitialAutoRoutingState(),
+      autoUpgrades: createInitialAutoUpgradesState(),
+      career: {
+        ...earned.career,
+        offlineAutomation: {
+          ...createInitialOfflineAutomation(),
+          enabled: true,
+          maxHours: 1,
+          spendingCap: 10,
+          maxRetries: 1,
+          maxRisk: 1,
+          reserveCash: 1,
+        },
+      },
+    });
+    const automated = applyCommand(automationReady, {
+      type: "APPLY_OFFLINE_AUTOMATION",
+      requestedHours: 1,
+    });
+    expect(isOptimizationChallengeStateValid(automated.meta.challenges)).toBe(
+      true,
+    );
+    expect(
+      isOptimizationChallengeStateValid(
+        restoreSimulationState(sealSimulationState(automated), automated.seed)
+          .meta.challenges,
+      ),
     ).toBe(true);
   });
 

@@ -4089,3 +4089,16 @@ This decision supersedes D-162's unknown-content fallback clause.
   keeps feedback visible on Jobs and other gameplay surfaces, while the Build
   Lab card keeps the condition, all tier targets, and permanent bonus readable
   at 200% text. Gold displays “Gold complete,” never “Next Gold.”
+
+## D-168 — Challenge award memory must agree with durable progress
+
+- **Validation boundary:** An optional challenge rail is valid only when every
+  retained award names a unique challenge from the latest retained settlement,
+  matches that challenge's durable tier and last settlement event, and grants no
+  more points than that tier. `lastAward` remains the compatibility fallback
+  when the newer `recentAwards` array is absent.
+- **Progress boundary:** Current-run challenge values may never exceed their
+  retained personal best. A malformed award/progress pair or impossible current
+  value therefore discards only the optional challenge rail at restore; valid
+  simultaneous awards, reloads, prestige resets, and automation settlements
+  retain their consistent rail.
