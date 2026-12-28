@@ -1,3 +1,96 @@
+# Candidate handoff — Round 256 Duel Analysis & Revenge recovery repair
+
+Implementation base: `d065f5a0726cabba666df1cc38f4d0159eb1f8c9`.
+Candidate SHA: pending commit. Independent Verifier review and publication
+remain pending.
+
+## Implemented behavior summary
+
+- Finished active-round reload now requires the complete immutable attempt
+  snapshot to byte-match its persisted result, including build, lanes,
+  conditions, metrics, and lifecycle fields. A summary-only match cannot
+  resurrect a hand-edited analysis.
+- `startDuel` validates the fully simulated attempt through the same semantic
+  validator used by reload and finish. Impossible bounded races (including an
+  Oren lane that cannot reach twenty successes) return a user-visible error and
+  leave memory inactive; What If and Revenge inherit the same guard.
+
+## Plan requirements covered
+
+- Duel Analysis & Revenge recovery: valid finished-round reload remains
+  browseable, malformed/mismatched records fail closed, and no unfinishable
+  attempt can enter the UI or storage.
+- Preserves the existing replay, What If, Revenge, rematch, persistence,
+  offline, and fixed portrait-deck behavior from D-176–D-185.
+
+## Verifier findings resolved
+
+- V-255-001: finished active restore now compares the complete saved attempt,
+  not only scalar result summaries.
+- V-255-002: final start validation rejects races that cannot satisfy their
+  rival objective within the bounded simulation and leaves no stuck active
+  attempt.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npx vitest run --coverage=false src/ui/rivalDuels.test.ts src/ui/rivalDuels.round255.adversarial.test.ts
+npm run typecheck
+npm run build
+E2E_PORT=5722 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-255-duel-analysis.spec.ts
+npm run format:check
+npm run lint
+git diff --check
+```
+
+Playwright uses the pinned `@playwright/test` dependency and ignored
+repository-local `.cache/ms-playwright`; the app starts on deterministic
+loopback through the repository test runner. The canonical
+`./scripts/verify --profile=development` run is intentionally deferred to the
+independent Verifier under the sequential protocol.
+
+## Checks and exact results
+
+- `npx vitest run --coverage=false src/ui/rivalDuels.test.ts src/ui/rivalDuels.round255.adversarial.test.ts` — **13 passed**.
+- `npm run typecheck` — passed.
+- `npm run build` — passed (Vite production bundle; chunk-size advisory only).
+- Round 255 focused browser suite — **3 passed** (including valid reload,
+  What If, same-sequence Revenge, 320/393, and 200% fixed-deck coverage).
+- `npm run format:check`, `npm run lint`, and `git diff --check` — passed.
+
+## Important architectural decisions
+
+- A finished result is the authority for resuming its active analysis only
+  when its stored `attempt` is an exact snapshot match. Legacy results without
+  an attempt remain honest history and cannot restore a fabricated race.
+- The simulation constructs one candidate `DuelAttempt`, validates it before
+  storing it, and returns the original memory on failure. This keeps the UI,
+  What If, and Revenge paths fail-closed without mutating rewards or live
+  simulation state.
+
+## Known limitations and risks
+
+- Canonical release verification, publication, and the parked commercial gate
+  remain with the independent Verifier.
+- Legacy results created before timeline snapshots can show their outcome but
+  cannot truthfully offer replay/What If; the UI labels those records as legacy.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` — intentionally deferred to the
+  independent Verifier under the sequential protocol.
+- WebKit, native accessibility, hosted deployment, and full release checks —
+  not run in this Implementer turn.
+
+## Exact candidate handoff
+
+- Candidate SHA: pending commit.
+- Worktree must be clean after commit; parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Candidate handoff — Round 255 Duel Analysis & Revenge
 
 Implementation base: `59b4894f022afc98bd1f8eb824f3292d439eb8cd`.

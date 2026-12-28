@@ -600,7 +600,12 @@ function validSavedActive(
       result.rivalMetric === active.rivalMetric &&
       result.quote === active.quote &&
       result.margin === margin &&
-      JSON.stringify(result.conditions) === JSON.stringify(active.conditions),
+      JSON.stringify(result.conditions) === JSON.stringify(active.conditions) &&
+      // A finished active is only resumable when it is the exact immutable
+      // attempt that produced the persisted result. Summary fields alone can
+      // survive a hand-edited build/timeline and make the analysis dishonest.
+      result.attempt !== undefined &&
+      JSON.stringify(result.attempt) === JSON.stringify(active),
   );
 }
 
@@ -900,40 +905,51 @@ export function startDuel(
   });
   const playerMetric = rival === "oren" ? playerLane.successes : playerLane.net;
   const rivalMetric = rival === "oren" ? rivalLane.successes : rivalLane.net;
+  const active: DuelAttempt = {
+    rival,
+    level,
+    build: selectedBuild,
+    workloadId: definition.workloadId,
+    playerMetric: round(playerMetric),
+    rivalMetric: round(rivalMetric),
+    playerRate: round(metrics.throughputPerMinute),
+    rivalRate,
+    playerReliability: round(playerReliability),
+    rivalReliability: definition.rivalReliabilities[levelIndex]!,
+    playerPrepBonus: round(playerPrepBonus),
+    quote: round(quote),
+    conditions,
+    playerTimeline: playerLane.timeline,
+    rivalTimeline: rivalLane.timeline,
+    playerDuration: playerLane.duration,
+    rivalDuration: rivalLane.duration,
+    playerAttempts: playerLane.attempts,
+    rivalAttempts: rivalLane.attempts,
+    playerSuccesses: playerLane.successes,
+    rivalSuccesses: rivalLane.successes,
+    playerGross: playerLane.gross,
+    rivalGross: rivalLane.gross,
+    playerCost: playerLane.totalCost,
+    rivalCost: rivalLane.totalCost,
+    bottleneck: metrics.dominantBottleneck ?? "balanced pipeline",
+    startedAt: now,
+    finishedAt: null,
+    outcome: null,
+  };
+  // Keep impossible races out of memory and the UI. In particular, Oren's
+  // success race must reach twenty successes on both lanes within the bounded
+  // simulation; the shared validator also protects the Sana net-workload
+  // invariant and every timeline/total relationship.
+  if (!validAttempt(active)) {
+    return {
+      memory,
+      error: "This build cannot complete the duel safely.",
+    };
+  }
   return {
     memory: {
       ...memory,
-      active: {
-        rival,
-        level,
-        build: selectedBuild,
-        workloadId: definition.workloadId,
-        playerMetric: round(playerMetric),
-        rivalMetric: round(rivalMetric),
-        playerRate: round(metrics.throughputPerMinute),
-        rivalRate,
-        playerReliability: round(playerReliability),
-        rivalReliability: definition.rivalReliabilities[levelIndex]!,
-        playerPrepBonus: round(playerPrepBonus),
-        quote: round(quote),
-        conditions,
-        playerTimeline: playerLane.timeline,
-        rivalTimeline: rivalLane.timeline,
-        playerDuration: playerLane.duration,
-        rivalDuration: rivalLane.duration,
-        playerAttempts: playerLane.attempts,
-        rivalAttempts: rivalLane.attempts,
-        playerSuccesses: playerLane.successes,
-        rivalSuccesses: rivalLane.successes,
-        playerGross: playerLane.gross,
-        rivalGross: rivalLane.gross,
-        playerCost: playerLane.totalCost,
-        rivalCost: rivalLane.totalCost,
-        bottleneck: metrics.dominantBottleneck ?? "balanced pipeline",
-        startedAt: now,
-        finishedAt: null,
-        outcome: null,
-      },
+      active,
     },
     error: null,
   };

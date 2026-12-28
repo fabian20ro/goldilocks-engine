@@ -4449,3 +4449,16 @@ false`, and hit-tests the 44px Info target; screenshots live under
   improve net when projected behind, or state the projected positive dollars
   when the selected build wins. Copy is derived from the same projected margin
   shown in the comparison cards.
+
+## D-186 — Duel persistence and start boundaries fail closed
+
+- **Reload boundary:** A finished active analysis may be restored only when a
+  persisted result includes an exact serialized `DuelAttempt` snapshot. Scalar
+  result fields are insufficient because a hand-edited build, conditions array,
+  or timeline could otherwise produce dishonest replay/What If data. Legacy
+  results without attempt snapshots remain history only.
+- **Start boundary:** Build the complete simulated attempt first and run the
+  same semantic validator used by reload/finish before storing it. If the
+  bounded lanes cannot satisfy their objective, return the original memory and
+  show an error; never leave an unfinishable active race for the UI, What If,
+  or Revenge to inherit.
