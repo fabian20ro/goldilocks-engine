@@ -10793,6 +10793,23 @@ html[style*="font-size"] .build-benchmark-footnote {
   gap: 0.12rem;
 }
 
+.rival-duel-replay-scores {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.35rem;
+  min-width: 0;
+  color: var(--muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.55rem;
+}
+
+.rival-duel-replay-scores span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .rival-duel-analysis-tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -10924,6 +10941,12 @@ html[style*="font-size"] .build-benchmark-footnote {
   line-height: 1.3;
 }
 
+.rival-duel-what-if > small {
+  color: var(--muted);
+  font-size: 0.52rem;
+  line-height: 1.3;
+}
+
 @media (max-width: 31rem) and (max-height: 48rem) {
   .rival-duel-analysis {
     gap: 0.3rem;
@@ -11008,6 +11031,11 @@ html[style*="font-size"] .build-benchmark-footnote {
 }
 
 :is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-replay-scores {
+  font-size: 10px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
   .rival-duel-replay
   > button,
 :is(html[data-text-scale="large"], html[style*="font-size"])
@@ -11027,6 +11055,12 @@ html[style*="font-size"] .build-benchmark-footnote {
 :is(html[data-text-scale="large"], html[style*="font-size"])
   .rival-duel-what-if
   p {
+  font-size: 10px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-what-if
+  > small {
   font-size: 10px;
 }
 

@@ -4397,3 +4397,25 @@ false`, and hit-tests the 44px Info target; screenshots live under
   If). Active-race rival tabs are hidden while lanes run, because changing the
   rival is unavailable until completion; this preserves the fixed 320/393
   portrait composition and all 44px controls without a nested scroll surface.
+
+## D-183 — Replay truth and rivalry memory survive the result rotation
+
+- **Decisive boundary:** Oren's decisive replay point is the lane that first
+  reaches twenty successful jobs, not the last frame where both lanes may show
+  twenty. Sana's decisive frame is the shared twenty-attempt finish. A first
+  non-tie lead is not an overtake; ties are neutral, so only a player/rival
+  flip is reported. The Replay card exposes numeric scores and a deterministic
+  jump to the decisive timestamp.
+- **Failure-time boundary:** Failure loss is the sum of each failed attempt's
+  recorded elapsed interval from the preceding timeline point. It therefore
+  includes processing plus retry delay and never substitutes a catalog penalty
+  without evidence from the saved round.
+- **Prep boundary:** What If, Revenge, and Rematch pass the attempt's saved
+  `playerPrepBonus` alongside its quote and conditions. Later trophies cannot
+  rewrite the estimate or the contest being replayed; stale or ineligible
+  builds still fail closed at the final start guard.
+- **History boundary:** New saves persist compact W/L/tie, win-streak, and best
+  positive-margin summaries independently for Oren and Sana, while the recent
+  timeline list remains bounded at fifty results. Saves without the summary use
+  only their available legacy results, never inventing older records; duplicate
+  result normalization and finished-attempt matching remain load guards.

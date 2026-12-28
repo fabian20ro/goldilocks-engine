@@ -1,6 +1,6 @@
 # Candidate handoff — Round 255 Duel Analysis & Revenge
 
-Implementation base: `65d5587137f1b8c4f7c8548fb567fe76b0467fec`.
+Implementation base: `59b4894f022afc98bd1f8eb824f3292d439eb8cd`.
 Candidate SHA: pending commit. Independent Verifier review and publication
 remain pending.
 
@@ -11,21 +11,29 @@ remain pending.
   outcome, and build. Corrupt/mismatched result snapshots fail closed; legacy
   results remain browseable with an honest unavailable-analysis fallback.
 - Added compact tabbed Round Analysis: timeline replay with play/pause/scrub,
-  actual lead-change/tie handling, side-by-side time/failure-loss/gross/cost/net
-  breakdown, and a recorded-data-only actionable bottleneck note.
+  numeric lane scores, a deterministic jump to Oren's first-twenty decisive
+  frame, honest first-lead/tie/overtake handling, side-by-side time/failure-loss
+  /gross/cost/net breakdown, and recorded-data-only recommendations.
+- Failure loss is now the sum of each failed attempt's recorded elapsed interval,
+  including processing and retry delay, rather than a catalog penalty estimate.
 - Added read-only What If projections for current, owned Build Lab presets,
   historical owned duel builds, and a legal one-step compute quick tune. The
-  projection reuses the exact quote/20 conditions/prep, never mutates live
-  state/results/rewards, marks unavailable builds, and starts Revenge only after
-  a fresh eligibility guard.
-- Added per-rival W/L/tie, win streak, best margin, and compact recent-result
-  browsing. Revenge starts the selected build against the same rival, level,
-  quote, and conditions. Active races hide non-actionable rival tabs so both
-  lanes and the footer remain inside the fixed portrait deck.
+  projection reuses the exact quote/20 conditions/saved prep bonus, shows
+  original/projected margin plus delta, never mutates live state/results/
+  rewards, marks unavailable builds, and starts Revenge only after a fresh
+  eligibility guard. Rematch uses the same saved prep lock.
+- Added durable per-rival W/L/tie, win streak, best margin, and compact
+  recent-result browsing. The summary survives the bounded 50-result rotation;
+  legacy saves without it derive only from available results. Revenge starts
+  the selected build against the same rival, level, quote, conditions, and prep.
+  Active races hide non-actionable rival tabs so both lanes and the footer remain
+  inside the fixed portrait deck.
 - Added focused unit and Playwright coverage for Oren and Sana loss → replay →
-  What If → Revenge, read-only storage, malformed timeline/result recovery,
-  reload, portrait 320/393, 200% text, control hit bounds, and retained Career
-  / Rival Duels geometry.
+  What If → real Revenge win, saved-prep parity after later trophies, non-
+  overtake replay semantics, read-only storage, malformed timeline/result
+  recovery, reload, portrait 320/393, 200% text, both-axis clip ancestors,
+  center hit bounds for stats/history/replay/What If/result, screenshots, and
+  retained Career / Rival Duels geometry.
 
 ## Plan requirements covered
 
@@ -39,10 +47,11 @@ remain pending.
 
 ## Verifier findings resolved
 
-- New round scope has no prior finding IDs. This candidate also hardens the
-  existing result/timeline trust boundary against forged attempt/result field
-  mismatches and adds the Rule-of-Three normal, malformed/recovery, and
-  lifecycle/cross-feature coverage.
+- Pre-freeze 255 gaps resolved: decisive Oren winner frame and numeric replay
+  scores; no-overtake/tie semantics; timeline-derived failure time; saved-prep
+  What If/Revenge/Rematch parity; original/projected/delta plus actionable
+  recommendation copy; durable per-rival history summaries beyond the recent
+  rotation; and 320/393 × normal/200% geometry/hit evidence.
 
 ## Setup, startup, and verification commands
 
@@ -67,24 +76,30 @@ Verifier under the sequential protocol.
 
 ## Checks and exact results
 
-- `npx vitest run --coverage=false src/ui/rivalDuels.test.ts` — **10 passed**.
+- `npx vitest run --coverage=false src/ui/rivalDuels.test.ts` — **11 passed**.
 - `npm run typecheck` — passed.
 - `npm run build` — passed (Vite production bundle; chunk-size advisory only).
-- Round 255 focused browser suite — **3 passed** (Oren and Sana replay/What If/
-  Revenge, reload, 320/393, 200%, no side effects, control bounds).
+- Round 255 focused browser suite — **3 passed** (Oren loss → replay → What If
+  → real win, Sana loss → replay → What If → same-sequence win, reload, saved
+  analysis/history reopen, 320/393, 200%, no side effects, both-axis clip and
+  centered control bounds, plus replay/history/What If screenshots).
 - Retained Career + Rival Duels browser suite — **14 passed**.
 - `npm run format:check`, `npm run lint`, and `git diff --check` — passed.
 
 ## Important architectural decisions
 
 - `DuelAttempt` is the single source for replay and breakdown; no reconstructed
-  timings or invented failure causes are displayed.
+  timings or invented failure causes are displayed. Oren's decisive point is
+  the first twenty-success frame; failed-attempt loss sums recorded timeline
+  intervals.
 - What If calls the existing pure duel projection with `active: null` and an
-  explicit contest lock. Revenge calls `startDuel` again with that same lock,
-  so the final eligibility check remains authoritative.
-- Candidate history is bounded by the existing 50-result memory cap and uses
-  real BuildSnapshot records only. The quick tune changes only compute
-  allocation and is still run through owned-build eligibility.
+  explicit quote/condition/prep lock. Revenge and ordinary Rematch call
+  `startDuel` again with that same lock, so the final eligibility check remains
+  authoritative.
+- Candidate history is bounded by the existing 50-result memory cap while
+  compact per-rival stats persist independently. Legacy saves without stats use
+  only their available results. The quick tune changes only compute allocation
+  and is still run through owned-build eligibility.
 - The fixed Career deck remains page-scoped. During an active race, rival
   selection is removed from the visual deck because it cannot be used until
   the race ends; both actual lanes and the countdown footer remain visible.

@@ -87,6 +87,85 @@ async function openDuels(page: Page, width = 393) {
   await page.locator('summary[aria-label="Show Rival duels"]').click();
 }
 
+async function assertDeckGeometry(
+  page: Page,
+  panel: ReturnType<Page["getByTestId"]>,
+) {
+  const report = await panel.evaluate((element) => {
+    const controls = Array.from(
+      element.querySelectorAll<HTMLElement>(
+        'button, select, input, [data-testid="duel-record"], [data-testid^="duel-history-result"]',
+      ),
+    )
+      .filter((control) => {
+        const rect = control.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0;
+      })
+      .map((control) => {
+        const rect = control.getBoundingClientRect();
+        const hit = document.elementFromPoint(
+          rect.left + rect.width / 2,
+          rect.top + rect.height / 2,
+        );
+        return {
+          left: rect.left,
+          right: rect.right,
+          top: rect.top,
+          bottom: rect.bottom,
+          centeredHit:
+            hit === control || (hit instanceof Node && control.contains(hit)),
+        };
+      });
+    let clipper: HTMLElement | null = element as HTMLElement;
+    while (clipper) {
+      const style = getComputedStyle(clipper);
+      if (style.overflowX !== "visible" && style.overflowY !== "visible") break;
+      clipper = clipper.parentElement;
+    }
+    return {
+      viewport: {
+        width: document.documentElement.clientWidth,
+        height: document.documentElement.clientHeight,
+        scrollWidth: document.documentElement.scrollWidth,
+        scrollHeight: document.documentElement.scrollHeight,
+      },
+      panel: {
+        width: element.clientWidth,
+        height: element.clientHeight,
+        scrollWidth: element.scrollWidth,
+        scrollHeight: element.scrollHeight,
+      },
+      clipper: clipper
+        ? {
+            overflowX: getComputedStyle(clipper).overflowX,
+            overflowY: getComputedStyle(clipper).overflowY,
+          }
+        : null,
+      controls,
+    };
+  });
+  expect(report.viewport.scrollWidth).toBeLessThanOrEqual(
+    report.viewport.width + 1,
+  );
+  expect(report.viewport.scrollHeight).toBeLessThanOrEqual(
+    report.viewport.height + 1,
+  );
+  expect(report.panel.scrollWidth).toBeLessThanOrEqual(report.panel.width + 1);
+  expect(report.panel.scrollHeight).toBeLessThanOrEqual(
+    report.panel.height + 1,
+  );
+  expect(report.clipper).not.toBeNull();
+  expect(report.clipper?.overflowX).not.toBe("visible");
+  expect(report.clipper?.overflowY).not.toBe("visible");
+  for (const control of report.controls) {
+    expect(control.left).toBeGreaterThanOrEqual(-1);
+    expect(control.right).toBeLessThanOrEqual(report.viewport.width + 1);
+    expect(control.top).toBeGreaterThanOrEqual(-1);
+    expect(control.bottom).toBeLessThanOrEqual(report.viewport.height + 1);
+    expect(control.centeredHit).toBe(true);
+  }
+}
+
 test("analyzes a loss, scrubs the replay, and starts a fair revenge", async ({
   page,
 }) => {
@@ -101,8 +180,13 @@ test("analyzes a loss, scrubs the replay, and starts a fair revenge", async ({
   await page.waitForTimeout(7400);
   await expect(panel.getByTestId("duel-result")).toBeVisible({ timeout: 3000 });
   await expect(panel.getByTestId("duel-result")).toHaveClass(/lost|tied/);
+  await assertDeckGeometry(page, panel);
   await panel.getByTestId("duel-analyze").click();
   await expect(panel.getByTestId("duel-analysis")).toBeVisible();
+  await expect(panel.getByTestId("duel-replay-scores")).toContainText("jobs");
+  await expect(panel.getByTestId("duel-replay-decisive")).toContainText(
+    "Decisive",
+  );
   const replayToggle = panel.getByTestId("duel-replay-toggle");
   await replayToggle.focus();
   await replayToggle.press("Enter");
@@ -110,7 +194,17 @@ test("analyzes a loss, scrubs the replay, and starts a fair revenge", async ({
   await replayToggle.press("Enter");
   await expect(panel.getByTestId("duel-replay-scrubber")).toBeVisible();
   await panel.getByTestId("duel-replay-scrubber").fill("0.35");
+  await panel.getByTestId("duel-replay-decisive").click();
+  const decisiveReplayRatio = Number(
+    await panel.getByTestId("duel-replay-scrubber").inputValue(),
+  );
+  expect(decisiveReplayRatio).toBeGreaterThan(0);
+  expect(decisiveReplayRatio).toBeLessThanOrEqual(1);
   await expect(panel.getByTestId("duel-replay")).toContainText("Replay");
+  await expect(panel.getByTestId("duel-replay")).toContainText("No overtakes");
+  await page.screenshot({
+    path: "output/playwright/round-255-duel-analysis-replay-393.png",
+  });
   await panel.getByTestId("duel-analysis-tab-breakdown").click();
   await expect(panel.getByTestId("duel-breakdown")).toBeVisible();
   await expect(panel.getByTestId("duel-breakdown")).toContainText("Failures");
@@ -118,41 +212,44 @@ test("analyzes a loss, scrubs the replay, and starts a fair revenge", async ({
   await expect(panel.getByTestId("duel-analysis-action")).toContainText(
     "Action",
   );
+  await expect(panel.getByTestId("duel-analysis-recommendation")).toContainText(
+    "Recommendation",
+  );
   await panel.getByTestId("duel-analysis-tab-whatif").click();
-  await panel.getByTestId("duel-what-if-build").selectOption("quick-tune");
+  const beforeWhatIf = await page.evaluate(
+    (key) => localStorage.getItem(key),
+    DUEL_KEY,
+  );
+  await panel.getByTestId("duel-what-if-build").selectOption("current");
+  await expect(panel.getByTestId("duel-what-if-comparison")).toContainText(
+    "Original:",
+  );
+  await expect(panel.getByTestId("duel-what-if-comparison")).toContainText(
+    "Delta:",
+  );
+  await expect(panel.getByTestId("duel-what-if-recommendation")).toContainText(
+    "Recommendation",
+  );
+  await expect(panel.getByTestId("duel-what-if")).toContainText(
+    "Projected won",
+  );
   await expect(panel.getByTestId("duel-what-if")).toContainText(
     "rival unchanged",
   );
   await expect(panel.getByTestId("duel-what-if-lock")).toContainText(
     "20 conditions",
   );
-  const normalControls = await panel
-    .locator("button, select, input")
-    .evaluateAll((elements) =>
-      elements.map((element) => {
-        const rect = element.getBoundingClientRect();
-        return {
-          left: rect.left,
-          right: rect.right,
-          top: rect.top,
-          bottom: rect.bottom,
-        };
-      }),
-    );
-  const normalViewport = await page.evaluate(() => ({
-    width: document.documentElement.clientWidth,
-    scrollWidth: document.documentElement.scrollWidth,
-  }));
-  expect(normalViewport.scrollWidth).toBeLessThanOrEqual(normalViewport.width);
-  for (const rect of normalControls) {
-    expect(rect.left).toBeGreaterThanOrEqual(-1);
-    expect(rect.right).toBeLessThanOrEqual(normalViewport.width + 1);
-  }
+  expect(
+    await page.evaluate((key) => localStorage.getItem(key), DUEL_KEY),
+  ).toBe(beforeWhatIf);
+  await assertDeckGeometry(page, panel);
   await page.screenshot({
-    path: "output/playwright/round-255-duel-analysis-393.png",
+    path: "output/playwright/round-255-duel-analysis-whatif-393.png",
   });
   await panel.getByTestId("duel-revenge").click();
   await expect(panel.getByTestId("duel-race")).toBeVisible();
+  await page.waitForTimeout(7400);
+  await expect(panel.getByTestId("duel-result")).toHaveClass(/won/);
 });
 
 test("reopens persisted analysis and keeps controls inside the large-text deck", async ({
@@ -164,6 +261,7 @@ test("reopens persisted analysis and keeps controls inside the large-text deck",
   await panel.getByTestId("duel-start").click();
   await page.waitForTimeout(7400);
   await expect(panel.getByTestId("duel-result")).toBeVisible({ timeout: 3000 });
+  await assertDeckGeometry(page, panel);
   await page.waitForTimeout(300);
   await page.reload();
   await openDuels(page, 320);
@@ -181,30 +279,12 @@ test("reopens persisted analysis and keeps controls inside the large-text deck",
   expect(bounds.top).toBeGreaterThanOrEqual(0);
   expect(bounds.bottom).toBeLessThanOrEqual(743);
   expect(bounds.width).toBeLessThanOrEqual(321);
+  await expect(reloaded.getByTestId("duel-replay-scores")).toBeVisible();
+  await expect(reloaded.getByTestId("duel-replay-decisive")).toBeVisible();
+  await reloaded.getByTestId("duel-replay-decisive").click();
   await reloaded.getByTestId("duel-analysis-tab-breakdown").click();
   await expect(reloaded.getByTestId("duel-breakdown")).toBeVisible();
-  const largeControls = await reloaded
-    .locator("button, select, input")
-    .evaluateAll((elements) =>
-      elements.map((element) => {
-        const rect = element.getBoundingClientRect();
-        return {
-          left: rect.left,
-          right: rect.right,
-          top: rect.top,
-          bottom: rect.bottom,
-        };
-      }),
-    );
-  const largeViewport = await page.evaluate(() => ({
-    width: document.documentElement.clientWidth,
-    scrollWidth: document.documentElement.scrollWidth,
-  }));
-  expect(largeViewport.scrollWidth).toBeLessThanOrEqual(largeViewport.width);
-  for (const rect of largeControls) {
-    expect(rect.left).toBeGreaterThanOrEqual(-1);
-    expect(rect.right).toBeLessThanOrEqual(largeViewport.width + 1);
-  }
+  await assertDeckGeometry(page, reloaded);
   await page.screenshot({
     path: "output/playwright/round-255-duel-analysis-320-large.png",
   });
@@ -244,4 +324,22 @@ test("runs Sana loss to replay, What If, and same-sequence revenge", async ({
   await page.waitForTimeout(7400);
   await expect(panel.getByTestId("duel-result")).toBeVisible({ timeout: 3000 });
   await expect(panel.getByTestId("duel-result")).toHaveClass(/won/);
+  await panel.getByTestId("duel-rival-oren").click();
+  await expect(panel.getByTestId("duel-record")).toContainText("0W · 0L · 0T");
+  await expect(panel.getByTestId("duel-history-result")).toBeVisible();
+  await expect(panel.getByTestId("duel-history-result-1")).toBeVisible();
+  await assertDeckGeometry(page, panel);
+  await page.screenshot({
+    path: "output/playwright/round-255-duel-analysis-history-393.png",
+  });
+  await panel.getByTestId("duel-rival-sana").click();
+  await expect(panel.getByTestId("duel-record")).toContainText("1W · 1L · 0T");
+  await panel.getByTestId("duel-rival-oren").click();
+  await panel.getByTestId("duel-history-result-1").click();
+  await expect(panel.getByTestId("duel-analysis")).toBeVisible();
+  await panel.getByTestId("duel-analysis-tab-whatif").click();
+  await expect(panel.getByTestId("duel-what-if-comparison")).toContainText(
+    "Original:",
+  );
+  await expect(panel.getByTestId("duel-what-if-lock")).toContainText("prep +");
 });

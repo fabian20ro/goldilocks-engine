@@ -104,6 +104,8 @@ export interface DuelBuildOption {
 export interface DuelContestLock {
   quote: number;
   conditions: readonly DuelJobCondition[];
+  /** Preserve the preparation state that produced the recorded contest. */
+  playerPrepBonus?: number;
 }
 
 export interface DuelAttempt {
@@ -170,6 +172,8 @@ export interface DuelAnalysis {
   playerNet: number;
   rivalNet: number;
   decisiveLead: string;
+  decisiveAtSeconds: number;
+  decisiveLeader: "player" | "rival" | "tie";
   leadChanges: number;
   finalMargin: number;
 }
@@ -185,12 +189,15 @@ export interface DuelReplayPoint {
   leader: "player" | "rival" | "tie";
 }
 
-export interface DuelStats {
+export interface DuelRivalStats {
   wins: number;
   losses: number;
   ties: number;
   currentStreak: number;
   bestWinMargin: number | null;
+}
+
+export interface DuelStats extends DuelRivalStats {
   latest: DuelResult | null;
 }
 
@@ -202,6 +209,8 @@ export interface DuelMemory {
   rivalryPoints: number;
   results: DuelResult[];
   active: DuelAttempt | null;
+  /** Compact per-rival totals survive the bounded recent-result rotation. */
+  stats?: Record<DuelRivalId, DuelRivalStats>;
 }
 
 export function duelDefinition(id: DuelRivalId): DuelDefinition {
@@ -217,6 +226,20 @@ export function createInitialDuelMemory(): DuelMemory {
     rivalryPoints: 0,
     results: [],
     active: null,
+    stats: {
+      oren: createInitialRivalStats(),
+      sana: createInitialRivalStats(),
+    },
+  };
+}
+
+function createInitialRivalStats(): DuelRivalStats {
+  return {
+    wins: 0,
+    losses: 0,
+    ties: 0,
+    currentStreak: 0,
+    bestWinMargin: null,
   };
 }
 
@@ -226,6 +249,28 @@ function finite(value: unknown): value is number {
 
 function nonNegativeInteger(value: unknown): value is number {
   return finite(value) && Number.isInteger(value) && value >= 0;
+}
+
+function validRivalStats(value: unknown): value is DuelRivalStats {
+  if (typeof value !== "object" || value === null) return false;
+  const stats = value as DuelRivalStats;
+  return (
+    nonNegativeInteger(stats.wins) &&
+    nonNegativeInteger(stats.losses) &&
+    nonNegativeInteger(stats.ties) &&
+    nonNegativeInteger(stats.currentStreak) &&
+    stats.currentStreak <= stats.wins &&
+    (stats.bestWinMargin === null ||
+      (finite(stats.bestWinMargin) && stats.bestWinMargin >= 0))
+  );
+}
+
+function validRivalStatsEnvelope(
+  value: unknown,
+): value is Record<DuelRivalId, DuelRivalStats> {
+  if (typeof value !== "object" || value === null) return false;
+  const stats = value as Record<DuelRivalId, DuelRivalStats>;
+  return rivalIds.every((rival) => validRivalStats(stats[rival]));
 }
 
 function validBuild(value: unknown): value is BuildSnapshot {
@@ -470,6 +515,7 @@ function validMemoryEnvelope(value: unknown): value is DuelMemory {
     memory.rivalryPoints <= 10 &&
     Array.isArray(memory.results) &&
     memory.results.length <= 50 &&
+    (memory.stats === undefined || validRivalStatsEnvelope(memory.stats)) &&
     Array.isArray(memory.clearedLevels?.oren) &&
     Array.isArray(memory.clearedLevels?.sana) &&
     rivalIds.every(
@@ -500,6 +546,35 @@ function normalizedResults(results: readonly DuelResult[]): DuelResult[] {
     seen.add(key);
     return true;
   });
+}
+
+function applyResultToRivalStats(
+  previous: DuelRivalStats,
+  result: Pick<DuelResult, "outcome" | "margin">,
+): DuelRivalStats {
+  return {
+    wins: previous.wins + (result.outcome === "won" ? 1 : 0),
+    losses: previous.losses + (result.outcome === "lost" ? 1 : 0),
+    ties: previous.ties + (result.outcome === "tied" ? 1 : 0),
+    currentStreak: result.outcome === "won" ? previous.currentStreak + 1 : 0,
+    bestWinMargin:
+      result.outcome === "won"
+        ? Math.max(previous.bestWinMargin ?? 0, result.margin)
+        : previous.bestWinMargin,
+  };
+}
+
+function statsFromResults(
+  results: readonly DuelResult[],
+): Record<DuelRivalId, DuelRivalStats> {
+  const stats: Record<DuelRivalId, DuelRivalStats> = {
+    oren: createInitialRivalStats(),
+    sana: createInitialRivalStats(),
+  };
+  for (const result of results) {
+    stats[result.rival] = applyResultToRivalStats(stats[result.rival], result);
+  }
+  return stats;
 }
 
 function validSavedActive(
@@ -544,6 +619,12 @@ function normalizeLoadedMemory(parsed: DuelMemory): DuelMemory {
   const results = normalizedResults(parsed.results.filter(validResult)).slice(
     -50,
   );
+  const stats = parsed.stats
+    ? {
+        oren: { ...parsed.stats.oren },
+        sana: { ...parsed.stats.sana },
+      }
+    : statsFromResults(results);
   const clearedLevels = { oren: orenLevels, sana: sanaLevels };
   const rivalryPoints = Math.min(DUEL_TOTAL_REWARDS, wins.oren + wins.sana);
   return {
@@ -556,6 +637,7 @@ function normalizeLoadedMemory(parsed: DuelMemory): DuelMemory {
     active: validSavedActive(parsed.active, results, clearedLevels)
       ? parsed.active
       : null,
+    stats,
   };
 }
 
@@ -777,17 +859,20 @@ export function startDuel(
     contest &&
     (!finite(contest.quote) ||
       contest.quote < 0 ||
-      !validConditions(contest.conditions))
+      !validConditions(contest.conditions) ||
+      (contest.playerPrepBonus !== undefined &&
+        (!finite(contest.playerPrepBonus) ||
+          contest.playerPrepBonus < 0 ||
+          contest.playerPrepBonus > DUEL_REWARD_CAP)))
   )
     return { memory, error: "The rematch conditions are unavailable." };
   const conditions = contest?.conditions ?? duelConditions(level);
   const quote = contest?.quote ?? projected.benchmark.quote;
   // Insight is an explicit player-side preparation perk. It never mutates the
   // rival's fixed rate, reliability, cost, quote, or locked condition sequence.
-  const playerPrepBonus = Math.min(
-    DUEL_REWARD_CAP,
-    memory.rivalryPoints * DUEL_REWARD_PER_CLEAR,
-  );
+  const playerPrepBonus =
+    contest?.playerPrepBonus ??
+    Math.min(DUEL_REWARD_CAP, memory.rivalryPoints * DUEL_REWARD_PER_CLEAR);
   const playerReliability = Math.min(
     0.999,
     metrics.reliability + playerPrepBonus,
@@ -932,6 +1017,27 @@ export function duelMargin(attempt: DuelAttempt): number {
     : attempt.playerMetric - attempt.rivalMetric;
 }
 
+function duelOutcomeForAttempt(attempt: DuelAttempt): DuelOutcome {
+  if (attempt.outcome !== null) return attempt.outcome;
+  const margin = duelMargin(attempt);
+  return Math.abs(margin) < (attempt.rival === "oren" ? 0.1 : DUEL_TIE_EPSILON)
+    ? "tied"
+    : margin > 0
+      ? "won"
+      : "lost";
+}
+
+function failedAttemptDuration(timeline: readonly DuelTimelinePoint[]): number {
+  let previousElapsed = 0;
+  let total = 0;
+  for (const point of timeline) {
+    const attemptDuration = Math.max(0, point.elapsedSeconds - previousElapsed);
+    if (!point.success) total += attemptDuration;
+    previousElapsed = point.elapsedSeconds;
+  }
+  return round(total);
+}
+
 export function finishDuel(memory: DuelMemory, now = Date.now()): DuelMemory {
   const attempt = memory.active;
   if (!attempt || !validAttempt(attempt) || attempt.outcome !== null)
@@ -962,6 +1068,10 @@ export function finishDuel(memory: DuelMemory, now = Date.now()): DuelMemory {
     attempt.level,
   );
   const firstClear = outcome === "won" && !alreadyCleared;
+  const previousStats =
+    memory.stats?.[attempt.rival] ??
+    statsFromResults(memory.results)[attempt.rival];
+  const nextStats = applyResultToRivalStats(previousStats, result);
   const nextCleared = firstClear
     ? [...memory.clearedLevels[attempt.rival], attempt.level].sort(
         (a, b) => a - b,
@@ -984,6 +1094,10 @@ export function finishDuel(memory: DuelMemory, now = Date.now()): DuelMemory {
       memory.rivalryPoints + (firstClear ? 1 : 0),
     ),
     results: [...memory.results, result].slice(-50),
+    stats: {
+      ...(memory.stats ?? statsFromResults(memory.results)),
+      [attempt.rival]: nextStats,
+    },
   };
 }
 
@@ -1114,26 +1228,50 @@ export function duelLeadChanges(
     ]),
   ).sort((a, b) => a - b);
   const changes: DuelReplayPoint[] = [];
-  let previous: DuelReplayPoint["leader"] | null = null;
+  let previous: Exclude<DuelReplayPoint["leader"], "tie"> | null = null;
   for (const time of times) {
     const point = duelReplayPoint(
       attempt,
       time / Math.max(attempt.playerDuration, attempt.rivalDuration, 0.001),
     );
-    if (point.leader !== previous) {
+    // A tie is a neutral state, not an overtake. The first non-tie lead is
+    // also not a lead change; only a flip from one lane to the other counts.
+    if (point.leader === "tie") continue;
+    if (previous !== null && point.leader !== previous) {
       changes.push(point);
-      previous = point.leader;
     }
+    previous = point.leader;
   }
   return changes;
+}
+
+/** The objective timestamp, rather than the final equal score, is decisive. */
+export function duelDecisivePoint(attempt: DuelAttempt): DuelReplayPoint {
+  const outcome = duelOutcomeForAttempt(attempt);
+  const duration = Math.max(
+    attempt.playerDuration,
+    attempt.rivalDuration,
+    0.001,
+  );
+  const decisiveSeconds =
+    attempt.rival === "oren"
+      ? outcome === "won"
+        ? attempt.playerDuration
+        : outcome === "lost"
+          ? attempt.rivalDuration
+          : duration
+      : duration;
+  return duelReplayPoint(attempt, decisiveSeconds / duration);
 }
 
 /** Side-by-side accounting derived only from the settled duel snapshot. */
 export function duelAnalysis(attempt: DuelAttempt): DuelAnalysis {
   const definition = duelDefinition(attempt.rival);
-  const failureDelay = definition.failureDelaySeconds[attempt.level - 1] ?? 0;
+  const outcome = duelOutcomeForAttempt(attempt);
+  const decisivePoint = duelDecisivePoint(attempt);
   const leadChanges = duelLeadChanges(attempt);
-  const decisive = leadChanges.at(-1)?.leader ?? "tie";
+  const decisiveLeader =
+    outcome === "won" ? "player" : outcome === "lost" ? "rival" : "tie";
   return {
     playerDuration: attempt.playerDuration,
     rivalDuration: attempt.rivalDuration,
@@ -1142,12 +1280,8 @@ export function duelAnalysis(attempt: DuelAttempt): DuelAnalysis {
       attempt.playerAttempts - attempt.playerSuccesses,
     ),
     rivalFailures: Math.max(0, attempt.rivalAttempts - attempt.rivalSuccesses),
-    playerFailureTime:
-      Math.max(0, attempt.playerAttempts - attempt.playerSuccesses) *
-      failureDelay,
-    rivalFailureTime:
-      Math.max(0, attempt.rivalAttempts - attempt.rivalSuccesses) *
-      failureDelay,
+    playerFailureTime: failedAttemptDuration(attempt.playerTimeline),
+    rivalFailureTime: failedAttemptDuration(attempt.rivalTimeline),
     playerGross: attempt.playerGross,
     rivalGross: attempt.rivalGross,
     playerCost: attempt.playerCost,
@@ -1155,12 +1289,20 @@ export function duelAnalysis(attempt: DuelAttempt): DuelAnalysis {
     playerNet: attempt.playerGross - attempt.playerCost,
     rivalNet: attempt.rivalGross - attempt.rivalCost,
     decisiveLead:
-      decisive === "player"
-        ? "You held the final lead"
-        : decisive === "rival"
-          ? `${definition.name} held the final lead`
-          : "No decisive lead",
-    leadChanges: Math.max(0, leadChanges.length - 1),
+      decisiveLeader === "player"
+        ? attempt.rival === "oren"
+          ? "You reached 20 first"
+          : "You finished with the higher net"
+        : decisiveLeader === "rival"
+          ? attempt.rival === "oren"
+            ? `${definition.name} reached 20 first`
+            : `${definition.name} finished with the higher net`
+          : attempt.rival === "oren"
+            ? "Both reached 20 together"
+            : "No decisive net lead",
+    decisiveAtSeconds: decisivePoint.elapsedSeconds,
+    decisiveLeader,
+    leadChanges: leadChanges.length,
     finalMargin: duelMargin(attempt),
   };
 }
@@ -1168,24 +1310,9 @@ export function duelAnalysis(attempt: DuelAttempt): DuelAnalysis {
 /** Stable rivalry summary. Results remain the source of truth. */
 export function duelStats(memory: DuelMemory, rival: DuelRivalId): DuelStats {
   const results = memory.results.filter((result) => result.rival === rival);
-  let currentStreak = 0;
-  for (const result of results.slice().reverse()) {
-    if (result.outcome !== "won") break;
-    currentStreak += 1;
-  }
-  const wins = results.filter((result) => result.outcome === "won").length;
-  const losses = results.filter((result) => result.outcome === "lost").length;
-  const ties = results.filter((result) => result.outcome === "tied").length;
-  const winningMargins = results
-    .filter((result) => result.outcome === "won")
-    .map((result) => result.margin)
-    .filter((margin) => margin > 0);
+  const summary = memory.stats?.[rival] ?? statsFromResults(results)[rival];
   return {
-    wins,
-    losses,
-    ties,
-    currentStreak,
-    bestWinMargin: winningMargins.length ? Math.max(...winningMargins) : null,
+    ...summary,
     latest: results.at(-1) ?? null,
   };
 }
@@ -1207,7 +1334,11 @@ export function duelWhatIf(
     attempt.level,
     attempt.startedAt,
     build,
-    { quote: attempt.quote, conditions: attempt.conditions },
+    {
+      quote: attempt.quote,
+      conditions: attempt.conditions,
+      playerPrepBonus: attempt.playerPrepBonus,
+    },
   );
   return { attempt: projected.memory.active, error: projected.error };
 }

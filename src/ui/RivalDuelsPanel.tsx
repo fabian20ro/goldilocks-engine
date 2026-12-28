@@ -27,6 +27,7 @@ import {
   duelBuildBenchmark,
   duelAnalysis,
   duelAttemptFromResult,
+  duelDecisivePoint,
   duelLeadChanges,
   duelReplayPoint,
   duelStats,
@@ -91,6 +92,32 @@ function analysisActionCopy(
   return `Action · preserve this build; no recorded failure loss at ${attempt.bottleneck}`;
 }
 
+function marginDeltaCopy(rival: DuelRivalId, delta: number): string {
+  const sign = delta >= 0 ? "+" : "−";
+  return rival === "oren"
+    ? `${sign}${Math.abs(delta).toFixed(1)}s margin`
+    : `${sign}$${Math.abs(delta).toFixed(2)} margin`;
+}
+
+function recommendationCopy(
+  attempt: DuelAttempt,
+  analysis: DuelAnalysis,
+): string {
+  if (analysis.playerFailures > 0) {
+    return `Recommendation · remove the recorded failures first; ${analysis.playerFailureTime.toFixed(1)}s of failed-attempt time is recoverable`;
+  }
+  const costDelta = analysis.playerCost - analysis.rivalCost;
+  if (attempt.rival === "sana" && costDelta > 0) {
+    return `Recommendation · lower the recorded $${costDelta.toFixed(2)} cost gap before chasing throughput`;
+  }
+  if (analysis.finalMargin < 0) {
+    return attempt.rival === "oren"
+      ? `Recommendation · close the recorded ${Math.abs(analysis.finalMargin).toFixed(1)}s gap at ${attempt.bottleneck}`
+      : `Recommendation · close the recorded $${Math.abs(analysis.finalMargin).toFixed(2)} net gap at ${attempt.bottleneck}`;
+  }
+  return `Recommendation · preserve the ${attempt.bottleneck} profile; no recorded failure loss`;
+}
+
 function replayBarPercent(
   attempt: DuelAttempt,
   replay: DuelReplayPoint,
@@ -135,7 +162,11 @@ export function RivalDuelsPanel({
   const [rematchContest, setRematchContest] = useState<DuelContestLock | null>(
     () =>
       memory.active?.outcome !== null && memory.active
-        ? { quote: memory.active.quote, conditions: memory.active.conditions }
+        ? {
+            quote: memory.active.quote,
+            conditions: memory.active.conditions,
+            playerPrepBonus: memory.active.playerPrepBonus,
+          }
         : null,
   );
   const [analysisTarget, setAnalysisTarget] = useState<DuelAttempt | null>(
@@ -265,6 +296,7 @@ export function RivalDuelsPanel({
       setRematchContest({
         quote: memory.active.quote,
         conditions: memory.active.conditions,
+        playerPrepBonus: memory.active.playerPrepBonus,
       });
     setMemory({ ...memory, active: null });
     setError(null);
@@ -338,6 +370,9 @@ export function RivalDuelsPanel({
   const replay = analysisTarget
     ? duelReplayPoint(analysisTarget, replayRatio)
     : null;
+  const decisivePoint = analysisTarget
+    ? duelDecisivePoint(analysisTarget)
+    : null;
   const leadChanges = analysisTarget ? duelLeadChanges(analysisTarget) : [];
   const whatIfBuild =
     buildCandidates.find((candidate) => candidate.id === whatIfBuildId) ??
@@ -352,6 +387,18 @@ export function RivalDuelsPanel({
     const margin = duelMargin(attempt);
     const epsilon = attempt.rival === "oren" ? 0.1 : 0.005;
     return Math.abs(margin) < epsilon ? "tied" : margin > 0 ? "won" : "lost";
+  };
+  const jumpToDecisive = () => {
+    if (!analysisTarget || !decisivePoint) return;
+    setReplayPlaying(false);
+    setReplayRatio(
+      decisivePoint.elapsedSeconds /
+        Math.max(
+          analysisTarget.playerDuration,
+          analysisTarget.rivalDuration,
+          0.001,
+        ),
+    );
   };
   const openAnalysis = (attempt: DuelAttempt | null) => {
     if (!attempt) return;
@@ -371,7 +418,11 @@ export function RivalDuelsPanel({
       analysisTarget.level,
       Date.now(),
       whatIfBuild.build,
-      { quote: analysisTarget.quote, conditions: analysisTarget.conditions },
+      {
+        quote: analysisTarget.quote,
+        conditions: analysisTarget.conditions,
+        playerPrepBonus: analysisTarget.playerPrepBonus,
+      },
     );
     if (result.error) {
       setError(result.error);
@@ -622,7 +673,7 @@ export function RivalDuelsPanel({
           </div>
         </div>
       ) : null}
-      {analysisOpen && analysisTarget && analysis && replay ? (
+      {analysisOpen && analysisTarget && analysis && replay && decisivePoint ? (
         <section
           className="rival-duel-analysis"
           data-testid="duel-analysis"
@@ -682,7 +733,21 @@ export function RivalDuelsPanel({
                       ? `${duelDefinition(analysisTarget.rival).name} leads`
                       : "Tie"}
                 </strong>
-                <small>{replay.elapsedSeconds.toFixed(1)}s</small>
+                <small data-testid="duel-replay-clock">
+                  {replay.elapsedSeconds.toFixed(1)}s
+                </small>
+              </div>
+              <div
+                className="rival-duel-replay-scores"
+                data-testid="duel-replay-scores"
+              >
+                <span>
+                  You {duelDisplayMetric(analysisTarget, replay.player)}
+                </span>
+                <span>
+                  {duelDefinition(analysisTarget.rival).name}{" "}
+                  {duelDisplayMetric(analysisTarget, replay.rival)}
+                </span>
               </div>
               <div className="rival-duel-replay-bars">
                 <span>
@@ -718,6 +783,14 @@ export function RivalDuelsPanel({
               <button
                 type="button"
                 className="secondary-action"
+                onClick={jumpToDecisive}
+                data-testid="duel-replay-decisive"
+              >
+                Decisive · {analysis.decisiveAtSeconds.toFixed(1)}s
+              </button>
+              <button
+                type="button"
+                className="secondary-action"
                 onClick={() => {
                   if (replayRatio >= 1) setReplayRatio(0);
                   setReplayPlaying((playing) => !playing);
@@ -731,9 +804,9 @@ export function RivalDuelsPanel({
                     : "Resume replay"}
               </button>
               <small>
-                {leadChanges.length > 1
-                  ? `${leadChanges.length - 1} lead change${leadChanges.length === 2 ? "" : "s"} · ${analysis.decisiveLead}`
-                  : analysis.decisiveLead}
+                {leadChanges.length > 0
+                  ? `${leadChanges.length} overtake${leadChanges.length === 1 ? "" : "s"} · ${analysis.decisiveLead}`
+                  : `No overtakes · ${analysis.decisiveLead}`}
               </small>
             </div>
           ) : null}
@@ -773,6 +846,9 @@ export function RivalDuelsPanel({
               <small data-testid="duel-analysis-action">
                 {analysisActionCopy(analysisTarget, analysis)}
               </small>
+              <small data-testid="duel-analysis-recommendation">
+                {recommendationCopy(analysisTarget, analysis)}
+              </small>
             </div>
           ) : null}
           {analysisTab === "whatif" ? (
@@ -809,12 +885,27 @@ export function RivalDuelsPanel({
                   </option>
                 ))}
               </select>
+              {whatIf.attempt ? (
+                <p data-testid="duel-what-if-comparison">
+                  Original: {analysisTarget.outcome ?? "settled"} ·{" "}
+                  {marginCopy(analysisTarget)} · Projected:{" "}
+                  {projectedOutcome(whatIf.attempt)} ·{" "}
+                  {marginCopy(whatIf.attempt)} · Delta:{" "}
+                  {marginDeltaCopy(
+                    analysisTarget.rival,
+                    duelMargin(whatIf.attempt) - duelMargin(analysisTarget),
+                  )}
+                </p>
+              ) : null}
               <p>
                 {whatIf.error ??
                   (whatIf.attempt
                     ? `Projected ${projectedOutcome(whatIf.attempt)} · ${marginCopy(whatIf.attempt)} · rival unchanged`
                     : "Unavailable")}
               </p>
+              <small data-testid="duel-what-if-recommendation">
+                {recommendationCopy(analysisTarget, analysis)}
+              </small>
               <button
                 type="button"
                 className="primary-action"

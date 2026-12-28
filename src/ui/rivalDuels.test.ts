@@ -152,7 +152,23 @@ describe("rival duels", () => {
     const early = duelReplayPoint(attempt, 0.25);
     const late = duelReplayPoint(attempt, 1);
     expect(early.elapsedSeconds).toBeLessThan(late.elapsedSeconds);
-    expect(duelLeadChanges(attempt).length).toBeGreaterThan(0);
+    expect(duelLeadChanges(attempt)).toHaveLength(0);
+    expect(duelAnalysis(attempt).decisiveLead).toBe("You reached 20 first");
+    expect(duelAnalysis(attempt).decisiveAtSeconds).toBe(
+      attempt.playerDuration,
+    );
+    const recordedFailureTime = attempt.playerTimeline.reduce(
+      (total, point, index, timeline) =>
+        total +
+        (point.success
+          ? 0
+          : point.elapsedSeconds - (timeline[index - 1]?.elapsedSeconds ?? 0)),
+      0,
+    );
+    expect(duelAnalysis(attempt).playerFailureTime).toBeCloseTo(
+      recordedFailureTime,
+      4,
+    );
     const before = JSON.stringify(finished);
     const whatIf = duelWhatIf(
       state,
@@ -164,6 +180,13 @@ describe("rival duels", () => {
     expect(whatIf.attempt?.conditions).toEqual(attempt.conditions);
     expect(whatIf.attempt?.rivalTimeline).toEqual(attempt.rivalTimeline);
     expect(JSON.stringify(finished)).toBe(before);
+    const laterWhatIf = duelWhatIf(
+      state,
+      { ...finished, active: null, rivalryPoints: 10 },
+      attempt,
+      attempt.build,
+    );
+    expect(laterWhatIf.attempt?.playerPrepBonus).toBe(attempt.playerPrepBonus);
     expect(
       duelWhatIf(
         state,
@@ -222,6 +245,46 @@ describe("rival duels", () => {
     expect(whatIf.attempt?.conditions).toEqual(attempt.conditions);
     expect(whatIf.attempt?.rivalTimeline).toEqual(attempt.rivalTimeline);
     expect(JSON.stringify(finished)).toBe(before);
+  });
+
+  it("keeps compact rivalry records beyond the rotating recent history", () => {
+    const stored = new Map<string, string>();
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (key: string) => stored.get(key) ?? null,
+        setItem: (key: string, value: string) => stored.set(key, value),
+      },
+    });
+    try {
+      const memory = createInitialDuelMemory();
+      memory.stats = {
+        oren: {
+          wins: 75,
+          losses: 12,
+          ties: 3,
+          currentStreak: 4,
+          bestWinMargin: 91.25,
+        },
+        sana: {
+          wins: 8,
+          losses: 6,
+          ties: 2,
+          currentStreak: 1,
+          bestWinMargin: 4.5,
+        },
+      };
+      stored.set("goldilocks-rival-duels-v1", JSON.stringify(memory));
+      const loaded = loadDuelMemory();
+      expect(duelStats(loaded, "oren")).toMatchObject({
+        wins: 75,
+        losses: 12,
+        ties: 3,
+        currentStreak: 4,
+        bestWinMargin: 91.25,
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("keeps locked content and malformed/legacy memory fail-closed", () => {
