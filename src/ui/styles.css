@@ -10923,13 +10923,13 @@ html[style*="font-size"] .build-benchmark-footnote {
     .rival-duel-what-if:has(.mara-policy-editor)
     > [data-testid="duel-what-if-lock"] {
     display: block;
-    height: 12px;
     min-height: 12px;
-    overflow: hidden;
+    max-height: 24px;
+    overflow: visible;
     font-size: 9px;
-    line-height: 1;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.1;
+    text-overflow: clip;
+    white-space: normal;
   }
 
   :is(html[data-text-scale="large"], html[style*="font-size"])
@@ -10993,6 +10993,13 @@ html[style*="font-size"] .build-benchmark-footnote {
   font-size: 0.54rem;
 }
 
+.mara-policy-controls label > small {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 0.48rem;
+  line-height: 1.2;
+}
+
 .mara-policy-controls select {
   min-width: 0;
   min-height: 2rem;
@@ -11002,6 +11009,11 @@ html[style*="font-size"] .build-benchmark-footnote {
   background: #142033;
   color: #f0efe8;
   font: inherit;
+}
+
+.mara-policy-controls select:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .mara-risk-readout {
@@ -11033,11 +11045,12 @@ html[style*="font-size"] .build-benchmark-footnote {
 
 .mara-risk-readout > small {
   grid-column: 1 / -1;
-  overflow: hidden;
+  overflow: visible;
+  overflow-wrap: anywhere;
   color: var(--muted);
   font-size: 0.5rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-overflow: clip;
+  white-space: normal;
 }
 
 .mara-failure-replay {
@@ -11053,9 +11066,10 @@ html[style*="font-size"] .build-benchmark-footnote {
 .mara-failure-replay strong,
 .mara-failure-replay small {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
 }
 
 .mara-failure-replay strong {
@@ -11066,6 +11080,44 @@ html[style*="font-size"] .build-benchmark-footnote {
 .mara-failure-replay small {
   color: var(--muted);
   font-size: 0.5rem;
+  line-height: 1.25;
+}
+
+.mara-failure-navigation {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.mara-failure-navigation button,
+.mara-failure-navigation select {
+  min-width: 0;
+  min-height: 36px;
+  padding: 0.2rem;
+  border: 1px solid var(--line);
+  border-radius: 0.3rem;
+  background: #142033;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.54rem;
+}
+
+.mara-failure-navigation button {
+  color: var(--cyan);
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.mara-failure-navigation button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.mara-replay-final {
+  display: block;
+  color: var(--cyan) !important;
 }
 
 .ivo-budget-editor {
@@ -11668,6 +11720,12 @@ html[style*="font-size"] .build-benchmark-footnote {
 
 :is(html[data-text-scale="large"], html[style*="font-size"])
   .rival-duel-record-detail {
+  display: none;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.mara-mode
+  .rival-duel-history {
   display: none;
 }
 
@@ -37470,6 +37528,196 @@ html[style*="font-size"]
   line-height: 1.15;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.mara-mode
+  .rival-duel-record,
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.mara-mode
+  .rival-duel-note,
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.mara-mode
+  .rival-duel-lab-link {
+  display: none;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.mara-mode
+  .mara-policy-editor {
+  gap: 2px;
+  padding: 3px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.mara-mode
+  .mara-policy-heading {
+  min-height: 22px;
+  align-items: center;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.mara-mode
+  .mara-policy-heading
+  small {
+  display: none;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.mara-mode
+  .mara-policy-heading
+  strong {
+  font-size: 13px;
+  line-height: 1;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.mara-mode
+  .mara-policy-controls {
+  gap: 3px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.mara-mode
+  .mara-policy-controls
+  label {
+  grid-template-columns: 0 minmax(0, 1fr);
+  gap: 0;
+  font-size: 9px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.mara-mode
+  .mara-policy-controls
+  label
+  > span {
+  width: 0;
+  overflow: hidden;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.mara-mode
+  .mara-policy-controls
+  label
+  > small {
+  font-size: 8px;
+  line-height: 1;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.mara-mode
+  .mara-policy-controls
+  select {
+  box-sizing: border-box;
+  height: 44px;
+  min-height: 44px;
+  padding: 2px 4px;
+  font-size: 10px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.mara-mode
+  .mara-policy-status {
+  display: none;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.mara-mode
+  .mara-risk-readout {
+  gap: 2px;
+  font-size: 9px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.mara-mode
+  .mara-risk-readout
+  > small {
+  max-height: 16px;
+  overflow: hidden;
+  font-size: 8px;
+  line-height: 1;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.mara-mode
+  .rival-duel-objective {
+  height: 46px;
+  min-height: 46px;
+  padding: 3px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.mara-mode
+  .rival-duel-objective
+  .relationship-portrait {
+  width: 36px;
+  height: 36px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.mara-mode.analysis-open
+  .rival-duel-replay {
+  gap: 2px;
+  padding: 3px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.mara-mode.analysis-open
+  .rival-duel-replay
+  > [data-testid="duel-replay-decisive"],
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.mara-mode.analysis-open
+  .rival-duel-replay
+  > [data-testid="duel-replay-toggle"],
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.mara-mode.analysis-open
+  .rival-duel-replay
+  > small:not(.mara-replay-final) {
+  display: none;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.mara-mode.analysis-open
+  .rival-duel-what-if
+  > select {
+  display: none;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.mara-mode.analysis-open
+  .mara-replay-final {
+  font-size: 9px;
+  line-height: 1.1;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.mara-mode.analysis-open
+  .mara-failure-replay {
+  gap: 2px;
+  padding: 3px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.mara-mode.analysis-open
+  .mara-failure-replay
+  strong {
+  font-size: 10px;
+  line-height: 1.1;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.mara-mode.analysis-open
+  .mara-failure-replay
+  small {
+  font-size: 9px;
+  line-height: 1.1;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.mara-mode.analysis-open
+  .mara-failure-replay
+  > [data-testid="mara-jump-failure"] {
+  display: none;
 }
 
 :is(html[data-text-scale="large"], html[style*="font-size"]) .rival-duel-start,

@@ -4617,3 +4617,21 @@ false`, and hit-tests the 44px Info target; screenshots live under
   rescueable hard jobs, and a deadline where max safety can lose to Mara's
   faster unstable bracket. Mission Critical retains its locked three-workload
   sequence. Mara remains isolated from campaign resources and automation.
+
+## D-193 — Mara replay exposes the decisive failure and the complete event list
+
+- **Selection boundary:** Failure Replay opens on the first unrecovered deadline
+  event; if no deadline exists it opens on the first unrecovered event, then the
+  first recorded event as a recovery-only fallback. The selected event remains
+  the replay jump target, so diagnosis never silently stops at array index zero.
+- **Evidence boundary:** Every recorded failure is reachable through previous,
+  next, and a native select control. The card keeps job/workload, cause,
+  recovered state, attempts, retries, retry delay, derived cost, verification
+  time, elapsed time, and deadline visible at the compact deck sizes.
+- **Policy boundary:** A streak rule disables retries and explains why they have
+  no rescue value. The setup meter reports a risk index (not a probability) and
+  uses the same objective-first simulation as What If and the settled result.
+- **Fixture boundary:** Browser evidence owns both a real progressed build and a
+  deliberately failing build; all five Mara levels are won in sequence, level
+  five remains locked before progression, and multiple failures plus offline
+  reload are exercised at 320/393px with root text at 200%.

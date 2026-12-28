@@ -1495,7 +1495,9 @@ export function duelBuildBenchmark(
       reason:
         unavailable === undefined
           ? "Ready for a deterministic reliability trial."
-          : `${findWorkload(unavailable.workloadId)?.name ?? unavailable.workloadId} cannot complete safely with this build.`,
+          : !state.unlockedWorkloadIds.includes(unavailable.workloadId)
+            ? `${findWorkload(unavailable.workloadId)?.name ?? unavailable.workloadId} is locked for this trial.`
+            : `${findWorkload(unavailable.workloadId)?.name ?? unavailable.workloadId} cannot complete safely with this build.`,
     };
   }
   const workload = findWorkload(definition.workloadId);

@@ -13,6 +13,8 @@ import {
 } from "./rivalDuels";
 import {
   maraConditions,
+  maraDecisiveFailureIndex,
+  maraFailureCost,
   maraOutcome,
   maraRule,
   simulateMaraLane,
@@ -275,6 +277,61 @@ describe("Mara reliability duels", () => {
     expect(lane.goalMet).toBe(false);
     expect(lane.risk).toBeGreaterThanOrEqual(0.72);
     expect(lane.riskReason).not.toBe("clear runway");
+  });
+
+  it("selects a decisive unrecovered deadline and exposes retry cost", () => {
+    const failures = [
+      {
+        jobIndex: 1,
+        workloadId: "interactive-chat",
+        cause: "quality" as const,
+        retries: 1,
+        attempts: 2,
+        retryDelaySeconds: 2,
+        verificationSeconds: 1,
+        elapsedSeconds: 20,
+        deadlineSeconds: 100,
+        recovered: true,
+      },
+      {
+        jobIndex: 4,
+        workloadId: "interactive-chat",
+        cause: "quality" as const,
+        retries: 0,
+        attempts: 1,
+        retryDelaySeconds: 0,
+        verificationSeconds: 0,
+        elapsedSeconds: 50,
+        deadlineSeconds: 100,
+        recovered: false,
+      },
+      {
+        jobIndex: 6,
+        workloadId: "interactive-chat",
+        cause: "deadline" as const,
+        retries: 0,
+        attempts: 1,
+        retryDelaySeconds: 0,
+        verificationSeconds: 0,
+        elapsedSeconds: 101,
+        deadlineSeconds: 100,
+        recovered: false,
+      },
+    ];
+    expect(maraDecisiveFailureIndex(failures)).toBe(2);
+    expect(
+      maraFailureCost(
+        [
+          {
+            workloadId: "interactive-chat",
+            rate: 5,
+            reliability: 0.9,
+            cost: 0.2,
+          },
+        ],
+        failures[0]!,
+      ),
+    ).toBe(0.23);
   });
 
   it("treats an exact deadline as legal and a late delivery as a failed objective", () => {

@@ -52,6 +52,9 @@ import {
 import {
   MARA_POLICIES,
   maraConditions,
+  maraDecisiveFailureIndex,
+  maraFailureCost,
+  maraOutcome,
   maraPolicyLabel,
   maraRule,
   simulateMaraLane,
@@ -116,9 +119,10 @@ function marginCopy(attempt: NonNullable<DuelMemory["active"]>): string {
 
 function maraFailureCopy(
   failure: NonNullable<DuelAttempt["maraPlayerFailures"]>[number],
+  metrics: readonly MaraWorkloadMetric[] = [],
 ): string {
   const outcome = failure.recovered ? "recovered" : "unrecovered";
-  return `${outcome} · ${failure.retries} ${failure.retries === 1 ? "retry" : "retries"} · +${failure.retryDelaySeconds.toFixed(1)}s recovery`;
+  return `${outcome} · ${failure.attempts} attempts · ${failure.retries} ${failure.retries === 1 ? "retry" : "retries"} · +${failure.retryDelaySeconds.toFixed(1)}s retry delay · $${maraFailureCost(metrics, failure).toFixed(2)} cost`;
 }
 
 function signedMarginCopy(attempt: DuelAttempt): string {
@@ -211,11 +215,29 @@ function recommendationCopy(
         : "Recommendation · raise compute allocation to cut time";
     }
     if (projected.rival === "mara") {
-      return projectedMargin > epsilon
-        ? `Recommendation · this policy beats Mara by ${projectedMargin.toFixed(0)} score`
-        : projectedMargin >= -epsilon
-          ? "Recommendation · adjust retries or verification to break the tie"
-          : "Recommendation · tighten the risk/deadline tradeoff";
+      const projectedResult =
+        projected.maraPlayerCompleted !== undefined &&
+        projected.maraRivalCompleted !== undefined
+          ? maraOutcome(
+              {
+                completed: projected.maraPlayerCompleted,
+                disqualified: projected.maraPlayerDisqualified ?? false,
+                score: projected.playerMetric,
+              },
+              {
+                completed: projected.maraRivalCompleted,
+                disqualified: projected.maraRivalDisqualified ?? false,
+                score: projected.rivalMetric,
+              },
+            )
+          : null;
+      if (projectedResult === "won")
+        return `Recommendation · this policy beats Mara by ${projectedMargin.toFixed(0)} score`;
+      if (projectedResult === "tied")
+        return "Recommendation · adjust retries or verification to break the tie";
+      return projected.maraPlayerCompleted === false
+        ? "Recommendation · objective still misses; trade safety for deadline time"
+        : "Recommendation · tighten the risk/deadline tradeoff";
     }
     if (projectedMargin > epsilon) {
       return `Recommendation · this build nets +$${projectedMargin.toFixed(2)} vs ${duelDefinition(projected.rival).name}`;
@@ -330,6 +352,7 @@ function MaraPolicyEditor({
   onChange: (policy: MaraPolicy) => void;
 }) {
   const rule = maraRule(level);
+  const streakRule = rule.id === "clean-run" || rule.id === "zero-tolerance";
   const preview = simulateMaraLane({
     rule,
     conditions: maraConditions(level),
@@ -345,7 +368,7 @@ function MaraPolicyEditor({
           ? "watch"
           : "high";
   const status = preview.disqualified
-    ? `Blocked · ${preview.riskReason}`
+    ? `At risk · ${preview.riskReason}`
     : preview.goalMet
       ? `Ready · ${preview.riskReason}`
       : `Goal missed · ${preview.riskReason}`;
@@ -363,9 +386,10 @@ function MaraPolicyEditor({
       </div>
       <div className="mara-policy-controls">
         <label>
-          <span>Retries</span>
+          <span>Retries{streakRule ? " · streak rule" : ""}</span>
           <select
             value={policy.retries}
+            disabled={streakRule}
             onChange={(event) =>
               onChange({
                 ...policy,
@@ -379,6 +403,11 @@ function MaraPolicyEditor({
             <option value="1">1 · balanced</option>
             <option value="2">2 · safety first</option>
           </select>
+          {streakRule ? (
+            <small data-testid="mara-retry-explanation">
+              Retries do not rescue an error in this trial.
+            </small>
+          ) : null}
         </label>
         <label>
           <span>Verification</span>
@@ -400,7 +429,9 @@ function MaraPolicyEditor({
         </label>
       </div>
       <div className="mara-risk-readout" data-testid="mara-risk-meter">
-        <span>Risk · {riskLabel}</span>
+        <span>
+          Risk index {Math.round(preview.risk * 100)}/100 · {riskLabel}
+        </span>
         <i>
           <b style={{ width: `${Math.min(100, preview.risk * 100)}%` }} />
         </i>
@@ -788,6 +819,7 @@ export function RivalDuelsPanel({
   const [analysisOpen, setAnalysisOpen] = useState(false);
   const [replayRatio, setReplayRatio] = useState(1);
   const [replayPlaying, setReplayPlaying] = useState(false);
+  const [failureIndex, setFailureIndex] = useState(0);
   const [whatIfBuildId, setWhatIfBuildId] = useState("current");
   const [analysisTab, setAnalysisTab] = useState<
     "replay" | "breakdown" | "whatif"
@@ -1008,7 +1040,9 @@ export function RivalDuelsPanel({
   const startButtonCopy = !duelUnlocked(memory, selectedRival, selectedLevel)
     ? `Locked · ${levelLabel(selectedLevel)}`
     : !selectedBenchmark.eligible
-      ? `Fix build · ${levelLabel(selectedLevel)}`
+      ? selectedBenchmark.reason.includes("locked")
+        ? `Unlock workload · ${levelLabel(selectedLevel)}`
+        : `Fix build · ${levelLabel(selectedLevel)}`
       : `Start ${selectedDefinition.name} · ${levelLabel(selectedLevel)}`;
   const currentTrophy = memory.trophies[selectedRival];
   const selectedIsCleared =
@@ -1040,6 +1074,8 @@ export function RivalDuelsPanel({
     ? `${findHardware(currentBuild.hardwareId)?.name ?? currentBuild.hardwareId} · ${findModule(runtimeModule ?? "")?.shortName ?? "runtime"} · ${findLocalModelTier(currentBuild.modelTierId)?.shortName ?? currentBuild.modelTierId}`
     : "Unavailable";
   const analysis = analysisTarget ? duelAnalysis(analysisTarget) : null;
+  const maraFailures = analysisTarget?.maraPlayerFailures ?? [];
+  const selectedMaraFailure = maraFailures[failureIndex] ?? null;
   const replay = analysisTarget
     ? duelReplayPoint(analysisTarget, replayRatio)
     : null;
@@ -1083,6 +1119,24 @@ export function RivalDuelsPanel({
       : { attempt: null, error: "Choose an eligible build." };
   const projectedOutcome = (attempt: DuelAttempt | null) => {
     if (!attempt) return null;
+    if (
+      attempt.rival === "mara" &&
+      attempt.maraPlayerCompleted !== undefined &&
+      attempt.maraRivalCompleted !== undefined
+    ) {
+      return maraOutcome(
+        {
+          completed: attempt.maraPlayerCompleted,
+          disqualified: attempt.maraPlayerDisqualified ?? false,
+          score: attempt.playerMetric,
+        },
+        {
+          completed: attempt.maraRivalCompleted,
+          disqualified: attempt.maraRivalDisqualified ?? false,
+          score: attempt.rivalMetric,
+        },
+      );
+    }
     const margin = duelMargin(attempt);
     const epsilon =
       attempt.rival === "oren" || attempt.rival === "mara" ? 0.1 : 0.005;
@@ -1101,8 +1155,8 @@ export function RivalDuelsPanel({
     );
   };
   const jumpToFailure = () => {
-    if (!analysisTarget) return;
-    const failure = analysisTarget.maraPlayerFailures?.[0];
+    if (!analysisTarget || !selectedMaraFailure) return;
+    const failure = selectedMaraFailure;
     if (!failure) return;
     setReplayPlaying(false);
     setReplayRatio(
@@ -1123,6 +1177,14 @@ export function RivalDuelsPanel({
     setWhatIfBuildId(attempt.rival === "ivo" ? "ivo-budget-draft" : "current");
     setWhatIfIvoDraft(attempt.rival === "ivo" ? attempt.build : null);
     setWhatIfMaraPolicy(attempt.maraPolicy ?? MARA_POLICIES[1]!);
+    setFailureIndex(
+      attempt.rival === "mara"
+        ? Math.max(
+            0,
+            maraDecisiveFailureIndex(attempt.maraPlayerFailures ?? []),
+          )
+        : 0,
+    );
     setAnalysisTab("replay");
   };
   const startRevenge = () => {
@@ -1596,29 +1658,116 @@ export function RivalDuelsPanel({
               >
                 Decisive · {analysis.decisiveAtSeconds.toFixed(1)}s
               </button>
-              {analysisTarget.rival === "mara" &&
-              (analysisTarget.maraPlayerFailures?.length ?? 0) > 0 ? (
+              {analysisTarget.rival === "mara" ? (
+                <small
+                  className="mara-replay-final"
+                  data-testid="mara-replay-final"
+                >
+                  Final objective · You {analysisTarget.playerSuccesses}/
+                  {maraRule(analysisTarget.level).jobs} deliveries · score{" "}
+                  {analysisTarget.playerMetric.toFixed(0)} · Mara{" "}
+                  {analysisTarget.rivalSuccesses}/
+                  {maraRule(analysisTarget.level).jobs} deliveries · score{" "}
+                  {analysisTarget.rivalMetric.toFixed(0)}
+                </small>
+              ) : null}
+              {analysisTarget.rival === "mara" && selectedMaraFailure ? (
                 <div
                   className="mara-failure-replay"
                   data-testid="mara-failure-replay"
                 >
+                  <div className="mara-failure-navigation">
+                    <button
+                      type="button"
+                      className="secondary-action"
+                      disabled={failureIndex <= 0}
+                      onClick={() => {
+                        const next = Math.max(0, failureIndex - 1);
+                        setFailureIndex(next);
+                        setReplayPlaying(false);
+                        setReplayRatio(
+                          maraFailures[next]!.elapsedSeconds /
+                            Math.max(
+                              analysisTarget.playerDuration,
+                              analysisTarget.rivalDuration,
+                              0.001,
+                            ),
+                        );
+                      }}
+                      aria-label="Previous Mara failure"
+                      data-testid="mara-failure-prev"
+                    >
+                      ‹
+                    </button>
+                    <select
+                      value={failureIndex}
+                      onChange={(event) => {
+                        const next = Number(event.target.value);
+                        setFailureIndex(next);
+                        setReplayPlaying(false);
+                        setReplayRatio(
+                          maraFailures[next]!.elapsedSeconds /
+                            Math.max(
+                              analysisTarget.playerDuration,
+                              analysisTarget.rivalDuration,
+                              0.001,
+                            ),
+                        );
+                      }}
+                      aria-label="Select Mara failure"
+                      data-testid="mara-failure-select"
+                    >
+                      {maraFailures.map((failure, index) => (
+                        <option
+                          key={`${failure.jobIndex}-${index}`}
+                          value={index}
+                        >
+                          Failure {index + 1} · job {failure.jobIndex + 1} ·{" "}
+                          {failure.cause}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="secondary-action"
+                      disabled={failureIndex >= maraFailures.length - 1}
+                      onClick={() => {
+                        const next = Math.min(
+                          maraFailures.length - 1,
+                          failureIndex + 1,
+                        );
+                        setFailureIndex(next);
+                        setReplayPlaying(false);
+                        setReplayRatio(
+                          maraFailures[next]!.elapsedSeconds /
+                            Math.max(
+                              analysisTarget.playerDuration,
+                              analysisTarget.rivalDuration,
+                              0.001,
+                            ),
+                        );
+                      }}
+                      aria-label="Next Mara failure"
+                      data-testid="mara-failure-next"
+                    >
+                      ›
+                    </button>
+                  </div>
                   <strong>
-                    Failure{" "}
-                    {analysisTarget.maraPlayerFailures![0]!.jobIndex + 1} ·{" "}
-                    {analysisTarget.maraPlayerFailures![0]!.cause}
+                    Failure {failureIndex + 1}/{maraFailures.length} · job{" "}
+                    {selectedMaraFailure.jobIndex + 1} ·{" "}
+                    {selectedMaraFailure.cause}
                   </strong>
                   <small>
-                    {analysisTarget.maraPlayerFailures![0]!.workloadId} ·{" "}
-                    {maraFailureCopy(analysisTarget.maraPlayerFailures![0]!)} ·{" "}
-                    {analysisTarget.maraPlayerFailures![0]!.verificationSeconds.toFixed(
-                      1,
-                    )}
-                    s verification ·{" "}
-                    {analysisTarget.maraPlayerFailures![0]!.elapsedSeconds.toFixed(
-                      1,
-                    )}
-                    s / {analysisTarget.maraPlayerFailures![0]!.deadlineSeconds}
-                    s deadline
+                    {selectedMaraFailure.workloadId} ·{" "}
+                    {maraFailureCopy(
+                      selectedMaraFailure,
+                      analysisTarget.maraPlayerMetrics ?? [],
+                    )}{" "}
+                    · {selectedMaraFailure.verificationSeconds.toFixed(1)}s
+                    verification ·{" "}
+                    {selectedMaraFailure.elapsedSeconds.toFixed(1)}s /{" "}
+                    {selectedMaraFailure.deadlineSeconds}s deadline
                   </small>
                   <button
                     type="button"
@@ -1626,7 +1775,7 @@ export function RivalDuelsPanel({
                     onClick={jumpToFailure}
                     data-testid="mara-jump-failure"
                   >
-                    Jump to failure
+                    Jump to selected failure
                   </button>
                 </div>
               ) : null}
@@ -1722,7 +1871,10 @@ export function RivalDuelsPanel({
                 <small>Estimate only · same locked sequence</small>
               </div>
               <small data-testid="duel-what-if-lock">
-                Locked quote ${analysisTarget.quote.toFixed(2)} · 20 conditions
+                Locked quote ${analysisTarget.quote.toFixed(2)} ·{" "}
+                {analysisTarget.rival === "mara"
+                  ? maraRule(analysisTarget.level).jobs + " deliveries"
+                  : "20 conditions"}{" "}
                 · prep +{(analysisTarget.playerPrepBonus * 100).toFixed(1)}%
                 held constant
                 {analysisTarget.rival === "ivo" && analysisTarget.level === 5

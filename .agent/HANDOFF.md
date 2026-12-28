@@ -1,7 +1,7 @@
 # Candidate handoff — Round 259 Mara Reliability Duels follow-up
 
-Implementation base: `1802fe47eb0c9990ba1ef88c766ce327c0990b46`.
-Candidate SHA: final commit SHA returned to the Orchestrator after commit.
+Implementation base: `4bdddadf2100788f900addf1ecbf832fafb7599c`.
+Candidate SHA: assigned by the final semantic commit and returned separately.
 Independent Verifier review and publication remain pending.
 
 ## Follow-up delta
@@ -19,12 +19,24 @@ Independent Verifier review and publication remain pending.
 - Mara What If keeps policy, comparison, and Revenge above the fixed Career nav
   through a scoped compact layout. The entry reward now says reliability trophy,
   not campaign prep.
+- Failure Replay now defaults to the decisive unrecovered deadline (then the
+  first unrecovered event), exposes every recorded failure through prev/next and
+  select controls, and keeps full job/cause/attempt/retry-delay/cost/deadline
+  evidence visible without ellipsis. Clean Run and Zero Tolerance disable and
+  explain irrelevant retries; setup risk is an index, not a probability.
+- Playwright now seeds both a real progressed build and a deliberately failing
+  build, wins all five unlocked levels, proves level-five locking before
+  progression, exercises multiple-failure navigation, and reloads the loss
+  replay while offline at 320px and stylesheet `:root` 200%.
 - Refreshed screenshots:
   `output/playwright/round-259-reliability-duels/mara-entry-393.png`,
   `mara-race-393.png`, `mara-failure-replay-393.png`, `mara-what-if-393.png`,
   `mara-result-393.png`, `mara-breakdown-393.png`,
   `mara-entry-320-200pct.png`, `mara-breakdown-320-200pct.png`,
-  `mara-replay-320-200pct.png`, `mara-what-if-320-200pct.png`.
+  `mara-replay-320-200pct.png`, `mara-what-if-320-200pct.png`,
+  `mara-reload-replay-320-200pct.png`,
+  `mara-failure-navigation-393-200pct.png`,
+  `mara-all-levels-393-200pct.png`.
 
 ## Implemented behavior summary
 
@@ -93,16 +105,17 @@ cleans up its process after each run.
 ## Checks and exact results
 
 - `npm run typecheck` — passed.
-- Focused Mara + retained Duel Vitest — **26 passed**.
+- Focused Mara + retained Duel Vitest — **27 passed**.
 - `npm run test:canonical-unit` — not rerun in this focused follow-up; the
   prior candidate's 162-file / 1144-test result remains historical evidence.
 - `npm run lint` — passed.
 - `npx prettier --check <focused files>` — passed.
 - `npm run build` — passed.
-- `npm run test:e2e -- tests/e2e/round-259-reliability-duels.spec.ts --workers=1 --reporter=line` — **2 passed** after the follow-up; screenshots
-  inspected at 393px entry/race/failure replay/What If/result/Breakdown and
-  320px with stylesheet text at 200%. Replay, Breakdown, What If, and Revenge
-  controls stayed above the fixed nav with hit-safe bounds.
+- `npm run test:e2e -- tests/e2e/round-259-reliability-duels.spec.ts --workers=1 --reporter=line` — **5 passed**; all five Mara levels won with the
+  progressed build, level five stayed locked before progression, multiple
+  failures were navigable with decisive-deadline default, and offline reload
+  replay passed at 320px / stylesheet 200%. Screenshots covered 393px
+  entry/race/failure/What If/result/Breakdown and 320px replay/What If.
 - Retained Round-252 Rival Duels + Round-255 analysis + Round-257 Budget Duels
   browser suites — **25 passed** after the scoped Mara layout change.
 - `git diff --check` — passed.
@@ -146,7 +159,7 @@ cleans up its process after each run.
 
 ## Exact candidate handoff
 
-- Candidate SHA: final commit SHA returned separately after commit.
+- Candidate SHA: returned separately after commit.
 - Worktree must be clean after commit; parent Orchestrator receives the exact
   SHA and focused command results directly.
 

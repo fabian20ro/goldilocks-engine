@@ -220,6 +220,27 @@ function metricFor(
   );
 }
 
+/** Cost attributable to one delivery, including the retries actually spent. */
+export function maraFailureCost(
+  metrics: readonly MaraWorkloadMetric[],
+  failure: Pick<MaraFailureEvent, "workloadId" | "retries">,
+): number {
+  const workload = metricFor(metrics, failure.workloadId);
+  return round(Math.max(0, workload.cost) * (1 + failure.retries * 0.15));
+}
+
+/** Prefer a decisive unrecovered deadline over a rescued earlier error. */
+export function maraDecisiveFailureIndex(
+  failures: readonly MaraFailureEvent[],
+): number {
+  const deadline = failures.findIndex(
+    (failure) => failure.cause === "deadline" && !failure.recovered,
+  );
+  if (deadline >= 0) return deadline;
+  const unrecovered = failures.findIndex((failure) => !failure.recovered);
+  return unrecovered >= 0 ? unrecovered : failures.length > 0 ? 0 : -1;
+}
+
 export function maraLaneScore(
   completed: boolean,
   disqualified: boolean,
