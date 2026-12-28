@@ -201,21 +201,39 @@ function replayBarPercent(
   return Math.max(0, Math.min(100, (value / Math.max(1, target)) * 100));
 }
 
-const IVO_EDITABLE_SLOT_IDS = ["prepare", "runtime", "verify", "sink"] as const;
+const IVO_STARTER_SLOT_IDS = [
+  "source",
+  "prepare",
+  "runtime",
+  "verify",
+  "sink",
+] as const;
+const IVO_EDITABLE_SLOT_IDS = [
+  "prepare",
+  "runtime",
+  "verify",
+  "sink",
+  "process-4",
+  "process-5",
+  "process-6",
+] as const;
+const IVO_STARTER_MODULES: Record<string, string> = {
+  source: "request-buffer",
+  prepare: "basic-cleaner",
+  runtime: "quantized-model",
+  verify: "smoke-check",
+  sink: "delivery-gate",
+};
 
 function createIvoDraft(state: SimulationState): BuildSnapshot {
   const current = currentBuildSnapshot(state);
-  const bySlot = new Map(current.slots.map((slot) => [slot.slotId, slot]));
   return {
     ...current,
     hardwareId: "bedroom-cpu",
     workloadId: "interactive-chat",
-    slots: ["source", ...IVO_EDITABLE_SLOT_IDS].map((slotId) => ({
+    slots: IVO_STARTER_SLOT_IDS.map((slotId) => ({
       slotId,
-      moduleId:
-        slotId === "source"
-          ? "request-buffer"
-          : (bySlot.get(slotId)?.moduleId ?? null),
+      moduleId: IVO_STARTER_MODULES[slotId] ?? null,
     })),
     branchEnabled: false,
     computeAllocation: 80,
@@ -223,21 +241,48 @@ function createIvoDraft(state: SimulationState): BuildSnapshot {
     activeExpansionId: null,
     modelTierId: "lantern-3b",
     quantization: "q4",
-    careerSpecialization: current.careerSpecialization,
+    careerSpecialization: null,
   };
 }
 
 function IvoBudgetEditor({
+  state,
   level,
   draft,
   projection,
+  compact = false,
   onChange,
 }: {
+  state: SimulationState;
   level: DuelLevel;
   draft: BuildSnapshot;
   projection: IvoBudgetProjection;
+  compact?: boolean;
   onChange: (build: BuildSnapshot) => void;
 }) {
+  const [slotIndex, setSlotIndex] = useState(0);
+  const slotIds = draft.activeExpansionId
+    ? IVO_EDITABLE_SLOT_IDS
+    : IVO_EDITABLE_SLOT_IDS.filter((slotId) => !slotId.startsWith("process-"));
+  const selectedSlotId = slotIds[slotIndex] ?? slotIds[0]!;
+  const selectedModuleId =
+    draft.slots.find((slot) => slot.slotId === selectedSlotId)?.moduleId ?? "";
+  const selectedSlotLabel =
+    selectedSlotId === "sink"
+      ? "Output"
+      : selectedSlotId.startsWith("process-")
+        ? `Process ${selectedSlotId.slice(-1)}`
+        : selectedSlotId;
+  const ruleLabel =
+    projection.rule.kind === "max-profit"
+      ? "MAX PROFIT · $25"
+      : projection.rule.kind === "reliability"
+        ? "95% REL · $50"
+        : projection.rule.kind === "power"
+          ? "<100W · $75"
+          : projection.rule.kind === "modules"
+            ? "≤3 MODULES · $100"
+            : "MIXED · $150";
   const updateSlot = (slotId: string, moduleId: string) => {
     onChange({
       ...draft,
@@ -246,16 +291,58 @@ function IvoBudgetEditor({
       ),
     });
   };
-  const moduleOptions = (slotId: (typeof IVO_EDITABLE_SLOT_IDS)[number]) =>
+  const moduleOptions = (slotId: string) =>
     modules.filter((module) =>
       module.slotTypes.includes(slotId === "sink" ? "sink" : "process"),
     );
+  const toggleExpansion = () => {
+    if (draft.activeExpansionId) {
+      onChange({
+        ...draft,
+        activeExpansionId: null,
+        slots: IVO_STARTER_SLOT_IDS.map((slotId) => ({
+          slotId,
+          moduleId:
+            draft.slots.find((slot) => slot.slotId === slotId)?.moduleId ??
+            IVO_STARTER_MODULES[slotId] ??
+            null,
+        })),
+      });
+      setSlotIndex(0);
+      return;
+    }
+    const existing = new Map(draft.slots.map((slot) => [slot.slotId, slot]));
+    onChange({
+      ...draft,
+      activeExpansionId: "workstation-expansion-i",
+      slots: [
+        "source",
+        "prepare",
+        "runtime",
+        "verify",
+        "process-4",
+        "process-5",
+        "process-6",
+        "sink",
+      ].map((slotId) => ({
+        slotId,
+        moduleId: existing.get(slotId)?.moduleId ?? null,
+      })),
+    });
+  };
+  const resetDraft = () => {
+    onChange(createIvoDraft(state));
+    setSlotIndex(0);
+  };
   return (
-    <div className="ivo-budget-editor" data-testid="ivo-budget-editor">
+    <div
+      className={`ivo-budget-editor${compact ? " compact" : ""}`}
+      data-testid="ivo-budget-editor"
+    >
       <div className="ivo-budget-editor-head">
         <div>
           <span className="eyebrow">Loaner bench · L{level}</span>
-          <strong>{projection.rule.label}</strong>
+          <strong title={projection.rule.label}>{ruleLabel}</strong>
         </div>
         <span className="ivo-budget-total" data-testid="ivo-budget-total">
           ${projection.spend.toFixed(0)} / ${projection.rule.budget}
@@ -270,45 +357,105 @@ function IvoBudgetEditor({
         </span>
         <span>{projection.processingModules} processing</span>
       </div>
-      <label>
-        <span>Hardware</span>
-        <select
-          value={draft.hardwareId}
-          onChange={(event) =>
-            onChange({ ...draft, hardwareId: event.target.value })
-          }
-          aria-label="Ivo budget hardware"
-          data-testid="ivo-budget-hardware"
+      <div className="ivo-budget-net" data-testid="ivo-budget-net">
+        <strong>
+          {projection.estimatedNet >= 0 ? "+" : "−"}$
+          {Math.abs(projection.estimatedNet).toFixed(2)} net / 20
+        </strong>
+        <small>
+          {projection.workloadEstimates
+            .map(
+              (estimate) =>
+                `${estimate.workloadId === "interactive-chat" ? "Chat" : estimate.workloadId === "batch-classification" ? "Batch" : "Docs"} ${estimate.net >= 0 ? "+" : "−"}$${Math.abs(estimate.net).toFixed(2)}`,
+            )
+            .join(" · ")}
+        </small>
+      </div>
+      <div className="ivo-budget-editor-pickers">
+        <label>
+          <span>Hardware</span>
+          <select
+            value={draft.hardwareId}
+            onChange={(event) =>
+              onChange({ ...draft, hardwareId: event.target.value })
+            }
+            aria-label="Ivo budget hardware"
+            data-testid="ivo-budget-hardware"
+          >
+            {hardware.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name} · ${item.purchaseCost}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="ivo-budget-module-picker">
+          <span>{selectedSlotLabel}</span>
+          <select
+            value={selectedModuleId}
+            onChange={(event) => updateSlot(selectedSlotId, event.target.value)}
+            aria-label={`Ivo budget ${selectedSlotLabel} module`}
+            data-testid="ivo-budget-module-select"
+          >
+            <option value="">Empty</option>
+            {moduleOptions(selectedSlotId).map((module) => (
+              <option key={module.id} value={module.id}>
+                {module.name} · ${module.purchaseCost}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="ivo-budget-editor-slot-controls">
+        <div
+          className="ivo-budget-slot-tabs"
+          role="tablist"
+          aria-label="Choose Ivo loaner slot"
         >
-          {hardware.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name} · ${item.purchaseCost}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="ivo-budget-module-grid">
-        {IVO_EDITABLE_SLOT_IDS.map((slotId) => (
-          <label key={slotId}>
-            <span>{slotId === "sink" ? "Output" : slotId}</span>
-            <select
-              value={
-                draft.slots.find((slot) => slot.slotId === slotId)?.moduleId ??
-                ""
-              }
-              onChange={(event) => updateSlot(slotId, event.target.value)}
-              aria-label={`Ivo budget ${slotId} module`}
+          {slotIds.map((slotId, index) => (
+            <button
+              key={slotId}
+              type="button"
+              role="tab"
+              aria-selected={index === slotIndex}
+              className={index === slotIndex ? "selected" : undefined}
+              onClick={() => setSlotIndex(index)}
               data-testid={`ivo-budget-${slotId}`}
             >
-              <option value="">Empty</option>
-              {moduleOptions(slotId).map((module) => (
-                <option key={module.id} value={module.id}>
-                  {module.shortName} · ${module.purchaseCost}
-                </option>
-              ))}
-            </select>
-          </label>
-        ))}
+              {slotId === "sink"
+                ? "OUT"
+                : slotId.startsWith("process-")
+                  ? `P${slotId.slice(-1)}`
+                  : slotId === "prepare"
+                    ? "PREP"
+                    : slotId === "runtime"
+                      ? "RUN"
+                      : "EVAL"}
+            </button>
+          ))}
+        </div>
+        <div className="ivo-budget-editor-actions">
+          <button
+            type="button"
+            className="secondary-action"
+            onClick={toggleExpansion}
+            data-testid="ivo-budget-expansion"
+          >
+            {compact
+              ? "EXP"
+              : draft.activeExpansionId
+                ? "−3 SLOTS"
+                : "+3 SLOTS · $45"}
+          </button>
+          <button
+            type="button"
+            className="secondary-action"
+            onClick={resetDraft}
+            data-testid="ivo-budget-reset"
+          >
+            {compact ? "CLR" : "RESET"}
+          </button>
+        </div>
       </div>
       <small
         className={
@@ -370,6 +517,9 @@ export function RivalDuelsPanel({
         : null,
   );
   const [analysisTarget, setAnalysisTarget] = useState<DuelAttempt | null>(
+    null,
+  );
+  const [whatIfIvoDraft, setWhatIfIvoDraft] = useState<BuildSnapshot | null>(
     null,
   );
   const [analysisOpen, setAnalysisOpen] = useState(false);
@@ -607,7 +757,7 @@ export function RivalDuelsPanel({
             id: "ivo-budget-draft",
             name: "Current budget draft",
             source: "tweak" as const,
-            build: ivoDraft,
+            build: whatIfIvoDraft ?? analysisTarget.build,
           },
           ...buildCandidates,
         ]
@@ -616,6 +766,10 @@ export function RivalDuelsPanel({
     whatIfCandidates.find((candidate) => candidate.id === whatIfBuildId) ??
     whatIfCandidates[0] ??
     null;
+  const whatIfIvoProjection =
+    analysisTarget?.rival === "ivo" && whatIfIvoDraft
+      ? ivoBudgetProjection(state, analysisTarget.level, whatIfIvoDraft)
+      : null;
   const whatIf =
     analysisTarget && whatIfBuild
       ? duelWhatIf(state, memory, analysisTarget, whatIfBuild.build)
@@ -644,7 +798,8 @@ export function RivalDuelsPanel({
     setAnalysisOpen(true);
     setReplayRatio(1);
     setReplayPlaying(false);
-    setWhatIfBuildId("current");
+    setWhatIfBuildId(attempt.rival === "ivo" ? "ivo-budget-draft" : "current");
+    setWhatIfIvoDraft(attempt.rival === "ivo" ? attempt.build : null);
     setAnalysisTab("replay");
   };
   const startRevenge = () => {
@@ -924,7 +1079,7 @@ export function RivalDuelsPanel({
             >
               Rematch
             </button>
-            {onOpenBuildLab ? (
+            {onOpenBuildLab && finishedAttempt.rival !== "ivo" ? (
               <button
                 type="button"
                 className="secondary-action"
@@ -1145,29 +1300,47 @@ export function RivalDuelsPanel({
                 · prep +{(analysisTarget.playerPrepBonus * 100).toFixed(1)}%
                 held constant
               </small>
-              <select
-                value={whatIfBuild?.id ?? ""}
-                onChange={(event) => setWhatIfBuildId(event.target.value)}
-                aria-label="Choose What If build"
-                data-testid="duel-what-if-build"
-              >
-                {whatIfCandidates.map((candidate) => (
-                  <option
-                    key={candidate.id}
-                    value={candidate.id}
-                    disabled={
-                      !duelBuildBenchmark(
-                        state,
-                        analysisTarget.rival,
-                        analysisTarget.level,
-                        candidate.build,
-                      ).eligible
-                    }
-                  >
-                    {candidate.name} · {candidate.source}
-                  </option>
-                ))}
-              </select>
+              {analysisTarget.rival === "ivo" &&
+              whatIfIvoDraft &&
+              whatIfIvoProjection ? (
+                <div data-testid="duel-what-if-build">
+                  <IvoBudgetEditor
+                    state={state}
+                    level={analysisTarget.level}
+                    draft={whatIfIvoDraft}
+                    projection={whatIfIvoProjection}
+                    compact
+                    onChange={(build) => {
+                      setWhatIfIvoDraft(build);
+                      setWhatIfBuildId("ivo-budget-draft");
+                    }}
+                  />
+                </div>
+              ) : (
+                <select
+                  value={whatIfBuild?.id ?? ""}
+                  onChange={(event) => setWhatIfBuildId(event.target.value)}
+                  aria-label="Choose What If build"
+                  data-testid="duel-what-if-build"
+                >
+                  {whatIfCandidates.map((candidate) => (
+                    <option
+                      key={candidate.id}
+                      value={candidate.id}
+                      disabled={
+                        !duelBuildBenchmark(
+                          state,
+                          analysisTarget.rival,
+                          analysisTarget.level,
+                          candidate.build,
+                        ).eligible
+                      }
+                    >
+                      {candidate.name} · {candidate.source}
+                    </option>
+                  ))}
+                </select>
+              )}
               {whatIf.attempt ? (
                 <div
                   className="rival-duel-what-if-comparison"
@@ -1216,6 +1389,7 @@ export function RivalDuelsPanel({
         <>
           {selectedRival === "ivo" && ivoProjection ? (
             <IvoBudgetEditor
+              state={state}
               level={selectedLevel}
               draft={ivoDraft}
               projection={ivoProjection}

@@ -10755,6 +10755,7 @@ html[style*="font-size"] .build-benchmark-footnote {
 }
 
 .ivo-budget-editor {
+  position: relative;
   display: grid;
   gap: 0.35rem;
   min-width: 0;
@@ -10799,6 +10800,31 @@ html[style*="font-size"] .build-benchmark-footnote {
   font-size: 0.54rem;
 }
 
+.ivo-budget-net {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem;
+  min-width: 0;
+  color: #e8b44e;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.58rem;
+}
+
+.ivo-budget-net strong {
+  flex: 0 0 auto;
+  font-size: 0.68rem;
+}
+
+.ivo-budget-net small {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.5rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .ivo-budget-editor label {
   display: grid;
   grid-template-columns: 3.4rem minmax(0, 1fr);
@@ -10807,6 +10833,23 @@ html[style*="font-size"] .build-benchmark-footnote {
   min-width: 0;
   color: var(--muted);
   font-size: 0.56rem;
+}
+
+.ivo-budget-editor-pickers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.ivo-budget-editor.compact .ivo-budget-readout,
+.ivo-budget-editor.compact .ivo-budget-net,
+.ivo-budget-editor.compact .ivo-budget-info {
+  display: none;
+}
+
+.ivo-budget-editor-pickers label {
+  grid-template-columns: 2.8rem minmax(0, 1fr);
 }
 
 .ivo-budget-editor select {
@@ -10830,6 +10873,81 @@ html[style*="font-size"] .build-benchmark-footnote {
   grid-template-columns: 2.8rem minmax(0, 1fr);
 }
 
+.ivo-budget-slot-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.ivo-budget-editor-slot-controls {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+}
+
+.ivo-budget-editor.compact .ivo-budget-editor-slot-controls {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.ivo-budget-editor.compact .ivo-budget-slot-tabs,
+.ivo-budget-editor.compact .ivo-budget-editor-actions {
+  display: contents;
+}
+
+.ivo-budget-editor.compact .ivo-budget-editor-actions button {
+  overflow: hidden;
+  font-size: 0.48rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rival-duel-what-if:has(.ivo-budget-editor.compact)
+  > [data-testid="duel-what-if-recommendation"] {
+  display: none;
+}
+
+.ivo-budget-slot-tabs button,
+.ivo-budget-editor-actions button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.2rem;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  background: #142033;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.54rem;
+  font-weight: 700;
+}
+
+.ivo-budget-slot-tabs button.selected {
+  border-color: var(--cyan);
+  background: #17364a;
+  color: #fff;
+}
+
+.ivo-budget-module-picker {
+  grid-template-columns: 2.8rem minmax(0, 1fr);
+}
+
+.ivo-budget-module-picker select {
+  min-height: 44px;
+}
+
+.ivo-budget-editor-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+
+.ivo-budget-editor-actions button {
+  color: #d9bc8b;
+  font-family: inherit;
+  font-size: 0.56rem;
+}
+
 .ivo-budget-valid,
 .ivo-budget-invalid {
   min-width: 0;
@@ -10845,14 +10963,18 @@ html[style*="font-size"] .build-benchmark-footnote {
 }
 
 .ivo-budget-info {
-  position: relative;
-  justify-self: end;
+  position: absolute;
+  z-index: 3;
+  top: 0.25rem;
+  right: 0.25rem;
 }
 
 .ivo-budget-info > summary {
   display: grid;
-  width: 1.65rem;
-  height: 1.65rem;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   place-items: center;
   border: 1px solid var(--line-bright);
   border-radius: 50%;
@@ -10882,6 +11004,10 @@ html[style*="font-size"] .build-benchmark-footnote {
   color: var(--muted);
   font-size: 0.58rem;
   line-height: 1.35;
+}
+
+.ivo-budget-editor-head {
+  padding-right: 2.75rem;
 }
 
 .ivo-opponent-build {
@@ -22938,7 +23064,7 @@ html[data-text-scale="large"]
  * larger root font does not turn a compact decision surface into a scroll
  * trap; the Info disclosure remains the place for the longer explanation. */
 html[data-text-scale="large"] .laboratory-content .lab-infrastructure {
-  gap: 2px;
+  gap: 0;
   margin-top: 4px;
   padding: 4px;
   max-height: 190px;
@@ -36594,7 +36720,7 @@ html[style*="font-size"]
   box-sizing: border-box;
   height: 100%;
   min-height: 0;
-  gap: 2px;
+  gap: 0;
   padding: 4px;
   overflow: hidden;
   font-size: 12px;
@@ -36633,16 +36759,53 @@ html[style*="font-size"]
 
 :is(html[data-text-scale="large"], html[style*="font-size"])
   .ivo-budget-editor {
-  gap: 3px;
+  gap: 1px;
   padding: 3px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .ivo-budget-editor-head {
+  box-sizing: border-box;
+  height: 44px;
+  min-height: 44px;
+  overflow: hidden;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .ivo-budget-editor-head
+  strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 :is(html[data-text-scale="large"], html[style*="font-size"])
   .ivo-budget-editor
   select {
-  min-height: 25px;
+  min-height: 44px;
   padding: 2px;
   font-size: 10px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"]) .ivo-budget-net {
+  box-sizing: border-box;
+  height: 18px;
+  overflow: hidden;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .ivo-budget-net
+  small {
+  font-size: 8px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .ivo-budget-editor-actions
+  button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 :is(html[data-text-scale="large"], html[style*="font-size"])
@@ -36660,10 +36823,37 @@ html[style*="font-size"]
 :is(html[data-text-scale="large"], html[style*="font-size"])
   .ivo-budget-info
   > summary {
-  width: 25px;
-  height: 25px;
-  min-height: 25px;
-  font-size: 13px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 16px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .ivo-budget-editor-pickers {
+  gap: 3px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .ivo-budget-editor-pickers
+  label {
+  grid-template-columns: 0 minmax(0, 1fr);
+  gap: 0;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .ivo-budget-editor-pickers
+  label
+  > span {
+  width: 0;
+  overflow: hidden;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .ivo-budget-editor-pickers
+  select {
+  width: 100%;
 }
 
 :is(html[data-text-scale="large"], html[style*="font-size"]) .rival-duel-info {
@@ -36989,7 +37179,7 @@ html[style*="font-size"]
     box-sizing: border-box;
     height: auto;
     min-height: 0;
-    gap: 2px;
+    gap: 0;
     padding: 4px;
     overflow: hidden;
     font-size: 12px;

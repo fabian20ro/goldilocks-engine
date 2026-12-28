@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   createEstablishedScenarioState,
   sealSaveRecord,
@@ -11,24 +11,25 @@ async function seed(page: Page, ivoWins = 0) {
   const state = createEstablishedScenarioState(257);
   await page.addInitScript(
     ({ saveKey, duelKey, value, ivoWins: wins }) => {
-      localStorage.setItem(saveKey, value);
+      if (!localStorage.getItem(saveKey)) localStorage.setItem(saveKey, value);
       localStorage.setItem("goldilocks-quick-start-dismissed-v1", "true");
-      localStorage.setItem(
-        duelKey,
-        JSON.stringify({
-          version: 1,
-          wins: { oren: 0, sana: 0, ivo: wins },
-          clearedLevels: {
-            oren: [],
-            sana: [],
-            ivo: Array.from({ length: wins }, (_, index) => index + 1),
-          },
-          trophies: { oren: 0, sana: 0, ivo: wins },
-          rivalryPoints: 0,
-          results: [],
-          active: null,
-        }),
-      );
+      if (!localStorage.getItem(duelKey))
+        localStorage.setItem(
+          duelKey,
+          JSON.stringify({
+            version: 1,
+            wins: { oren: 0, sana: 0, ivo: wins },
+            clearedLevels: {
+              oren: [],
+              sana: [],
+              ivo: Array.from({ length: wins }, (_, index) => index + 1),
+            },
+            trophies: { oren: 0, sana: 0, ivo: wins },
+            rivalryPoints: 0,
+            results: [],
+            active: null,
+          }),
+        );
     },
     {
       saveKey: SAVE_KEY,
@@ -47,6 +48,32 @@ async function openDuels(page: Page, width = 393) {
   await page.getByRole("button", { name: "Career", exact: true }).click();
   await page.locator('button[aria-label="Career section 10"]').click();
   await page.locator('summary[aria-label="Show Rival duels"]').click();
+}
+
+async function selectSlot(panel: Locator, slot: string, moduleId: string) {
+  await panel.getByTestId(`ivo-budget-${slot}`).click();
+  await panel.getByTestId("ivo-budget-module-select").selectOption(moduleId);
+}
+
+async function finishRace(page: Page, panel: Locator) {
+  const startedAt = await page.evaluate(() => Date.now());
+  await panel.getByTestId("duel-start").click();
+  await expect(panel.getByTestId("duel-race")).toBeVisible();
+  await page.evaluate((now) => {
+    (window as Window & { __ivoRealDateNow?: () => number }).__ivoRealDateNow =
+      Date.now;
+    Date.now = () => now + 8_000;
+  }, startedAt);
+  await expect(panel.getByTestId("duel-result")).toBeVisible({
+    timeout: 2_000,
+  });
+  await page.evaluate(() => {
+    const windowWithClock = window as Window & {
+      __ivoRealDateNow?: () => number;
+    };
+    if (windowWithClock.__ivoRealDateNow)
+      Date.now = windowWithClock.__ivoRealDateNow;
+  });
 }
 
 async function assertDeck(page: Page) {
@@ -133,9 +160,31 @@ test("plays Ivo from editor to opponent inspection and What If", async ({
   await page.screenshot({
     path: "output/playwright/round-257-budget-duels/race-393.png",
   });
-  await page.waitForTimeout(7400);
-  await expect(panel.getByTestId("duel-result")).toBeVisible({ timeout: 3000 });
+  await page.evaluate(
+    (now) => {
+      (
+        window as Window & { __ivoRealDateNow?: () => number }
+      ).__ivoRealDateNow = Date.now;
+      Date.now = () => now + 8_000;
+    },
+    await page.evaluate(() => Date.now()),
+  );
+  await expect(panel.getByTestId("duel-result")).toBeVisible({
+    timeout: 2_000,
+  });
+  await page.evaluate(() => {
+    const windowWithClock = window as Window & {
+      __ivoRealDateNow?: () => number;
+    };
+    if (windowWithClock.__ivoRealDateNow)
+      Date.now = windowWithClock.__ivoRealDateNow;
+  });
   await expect(panel.getByTestId("ivo-opponent-build")).toBeVisible();
+  await panel.getByText("Inspect Ivo's build", { exact: true }).click();
+  await expect(panel.getByTestId("ivo-opponent-build")).toContainText(
+    "Used 12 GB GPU",
+  );
+  await expect(panel.getByTestId("duel-open-build-lab")).toHaveCount(0);
   await page.screenshot({
     path: "output/playwright/round-257-budget-duels/result-opponent-393.png",
   });
@@ -144,10 +193,154 @@ test("plays Ivo from editor to opponent inspection and What If", async ({
   await panel.getByTestId("duel-analysis-tab-whatif").click();
   await expect(panel.getByTestId("duel-what-if")).toBeVisible();
   await expect(panel.getByTestId("duel-what-if-build")).toBeVisible();
+  await selectSlot(panel, "runtime", "cup-bracket-replay");
   await expect(panel.getByTestId("duel-revenge")).toBeEnabled();
+  await assertDeck(page);
   await page.screenshot({
     path: "output/playwright/round-257-budget-duels/what-if-393.png",
   });
+});
+
+test("enforces the level-four processing cap and clears back to a legal starter", async ({
+  page,
+}) => {
+  await seed(page, 3);
+  await openDuels(page, 393);
+  const panel = page.getByTestId("rival-duels-panel");
+  await panel.getByTestId("duel-rival-ivo").click();
+  await panel.getByTestId("duel-level-ivo-4").click();
+  await panel.getByTestId("ivo-budget-expansion").click();
+  await selectSlot(panel, "process-4", "context-packer");
+  await expect(panel.getByTestId("ivo-budget-constraint")).toContainText(
+    "4 processing modules / 3 max",
+  );
+  await expect(panel.getByTestId("duel-start")).toBeDisabled();
+  await panel.getByTestId("ivo-budget-reset").click();
+  await expect(panel.getByTestId("ivo-budget-constraint")).toContainText(
+    "Ready",
+  );
+  await expect(panel.getByTestId("duel-start")).toBeEnabled();
+  await assertDeck(page);
+});
+
+test("wins all five Ivo levels through legal UI builds", async ({ page }) => {
+  test.setTimeout(60_000);
+  await seed(page);
+  await openDuels(page, 393);
+  const panel = page.getByTestId("rival-duels-panel");
+  await panel.getByTestId("duel-rival-ivo").click();
+
+  await finishRace(page, panel);
+  await expect(panel.getByTestId("duel-result")).toContainText(
+    "You take the lead",
+  );
+  await panel.getByTestId("duel-next-level").click();
+
+  await selectSlot(panel, "runtime", "cup-bracket-replay");
+  await expect(panel.getByTestId("ivo-budget-total")).toContainText("/ $50");
+  await finishRace(page, panel);
+  await expect(panel.getByTestId("duel-result")).toContainText(
+    "You take the lead",
+  );
+  await panel.getByTestId("duel-next-level").click();
+
+  await selectSlot(panel, "prepare", "cup-bracket-replay");
+  await selectSlot(panel, "runtime", "smoke-check");
+  await selectSlot(panel, "verify", "trace-eval");
+  await finishRace(page, panel);
+  await expect(panel.getByTestId("duel-result")).toContainText(
+    "You take the lead",
+  );
+  await panel.getByTestId("duel-next-level").click();
+
+  await selectSlot(panel, "prepare", "basic-cleaner");
+  await selectSlot(panel, "runtime", "cup-bracket-replay");
+  await selectSlot(panel, "verify", "smoke-check");
+  await finishRace(page, panel);
+  await expect(panel.getByTestId("duel-result")).toContainText(
+    "You take the lead",
+  );
+  await panel.getByTestId("duel-next-level").click();
+
+  await panel
+    .getByTestId("ivo-budget-hardware")
+    .selectOption("workstation-gpu");
+  await selectSlot(panel, "prepare", "context-packer");
+  await selectSlot(panel, "runtime", "cup-bracket-replay");
+  await selectSlot(panel, "verify", "trace-eval");
+  await selectSlot(panel, "sink", "resilient-delivery");
+  await expect(panel.getByTestId("ivo-budget-constraint")).toContainText(
+    "Ready",
+  );
+  await finishRace(page, panel);
+  await expect(panel.getByTestId("duel-result")).toContainText(
+    "You take the lead",
+  );
+  await expect(panel.getByTestId("duel-trophy-count")).toContainText(
+    "5 trophies",
+  );
+});
+
+test("tunes a loss in the loaner editor and launches a projected Revenge", async ({
+  page,
+}) => {
+  await seed(page);
+  await openDuels(page, 393);
+  const panel = page.getByTestId("rival-duels-panel");
+  await panel.getByTestId("duel-rival-ivo").click();
+  await panel.getByTestId("ivo-budget-hardware").selectOption("used-gpu");
+  await selectSlot(panel, "runtime", "batch-runtime");
+  await selectSlot(panel, "verify", "robust-eval");
+  await selectSlot(panel, "sink", "fast-export");
+  await finishRace(page, panel);
+  await expect(panel.getByTestId("duel-result")).toContainText(
+    "Rival takes the round",
+  );
+
+  await panel.getByTestId("duel-analyze").click();
+  await panel.getByTestId("duel-analysis-tab-whatif").click();
+  await selectSlot(panel, "runtime", "quantized-model");
+  await expect(panel.getByTestId("duel-what-if-comparison")).toBeVisible();
+  await expect(panel.getByTestId("duel-revenge")).toBeEnabled();
+  await panel.getByTestId("duel-revenge").click();
+  await expect(panel.getByTestId("duel-race")).toBeVisible();
+});
+
+test("discards a stale active Ivo record and resumes cleanly after reload", async ({
+  page,
+}) => {
+  await seed(page);
+  await page.addInitScript((duelKey) => {
+    if (!localStorage.getItem("ivo-stale-record-seeded")) {
+      localStorage.setItem("ivo-stale-record-seeded", "true");
+      localStorage.setItem(
+        duelKey,
+        JSON.stringify({
+          version: 1,
+          wins: { oren: 0, sana: 0, ivo: 0 },
+          clearedLevels: { oren: [], sana: [], ivo: [] },
+          trophies: { oren: 0, sana: 0, ivo: 0 },
+          rivalryPoints: 0,
+          results: [],
+          active: { rival: "ivo", level: 1, outcome: "won" },
+        }),
+      );
+    }
+  }, DUEL_KEY);
+  await openDuels(page, 393);
+  const panel = page.getByTestId("rival-duels-panel");
+  await panel.getByTestId("duel-rival-ivo").click();
+  await expect(panel.getByTestId("duel-race")).toHaveCount(0);
+  await expect(panel.getByTestId("ivo-budget-editor")).toBeVisible();
+
+  await panel.getByTestId("duel-start").click();
+  await expect(panel.getByTestId("duel-race")).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Career", exact: true }).click();
+  await page.locator('button[aria-label="Career section 10"]').click();
+  await page.locator('summary[aria-label="Show Rival duels"]').click();
+  const reloadedPanel = page.getByTestId("rival-duels-panel");
+  await expect(reloadedPanel.getByTestId("duel-race")).toBeVisible();
 });
 
 test("keeps Ivo editor controls reachable at 320px and 200% text", async ({

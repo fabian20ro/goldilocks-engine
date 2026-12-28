@@ -4486,3 +4486,33 @@ false`, and hit-tests the 44px Info target; screenshots live under
   Repeated explanatory prose stays behind Info, and the editor hides the
   redundant Build Lab link so 320/393 portrait controls remain reachable at
   200% root text.
+
+## D-188 — Ivo's loaner bench is neutral, OOM-safe, and paged
+
+- **Neutral baseline:** Ivo projections clone a fixed bedroom CPU / Lantern-3B
+  q4 starter state with a deterministic RNG, all catalog availability, no
+  campaign specialization, preparation bonus, challenge points, money, or
+  unlock state. Campaign progress therefore cannot give either lane a hidden
+  advantage or alter a locked quote/condition sequence.
+- **Constraint boundary:** Processing count uses the catalog slot type, not a
+  hard-coded slot-name list. The workstation expansion adds three temporary
+  process slots, so the level-four `at most 3` rule has a reachable invalid
+  boundary. Guaranteed benchmark/capacity failure (including OOM) is never
+  eligible and never scores a success; fixed rival builds pass the same legal
+  projection guard.
+- **Difficulty boundary:** The $0 bedroom starter is an introductory clear
+  only. Levels three and four lift the locked reliability thresholds and use
+  legal intermediate rival rigs, so the starter loses those rounds while a
+  deliberate reliability-per-cost build can still clear each one. The UI and
+  tests therefore exercise actual tuning rather than an automatic five-win
+  path.
+- **Editor boundary:** The entry and What If editor share a paged slot
+  selector, temporary expansion/reset actions, catalog-only prices, and a live
+  twenty-attempt net estimate broken out by workload. What If edits the
+  recorded Ivo loaner build itself; it cannot switch to a campaign preset or
+  change the locked contest. Revenge uses the edited loaner only after the
+  same final eligibility guard.
+- **Deck boundary:** The rule headline uses a short visible label while the
+  full constraint remains in the title/Info detail. At stylesheet 200% root
+  text, the two editor selects use full-width columns and the slot/action
+  controls stay 44px, avoiding clipped native arrows or a nested scroll area.

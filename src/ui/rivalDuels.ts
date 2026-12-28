@@ -11,6 +11,7 @@ import {
   findHardware,
   findModule,
   findPipelineExpansion,
+  findSlot,
   findWorkload,
   localModelTiers,
   workloads,
@@ -153,6 +154,11 @@ export const DUEL_JOB_COUNT = 20;
 export const DUEL_REWARD_PER_CLEAR = 0.005;
 export const DUEL_REWARD_CAP = 0.05;
 export const DUEL_TOTAL_REWARDS = 10;
+
+// Every Ivo quote is a sealed loaner-bench simulation. Keep the model's
+// quality jitter deterministic even when the campaign save has advanced its
+// RNG through unrelated jobs.
+const IVO_NEUTRAL_RNG_STATE = 257_257;
 
 const rivalIds: readonly DuelRivalId[] = ["oren", "sana", "ivo"];
 const levels: readonly DuelLevel[] = [1, 2, 3, 4, 5];
@@ -323,8 +329,19 @@ export interface IvoBudgetProjection {
   processingModules: number;
   benchmark: BuildBenchmark;
   mixedBenchmarks: readonly BuildBenchmark[];
+  estimatedGross: number;
+  estimatedCost: number;
+  estimatedNet: number;
+  workloadEstimates: readonly IvoWorkloadEstimate[];
   eligible: boolean;
   reason: string;
+}
+
+export interface IvoWorkloadEstimate {
+  workloadId: string;
+  gross: number;
+  cost: number;
+  net: number;
 }
 
 /** Price only the temporary duel catalogue; never reads or mutates campaign cash. */
@@ -350,20 +367,30 @@ export function ivoBuildCost(build: BuildSnapshot): number {
 
 function ivoProcessingModuleCount(build: BuildSnapshot): number {
   return build.slots.filter(
-    (slot) => slot.slotId.startsWith("process") && slot.moduleId !== null,
+    (slot) =>
+      findSlot(slot.slotId)?.type === "process" && slot.moduleId !== null,
   ).length;
 }
 
 function ivoLoanerState(state: SimulationState): SimulationState {
   return {
     ...state,
+    rngState: IVO_NEUTRAL_RNG_STATE,
     ownedHardwareIds: hardware.map((item) => item.id),
     ownedModuleIds: modules.map((item) => item.id),
     ownedExpansionIds: pipelineExpansions.map((item) => item.id),
     unlockedWorkloadIds: workloads.map((item) => item.id),
     career: {
       ...state.career,
+      activeModelTierId: "lantern-3b",
       unlockedModelTierIds: localModelTiers.map((item) => item.id),
+      quantization: "q4",
+      specialization: null,
+    },
+    breakthroughs: undefined,
+    meta: {
+      ...state.meta,
+      challenges: undefined,
     },
   };
 }
@@ -383,6 +410,14 @@ export function ivoBudgetProjection(
       horizonMinutes: DUEL_JOB_COUNT,
     }),
   );
+  const workloadEstimates = ivoEstimateForBuild(level, mixedBenchmarks);
+  const estimatedGross = Number(
+    workloadEstimates.reduce((total, item) => total + item.gross, 0).toFixed(2),
+  );
+  const estimatedCost = Number(
+    workloadEstimates.reduce((total, item) => total + item.cost, 0).toFixed(2),
+  );
+  const estimatedNet = Number((estimatedGross - estimatedCost).toFixed(2));
   const benchmark = mixedBenchmarks[0]!;
   const processingModules = ivoProcessingModuleCount(build);
   const reasons: string[] = [];
@@ -414,6 +449,12 @@ export function ivoBudgetProjection(
     );
   if (mixedBenchmarks.some((item) => !item.projectionAvailable))
     reasons.push("One mixed workload cannot complete with this rig");
+  if (
+    mixedBenchmarks.some(
+      (item) => item.guaranteedFailure || item.capacityFailure,
+    )
+  )
+    reasons.push("Memory/OOM risk · choose a safer rig");
   return {
     rule,
     spend,
@@ -421,6 +462,10 @@ export function ivoBudgetProjection(
     processingModules,
     benchmark,
     mixedBenchmarks,
+    estimatedGross,
+    estimatedCost,
+    estimatedNet,
+    workloadEstimates,
     eligible: reasons.length === 0,
     reason: reasons[0] ?? "Ready · temporary loaner parts only",
   };
@@ -609,6 +654,7 @@ function validAttempt(value: unknown): value is DuelAttempt {
       Math.abs(attempt.rivalSpend - rivalBuildCost) < 0.001 &&
       validBuild(attempt.rivalBuild) &&
       attempt.constraintKind === ivoRule.kind &&
+      attempt.playerPrepBonus === 0 &&
       (ivoRule.maxWatts === undefined ||
         (playerWatts < ivoRule.maxWatts && rivalWatts < ivoRule.maxWatts)) &&
       (ivoRule.maxProcessingModules === undefined ||
@@ -1089,6 +1135,7 @@ const IVO_MIXED_QUOTES: Record<(typeof IVO_MIXED_WORKLOADS)[number], number> = {
 
 function ivoConditions(level: DuelLevel): readonly DuelJobCondition[] {
   const base = duelConditions(level);
+  const challengeLift = level === 3 || level === 4 ? 0.04 : 0;
   const workloadsForRound =
     level === 5
       ? base.map(
@@ -1098,6 +1145,7 @@ function ivoConditions(level: DuelLevel): readonly DuelJobCondition[] {
       : base.map(() => "interactive-chat");
   return base.map((condition, index) => ({
     ...condition,
+    difficulty: Number((condition.difficulty + challengeLift).toFixed(3)),
     workloadId: workloadsForRound[index],
   }));
 }
@@ -1110,6 +1158,39 @@ function ivoQuotes(conditions: readonly DuelJobCondition[]): readonly number[] {
           "interactive-chat") as keyof typeof IVO_MIXED_QUOTES
       ] ?? IVO_MIXED_QUOTES["interactive-chat"],
   );
+}
+
+function ivoEstimateForBuild(
+  level: DuelLevel,
+  benchmarks: readonly BuildBenchmark[],
+): readonly IvoWorkloadEstimate[] {
+  const conditions = ivoConditions(level);
+  const quotes = ivoQuotes(conditions);
+  const byWorkload = new Map(
+    benchmarks.map((benchmark) => [benchmark.workloadId, benchmark]),
+  );
+  const totals = new Map<string, { gross: number; cost: number }>();
+  for (let index = 0; index < conditions.length; index += 1) {
+    const workloadId = conditions[index]?.workloadId ?? "interactive-chat";
+    const benchmark = byWorkload.get(workloadId);
+    const metrics = benchmark?.metrics;
+    const success = Boolean(
+      metrics &&
+        !benchmark?.guaranteedFailure &&
+        !benchmark?.capacityFailure &&
+        metrics.reliability >= (conditions[index]?.difficulty ?? 1),
+    );
+    const entry = totals.get(workloadId) ?? { gross: 0, cost: 0 };
+    entry.gross += success ? (quotes[index] ?? 0) : 0;
+    entry.cost += metrics?.operatingCost ?? 0;
+    totals.set(workloadId, entry);
+  }
+  return [...totals.entries()].map(([workloadId, totalsForWorkload]) => ({
+    workloadId,
+    gross: Number(totalsForWorkload.gross.toFixed(2)),
+    cost: Number(totalsForWorkload.cost.toFixed(2)),
+    net: Number((totalsForWorkload.gross - totalsForWorkload.cost).toFixed(2)),
+  }));
 }
 
 function ivoRivalBuild(
@@ -1134,14 +1215,14 @@ function ivoRivalBuild(
     {
       hardwareId: "bedroom-cpu",
       prepare: "basic-cleaner",
-      runtime: "quantized-model",
+      runtime: "cup-bracket-replay",
       verify: "smoke-check",
-      sink: "resilient-delivery",
+      sink: "delivery-gate",
     },
     {
-      hardwareId: "workstation-gpu",
-      prepare: "precision-cleaner",
-      runtime: "efficient-runtime",
+      hardwareId: "bedroom-cpu",
+      prepare: "cup-bracket-replay",
+      runtime: "smoke-check",
       verify: "trace-eval",
       sink: "delivery-gate",
     },
@@ -1175,7 +1256,7 @@ function ivoRivalBuild(
     activeExpansionId: null,
     modelTierId: "lantern-3b",
     quantization: "q4",
-    careerSpecialization: template.careerSpecialization,
+    careerSpecialization: null,
   };
 }
 
@@ -1316,7 +1397,10 @@ function simulateIvoLane({
           "interactive-chat") as keyof typeof IVO_MIXED_QUOTES
       ] ??
       IVO_MIXED_QUOTES["interactive-chat"];
-    const success = reliability >= condition.difficulty;
+    const success =
+      !benchmark?.guaranteedFailure &&
+      !benchmark?.capacityFailure &&
+      reliability >= condition.difficulty;
     const baseDuration =
       (60 / rate) * (1 + condition.difficulty * 0.12) + (success ? 0 : 2.4);
     duration += baseDuration;
@@ -1383,9 +1467,7 @@ function startIvoDuel(
   const rivalProjection = ivoBudgetProjection(state, level, rivalBuild);
   if (!rivalProjection.eligible)
     return { memory, error: "Ivo's locked build is unavailable." };
-  const playerPrepBonus =
-    contest?.playerPrepBonus ??
-    Math.min(DUEL_REWARD_CAP, memory.rivalryPoints * DUEL_REWARD_PER_CLEAR);
+  const playerPrepBonus = 0;
   const playerLane = simulateIvoLane({
     state,
     build: selectedBuild,

@@ -306,20 +306,28 @@ describe("rival duels", () => {
         slot.slotId === "prepare"
           ? {
               ...slot,
-              moduleId: level === 5 ? "context-packer" : "basic-cleaner",
+              moduleId:
+                level === 5
+                  ? "context-packer"
+                  : level === 3
+                    ? "cup-bracket-replay"
+                    : "basic-cleaner",
             }
           : slot.slotId === "runtime"
             ? {
                 ...slot,
                 moduleId:
-                  level === 2 || level === 5
-                    ? "cup-bracket-replay"
-                    : "quantized-model",
+                  level === 3
+                    ? "smoke-check"
+                    : level === 2 || level === 4 || level === 5
+                      ? "cup-bracket-replay"
+                      : "quantized-model",
               }
             : slot.slotId === "verify"
               ? {
                   ...slot,
-                  moduleId: level === 5 ? "trace-eval" : "smoke-check",
+                  moduleId:
+                    level === 3 || level === 5 ? "trace-eval" : "smoke-check",
                 }
               : slot.slotId === "sink"
                 ? {
@@ -355,6 +363,25 @@ describe("rival duels", () => {
     expect(memory.trophies.ivo).toBe(5);
     expect(memory.rivalryPoints).toBe(0);
     expect(JSON.stringify(state)).toBe(before);
+  });
+
+  it("keeps the neutral starter as an introduction, not an automatic clear", () => {
+    const state = createInitialState(25713);
+    const starter = currentBuildSnapshot(state);
+    const unlocked: DuelMemory = {
+      ...createInitialDuelMemory(),
+      wins: { oren: 0, sana: 0, ivo: 4 },
+      clearedLevels: { oren: [], sana: [], ivo: [1, 2, 3, 4] },
+      trophies: { oren: 0, sana: 0, ivo: 4 },
+    };
+    const intro = startDuel(state, unlocked, "ivo", 1, 1000, starter);
+    expect(intro.error).toBeNull();
+    expect(finishDuel(intro.memory, 8001).active?.outcome).toBe("won");
+    for (const level of [3, 4] as const) {
+      const started = startDuel(state, unlocked, "ivo", level, 1000, starter);
+      expect(started.error).toBeNull();
+      expect(finishDuel(started.memory, 8001).active?.outcome).toBe("lost");
+    }
   });
 
   it("locks mixed Ivo workloads for What If and rejects budget boundaries", () => {
@@ -427,17 +454,126 @@ describe("rival duels", () => {
     ).toBe(false);
   });
 
+  it("keeps Ivo on a neutral campaign-independent bench and counts real process slots", () => {
+    const state = createInitialState(25710);
+    const campaignChanged = structuredClone(state);
+    campaignChanged.rngState = 999_999;
+    campaignChanged.career.activeModelTierId = "kiln-13b";
+    campaignChanged.career.quantization = "q8";
+    campaignChanged.career.specialization = "freelance-specialist";
+    campaignChanged.breakthroughs!.activeIds = [
+      "adaptive-cooling",
+      "experimental-overclocking",
+      "self-optimization",
+    ];
+    campaignChanged.meta.challenges!.rewardPoints = 30;
+    const build = currentBuildSnapshot(state);
+    const baseline = ivoBudgetProjection(state, 1, build);
+    const changed = ivoBudgetProjection(campaignChanged, 1, build);
+    expect(changed.benchmark.metrics).toEqual(baseline.benchmark.metrics);
+    expect(changed.workloadEstimates).toEqual(baseline.workloadEstimates);
+    expect(changed.estimatedNet).toBe(baseline.estimatedNet);
+
+    const expanded = {
+      ...build,
+      activeExpansionId: "workstation-expansion-i",
+      slots: [
+        ...build.slots.slice(0, -1),
+        { slotId: "process-4", moduleId: "context-packer" },
+        { slotId: "process-5", moduleId: null },
+        { slotId: "process-6", moduleId: null },
+        build.slots.at(-1)!,
+      ],
+    };
+    const capped = ivoBudgetProjection(state, 4, expanded);
+    expect(capped.processingModules).toBe(4);
+    expect(capped.eligible).toBe(false);
+    expect(capped.reason).toContain("4 processing modules / 3 max");
+  });
+
+  it("blocks guaranteed-failure loaners before an OOM build can score", () => {
+    const state = createInitialState(25711);
+    const build = {
+      ...currentBuildSnapshot(state),
+      slots: currentBuildSnapshot(state).slots.map((slot) =>
+        slot.slotId === "runtime" ? { ...slot, moduleId: "full-model" } : slot,
+      ),
+    };
+    const projection = ivoBudgetProjection(state, 1, build);
+    expect(projection.benchmark.guaranteedFailure).toBe(true);
+    expect(projection.benchmark.capacityFailure).toBe(true);
+    expect(projection.workloadEstimates[0]?.gross).toBe(0);
+    expect(projection.reason).toMatch(/OOM|Memory/);
+    const started = startDuel(
+      state,
+      createInitialDuelMemory(),
+      "ivo",
+      1,
+      1000,
+      build,
+    );
+    expect(started.error).toMatch(/OOM|Memory/);
+    expect(started.memory.active).toBeNull();
+  });
+
+  it("keeps Ivo's opponent and player baseline stable when campaign state changes", () => {
+    const state = createInitialState(25712);
+    const campaignChanged = structuredClone(state);
+    campaignChanged.rngState = 123;
+    campaignChanged.career.activeModelTierId = "kiln-13b";
+    campaignChanged.career.quantization = "q8";
+    campaignChanged.career.specialization = "product-specialist";
+    campaignChanged.breakthroughs!.activeIds = ["experimental-overclocking"];
+    campaignChanged.meta.challenges!.rewardPoints = 99;
+    const memoryWithOrenSanaPrep = {
+      ...createInitialDuelMemory(),
+      rivalryPoints: 10,
+    };
+    const first = startDuel(state, memoryWithOrenSanaPrep, "ivo", 1, 1000);
+    const second = startDuel(
+      campaignChanged,
+      memoryWithOrenSanaPrep,
+      "ivo",
+      1,
+      1000,
+      first.memory.active!.build,
+    );
+    expect(first.error).toBeNull();
+    expect(second.error).toBeNull();
+    expect(second.memory.active?.playerPrepBonus).toBe(0);
+    expect(second.memory.active?.rivalBuild).toEqual(
+      first.memory.active?.rivalBuild,
+    );
+    expect(second.memory.active?.rivalTimeline).toEqual(
+      first.memory.active?.rivalTimeline,
+    );
+    expect(second.memory.active?.playerTimeline).toEqual(
+      first.memory.active?.playerTimeline,
+    );
+    expect(second.memory.active?.conditions).toEqual(
+      first.memory.active?.conditions,
+    );
+    expect(second.memory.active?.quotes).toEqual(first.memory.active?.quotes);
+  });
+
   it("supports loss then tune without leaking a loaner part into campaign state", () => {
     const state = createInitialState(25709);
     const base = currentBuildSnapshot(state);
     const poorBuild = {
       ...base,
+      hardwareId: "used-gpu",
       slots: base.slots.map((slot) =>
-        slot.slotId === "runtime"
-          ? { ...slot, moduleId: "batch-runtime" }
-          : slot.slotId === "sink"
-            ? { ...slot, moduleId: "fast-export" }
-            : slot,
+        slot.slotId === "source"
+          ? { ...slot, moduleId: "request-buffer" }
+          : slot.slotId === "prepare"
+            ? { ...slot, moduleId: "basic-cleaner" }
+            : slot.slotId === "runtime"
+              ? { ...slot, moduleId: "batch-runtime" }
+              : slot.slotId === "verify"
+                ? { ...slot, moduleId: "robust-eval" }
+                : slot.slotId === "sink"
+                  ? { ...slot, moduleId: "fast-export" }
+                  : slot,
       ),
     };
     const poor = startDuel(
