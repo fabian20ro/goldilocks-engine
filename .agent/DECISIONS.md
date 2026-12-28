@@ -4462,3 +4462,27 @@ false`, and hit-tests the 44px Info target; screenshots live under
   bounded lanes cannot satisfy their objective, return the original memory and
   show an error; never leave an unfinishable active race for the UI, What If,
   or Revenge to inherit.
+
+## D-187 — Ivo Budget Duels stay inside a temporary, independent catalog
+
+- **Loaner boundary:** Ivo's editor prices hardware, modules, and expansions
+  against a duel-only budget. It projects through a cloned loaner state with
+  every catalog item available, but never changes campaign ownership, cash,
+  workload unlocks, specialization, or live queue state.
+- **Constraint boundary:** The five immutable brackets are $25 max-profit,
+  $50 minimum 95% reliability, $75 strictly below 100 W, $100 at most three
+  processing modules, and $150 mixed workloads. Spend, reliability, power,
+  module count, and projection failures update live; an invalid or overspent
+  build cannot enter the race.
+- **Fairness boundary:** Ivo's build is generated independently per bracket;
+  both lanes use the same persisted twenty conditions and per-round quote
+  sequence. Level five persists real interactive-chat,
+  batch-classification, and long-document identities, not a cosmetic label.
+- **Reward boundary:** Ivo has a separate five-trophy progression. Existing
+  Oren/Sana reliability-prep points remain capped at ten clears; Ivo trophies
+  never mint campaign reliability bonuses or duplicate first-clear rewards.
+- **Deck boundary:** Ivo's editor, opponent-build inspection, replay,
+  Breakdown, What If, and Revenge remain in the existing fixed Career deck.
+  Repeated explanatory prose stays behind Info, and the editor hides the
+  redundant Build Lab link so 320/393 portrait controls remain reachable at
+  200% root text.

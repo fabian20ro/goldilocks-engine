@@ -1,3 +1,119 @@
+# Candidate handoff — Round 257 Ivo Budget Duels
+
+Implementation base: `87a974090363d4b84817fddfb1928a2140197638`.
+Candidate SHA: final commit SHA returned to the Orchestrator. Independent Verifier review and publication
+remain pending.
+
+## Implemented behavior summary
+
+- Added Ivo as the third original Career Rival Duel rival with five sequential
+  budget brackets: $25 max profit, $50 minimum 95% reliability, $75 strictly
+  below 100 W, $100 at most three processing modules, and $150 real mixed
+  workloads.
+- Added a compact loaner editor with priced hardware/module selectors, live
+  remaining budget, reliability/power/module estimates, constraint feedback,
+  and Info details. Loaner parts are projected in a cloned state and never
+  leak into campaign ownership, cash, unlocks, bonuses, queue, or records.
+- Added independent deterministic Ivo rival configurations, shared persisted
+  condition/quote locks, five-level progression/trophies, opponent-build
+  inspection, and Ivo-aware replay/breakdown/What If/Revenge metadata.
+- Added strict Ivo save/start validation for budget spend, duplicate modules,
+  power/module boundaries, reliability, mixed workload identities, quote
+  arrays, and exact build-cost matching. Legacy Oren/Sana saves migrate with a
+  zeroed Ivo ledger; Ivo trophies do not mint the existing ten-clear
+  reliability-prep reward.
+- Kept the fixed Career deck reachable at 320/393 CSS pixels and 200% root
+  text; the Ivo editor hides redundant Build Lab prose and uses a corner Info
+  popover. Reduced-motion/keyboard/touch paths remain covered by the existing
+  duel deck.
+
+## Plan requirements covered
+
+- Ivo — Budget Duels: complete playable five-level implementation, not a
+  scaffold; real catalog pricing/projections; fair independent rival lane;
+  animated race/result/margin; opponent inspect; progression/trophies;
+  persistence/reload/offline through existing duel storage; replay/breakdown/
+  editable What If/one-tap Revenge; loss-to-tune-to-win and boundary guards.
+- Preserves accepted Oren/Sana behavior and D-176–D-187 fixed-deck,
+  deterministic-contest, save-recovery, and reward boundaries.
+
+## Verifier findings resolved
+
+- No new immutable verifier report was supplied for this round. The candidate
+  includes focused regression coverage for Ivo sequential wins, mixed-workload
+  parity, overspending/power rejection, loss-to-tune recovery, and loaner
+  isolation.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run typecheck
+npm run lint -- --no-warn-ignored
+npx vitest run --coverage=false src/ui/rivalDuels.test.ts src/ui/careerView.test.tsx src/ui/castRivalry.test.ts src/ui/careerStrategies.test.ts
+npm run test:e2e -- tests/e2e/round-257-budget-duels.spec.ts
+npm run test:e2e -- tests/e2e/round-252-rival-duels.spec.ts tests/e2e/round-255-duel-analysis.spec.ts
+npm run format:check
+git diff --check
+```
+
+Playwright uses the pinned `@playwright/test` dependency and ignored
+repository-local `.cache/ms-playwright`; the app starts on deterministic
+loopback through the repository test runner. Screenshots from the new Ivo
+browser coverage:
+
+- `output/playwright/round-257-budget-duels/entry-editor-393.png`
+- `output/playwright/round-257-budget-duels/race-393.png`
+- `output/playwright/round-257-budget-duels/result-opponent-393.png`
+- `output/playwright/round-257-budget-duels/what-if-393.png`
+- `output/playwright/round-257-budget-duels/editor-320-200pct.png`
+
+## Checks and exact results
+
+- `npm run typecheck -- --pretty false` — passed.
+- `npm run lint -- --no-warn-ignored` — passed.
+- Focused Vitest (`rivalDuels`, Career view/strategies, cast) — **34 passed**.
+- New Round 257 browser suite — **2 passed** (entry/editor/race/result/
+  opponent/What If screenshots; 320px, reduced motion, 200% root, ancestor
+  clipping and centered hit checks).
+- Retained Round 252 + Round 255 browser suites — **15 passed**.
+- `npx prettier --write` on changed source/tests — passed.
+
+## Important architectural decisions
+
+- Ivo budget pricing is pure projection over a loaner clone; no campaign
+  reducer/action receives a purchase or unlock command.
+- The Ivo contest lock stores budget, constraint kind, rival build/spend,
+  per-round quotes, and workload IDs in the immutable `DuelAttempt`, so reload,
+  What If, Revenge, and Rematch cannot silently resample the contest.
+- Existing Oren/Sana rivalry points remain a separate ten-clear ledger; Ivo's
+  five trophies are progression recognition only and are first-clear idempotent.
+
+## Known limitations and risks
+
+- Canonical release verification and publication remain with the independent
+  Verifier. The canonical `./scripts/verify --profile=development` gate was
+  intentionally deferred as instructed.
+- Browser screenshot files are generated artifacts under ignored output paths;
+  their exact paths are listed for independent inspection.
+- The Ivo max-profit bracket is comparative (net against Ivo), not an absolute
+  cash target; the editor's live metric and result margin expose the comparison.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` — intentionally deferred to the
+  independent Verifier under the sequential protocol.
+- WebKit, native accessibility, hosted deployment, and full release checks —
+  not run in this Implementer turn.
+
+## Exact candidate handoff
+
+- Candidate SHA: final commit SHA returned separately after commit.
+- Worktree must be clean after commit; parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Candidate handoff — Round 256 Duel Analysis & Revenge recovery repair
 
 Implementation base: `d065f5a0726cabba666df1cc38f4d0159eb1f8c9`.

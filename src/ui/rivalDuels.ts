@@ -4,13 +4,39 @@ import {
   currentBuildSnapshot,
   type BuildBenchmark,
 } from "../simulation/buildComparison";
-import { findWorkload } from "../simulation/catalog";
+import {
+  hardware,
+  modules,
+  pipelineExpansions,
+  findHardware,
+  findModule,
+  findPipelineExpansion,
+  findWorkload,
+  localModelTiers,
+  workloads,
+} from "../simulation/catalog";
 import type { BuildSnapshot, SimulationState } from "../simulation/types";
 import { isBuildSnapshotShapeValid } from "../simulation/performanceHistory";
 
-export type DuelRivalId = "oren" | "sana";
+export type DuelRivalId = "oren" | "sana" | "ivo";
 export type DuelLevel = 1 | 2 | 3 | 4 | 5;
 export type DuelOutcome = "won" | "lost" | "tied";
+export type IvoBudgetConstraintKind =
+  | "max-profit"
+  | "reliability"
+  | "power"
+  | "modules"
+  | "mixed";
+
+export interface IvoBudgetRule {
+  budget: number;
+  kind: IvoBudgetConstraintKind;
+  label: string;
+  minReliability?: number;
+  maxWatts?: number;
+  maxProcessingModules?: number;
+  workloads: readonly string[];
+}
 
 export interface DuelDefinition {
   id: DuelRivalId;
@@ -28,6 +54,7 @@ export interface DuelDefinition {
   failureDelaySeconds: readonly number[];
   unlockWins: number;
   reward: string;
+  budgetRules?: readonly IvoBudgetRule[];
 }
 
 export const DUEL_DEFINITIONS: readonly DuelDefinition[] = [
@@ -64,6 +91,60 @@ export const DUEL_DEFINITIONS: readonly DuelDefinition[] = [
     unlockWins: 0,
     reward: "Rivalry insight · +0.5% player reliability prep",
   },
+  {
+    id: "ivo",
+    name: "Ivo",
+    role: "budget tactician",
+    objective: "Build the strongest rig inside Ivo's fixed budget.",
+    workloadId: "interactive-chat",
+    jobs: 20,
+    rivalRates: [5.1, 5.3, 5.5, 5.7, 5.9],
+    rivalMargins: [1, 1, 1, 1, 1],
+    rivalReliabilities: [0.92, 0.952, 0.91, 0.93, 0.94],
+    rivalCosts: [0.075, 0.08, 0.07, 0.085, 0.095],
+    failureDelaySeconds: [2.4, 2.2, 2.6, 2.2, 2.5],
+    unlockWins: 0,
+    reward: "Budget trophy · independent loaner catalog mastery",
+    budgetRules: [
+      {
+        budget: 25,
+        kind: "max-profit",
+        label: "Max profit under $25",
+        workloads: ["interactive-chat"],
+      },
+      {
+        budget: 50,
+        kind: "reliability",
+        label: "At least 95% reliability under $50",
+        minReliability: 0.95,
+        workloads: ["interactive-chat"],
+      },
+      {
+        budget: 75,
+        kind: "power",
+        label: "Strictly below 100 W under $75",
+        maxWatts: 100,
+        workloads: ["interactive-chat"],
+      },
+      {
+        budget: 100,
+        kind: "modules",
+        label: "At most 3 processing modules under $100",
+        maxProcessingModules: 3,
+        workloads: ["interactive-chat"],
+      },
+      {
+        budget: 150,
+        kind: "mixed",
+        label: "Mixed workloads under $150",
+        workloads: [
+          "interactive-chat",
+          "batch-classification",
+          "long-document",
+        ],
+      },
+    ],
+  },
 ] as const;
 
 export const DUEL_STORAGE_KEY = "goldilocks-rival-duels-v1";
@@ -73,7 +154,7 @@ export const DUEL_REWARD_PER_CLEAR = 0.005;
 export const DUEL_REWARD_CAP = 0.05;
 export const DUEL_TOTAL_REWARDS = 10;
 
-const rivalIds: readonly DuelRivalId[] = ["oren", "sana"];
+const rivalIds: readonly DuelRivalId[] = ["oren", "sana", "ivo"];
 const levels: readonly DuelLevel[] = [1, 2, 3, 4, 5];
 const DUEL_MAX_ATTEMPTS = 200;
 const DUEL_TIE_EPSILON = 0.005;
@@ -82,6 +163,8 @@ const DUEL_TIE_EPSILON = 0.005;
 export interface DuelJobCondition {
   index: number;
   difficulty: number;
+  /** Ivo locks the actual workload identity for mixed rounds. */
+  workloadId?: string;
 }
 
 export interface DuelTimelinePoint {
@@ -106,6 +189,12 @@ export interface DuelContestLock {
   conditions: readonly DuelJobCondition[];
   /** Preserve the preparation state that produced the recorded contest. */
   playerPrepBonus?: number;
+  /** Budget-duel metadata is persisted so replay and revenge cannot drift. */
+  budget?: number;
+  constraintKind?: IvoBudgetConstraintKind;
+  rivalBuild?: BuildSnapshot;
+  rivalSpend?: number;
+  quotes?: readonly number[];
 }
 
 export interface DuelAttempt {
@@ -139,6 +228,12 @@ export interface DuelAttempt {
   startedAt: number;
   finishedAt: number | null;
   outcome: DuelOutcome | null;
+  budget?: number;
+  constraintKind?: IvoBudgetConstraintKind;
+  playerSpend?: number;
+  rivalSpend?: number;
+  rivalBuild?: BuildSnapshot;
+  quotes?: readonly number[];
 }
 
 export interface DuelResult {
@@ -217,18 +312,133 @@ export function duelDefinition(id: DuelRivalId): DuelDefinition {
   return DUEL_DEFINITIONS.find((definition) => definition.id === id)!;
 }
 
+export function ivoBudgetRule(level: DuelLevel): IvoBudgetRule {
+  return duelDefinition("ivo").budgetRules![level - 1]!;
+}
+
+export interface IvoBudgetProjection {
+  rule: IvoBudgetRule;
+  spend: number;
+  remaining: number;
+  processingModules: number;
+  benchmark: BuildBenchmark;
+  mixedBenchmarks: readonly BuildBenchmark[];
+  eligible: boolean;
+  reason: string;
+}
+
+/** Price only the temporary duel catalogue; never reads or mutates campaign cash. */
+export function ivoBuildCost(build: BuildSnapshot): number {
+  const hardwareCost =
+    findHardware(build.hardwareId)?.purchaseCost ?? Number.POSITIVE_INFINITY;
+  const moduleCost = build.slots.reduce(
+    (total, slot) =>
+      total +
+      (slot.moduleId
+        ? (findModule(slot.moduleId)?.purchaseCost ?? Number.POSITIVE_INFINITY)
+        : 0),
+    0,
+  );
+  const expansionCost = build.activeExpansionId
+    ? (findPipelineExpansion(build.activeExpansionId)?.purchaseCost ??
+      Number.POSITIVE_INFINITY)
+    : 0;
+  return Number.isFinite(hardwareCost + moduleCost + expansionCost)
+    ? Number((hardwareCost + moduleCost + expansionCost).toFixed(2))
+    : Number.POSITIVE_INFINITY;
+}
+
+function ivoProcessingModuleCount(build: BuildSnapshot): number {
+  return build.slots.filter(
+    (slot) => slot.slotId.startsWith("process") && slot.moduleId !== null,
+  ).length;
+}
+
+function ivoLoanerState(state: SimulationState): SimulationState {
+  return {
+    ...state,
+    ownedHardwareIds: hardware.map((item) => item.id),
+    ownedModuleIds: modules.map((item) => item.id),
+    ownedExpansionIds: pipelineExpansions.map((item) => item.id),
+    unlockedWorkloadIds: workloads.map((item) => item.id),
+    career: {
+      ...state.career,
+      unlockedModelTierIds: localModelTiers.map((item) => item.id),
+    },
+  };
+}
+
+export function ivoBudgetProjection(
+  state: SimulationState,
+  level: DuelLevel,
+  build: BuildSnapshot,
+): IvoBudgetProjection {
+  const rule = ivoBudgetRule(level);
+  const loaner = ivoLoanerState(state);
+  const eligibility = buildEligibility(loaner, build, { requireOwned: false });
+  const spend = ivoBuildCost(build);
+  const mixedBenchmarks = rule.workloads.map((workloadId) =>
+    benchmarkBuild(loaner, build, {
+      workloadId,
+      horizonMinutes: DUEL_JOB_COUNT,
+    }),
+  );
+  const benchmark = mixedBenchmarks[0]!;
+  const processingModules = ivoProcessingModuleCount(build);
+  const reasons: string[] = [];
+  if (!eligibility.eligible) reasons.push(eligibility.reason);
+  if (!Number.isFinite(spend) || spend > rule.budget)
+    reasons.push(
+      `Spend $${Number.isFinite(spend) ? spend.toFixed(0) : "—"} / $${rule.budget}`,
+    );
+  if (
+    rule.minReliability !== undefined &&
+    (benchmark.metrics?.reliability ?? 0) < rule.minReliability
+  )
+    reasons.push(
+      `Reliability ${((benchmark.metrics?.reliability ?? 0) * 100).toFixed(1)}% / ${(rule.minReliability * 100).toFixed(0)}%`,
+    );
+  if (
+    rule.maxWatts !== undefined &&
+    (benchmark.powerWatts ?? Number.POSITIVE_INFINITY) >= rule.maxWatts
+  )
+    reasons.push(
+      `Power ${(benchmark.powerWatts ?? 0).toFixed(0)} W must stay below ${rule.maxWatts} W`,
+    );
+  if (
+    rule.maxProcessingModules !== undefined &&
+    processingModules > rule.maxProcessingModules
+  )
+    reasons.push(
+      `${processingModules} processing modules / ${rule.maxProcessingModules} max`,
+    );
+  if (mixedBenchmarks.some((item) => !item.projectionAvailable))
+    reasons.push("One mixed workload cannot complete with this rig");
+  return {
+    rule,
+    spend,
+    remaining: Number((rule.budget - spend).toFixed(2)),
+    processingModules,
+    benchmark,
+    mixedBenchmarks,
+    eligible: reasons.length === 0,
+    reason: reasons[0] ?? "Ready · temporary loaner parts only",
+  };
+}
+
 export function createInitialDuelMemory(): DuelMemory {
   return {
     version: 1,
-    wins: { oren: 0, sana: 0 },
-    clearedLevels: { oren: [], sana: [] },
-    trophies: { oren: 0, sana: 0 },
+    wins: { oren: 0, sana: 0, ivo: 0 },
+    clearedLevels: { oren: [], sana: [], ivo: [] },
+    trophies: { oren: 0, sana: 0, ivo: 0 },
     rivalryPoints: 0,
     results: [],
     active: null,
     stats: {
       oren: createInitialRivalStats(),
       sana: createInitialRivalStats(),
+      ivo: createInitialRivalStats(),
     },
   };
 }
@@ -285,7 +495,9 @@ function validCondition(value: unknown): value is DuelJobCondition {
     condition.index < DUEL_JOB_COUNT &&
     finite(condition.difficulty) &&
     condition.difficulty >= 0.01 &&
-    condition.difficulty <= 1
+    condition.difficulty <= 1 &&
+    (condition.workloadId === undefined ||
+      Boolean(findWorkload(condition.workloadId)))
   );
 }
 
@@ -365,8 +577,61 @@ function timelineMatchesTotals(
 function validAttempt(value: unknown): value is DuelAttempt {
   if (typeof value !== "object" || value === null) return false;
   const attempt = value as DuelAttempt;
+  const safeLevel = levels.includes(attempt.level) ? attempt.level : 1;
+  const ivoRule = ivoBudgetRule(safeLevel);
+  const playerBuildCost = validBuild(attempt.build)
+    ? ivoBuildCost(attempt.build)
+    : Number.POSITIVE_INFINITY;
+  const rivalBuildCost = validBuild(attempt.rivalBuild)
+    ? ivoBuildCost(attempt.rivalBuild)
+    : Number.POSITIVE_INFINITY;
+  const playerWatts = validBuild(attempt.build)
+    ? (findHardware(attempt.build.hardwareId)?.watts ??
+        Number.POSITIVE_INFINITY) *
+      (attempt.build.computeAllocation / 100)
+    : Number.POSITIVE_INFINITY;
+  const rivalWatts = validBuild(attempt.rivalBuild)
+    ? (findHardware(attempt.rivalBuild.hardwareId)?.watts ??
+        Number.POSITIVE_INFINITY) *
+      (attempt.rivalBuild.computeAllocation / 100)
+    : Number.POSITIVE_INFINITY;
+  const ivoMetadataValid =
+    attempt.rival !== "ivo" ||
+    (finite(attempt.budget) &&
+      attempt.budget === ivoRule.budget &&
+      finite(attempt.playerSpend) &&
+      attempt.playerSpend >= 0 &&
+      attempt.playerSpend <= attempt.budget &&
+      Math.abs(attempt.playerSpend - playerBuildCost) < 0.001 &&
+      finite(attempt.rivalSpend) &&
+      attempt.rivalSpend >= 0 &&
+      attempt.rivalSpend <= attempt.budget &&
+      Math.abs(attempt.rivalSpend - rivalBuildCost) < 0.001 &&
+      validBuild(attempt.rivalBuild) &&
+      attempt.constraintKind === ivoRule.kind &&
+      (ivoRule.maxWatts === undefined ||
+        (playerWatts < ivoRule.maxWatts && rivalWatts < ivoRule.maxWatts)) &&
+      (ivoRule.maxProcessingModules === undefined ||
+        (ivoProcessingModuleCount(attempt.build) <=
+          ivoRule.maxProcessingModules &&
+          ivoProcessingModuleCount(attempt.rivalBuild) <=
+            ivoRule.maxProcessingModules)) &&
+      (ivoRule.minReliability === undefined ||
+        (attempt.playerReliability >= ivoRule.minReliability &&
+          attempt.rivalReliability >= ivoRule.minReliability)) &&
+      (!attempt.quotes ||
+        (attempt.quotes.length === DUEL_JOB_COUNT &&
+          attempt.quotes.every((quote) => finite(quote) && quote >= 0))) &&
+      attempt.conditions.every((condition) =>
+        ivoRule.workloads.includes(condition.workloadId ?? ""),
+      ) &&
+      (attempt.level !== 5 ||
+        new Set(attempt.conditions.map((condition) => condition.workloadId))
+          .size === ivoRule.workloads.length));
   return (
-    (attempt.rival === "oren" || attempt.rival === "sana") &&
+    (attempt.rival === "oren" ||
+      attempt.rival === "sana" ||
+      attempt.rival === "ivo") &&
     levels.includes(attempt.level) &&
     validBuild(attempt.build) &&
     attempt.workloadId === duelDefinition(attempt.rival).workloadId &&
@@ -444,7 +709,8 @@ function validAttempt(value: unknown): value is DuelAttempt {
           attempt.rivalMetric - (attempt.rivalGross - attempt.rivalCost),
         ) < 0.0001 &&
         attempt.playerAttempts === DUEL_JOB_COUNT &&
-        attempt.rivalAttempts === DUEL_JOB_COUNT)
+        attempt.rivalAttempts === DUEL_JOB_COUNT) &&
+    ivoMetadataValid
   );
 }
 
@@ -481,7 +747,9 @@ function validResult(value: unknown): value is DuelResult {
   if (typeof value !== "object" || value === null) return false;
   const result = value as DuelResult;
   return (
-    (result.rival === "oren" || result.rival === "sana") &&
+    (result.rival === "oren" ||
+      result.rival === "sana" ||
+      result.rival === "ivo") &&
     levels.includes(result.level) &&
     (result.outcome === "won" ||
       result.outcome === "lost" ||
@@ -518,6 +786,7 @@ function validMemoryEnvelope(value: unknown): value is DuelMemory {
     (memory.stats === undefined || validRivalStatsEnvelope(memory.stats)) &&
     Array.isArray(memory.clearedLevels?.oren) &&
     Array.isArray(memory.clearedLevels?.sana) &&
+    Array.isArray(memory.clearedLevels?.ivo) &&
     rivalIds.every(
       (id) =>
         nonNegativeInteger(memory.wins?.[id]) &&
@@ -526,7 +795,8 @@ function validMemoryEnvelope(value: unknown): value is DuelMemory {
         memory.trophies[id] <= 5,
     ) &&
     validClearedLevels(memory.clearedLevels.oren) &&
-    validClearedLevels(memory.clearedLevels.sana)
+    validClearedLevels(memory.clearedLevels.sana) &&
+    validClearedLevels(memory.clearedLevels.ivo)
   );
 }
 
@@ -570,6 +840,7 @@ function statsFromResults(
   const stats: Record<DuelRivalId, DuelRivalStats> = {
     oren: createInitialRivalStats(),
     sana: createInitialRivalStats(),
+    ivo: createInitialRivalStats(),
   };
   for (const result of results) {
     stats[result.rival] = applyResultToRivalStats(stats[result.rival], result);
@@ -616,11 +887,22 @@ function normalizeLoadedMemory(parsed: DuelMemory): DuelMemory {
   const sanaLevels = [...new Set(parsed.clearedLevels.sana)].sort(
     (a, b) => a - b,
   );
+  const ivoLevels = [...new Set(parsed.clearedLevels.ivo)].sort(
+    (a, b) => a - b,
+  );
   // Cleared levels are the canonical trophy ledger. Re-deriving counters here
   // removes duplicate trophy claims and keeps unlocks/rewards coherent after a
   // hand-edited or interrupted local save.
-  const wins = { oren: orenLevels.length, sana: sanaLevels.length };
-  const trophies = { oren: orenLevels.length, sana: sanaLevels.length };
+  const wins = {
+    oren: orenLevels.length,
+    sana: sanaLevels.length,
+    ivo: ivoLevels.length,
+  };
+  const trophies = {
+    oren: orenLevels.length,
+    sana: sanaLevels.length,
+    ivo: ivoLevels.length,
+  };
   const results = normalizedResults(parsed.results.filter(validResult)).slice(
     -50,
   );
@@ -628,9 +910,10 @@ function normalizeLoadedMemory(parsed: DuelMemory): DuelMemory {
     ? {
         oren: { ...parsed.stats.oren },
         sana: { ...parsed.stats.sana },
+        ivo: { ...parsed.stats.ivo },
       }
     : statsFromResults(results);
-  const clearedLevels = { oren: orenLevels, sana: sanaLevels };
+  const clearedLevels = { oren: orenLevels, sana: sanaLevels, ivo: ivoLevels };
   const rivalryPoints = Math.min(DUEL_TOTAL_REWARDS, wins.oren + wins.sana);
   return {
     version: 1,
@@ -657,8 +940,26 @@ export function loadDuelMemory(): DuelMemory {
     const raw = window.localStorage.getItem(DUEL_STORAGE_KEY);
     if (!raw) return createInitialDuelMemory();
     const parsed: unknown = JSON.parse(raw);
-    if (!validMemoryEnvelope(parsed)) return createInitialDuelMemory();
-    return normalizeLoadedMemory(parsed);
+    if (typeof parsed !== "object" || parsed === null)
+      return createInitialDuelMemory();
+    const legacy = parsed as Record<string, unknown>;
+    const wins = legacy.wins as Record<string, unknown> | undefined;
+    const clearedLevels = legacy.clearedLevels as
+      | Record<string, unknown>
+      | undefined;
+    const trophies = legacy.trophies as Record<string, unknown> | undefined;
+    const stats = legacy.stats as Record<string, unknown> | undefined;
+    const migrated = {
+      ...legacy,
+      wins: { ...wins, ivo: wins?.ivo ?? 0 },
+      clearedLevels: { ...clearedLevels, ivo: clearedLevels?.ivo ?? [] },
+      trophies: { ...trophies, ivo: trophies?.ivo ?? 0 },
+      stats: stats
+        ? { ...stats, ivo: stats.ivo ?? createInitialRivalStats() }
+        : undefined,
+    };
+    if (!validMemoryEnvelope(migrated)) return createInitialDuelMemory();
+    return normalizeLoadedMemory(migrated);
   } catch {
     return createInitialDuelMemory();
   }
@@ -706,6 +1007,15 @@ export function duelBuildBenchmark(
     };
   }
   const definition = duelDefinition(rival);
+  if (rival === "ivo") {
+    const projection = ivoBudgetProjection(state, level, build);
+    return {
+      definition,
+      benchmark: projection.benchmark,
+      eligible: projection.eligible,
+      reason: projection.reason,
+    };
+  }
   const workload = findWorkload(definition.workloadId);
   const eligibility = buildEligibility(state, build);
   if (!workload) {
@@ -763,6 +1073,110 @@ export function duelConditions(level: DuelLevel): readonly DuelJobCondition[] {
     index,
     difficulty: Number((difficulty + (level - 1) * 0.01).toFixed(3)),
   }));
+}
+
+const IVO_MIXED_WORKLOADS = [
+  "interactive-chat",
+  "batch-classification",
+  "long-document",
+] as const;
+
+const IVO_MIXED_QUOTES: Record<(typeof IVO_MIXED_WORKLOADS)[number], number> = {
+  "interactive-chat": 1.4,
+  "batch-classification": 2,
+  "long-document": 2.2,
+};
+
+function ivoConditions(level: DuelLevel): readonly DuelJobCondition[] {
+  const base = duelConditions(level);
+  const workloadsForRound =
+    level === 5
+      ? base.map(
+          (_, index) =>
+            IVO_MIXED_WORKLOADS[index % IVO_MIXED_WORKLOADS.length]!,
+        )
+      : base.map(() => "interactive-chat");
+  return base.map((condition, index) => ({
+    ...condition,
+    workloadId: workloadsForRound[index],
+  }));
+}
+
+function ivoQuotes(conditions: readonly DuelJobCondition[]): readonly number[] {
+  return conditions.map(
+    (condition) =>
+      IVO_MIXED_QUOTES[
+        (condition.workloadId ??
+          "interactive-chat") as keyof typeof IVO_MIXED_QUOTES
+      ] ?? IVO_MIXED_QUOTES["interactive-chat"],
+  );
+}
+
+function ivoRivalBuild(
+  template: BuildSnapshot,
+  level: DuelLevel,
+): BuildSnapshot {
+  const loadout = [
+    {
+      hardwareId: "used-gpu",
+      prepare: "basic-cleaner",
+      runtime: "batch-runtime",
+      verify: "smoke-check",
+      sink: "fast-export",
+    },
+    {
+      hardwareId: "bedroom-cpu",
+      prepare: "basic-cleaner",
+      runtime: "cup-bracket-replay",
+      verify: "smoke-check",
+      sink: "resilient-delivery",
+    },
+    {
+      hardwareId: "bedroom-cpu",
+      prepare: "basic-cleaner",
+      runtime: "quantized-model",
+      verify: "smoke-check",
+      sink: "resilient-delivery",
+    },
+    {
+      hardwareId: "workstation-gpu",
+      prepare: "precision-cleaner",
+      runtime: "efficient-runtime",
+      verify: "trace-eval",
+      sink: "delivery-gate",
+    },
+    {
+      hardwareId: "workstation-gpu",
+      prepare: "robust-eval",
+      runtime: "batch-runtime",
+      verify: "cup-trace-harness",
+      sink: "fast-export",
+    },
+  ][level - 1]!;
+  const moduleBySlot: Record<string, string> = {
+    source: "request-buffer",
+    prepare: loadout.prepare,
+    runtime: loadout.runtime,
+    verify: loadout.verify,
+    sink: loadout.sink,
+  };
+  const starterSlotIds = ["source", "prepare", "runtime", "verify", "sink"];
+  return {
+    ...template,
+    hardwareId: loadout.hardwareId,
+    workloadId: "interactive-chat",
+    slots: starterSlotIds.map((slotId) => ({
+      slotId,
+      moduleId: moduleBySlot[slotId] ?? null,
+    })),
+    branchEnabled: false,
+    computeAllocation: 80,
+    memoryReserve: 10,
+    activeExpansionId: null,
+    modelTierId: "lantern-3b",
+    quantization: "q4",
+    careerSpecialization: template.careerSpecialization,
+  };
 }
 
 function round(value: number): number {
@@ -838,6 +1252,201 @@ function simulateLane({
   };
 }
 
+function simulateIvoLane({
+  state,
+  build,
+  conditions,
+  quotes,
+  prepBonus,
+  rival,
+}: {
+  state: SimulationState;
+  build: BuildSnapshot;
+  conditions: readonly DuelJobCondition[];
+  quotes: readonly number[];
+  prepBonus: number;
+  rival: boolean;
+}): {
+  timeline: readonly DuelTimelinePoint[];
+  duration: number;
+  attempts: number;
+  successes: number;
+  gross: number;
+  totalCost: number;
+  net: number;
+  rate: number;
+  reliability: number;
+  bottleneck: string;
+} {
+  const loaner = ivoLoanerState(state);
+  const timeline: DuelTimelinePoint[] = [];
+  const metricsByWorkload = new Map<string, BuildBenchmark>();
+  for (const condition of conditions) {
+    const workloadId = condition.workloadId ?? "interactive-chat";
+    if (!metricsByWorkload.has(workloadId)) {
+      metricsByWorkload.set(
+        workloadId,
+        benchmarkBuild(loaner, build, {
+          workloadId,
+          horizonMinutes: DUEL_JOB_COUNT,
+        }),
+      );
+    }
+  }
+  let duration = 0;
+  let successes = 0;
+  let gross = 0;
+  let totalCost = 0;
+  for (let index = 0; index < DUEL_JOB_COUNT; index += 1) {
+    const condition = conditions[index]!;
+    const benchmark = metricsByWorkload.get(
+      condition.workloadId ?? "interactive-chat",
+    );
+    const metrics = benchmark?.metrics;
+    const reliability = Math.min(
+      0.999,
+      (metrics?.reliability ?? 0) + (rival ? 0 : prepBonus),
+    );
+    const rate = Math.max(0.05, metrics?.throughputPerMinute ?? 0.05);
+    const cost = Math.max(0, metrics?.operatingCost ?? 0);
+    const quote =
+      quotes[index] ??
+      IVO_MIXED_QUOTES[
+        (condition.workloadId ??
+          "interactive-chat") as keyof typeof IVO_MIXED_QUOTES
+      ] ??
+      IVO_MIXED_QUOTES["interactive-chat"];
+    const success = reliability >= condition.difficulty;
+    const baseDuration =
+      (60 / rate) * (1 + condition.difficulty * 0.12) + (success ? 0 : 2.4);
+    duration += baseDuration;
+    if (success) successes += 1;
+    gross += success ? quote : 0;
+    totalCost += cost;
+    timeline.push({
+      attempt: index + 1,
+      success,
+      successes,
+      elapsedSeconds: round(duration),
+      gross: round(gross),
+      cost: round(totalCost),
+      net: round(gross - totalCost),
+    });
+  }
+  const lastBenchmark = metricsByWorkload.values().next().value as
+    | BuildBenchmark
+    | undefined;
+  return {
+    timeline,
+    duration: round(duration),
+    attempts: DUEL_JOB_COUNT,
+    successes,
+    gross: round(gross),
+    totalCost: round(totalCost),
+    net: round(gross - totalCost),
+    rate: round(lastBenchmark?.metrics?.throughputPerMinute ?? 0.05),
+    reliability: round(lastBenchmark?.metrics?.reliability ?? 0),
+    bottleneck:
+      lastBenchmark?.metrics?.dominantBottleneck ?? "balanced pipeline",
+  };
+}
+
+function startIvoDuel(
+  state: SimulationState,
+  memory: DuelMemory,
+  level: DuelLevel,
+  now: number,
+  selectedBuild: BuildSnapshot,
+  contest?: DuelContestLock,
+): { memory: DuelMemory; error: string | null } {
+  const projection = ivoBudgetProjection(state, level, selectedBuild);
+  if (!projection.eligible) return { memory, error: projection.reason };
+  if (
+    contest &&
+    ((contest.budget !== undefined &&
+      contest.budget !== projection.rule.budget) ||
+      (contest.constraintKind !== undefined &&
+        contest.constraintKind !== projection.rule.kind) ||
+      (contest.rivalSpend !== undefined &&
+        (!finite(contest.rivalSpend) || contest.rivalSpend < 0)))
+  )
+    return { memory, error: "The budget conditions are unavailable." };
+  const conditions = contest?.conditions ?? ivoConditions(level);
+  const quotes = contest?.quotes ?? ivoQuotes(conditions);
+  if (
+    quotes.length !== DUEL_JOB_COUNT ||
+    quotes.some((quote) => !finite(quote) || quote < 0) ||
+    !validConditions(conditions)
+  )
+    return { memory, error: "The budget conditions are unavailable." };
+  const rivalBuild = contest?.rivalBuild ?? ivoRivalBuild(selectedBuild, level);
+  const rivalProjection = ivoBudgetProjection(state, level, rivalBuild);
+  if (!rivalProjection.eligible)
+    return { memory, error: "Ivo's locked build is unavailable." };
+  const playerPrepBonus =
+    contest?.playerPrepBonus ??
+    Math.min(DUEL_REWARD_CAP, memory.rivalryPoints * DUEL_REWARD_PER_CLEAR);
+  const playerLane = simulateIvoLane({
+    state,
+    build: selectedBuild,
+    conditions,
+    quotes,
+    prepBonus: playerPrepBonus,
+    rival: false,
+  });
+  const rivalLane = simulateIvoLane({
+    state,
+    build: rivalBuild,
+    conditions,
+    quotes,
+    prepBonus: 0,
+    rival: true,
+  });
+  const active: DuelAttempt = {
+    rival: "ivo",
+    level,
+    build: selectedBuild,
+    workloadId: duelDefinition("ivo").workloadId,
+    playerMetric: playerLane.net,
+    rivalMetric: rivalLane.net,
+    playerRate: playerLane.rate,
+    rivalRate: rivalLane.rate,
+    playerReliability: playerLane.reliability,
+    rivalReliability: rivalLane.reliability,
+    playerPrepBonus: round(playerPrepBonus),
+    quote: round(quotes[0]!),
+    conditions,
+    playerTimeline: playerLane.timeline,
+    rivalTimeline: rivalLane.timeline,
+    playerDuration: playerLane.duration,
+    rivalDuration: rivalLane.duration,
+    playerAttempts: playerLane.attempts,
+    rivalAttempts: rivalLane.attempts,
+    playerSuccesses: playerLane.successes,
+    rivalSuccesses: rivalLane.successes,
+    playerGross: playerLane.gross,
+    rivalGross: rivalLane.gross,
+    playerCost: playerLane.totalCost,
+    rivalCost: rivalLane.totalCost,
+    bottleneck: playerLane.bottleneck,
+    startedAt: now,
+    finishedAt: null,
+    outcome: null,
+    budget: projection.rule.budget,
+    constraintKind: projection.rule.kind,
+    playerSpend: projection.spend,
+    rivalSpend: rivalProjection.spend,
+    rivalBuild,
+    quotes,
+  };
+  if (!validAttempt(active))
+    return {
+      memory,
+      error: "This budget build cannot complete the duel safely.",
+    };
+  return { memory: { ...memory, active }, error: null };
+}
+
 export function startDuel(
   state: SimulationState,
   memory: DuelMemory,
@@ -871,6 +1480,8 @@ export function startDuel(
           contest.playerPrepBonus > DUEL_REWARD_CAP)))
   )
     return { memory, error: "The rematch conditions are unavailable." };
+  if (rival === "ivo")
+    return startIvoDuel(state, memory, level, now, selectedBuild, contest);
   const conditions = contest?.conditions ?? duelConditions(level);
   const quote = contest?.quote ?? projected.benchmark.quote;
   // Insight is an explicit player-side preparation perk. It never mutates the
@@ -1107,7 +1718,7 @@ export function finishDuel(memory: DuelMemory, now = Date.now()): DuelMemory {
     },
     rivalryPoints: Math.min(
       DUEL_TOTAL_REWARDS,
-      memory.rivalryPoints + (firstClear ? 1 : 0),
+      memory.rivalryPoints + (firstClear && attempt.rival !== "ivo" ? 1 : 0),
     ),
     results: [...memory.results, result].slice(-50),
     stats: {
@@ -1354,6 +1965,11 @@ export function duelWhatIf(
       quote: attempt.quote,
       conditions: attempt.conditions,
       playerPrepBonus: attempt.playerPrepBonus,
+      budget: attempt.budget,
+      constraintKind: attempt.constraintKind,
+      rivalBuild: attempt.rivalBuild,
+      rivalSpend: attempt.rivalSpend,
+      quotes: attempt.quotes,
     },
   );
   return { attempt: projected.memory.active, error: projected.error };

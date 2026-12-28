@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  hardware,
+  modules,
   findHardware,
   findLocalModelTier,
   findModule,
 } from "../simulation/catalog";
-import type { SimulationState } from "../simulation/types";
+import type { BuildSnapshot, SimulationState } from "../simulation/types";
 import { RelationshipPortrait } from "./relationshipIllustrations";
 import { DecorativeGlyph, glyphs } from "./glyphs";
 import {
@@ -32,6 +34,8 @@ import {
   duelReplayPoint,
   duelStats,
   duelWhatIf,
+  ivoBudgetProjection,
+  ivoBudgetRule,
   type DuelLevel,
   type DuelAnalysis,
   type DuelAttempt,
@@ -41,13 +45,18 @@ import {
   type DuelRivalId,
   type DuelReplayPoint,
   type DuelStats,
+  type IvoBudgetProjection,
 } from "./rivalDuels";
+import { currentBuildSnapshot } from "../simulation/buildComparison";
 
-const rivalRelationshipId: Record<DuelRivalId, "oren-rival" | "sana-creator"> =
-  {
-    oren: "oren-rival",
-    sana: "sana-creator",
-  };
+const rivalRelationshipId: Record<
+  DuelRivalId,
+  "oren-rival" | "sana-creator" | "ivo-researcher"
+> = {
+  oren: "oren-rival",
+  sana: "sana-creator",
+  ivo: "ivo-researcher",
+};
 
 function levelLabel(level: DuelLevel): string {
   return `Level ${level}`;
@@ -120,7 +129,7 @@ function analysisActionCopy(
   }
   return attempt.rival === "oren"
     ? `Action · this build beats Oren by ${analysis.finalMargin.toFixed(1)}s`
-    : `Action · this build nets +$${analysis.finalMargin.toFixed(2)} vs Sana`;
+    : `Action · this build nets +$${analysis.finalMargin.toFixed(2)} vs ${duelDefinition(attempt.rival).name}`;
 }
 
 function marginDeltaCopy(rival: DuelRivalId, delta: number): string {
@@ -147,7 +156,7 @@ function recommendationCopy(
         : "Recommendation · raise compute allocation to cut time";
     }
     if (projectedMargin > epsilon) {
-      return `Recommendation · this build nets +$${projectedMargin.toFixed(2)} vs Sana`;
+      return `Recommendation · this build nets +$${projectedMargin.toFixed(2)} vs ${duelDefinition(projected.rival).name}`;
     }
     return Math.abs(projectedMargin) <= epsilon
       ? "Recommendation · cut operating cost to break the tie"
@@ -157,7 +166,7 @@ function recommendationCopy(
     return `Recommendation · reduce ${analysis.playerFailures} failure${analysis.playerFailures === 1 ? "" : "s"}; target up to ${analysis.playerFailureTime.toFixed(1)}s retry time`;
   }
   const costDelta = analysis.playerCost - analysis.rivalCost;
-  if (attempt.rival === "sana" && costDelta > 0) {
+  if ((attempt.rival === "sana" || attempt.rival === "ivo") && costDelta > 0) {
     return `Recommendation · cut $${costDelta.toFixed(2)} operating cost before throughput`;
   }
   if (analysis.finalMargin < 0) {
@@ -167,7 +176,7 @@ function recommendationCopy(
   }
   return attempt.rival === "oren"
     ? `Recommendation · this build beats Oren by ${analysis.finalMargin.toFixed(1)}s`
-    : `Recommendation · this build nets +$${analysis.finalMargin.toFixed(2)} vs Sana`;
+    : `Recommendation · this build nets +$${analysis.finalMargin.toFixed(2)} vs ${duelDefinition(attempt.rival).name}`;
 }
 
 function replayBarPercent(
@@ -176,7 +185,7 @@ function replayBarPercent(
   lane: "player" | "rival",
 ): number {
   const value =
-    attempt.rival === "sana"
+    attempt.rival === "sana" || attempt.rival === "ivo"
       ? lane === "player"
         ? replay.playerAttempts
         : replay.rivalAttempts
@@ -184,12 +193,143 @@ function replayBarPercent(
         ? replay.player
         : replay.rival;
   const target =
-    attempt.rival === "sana"
+    attempt.rival === "sana" || attempt.rival === "ivo"
       ? DUEL_JOB_COUNT
       : lane === "player"
         ? attempt.playerMetric
         : attempt.rivalMetric;
   return Math.max(0, Math.min(100, (value / Math.max(1, target)) * 100));
+}
+
+const IVO_EDITABLE_SLOT_IDS = ["prepare", "runtime", "verify", "sink"] as const;
+
+function createIvoDraft(state: SimulationState): BuildSnapshot {
+  const current = currentBuildSnapshot(state);
+  const bySlot = new Map(current.slots.map((slot) => [slot.slotId, slot]));
+  return {
+    ...current,
+    hardwareId: "bedroom-cpu",
+    workloadId: "interactive-chat",
+    slots: ["source", ...IVO_EDITABLE_SLOT_IDS].map((slotId) => ({
+      slotId,
+      moduleId:
+        slotId === "source"
+          ? "request-buffer"
+          : (bySlot.get(slotId)?.moduleId ?? null),
+    })),
+    branchEnabled: false,
+    computeAllocation: 80,
+    memoryReserve: 10,
+    activeExpansionId: null,
+    modelTierId: "lantern-3b",
+    quantization: "q4",
+    careerSpecialization: current.careerSpecialization,
+  };
+}
+
+function IvoBudgetEditor({
+  level,
+  draft,
+  projection,
+  onChange,
+}: {
+  level: DuelLevel;
+  draft: BuildSnapshot;
+  projection: IvoBudgetProjection;
+  onChange: (build: BuildSnapshot) => void;
+}) {
+  const updateSlot = (slotId: string, moduleId: string) => {
+    onChange({
+      ...draft,
+      slots: draft.slots.map((slot) =>
+        slot.slotId === slotId ? { ...slot, moduleId: moduleId || null } : slot,
+      ),
+    });
+  };
+  const moduleOptions = (slotId: (typeof IVO_EDITABLE_SLOT_IDS)[number]) =>
+    modules.filter((module) =>
+      module.slotTypes.includes(slotId === "sink" ? "sink" : "process"),
+    );
+  return (
+    <div className="ivo-budget-editor" data-testid="ivo-budget-editor">
+      <div className="ivo-budget-editor-head">
+        <div>
+          <span className="eyebrow">Loaner bench · L{level}</span>
+          <strong>{projection.rule.label}</strong>
+        </div>
+        <span className="ivo-budget-total" data-testid="ivo-budget-total">
+          ${projection.spend.toFixed(0)} / ${projection.rule.budget}
+        </span>
+      </div>
+      <div className="ivo-budget-readout" aria-live="polite">
+        <span>${Math.max(0, projection.remaining).toFixed(0)} left</span>
+        <span>
+          {projection.benchmark.metrics
+            ? `${(projection.benchmark.metrics.reliability * 100).toFixed(1)}% rel · ${projection.benchmark.powerWatts?.toFixed(0) ?? "—"} W`
+            : "No stable estimate"}
+        </span>
+        <span>{projection.processingModules} processing</span>
+      </div>
+      <label>
+        <span>Hardware</span>
+        <select
+          value={draft.hardwareId}
+          onChange={(event) =>
+            onChange({ ...draft, hardwareId: event.target.value })
+          }
+          aria-label="Ivo budget hardware"
+          data-testid="ivo-budget-hardware"
+        >
+          {hardware.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.name} · ${item.purchaseCost}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="ivo-budget-module-grid">
+        {IVO_EDITABLE_SLOT_IDS.map((slotId) => (
+          <label key={slotId}>
+            <span>{slotId === "sink" ? "Output" : slotId}</span>
+            <select
+              value={
+                draft.slots.find((slot) => slot.slotId === slotId)?.moduleId ??
+                ""
+              }
+              onChange={(event) => updateSlot(slotId, event.target.value)}
+              aria-label={`Ivo budget ${slotId} module`}
+              data-testid={`ivo-budget-${slotId}`}
+            >
+              <option value="">Empty</option>
+              {moduleOptions(slotId).map((module) => (
+                <option key={module.id} value={module.id}>
+                  {module.shortName} · ${module.purchaseCost}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+      </div>
+      <small
+        className={
+          projection.eligible ? "ivo-budget-valid" : "ivo-budget-invalid"
+        }
+        data-testid="ivo-budget-constraint"
+      >
+        {projection.eligible
+          ? "Ready · parts are temporary"
+          : projection.reason}
+      </small>
+      <details className="ivo-budget-info">
+        <summary aria-label="Ivo budget info">i</summary>
+        <p>
+          Every selector is a temporary loaner. Campaign ownership, cash,
+          bonuses, and unlocks stay unchanged. Ivo receives the same catalog,
+          quote sequence, and locked conditions.
+        </p>
+      </details>
+    </div>
+  );
 }
 
 export function RivalDuelsPanel({
@@ -211,6 +351,9 @@ export function RivalDuelsPanel({
   const [clock, setClock] = useState(() => Date.now());
   const [error, setError] = useState<string | null>(null);
   const [selectedBuildId, setSelectedBuildId] = useState("current");
+  const [ivoDraft, setIvoDraft] = useState<BuildSnapshot>(() =>
+    createIvoDraft(state),
+  );
   const [rematchContest, setRematchContest] = useState<DuelContestLock | null>(
     () =>
       memory.active?.outcome !== null && memory.active
@@ -218,6 +361,11 @@ export function RivalDuelsPanel({
             quote: memory.active.quote,
             conditions: memory.active.conditions,
             playerPrepBonus: memory.active.playerPrepBonus,
+            budget: memory.active.budget,
+            constraintKind: memory.active.constraintKind,
+            rivalBuild: memory.active.rivalBuild,
+            rivalSpend: memory.active.rivalSpend,
+            quotes: memory.active.quotes,
           }
         : null,
   );
@@ -238,10 +386,22 @@ export function RivalDuelsPanel({
     () => duelBuildCandidates(state, duelPresets, memory),
     [duelPresets, memory, state],
   );
-  const selectedBuild =
-    buildCandidates.find((candidate) => candidate.id === selectedBuildId) ??
-    buildCandidates[0] ??
-    null;
+  const selectedBuild = useMemo(
+    () =>
+      selectedRival === "ivo"
+        ? {
+            id: "ivo-budget-draft",
+            name: "Budget draft",
+            source: "tweak" as const,
+            build: ivoDraft,
+          }
+        : (buildCandidates.find(
+            (candidate) => candidate.id === selectedBuildId,
+          ) ??
+          buildCandidates[0] ??
+          null),
+    [buildCandidates, ivoDraft, selectedBuildId, selectedRival],
+  );
   useEffect(() => {
     if (selectedBuild && selectedBuild.id !== selectedBuildId)
       setSelectedBuildId(selectedBuild.id);
@@ -256,6 +416,10 @@ export function RivalDuelsPanel({
       ),
     [selectedBuild, selectedLevel, selectedRival, state],
   );
+  const ivoProjection =
+    selectedRival === "ivo"
+      ? ivoBudgetProjection(state, selectedLevel, ivoDraft)
+      : null;
   const raceProgress = selectedAttempt
     ? duelProgress(selectedAttempt, clock)
     : null;
@@ -313,6 +477,7 @@ export function RivalDuelsPanel({
     if (activeRace) return;
     setSelectedRival(rival);
     setSelectedLevel(1);
+    if (rival === "ivo") setIvoDraft(createIvoDraft(state));
     setError(null);
     setRematchContest(null);
     if (memory.active) setMemory({ ...memory, active: null });
@@ -349,6 +514,11 @@ export function RivalDuelsPanel({
         quote: memory.active.quote,
         conditions: memory.active.conditions,
         playerPrepBonus: memory.active.playerPrepBonus,
+        budget: memory.active.budget,
+        constraintKind: memory.active.constraintKind,
+        rivalBuild: memory.active.rivalBuild,
+        rivalSpend: memory.active.rivalSpend,
+        quotes: memory.active.quotes,
       });
     setMemory({ ...memory, active: null });
     setError(null);
@@ -377,11 +547,11 @@ export function RivalDuelsPanel({
   // visual race meter and keep the signed net in the score readout.
   const progressTarget = selectedAttempt ? DUEL_JOB_COUNT : 1;
   const playerProgress =
-    selectedAttempt?.rival === "sana"
+    selectedAttempt?.rival === "sana" || selectedAttempt?.rival === "ivo"
       ? (raceProgress?.playerAttempts ?? 0)
       : (raceProgress?.playerSuccesses ?? 0);
   const rivalProgress =
-    selectedAttempt?.rival === "sana"
+    selectedAttempt?.rival === "sana" || selectedAttempt?.rival === "ivo"
       ? (raceProgress?.rivalAttempts ?? 0)
       : (raceProgress?.rivalSuccesses ?? 0);
   const progressRange = Math.max(1, progressTarget);
@@ -404,12 +574,16 @@ export function RivalDuelsPanel({
     Math.min(DUEL_REWARD_CAP, memory.rivalryPoints * DUEL_REWARD_PER_CLEAR) *
     100;
   const rewardCopy = selectedIsCleared
-    ? memory.rivalryPoints >= DUEL_TOTAL_REWARDS
-      ? `Already cleared · all 10 trophies claimed · reliability prep capped at +${DUEL_REWARD_CAP * 100}%`
-      : `Already cleared · reliability prep +${prepPercent.toFixed(1)}% · ${memory.rivalryPoints}/10 trophies`
-    : memory.rivalryPoints >= DUEL_TOTAL_REWARDS
-      ? `All 10 trophies claimed · reliability prep capped at +${DUEL_REWARD_CAP * 100}%`
-      : `First clear · +0.5% reliability prep · ${memory.rivalryPoints}/10 trophies`;
+    ? selectedRival === "ivo"
+      ? "Already cleared · budget trophy preserved · no campaign spend"
+      : memory.rivalryPoints >= DUEL_TOTAL_REWARDS
+        ? `Already cleared · all 10 trophies claimed · reliability prep capped at +${DUEL_REWARD_CAP * 100}%`
+        : `Already cleared · reliability prep +${prepPercent.toFixed(1)}% · ${memory.rivalryPoints}/10 trophies`
+    : selectedRival === "ivo"
+      ? "First clear · budget trophy · independent loaner catalog"
+      : memory.rivalryPoints >= DUEL_TOTAL_REWARDS
+        ? `All 10 trophies claimed · reliability prep capped at +${DUEL_REWARD_CAP * 100}%`
+        : `First clear · +0.5% reliability prep · ${memory.rivalryPoints}/10 trophies`;
   const currentBuild =
     selectedBuild?.build ?? selectedBenchmark.benchmark.build;
   const runtimeModule = currentBuild?.slots.find(
@@ -426,9 +600,21 @@ export function RivalDuelsPanel({
     ? duelDecisivePoint(analysisTarget)
     : null;
   const leadChanges = analysisTarget ? duelLeadChanges(analysisTarget) : [];
+  const whatIfCandidates =
+    analysisTarget?.rival === "ivo"
+      ? [
+          {
+            id: "ivo-budget-draft",
+            name: "Current budget draft",
+            source: "tweak" as const,
+            build: ivoDraft,
+          },
+          ...buildCandidates,
+        ]
+      : buildCandidates;
   const whatIfBuild =
-    buildCandidates.find((candidate) => candidate.id === whatIfBuildId) ??
-    buildCandidates[0] ??
+    whatIfCandidates.find((candidate) => candidate.id === whatIfBuildId) ??
+    whatIfCandidates[0] ??
     null;
   const whatIf =
     analysisTarget && whatIfBuild
@@ -474,6 +660,11 @@ export function RivalDuelsPanel({
         quote: analysisTarget.quote,
         conditions: analysisTarget.conditions,
         playerPrepBonus: analysisTarget.playerPrepBonus,
+        budget: analysisTarget.budget,
+        constraintKind: analysisTarget.constraintKind,
+        rivalBuild: analysisTarget.rivalBuild,
+        rivalSpend: analysisTarget.rivalSpend,
+        quotes: analysisTarget.quotes,
       },
     );
     if (result.error) {
@@ -664,8 +855,11 @@ export function RivalDuelsPanel({
             </div>
           </div>
           <small>
-            Same workload · locked quote ${selectedAttempt.quote.toFixed(2)} ·{" "}
-            shared 20-job sequence ·{" "}
+            {selectedAttempt.rival === "ivo" && selectedAttempt.level === 5
+              ? "Mixed workload sequence"
+              : "Same workload"}{" "}
+            · locked quote ${selectedAttempt.quote.toFixed(2)} · shared 20-job
+            sequence ·{" "}
             {Math.ceil(DUEL_RACE_SECONDS - (raceProgress?.elapsed ?? 0))}s
           </small>
         </div>
@@ -688,6 +882,31 @@ export function RivalDuelsPanel({
             {marginCopy(finishedAttempt)} · bottleneck:{" "}
             {finishedAttempt.bottleneck}
           </small>
+          {finishedAttempt.rival === "ivo" && finishedAttempt.rivalBuild ? (
+            <details
+              className="ivo-opponent-build"
+              data-testid="ivo-opponent-build"
+            >
+              <summary>Inspect Ivo's build</summary>
+              <small>
+                {findHardware(finishedAttempt.rivalBuild.hardwareId)?.name ??
+                  finishedAttempt.rivalBuild.hardwareId}{" "}
+                · ${finishedAttempt.rivalSpend?.toFixed(0) ?? "—"} / $
+                {finishedAttempt.budget ??
+                  ivoBudgetRule(finishedAttempt.level).budget}{" "}
+                · {finishedAttempt.constraintKind ?? "budget"}
+              </small>
+              <small>
+                {finishedAttempt.rivalBuild.slots
+                  .filter((slot) => slot.moduleId)
+                  .map(
+                    (slot) =>
+                      findModule(slot.moduleId!)?.shortName ?? slot.moduleId,
+                  )
+                  .join(" · ")}
+              </small>
+            </details>
+          ) : null}
           <div className="rival-duel-result-actions">
             <button
               type="button"
@@ -932,7 +1151,7 @@ export function RivalDuelsPanel({
                 aria-label="Choose What If build"
                 data-testid="duel-what-if-build"
               >
-                {buildCandidates.map((candidate) => (
+                {whatIfCandidates.map((candidate) => (
                   <option
                     key={candidate.id}
                     value={candidate.id}
@@ -995,53 +1214,67 @@ export function RivalDuelsPanel({
       ) : null}
       {!memory.active && !analysisOpen ? (
         <>
-          <label className="rival-duel-build-picker">
-            <span>Enter with</span>
-            <select
-              value={selectedBuild?.id ?? ""}
-              onChange={(event) => {
-                setSelectedBuildId(event.target.value);
+          {selectedRival === "ivo" && ivoProjection ? (
+            <IvoBudgetEditor
+              level={selectedLevel}
+              draft={ivoDraft}
+              projection={ivoProjection}
+              onChange={(build) => {
+                setIvoDraft(build);
                 setError(null);
               }}
-              aria-label="Choose duel build"
-              data-testid="duel-build-select"
-            >
-              {buildCandidates.map((candidate) => {
-                const eligibility = duelBuildBenchmark(
-                  state,
-                  selectedRival,
-                  selectedLevel,
-                  candidate.build,
-                );
-                return (
-                  <option
-                    key={candidate.id}
-                    value={candidate.id}
-                    disabled={!eligibility.eligible}
-                  >
-                    {candidate.name} · {candidate.source}
-                    {!eligibility.eligible ? " · unavailable" : ""}
-                  </option>
-                );
-              })}
-            </select>
-          </label>
-          <div className="rival-duel-objective">
-            <RelationshipPortrait
-              id={rivalRelationshipId[selectedRival]}
-              size="compact"
             />
-            <div>
-              <strong>{selectedDefinition.objective}</strong>
-              <small className="rival-duel-build-meta">
-                {selectedBuild?.source ?? "current"} · {buildLabel} ·{" "}
-                {selectedBenchmark.eligible
-                  ? "ready"
-                  : selectedBenchmark.reason}
-              </small>
-              <small className="rival-duel-reward">{rewardCopy}</small>
+          ) : (
+            <label className="rival-duel-build-picker">
+              <span>Enter with</span>
+              <select
+                value={selectedBuild?.id ?? ""}
+                onChange={(event) => {
+                  setSelectedBuildId(event.target.value);
+                  setError(null);
+                }}
+                aria-label="Choose duel build"
+                data-testid="duel-build-select"
+              >
+                {buildCandidates.map((candidate) => {
+                  const eligibility = duelBuildBenchmark(
+                    state,
+                    selectedRival,
+                    selectedLevel,
+                    candidate.build,
+                  );
+                  return (
+                    <option
+                      key={candidate.id}
+                      value={candidate.id}
+                      disabled={!eligibility.eligible}
+                    >
+                      {candidate.name} · {candidate.source}
+                      {!eligibility.eligible ? " · unavailable" : ""}
+                    </option>
+                  );
+                })}
+              </select>
+            </label>
+          )}
+          {selectedRival !== "ivo" ? (
+            <div className="rival-duel-objective">
+              <RelationshipPortrait
+                id={rivalRelationshipId[selectedRival]}
+                size="compact"
+              />
+              <div>
+                <strong>{selectedDefinition.objective}</strong>
+                <small className="rival-duel-build-meta">
+                  {selectedBuild?.source ?? "current"} · {buildLabel} ·{" "}
+                  {selectedBenchmark.eligible
+                    ? "ready"
+                    : selectedBenchmark.reason}
+                </small>
+                <small className="rival-duel-reward">{rewardCopy}</small>
+              </div>
             </div>
-          </div>
+          ) : null}
           <button
             type="button"
             className="primary-action rival-duel-start"
@@ -1051,7 +1284,7 @@ export function RivalDuelsPanel({
           >
             Start {selectedDefinition.name} · {levelLabel(selectedLevel)}
           </button>
-          {onOpenBuildLab ? (
+          {onOpenBuildLab && selectedRival !== "ivo" ? (
             <button
               type="button"
               className="secondary-action rival-duel-lab-link"
