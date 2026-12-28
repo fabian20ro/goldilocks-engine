@@ -288,6 +288,12 @@ test("reopens persisted analysis and keeps controls inside the large-text deck",
   await page.screenshot({
     path: "output/playwright/round-255-duel-analysis-320-large.png",
   });
+  await reloaded.getByTestId("duel-analysis-close").click();
+  await assertDeckGeometry(page, reloaded);
+  await reloaded.getByTestId("duel-rival-sana").click();
+  await expect(reloaded.getByTestId("duel-record")).toBeVisible();
+  await expect(reloaded.getByTestId("duel-history-result")).toBeVisible();
+  await assertDeckGeometry(page, reloaded);
 });
 
 test("runs Sana loss to replay, What If, and same-sequence revenge", async ({

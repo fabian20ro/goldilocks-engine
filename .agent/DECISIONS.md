@@ -4419,3 +4419,7 @@ false`, and hit-tests the 44px Info target; screenshots live under
   timeline list remains bounded at fifty results. Saves without the summary use
   only their available legacy results, never inventing older records; duplicate
   result normalization and finished-attempt matching remain load guards.
+- **Large-deck boundary:** The recent-history row remains visible and centered
+  at 320px with explicit 200% root text. The Rival Duels page uses only scoped
+  compact gap/padding reductions; no nested scroll surface or unrelated Career
+  page sizing changes are introduced.

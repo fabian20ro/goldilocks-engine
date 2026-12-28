@@ -31,7 +31,8 @@ remain pending.
 - Added focused unit and Playwright coverage for Oren and Sana loss → replay →
   What If → real Revenge win, saved-prep parity after later trophies, non-
   overtake replay semantics, read-only storage, malformed timeline/result
-  recovery, reload, portrait 320/393, 200% text, both-axis clip ancestors,
+  recovery, reload, portrait 320/393, 200% text, 320px large-text history,
+  both-axis clip ancestors,
   center hit bounds for stats/history/replay/What If/result, screenshots, and
   retained Career / Rival Duels geometry.
 
@@ -81,8 +82,9 @@ Verifier under the sequential protocol.
 - `npm run build` — passed (Vite production bundle; chunk-size advisory only).
 - Round 255 focused browser suite — **3 passed** (Oren loss → replay → What If
   → real win, Sana loss → replay → What If → same-sequence win, reload, saved
-  analysis/history reopen, 320/393, 200%, no side effects, both-axis clip and
-  centered control bounds, plus replay/history/What If screenshots).
+  analysis/history reopen, 320/393, 200%, large-text history, no side effects,
+  both-axis clip and centered control bounds, plus replay/history/What If
+  screenshots).
 - Retained Career + Rival Duels browser suite — **14 passed**.
 - `npm run format:check`, `npm run lint`, and `git diff --check` — passed.
 
@@ -102,7 +104,9 @@ Verifier under the sequential protocol.
   and is still run through owned-build eligibility.
 - The fixed Career deck remains page-scoped. During an active race, rival
   selection is removed from the visual deck because it cannot be used until
-  the race ends; both actual lanes and the countdown footer remain visible.
+  the race ends; both actual lanes and the countdown footer remain visible. At
+  explicit 200% root text, the recent-history row stays in the same fixed deck
+  using only scoped gap/padding reductions.
 
 ## Known limitations and risks
 

@@ -36355,8 +36355,8 @@ html[style*="font-size"]
   box-sizing: border-box;
   height: 100%;
   min-height: 0;
-  gap: 4px;
-  padding: 6px;
+  gap: 2px;
+  padding: 4px;
   overflow: hidden;
   font-size: 12px;
 }
@@ -36715,8 +36715,8 @@ html[style*="font-size"]
     box-sizing: border-box;
     height: auto;
     min-height: 0;
-    gap: 4px;
-    padding: 6px;
+    gap: 2px;
+    padding: 4px;
     overflow: hidden;
     font-size: 12px;
   }
@@ -36978,6 +36978,11 @@ html[style*="font-size"]
 }
 
 html .rival-duel-history {
+  display: grid;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-history {
   display: grid;
 }
 
