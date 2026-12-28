@@ -2459,26 +2459,32 @@
     {
       "id": "V-257-001",
       "match": { "exact": ["V-257-001"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-258.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "src/ui/rivalDuels.ts",
         "src/ui/rivalDuels.round257.adversarial.test.ts",
-        ".agent/verification/round-257.md"
+        ".agent/verification/round-257.md",
+        ".agent/verification/round-258.md",
+        "src/ui/rivalDuels.round258.verifier.test.ts"
       ],
-      "note": "A forged Ivo quote array can be copied into both the active attempt and persisted result snapshot; semantic validation accepts it and reload exposes the altered contest instead of discarding it."
+      "note": "Round 257 found that a forged Ivo quote array could be copied into both the active attempt and persisted result snapshot. Round 258 independently confirms canonical quote reconstruction rejects the forged record."
     },
     {
       "id": "V-257-002",
       "match": { "exact": ["V-257-002"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-258.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "src/ui/rivalDuels.ts",
         "src/ui/rivalDuels.round257.adversarial.test.ts",
-        ".agent/verification/round-257.md"
+        ".agent/verification/round-257.md",
+        ".agent/verification/round-258.md",
+        "src/ui/rivalDuels.round258.verifier.test.ts"
       ],
-      "note": "A persisted Ivo result can replace its build with the guaranteed-OOM full-model rig while keeping a winning timeline; reload accepts and displays the forged win because the load validator never rechecks the neutral benchmark guard."
+      "note": "Round 257 found that a persisted Ivo result could retain a winning timeline after replacement with the guaranteed-OOM rig. Round 258 independently confirms canonical neutral reconstruction rejects malformed result snapshots."
     }
   ],
   "supersededProbes": [
