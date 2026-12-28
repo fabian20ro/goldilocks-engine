@@ -4597,3 +4597,23 @@ false`, and hit-tests the 44px Info target; screenshots live under
   failure → policy tweak → projected and actual Revenge win, 320/393, 200%
   text, screenshot entry/race/failure/What If, and retained Oren/Sana/Ivo
   suites.
+
+## D-192 — Mara scoring is objective-first and policy previews use the lane engine
+
+- **Retry boundary:** A delivery spends retries sequentially and stops at the
+  first rescue. Clean Run and Zero Tolerance treat the initial error as a
+  failed streak even when retries are selected; the other rules may recover an
+  error, and the exact retry count, attempt count, and delay are persisted.
+- **Truth boundary:** A deadline crossing is recorded as a deadline failure,
+  including when the quality check itself passed. A quality failure on a
+  penalty-indexed job remains a quality cause. Completed, objective-missed,
+  deadline-missed, disqualified, recovered-error count, and risk reason are
+  derived from the same lane simulation used by the setup and What If cards.
+- **Outcome boundary:** A Mara player lane that is incomplete or disqualified
+  cannot win on score alone. Both failed objectives settle as a tie; a valid
+  completed lane beats an invalid rival lane, otherwise completed lanes compare
+  their deterministic score.
+- **Balance boundary:** Levels 1–4 deliberately mix a strict streak gate,
+  rescueable hard jobs, and a deadline where max safety can lose to Mara's
+  faster unstable bracket. Mission Critical retains its locked three-workload
+  sequence. Mara remains isolated from campaign resources and automation.

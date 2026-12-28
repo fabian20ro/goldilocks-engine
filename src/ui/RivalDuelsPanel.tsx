@@ -27,6 +27,7 @@ import {
   persistDuelMemory,
   startDuel,
   duelBuildBenchmark,
+  maraBuildMetrics,
   duelAnalysis,
   duelAttemptFromResult,
   duelDecisivePoint,
@@ -53,7 +54,9 @@ import {
   maraConditions,
   maraPolicyLabel,
   maraRule,
+  simulateMaraLane,
   type MaraPolicy,
+  type MaraWorkloadMetric,
   type MaraVerification,
 } from "./maraDuels";
 import { currentBuildSnapshot } from "../simulation/buildComparison";
@@ -109,6 +112,13 @@ function marginCopy(attempt: NonNullable<DuelMemory["active"]>): string {
     return `${margin >= 0 ? "+" : "−"}${Math.abs(margin).toFixed(0)} score`;
   }
   return `${margin >= 0 ? "+" : "−"}$${Math.abs(margin).toFixed(2)} net margin`;
+}
+
+function maraFailureCopy(
+  failure: NonNullable<DuelAttempt["maraPlayerFailures"]>[number],
+): string {
+  const outcome = failure.recovered ? "recovered" : "unrecovered";
+  return `${outcome} · ${failure.retries} ${failure.retries === 1 ? "retry" : "retries"} · +${failure.retryDelaySeconds.toFixed(1)}s recovery`;
 }
 
 function signedMarginCopy(attempt: DuelAttempt): string {
@@ -306,58 +316,39 @@ function createIvoDraft(state: SimulationState): BuildSnapshot {
   };
 }
 
-function maraPolicyPreview(
-  level: DuelLevel,
-  policy: MaraPolicy,
-  rate: number,
-  reliability: number,
-): { risk: number; eta: number; deadline: number } {
-  const rule = maraRule(level);
-  const verificationSeconds =
-    policy.verification === "strict"
-      ? 2.6
-      : policy.verification === "standard"
-        ? 1.1
-        : 0;
-  const reliabilityBonus =
-    policy.verification === "strict"
-      ? 0.085
-      : policy.verification === "standard"
-        ? 0.04
-        : 0;
-  const eta =
-    rule.jobs * ((60 / Math.max(rate, 0.05)) * 1.08 + verificationSeconds) +
-    policy.retries * rule.jobs * ((60 / Math.max(rate, 0.05)) * 0.08);
-  const risk = Math.max(
-    0,
-    Math.min(
-      100,
-      (1 - reliability - reliabilityBonus - policy.retries * 0.045) * 100 +
-        Math.max(0, eta - rule.deadlineSeconds) * 0.7,
-    ),
-  );
-  return { risk, eta, deadline: rule.deadlineSeconds };
-}
-
 function MaraPolicyEditor({
   level,
   policy,
-  rate,
-  reliability,
+  metrics,
   compact = false,
   onChange,
 }: {
   level: DuelLevel;
   policy: MaraPolicy;
-  rate: number;
-  reliability: number;
+  metrics: readonly MaraWorkloadMetric[];
   compact?: boolean;
   onChange: (policy: MaraPolicy) => void;
 }) {
   const rule = maraRule(level);
-  const preview = maraPolicyPreview(level, policy, rate, reliability);
+  const preview = simulateMaraLane({
+    rule,
+    conditions: maraConditions(level),
+    metrics,
+    policy,
+  });
   const riskLabel =
-    preview.risk < 25 ? "low" : preview.risk < 55 ? "watch" : "high";
+    preview.disqualified || !preview.goalMet
+      ? "critical"
+      : preview.risk < 0.25
+        ? "low"
+        : preview.risk < 0.55
+          ? "watch"
+          : "high";
+  const status = preview.disqualified
+    ? `Blocked · ${preview.riskReason}`
+    : preview.goalMet
+      ? `Ready · ${preview.riskReason}`
+      : `Goal missed · ${preview.riskReason}`;
   return (
     <div
       className={`mara-policy-editor${compact ? " compact" : ""}`}
@@ -411,13 +402,16 @@ function MaraPolicyEditor({
       <div className="mara-risk-readout" data-testid="mara-risk-meter">
         <span>Risk · {riskLabel}</span>
         <i>
-          <b style={{ width: `${Math.min(100, preview.risk)}%` }} />
+          <b style={{ width: `${Math.min(100, preview.risk * 100)}%` }} />
         </i>
         <small>
-          ETA {preview.eta.toFixed(0)}s / {preview.deadline}s deadline ·{" "}
-          {maraPolicyLabel(policy)}
+          ETA {preview.duration.toFixed(0)}s / {rule.deadlineSeconds}s deadline
+          · {status} · {maraPolicyLabel(policy)}
         </small>
       </div>
+      <small className="mara-policy-status" data-testid="mara-policy-status">
+        {status}
+      </small>
     </div>
   );
 }
@@ -1025,14 +1019,18 @@ export function RivalDuelsPanel({
   const rewardCopy = selectedIsCleared
     ? selectedRival === "ivo"
       ? "Already cleared · budget trophy preserved · no campaign spend"
-      : memory.rivalryPoints >= DUEL_TOTAL_REWARDS
-        ? `Already cleared · all 10 trophies claimed · reliability prep capped at +${DUEL_REWARD_CAP * 100}%`
-        : `Already cleared · reliability prep +${prepPercent.toFixed(1)}% · ${memory.rivalryPoints}/10 trophies`
+      : selectedRival === "mara"
+        ? "Already cleared · reliability trophy preserved · no campaign spend"
+        : memory.rivalryPoints >= DUEL_TOTAL_REWARDS
+          ? `Already cleared · all 10 trophies claimed · reliability prep capped at +${DUEL_REWARD_CAP * 100}%`
+          : `Already cleared · reliability prep +${prepPercent.toFixed(1)}% · ${memory.rivalryPoints}/10 trophies`
     : selectedRival === "ivo"
       ? "First clear · budget trophy · independent loaner catalog"
-      : memory.rivalryPoints >= DUEL_TOTAL_REWARDS
-        ? `All 10 trophies claimed · reliability prep capped at +${DUEL_REWARD_CAP * 100}%`
-        : `First clear · +0.5% reliability prep · ${memory.rivalryPoints}/10 trophies`;
+      : selectedRival === "mara"
+        ? "First clear · reliability trophy · failure replay mastery"
+        : memory.rivalryPoints >= DUEL_TOTAL_REWARDS
+          ? `All 10 trophies claimed · reliability prep capped at +${DUEL_REWARD_CAP * 100}%`
+          : `First clear · +0.5% reliability prep · ${memory.rivalryPoints}/10 trophies`;
   const currentBuild =
     selectedBuild?.build ?? selectedBenchmark.benchmark.build;
   const runtimeModule = currentBuild?.slots.find(
@@ -1065,6 +1063,10 @@ export function RivalDuelsPanel({
     whatIfCandidates.find((candidate) => candidate.id === whatIfBuildId) ??
     whatIfCandidates[0] ??
     null;
+  const whatIfMaraMetrics =
+    analysisTarget?.rival === "mara" && whatIfBuild
+      ? maraBuildMetrics(state, whatIfBuild.build, analysisTarget.level)
+      : [];
   const whatIfIvoProjection =
     analysisTarget?.rival === "ivo" && whatIfIvoDraft
       ? ivoBudgetProjection(state, analysisTarget.level, whatIfIvoDraft)
@@ -1161,7 +1163,7 @@ export function RivalDuelsPanel({
 
   return (
     <section
-      className={`rival-duels-panel${ivoEditorMode ? " ivo-editor-mode" : ""}${ivoResultMode ? " ivo-result-mode" : ""}${analysisOpen ? " analysis-open" : ""}${setupOpen ? " setup-open" : ""}`}
+      className={`rival-duels-panel${selectedRival === "mara" ? " mara-mode" : ""}${ivoEditorMode ? " ivo-editor-mode" : ""}${ivoResultMode ? " ivo-result-mode" : ""}${analysisOpen ? " analysis-open" : ""}${setupOpen ? " setup-open" : ""}`}
       data-testid="rival-duels-panel"
     >
       <div className="rival-duels-heading">
@@ -1389,14 +1391,16 @@ export function RivalDuelsPanel({
           <p>
             {activeDefinition.name} · {levelLabel(activeLevel)} ·{" "}
             {finishedAttempt.rival === "mara"
-              ? `${finishedAttempt.maraPlayerCompleted ? "Completed" : "Disqualified"} · ${finishedAttempt.playerSuccesses}/${maraRule(finishedAttempt.level).jobs} deliveries · ${finishedAttempt.maraPlayerFailures?.length ?? 0} failures`
+              ? `${finishedAttempt.maraPlayerCompleted ? "Completed" : "Objective missed"} · ${finishedAttempt.playerSuccesses}/${maraRule(finishedAttempt.level).jobs} deliveries · ${finishedAttempt.maraPlayerFailures?.filter((failure) => !failure.recovered).length ?? 0} failed · ${finishedAttempt.maraPlayerRecoveredFailures ?? 0} recovered`
               : finishedAttempt.rival === "oren"
                 ? `${finishedAttempt.playerSuccesses}/${finishedAttempt.playerAttempts} vs ${finishedAttempt.rivalSuccesses}/${finishedAttempt.rivalAttempts} successful`
                 : `${duelDisplayMetric(finishedAttempt, finishedAttempt.playerMetric)} vs ${duelDisplayMetric(finishedAttempt, finishedAttempt.rivalMetric)} · ${finishedAttempt.playerAttempts} attempts each`}
           </p>
           <small>
-            {marginCopy(finishedAttempt)} · bottleneck:{" "}
-            {finishedAttempt.bottleneck}
+            {marginCopy(finishedAttempt)} ·{" "}
+            {finishedAttempt.rival === "mara"
+              ? `${finishedAttempt.maraPlayerRiskReason ?? "risk unavailable"} · risk ${Math.round((finishedAttempt.maraPlayerRisk ?? 0) * 100)}%`
+              : `bottleneck: ${finishedAttempt.bottleneck}`}
           </small>
           {finishedAttempt.rival === "ivo" && finishedAttempt.rivalBuild ? (
             <details
@@ -1605,7 +1609,7 @@ export function RivalDuelsPanel({
                   </strong>
                   <small>
                     {analysisTarget.maraPlayerFailures![0]!.workloadId} ·{" "}
-                    {analysisTarget.maraPlayerFailures![0]!.retries} retries ·{" "}
+                    {maraFailureCopy(analysisTarget.maraPlayerFailures![0]!)} ·{" "}
                     {analysisTarget.maraPlayerFailures![0]!.verificationSeconds.toFixed(
                       1,
                     )}
@@ -1692,13 +1696,15 @@ export function RivalDuelsPanel({
                   ·{" "}
                   {analysisTarget.maraPlayerCompleted
                     ? "completed"
-                    : "disqualified"}{" "}
+                    : "objective missed"}{" "}
                   · risk{" "}
                   {Math.round((analysisTarget.maraPlayerRisk ?? 0) * 100)}% ·{" "}
-                  {analysisTarget.maraPlayerFailures?.length ?? 0} exact failure
-                  {(analysisTarget.maraPlayerFailures?.length ?? 0) === 1
-                    ? ""
-                    : "s"}
+                  {analysisTarget.maraPlayerFailures?.filter(
+                    (failure) => !failure.recovered,
+                  ).length ?? 0}{" "}
+                  failed · {analysisTarget.maraPlayerRecoveredFailures ?? 0}{" "}
+                  recovered ·{" "}
+                  {analysisTarget.maraPlayerRiskReason ?? "risk unavailable"}
                 </small>
               ) : null}
               <small
@@ -1727,13 +1733,7 @@ export function RivalDuelsPanel({
                 <MaraPolicyEditor
                   level={analysisTarget.level}
                   policy={whatIfMaraPolicy}
-                  rate={
-                    whatIfBuild?.build === analysisTarget.build
-                      ? analysisTarget.playerRate
-                      : (selectedBenchmark.benchmark.metrics
-                          ?.throughputPerMinute ?? analysisTarget.playerRate)
-                  }
-                  reliability={analysisTarget.playerReliability}
+                  metrics={whatIfMaraMetrics}
                   compact
                   onChange={setWhatIfMaraPolicy}
                 />
@@ -1873,11 +1873,10 @@ export function RivalDuelsPanel({
             <MaraPolicyEditor
               level={selectedLevel}
               policy={maraPolicy}
-              rate={
-                selectedBenchmark.benchmark.metrics?.throughputPerMinute ?? 0.05
-              }
-              reliability={
-                selectedBenchmark.benchmark.metrics?.reliability ?? 0
+              metrics={
+                selectedBuild
+                  ? maraBuildMetrics(state, selectedBuild.build, selectedLevel)
+                  : []
               }
               onChange={(next) => {
                 setMaraPolicy(next);

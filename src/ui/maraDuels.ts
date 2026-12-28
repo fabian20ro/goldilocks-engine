@@ -18,9 +18,15 @@ export interface MaraFailureEvent {
   workloadId: string;
   cause: "quality" | "unstable-system" | "deadline" | "disqualified";
   retries: number;
+  /** Number of attempts actually spent on this delivery, including the first. */
+  attempts: number;
+  /** Delay spent on retries that were actually taken. */
+  retryDelaySeconds: number;
   verificationSeconds: number;
   elapsedSeconds: number;
   deadlineSeconds: number;
+  /** The initial quality error was recovered before the delivery settled. */
+  recovered: boolean;
 }
 
 export interface MaraRule {
@@ -53,8 +59,13 @@ export interface MaraLaneResult {
   score: number;
   completed: boolean;
   disqualified: boolean;
+  goalMet: boolean;
+  deadlineMissed: boolean;
   failures: readonly MaraFailureEvent[];
+  recoveredFailures: number;
+  unrecoveredFailures: number;
   risk: number;
+  riskReason: string;
 }
 
 export const MARA_RULES: readonly MaraRule[] = [
@@ -74,7 +85,7 @@ export const MARA_RULES: readonly MaraRule[] = [
     name: "Under Pressure",
     objective: "20 deliveries inside the deadline",
     jobs: 20,
-    deadlineSeconds: 245,
+    deadlineSeconds: 225,
     maxFailures: 2,
     penaltyIndexes: [],
     penaltySeconds: 0,
@@ -85,7 +96,7 @@ export const MARA_RULES: readonly MaraRule[] = [
     name: "Zero Tolerance",
     objective: "One error ends the round",
     jobs: 20,
-    deadlineSeconds: 245,
+    deadlineSeconds: 225,
     maxFailures: 0,
     penaltyIndexes: [],
     penaltySeconds: 0,
@@ -96,7 +107,7 @@ export const MARA_RULES: readonly MaraRule[] = [
     name: "Unstable System",
     objective: "Survive three temporary system penalties",
     jobs: 20,
-    deadlineSeconds: 275,
+    deadlineSeconds: 230,
     maxFailures: 2,
     penaltyIndexes: [4, 10, 16],
     penaltySeconds: 5.5,
@@ -133,7 +144,7 @@ export const MARA_POLICIES: readonly MaraPolicy[] = [
 ] as const;
 
 export function maraRivalPolicy(level: number): MaraPolicy {
-  return level >= 4 ? MARA_POLICIES[2]! : MARA_POLICIES[1]!;
+  return level === 1 || level >= 5 ? MARA_POLICIES[2]! : MARA_POLICIES[1]!;
 }
 
 export function maraRule(level: number): MaraRule {
@@ -144,7 +155,13 @@ export function maraConditions(level: number): readonly DuelJobCondition[] {
   return CONDITION_BASE.map((difficulty, index) => ({
     index,
     difficulty: Number(
-      Math.min(0.98, difficulty + (level - 1) * 0.012).toFixed(3),
+      Math.min(
+        0.999,
+        (level === 1 && index === 9) ||
+          ((level === 2 || level === 4) && index === 19)
+          ? 0.98
+          : difficulty + (level - 1) * 0.012,
+      ).toFixed(3),
     ),
     workloadId:
       level === 5
@@ -235,6 +252,9 @@ export function simulateMaraLane({
   let gross = 0;
   let totalCost = 0;
   let disqualified = false;
+  let deadlineMissed = false;
+  let recoveredFailures = 0;
+  let unrecoveredFailures = 0;
   let risk = 0;
 
   for (let index = 0; index < rule.jobs; index += 1) {
@@ -256,40 +276,47 @@ export function simulateMaraLane({
     const rawSuccess = quality >= condition.difficulty;
     let retries = 0;
     let success = rawSuccess;
-    if (!success && policy.retries > 0) {
-      const rescueQuality = quality + policy.retries * 0.045;
-      success =
-        rescueQuality >= condition.difficulty &&
-        rule.id !== "clean-run" &&
-        rule.id !== "zero-tolerance";
-      retries = success ? policy.retries : policy.retries;
+    const canRecover = rule.id !== "clean-run" && rule.id !== "zero-tolerance";
+    if (!success && canRecover) {
+      for (let retry = 1; retry <= policy.retries; retry += 1) {
+        retries = retry;
+        if (quality + retry * 0.045 >= condition.difficulty) {
+          success = true;
+          break;
+        }
+      }
     }
     attempts += 1;
-    duration +=
-      baseDuration +
-      retries * ((60 / Math.max(workload.rate, 0.05)) * 0.22) +
-      verification.seconds;
+    const retryDelaySeconds = round(
+      retries * (60 / Math.max(workload.rate, 0.05)) * 0.22,
+    );
+    duration += baseDuration + retryDelaySeconds + verification.seconds;
     const deadlineHit = duration > rule.deadlineSeconds;
+    deadlineMissed ||= deadlineHit;
     const delivered = success && !deadlineHit;
-    if (!delivered) {
-      const cause = deadlineHit
-        ? "deadline"
-        : temporaryPenalty > 0
-          ? "unstable-system"
-          : "quality";
+    const recovered = !rawSuccess && delivered;
+    if (!rawSuccess || deadlineHit) {
+      if (!rawSuccess && recovered) recoveredFailures += 1;
+      else unrecoveredFailures += 1;
+      const cause = deadlineHit ? "deadline" : "quality";
       failures.push({
         jobIndex: index,
         workloadId: condition.workloadId ?? "interactive-chat",
         cause,
         retries,
+        attempts: retries + 1,
+        retryDelaySeconds,
         verificationSeconds: verification.seconds,
         elapsedSeconds: round(duration),
         deadlineSeconds: rule.deadlineSeconds,
+        recovered,
       });
-      risk += cause === "deadline" ? 0.24 : 0.18;
+      risk += recovered ? 0.08 : cause === "deadline" ? 0.24 : 0.2;
+    }
+    if (!delivered) {
       if (rule.id === "clean-run" || rule.id === "zero-tolerance") {
         disqualified = true;
-      } else if (deadlineHit || failures.length > rule.maxFailures) {
+      } else if (deadlineHit || unrecoveredFailures > rule.maxFailures) {
         disqualified = true;
       }
     } else {
@@ -298,22 +325,36 @@ export function simulateMaraLane({
       risk = Math.max(0, risk - 0.035);
     }
     totalCost += Math.max(0, workload.cost) * (1 + retries * 0.15);
+    const roundedGross = round(gross);
+    const roundedCost = round(totalCost);
     timeline.push({
       attempt: attempts,
       success: delivered,
       successes,
       elapsedSeconds: round(duration),
-      gross: round(gross),
-      cost: round(totalCost),
-      net: round(gross - totalCost),
+      gross: roundedGross,
+      cost: roundedCost,
+      net: round(roundedGross - roundedCost),
     });
     if (disqualified) break;
   }
-  const completed = !disqualified && successes >= rule.jobs;
+  const completed = !disqualified && !deadlineMissed && successes === rule.jobs;
+  const goalMet = completed;
+  const runwayRisk =
+    completed && duration >= rule.deadlineSeconds * 0.9 ? 0.16 : 0;
   const normalizedRisk = Math.max(
-    0,
-    Math.min(1, risk + (rule.deadlineSeconds - duration < 12 ? 0.16 : 0)),
+    completed ? 0 : disqualified ? 0.88 : 0.72,
+    Math.min(1, risk + runwayRisk),
   );
+  const riskReason = deadlineMissed
+    ? "deadline missed"
+    : disqualified
+      ? `disqualified after ${unrecoveredFailures} unrecovered error${unrecoveredFailures === 1 ? "" : "s"}`
+      : !completed
+        ? `${rule.jobs - successes} ${rule.jobs - successes === 1 ? "delivery" : "deliveries"} missing`
+        : recoveredFailures > 0
+          ? `${recoveredFailures} recovered error${recoveredFailures === 1 ? "" : "s"}`
+          : "clear runway";
   return {
     timeline,
     duration: round(duration),
@@ -325,9 +366,32 @@ export function simulateMaraLane({
     score: maraLaneScore(completed, disqualified, successes, duration),
     completed,
     disqualified,
+    goalMet,
+    deadlineMissed,
     failures,
+    recoveredFailures,
+    unrecoveredFailures,
     risk: round(normalizedRisk),
+    riskReason,
   };
+}
+
+export type MaraOutcome = "won" | "lost" | "tied";
+
+/** Objective-first outcome: an incomplete or disqualified player lane cannot win. */
+export function maraOutcome(
+  player: Pick<MaraLaneResult, "completed" | "disqualified" | "score">,
+  rival: Pick<MaraLaneResult, "completed" | "disqualified" | "score">,
+): MaraOutcome {
+  const playerGoal = player.completed && !player.disqualified;
+  const rivalGoal = rival.completed && !rival.disqualified;
+  if (!playerGoal) return rivalGoal ? "lost" : "tied";
+  if (!rivalGoal) return "won";
+  return Math.abs(player.score - rival.score) < 0.1
+    ? "tied"
+    : player.score > rival.score
+      ? "won"
+      : "lost";
 }
 
 export function maraPolicyLabel(policy: MaraPolicy): string {

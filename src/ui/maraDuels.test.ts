@@ -11,7 +11,12 @@ import {
   startDuel,
   type DuelMemory,
 } from "./rivalDuels";
-import { maraConditions, maraRule } from "./maraDuels";
+import {
+  maraConditions,
+  maraOutcome,
+  maraRule,
+  simulateMaraLane,
+} from "./maraDuels";
 
 function maraMemory(): DuelMemory {
   return createInitialDuelMemory();
@@ -57,6 +62,12 @@ describe("Mara reliability duels", () => {
   it("plays all five progressively unlocked trials to real wins", () => {
     const state = createInitialState(25902);
     let memory = maraMemory();
+    const policies = {
+      1: { retries: 2 as const, verification: "strict" as const },
+      2: { retries: 1 as const, verification: "standard" as const },
+      3: { retries: 1 as const, verification: "standard" as const },
+      4: { retries: 1 as const, verification: "standard" as const },
+    };
     for (const level of [1, 2, 3, 4] as const) {
       const started = startDuel(
         state,
@@ -65,14 +76,14 @@ describe("Mara reliability duels", () => {
         level,
         1000,
         undefined,
-        maraContest(level, {
-          retries: 1,
-          verification: "standard",
-        }),
+        maraContest(level, policies[level]),
       );
       expect(started.error).toBeNull();
       expect(started.memory.active?.maraRuleId).toBe(maraRule(level).id);
-      memory = { ...finishDuel(started.memory, 8001), active: null };
+      expect(started.memory.active?.playerSuccesses).toBe(maraRule(level).jobs);
+      const finished = finishDuel(started.memory, 8001);
+      expect(finished.active?.outcome).toBe("won");
+      memory = { ...finished, active: null };
     }
     expect(memory.wins.mara).toBe(4);
     expect(memory.clearedLevels.mara).toEqual([1, 2, 3, 4]);
@@ -135,7 +146,12 @@ describe("Mara reliability duels", () => {
     );
     expect(projected.error).toBeNull();
     expect(projected.attempt?.playerSuccesses).toBe(20);
-    expect(projected.attempt?.maraPlayerFailures).toHaveLength(0);
+    expect(
+      projected.attempt?.maraPlayerFailures?.filter(
+        (failure) => !failure.recovered,
+      ),
+    ).toHaveLength(0);
+    expect(projected.attempt?.maraPlayerRecoveredFailures).toBeGreaterThan(0);
     expect(projected.attempt?.playerMetric).toBeGreaterThan(
       projected.attempt?.rivalMetric ?? 0,
     );
@@ -184,5 +200,151 @@ describe("Mara reliability duels", () => {
       maraPolicy: { retries: 9, verification: "strict" } as never,
     });
     expect(malformed.error).toBe("The rematch conditions are unavailable.");
+  });
+
+  it("spends only the retries needed and distinguishes streak rules", () => {
+    const metric = {
+      workloadId: "interactive-chat",
+      rate: 7,
+      reliability: 0.9,
+      cost: 0.1,
+    };
+    const pressureConditions = maraConditions(2).map((condition) =>
+      condition.index === 19 ? { ...condition, difficulty: 0.98 } : condition,
+    );
+    const rescued = simulateMaraLane({
+      rule: maraRule(2),
+      conditions: pressureConditions,
+      metrics: [metric],
+      policy: { retries: 2, verification: "standard" },
+    });
+    const recovery = rescued.failures.at(-1);
+    expect(recovery).toMatchObject({
+      jobIndex: 19,
+      retries: 1,
+      attempts: 2,
+      recovered: true,
+    });
+    expect(rescued.completed).toBe(true);
+    expect(rescued.recoveredFailures).toBe(1);
+    expect(recovery?.retryDelaySeconds).toBeGreaterThan(0);
+
+    const streakConditions = maraConditions(1).map((condition) =>
+      condition.index === 0 ? { ...condition, difficulty: 0.99 } : condition,
+    );
+    const clean = simulateMaraLane({
+      rule: maraRule(1),
+      conditions: streakConditions,
+      metrics: [metric],
+      policy: { retries: 2, verification: "strict" },
+    });
+    const zero = simulateMaraLane({
+      rule: maraRule(3),
+      conditions: streakConditions,
+      metrics: [metric],
+      policy: { retries: 2, verification: "strict" },
+    });
+    expect(clean.disqualified).toBe(true);
+    expect(zero.disqualified).toBe(true);
+    expect(clean.failures[0]).toMatchObject({ retries: 0, recovered: false });
+    expect(zero.failures[0]).toMatchObject({ retries: 0, recovered: false });
+  });
+
+  it("keeps quality causes separate from system penalties and never calls a failed goal low risk", () => {
+    const conditions = maraConditions(4).map((condition) =>
+      condition.index === 4 ? { ...condition, difficulty: 0.98 } : condition,
+    );
+    const lane = simulateMaraLane({
+      rule: maraRule(4),
+      conditions,
+      metrics: [
+        {
+          workloadId: "interactive-chat",
+          rate: 7,
+          reliability: 0.9,
+          cost: 0.1,
+        },
+      ],
+      policy: { retries: 0, verification: "off" },
+    });
+    expect(lane.failures[0]).toMatchObject({
+      jobIndex: 4,
+      cause: "quality",
+      recovered: false,
+    });
+    expect(lane.goalMet).toBe(false);
+    expect(lane.risk).toBeGreaterThanOrEqual(0.72);
+    expect(lane.riskReason).not.toBe("clear runway");
+  });
+
+  it("treats an exact deadline as legal and a late delivery as a failed objective", () => {
+    const metrics = [
+      { workloadId: "interactive-chat", rate: 6, reliability: 0.99, cost: 0 },
+    ];
+    const conditions = maraConditions(1).map((condition, index) =>
+      index === 0 ? { ...condition, difficulty: 0.1 } : condition,
+    );
+    const exact = simulateMaraLane({
+      rule: { ...maraRule(1), jobs: 1, deadlineSeconds: 10.1 },
+      conditions,
+      metrics,
+      policy: { retries: 0, verification: "off" },
+    });
+    const late = simulateMaraLane({
+      rule: { ...maraRule(1), jobs: 1, deadlineSeconds: 10.099 },
+      conditions,
+      metrics,
+      policy: { retries: 0, verification: "off" },
+    });
+    expect(exact.duration).toBe(10.1);
+    expect(exact.completed).toBe(true);
+    expect(exact.deadlineMissed).toBe(false);
+    expect(late.completed).toBe(false);
+    expect(late.deadlineMissed).toBe(true);
+    expect(late.failures[0]?.cause).toBe("deadline");
+  });
+
+  it("makes objective validity primary for losses and ties", () => {
+    expect(
+      maraOutcome(
+        { completed: false, disqualified: true, score: 999 },
+        { completed: true, disqualified: false, score: 1 },
+      ),
+    ).toBe("lost");
+    expect(
+      maraOutcome(
+        { completed: false, disqualified: true, score: 999 },
+        { completed: false, disqualified: true, score: 1 },
+      ),
+    ).toBe("tied");
+    expect(
+      maraOutcome(
+        { completed: true, disqualified: false, score: 100 },
+        { completed: true, disqualified: false, score: 100 },
+      ),
+    ).toBe("tied");
+  });
+
+  it("lets the all-safety build lose the unstable deadline", () => {
+    const state = createInitialState(25903);
+    const memory: DuelMemory = {
+      ...maraMemory(),
+      wins: { oren: 0, sana: 0, ivo: 0, mara: 3 },
+      clearedLevels: { oren: [], sana: [], ivo: [], mara: [1, 2, 3] },
+      trophies: { oren: 0, sana: 0, ivo: 0, mara: 3 },
+    };
+    const started = startDuel(
+      state,
+      memory,
+      "mara",
+      4,
+      1000,
+      undefined,
+      maraContest(4, { retries: 2, verification: "strict" }),
+    );
+    expect(started.error).toBeNull();
+    expect(started.memory.active?.maraPlayerDisqualified).toBe(true);
+    expect(started.memory.active?.maraPlayerDeadlineMissed).toBe(true);
+    expect(finishDuel(started.memory, 8001).active?.outcome).toBe("lost");
   });
 });

@@ -25,6 +25,7 @@ import {
   maraConditions,
   maraRule,
   maraRivalPolicy,
+  maraOutcome,
   normalizeMaraPolicy,
   simulateMaraLane,
   type MaraFailureEvent,
@@ -168,7 +169,9 @@ export const DUEL_DEFINITIONS: readonly DuelDefinition[] = [
     objective: "Survive five increasingly strict reliability trials.",
     workloadId: "interactive-chat",
     jobs: 20,
-    rivalRates: [6.1, 5.85, 5.7, 5.55, 3],
+    // The unstable bracket's rival has a faster but less forgiving lane. A
+    // balanced policy can edge it; maxing safety misses the shared deadline.
+    rivalRates: [6.9, 5.85, 5.7, 6.95, 3],
     rivalMargins: [1, 1, 1, 1, 1],
     rivalReliabilities: [0.89, 0.9, 0.91, 0.92, 0.93],
     rivalCosts: [0.09, 0.095, 0.1, 0.105, 0.115],
@@ -280,8 +283,16 @@ export interface DuelAttempt {
   maraRivalCompleted?: boolean;
   maraPlayerDisqualified?: boolean;
   maraRivalDisqualified?: boolean;
+  maraPlayerGoalMet?: boolean;
+  maraRivalGoalMet?: boolean;
+  maraPlayerDeadlineMissed?: boolean;
+  maraRivalDeadlineMissed?: boolean;
   maraPlayerRisk?: number;
   maraRivalRisk?: number;
+  maraPlayerRiskReason?: string;
+  maraRivalRiskReason?: string;
+  maraPlayerRecoveredFailures?: number;
+  maraRivalRecoveredFailures?: number;
   maraPlayerFailures?: readonly MaraFailureEvent[];
   maraRivalFailures?: readonly MaraFailureEvent[];
   maraPlayerMetrics?: readonly MaraWorkloadMetric[];
@@ -629,12 +640,18 @@ function validMaraFailure(value: unknown): value is MaraFailureEvent {
       event.cause === "disqualified") &&
     nonNegativeInteger(event.retries) &&
     event.retries <= 2 &&
+    nonNegativeInteger(event.attempts) &&
+    event.attempts === event.retries + 1 &&
+    finite(event.retryDelaySeconds) &&
+    event.retryDelaySeconds >= 0 &&
     finite(event.verificationSeconds) &&
     event.verificationSeconds >= 0 &&
     finite(event.elapsedSeconds) &&
     event.elapsedSeconds >= 0 &&
     finite(event.deadlineSeconds) &&
-    event.deadlineSeconds > 0
+    event.deadlineSeconds > 0 &&
+    typeof event.recovered === "boolean" &&
+    (!event.recovered || event.cause === "quality")
   );
 }
 
@@ -779,6 +796,15 @@ function sameMaraLane(
     closeEnough(attempt[`${prefix}Cost`], expected.totalCost) &&
     closeEnough(attempt[`${prefix}Metric`], expected.score) &&
     (side === "player"
+      ? attempt.maraPlayerGoalMet === expected.goalMet &&
+        attempt.maraPlayerDeadlineMissed === expected.deadlineMissed &&
+        attempt.maraPlayerRecoveredFailures === expected.recoveredFailures &&
+        attempt.maraPlayerRiskReason === expected.riskReason
+      : attempt.maraRivalGoalMet === expected.goalMet &&
+        attempt.maraRivalDeadlineMissed === expected.deadlineMissed &&
+        attempt.maraRivalRecoveredFailures === expected.recoveredFailures &&
+        attempt.maraRivalRiskReason === expected.riskReason) &&
+    (side === "player"
       ? JSON.stringify(attempt.maraPlayerFailures) ===
         JSON.stringify(expected.failures)
       : JSON.stringify(attempt.maraRivalFailures) ===
@@ -837,12 +863,7 @@ function canonicalMaraAttempt(attempt: DuelAttempt): boolean {
     policy: maraRivalPolicy(attempt.level),
     rival: true,
   });
-  const expectedOutcome: DuelOutcome =
-    Math.abs(playerLane.score - rivalLane.score) < 0.1
-      ? "tied"
-      : playerLane.score > rivalLane.score
-        ? "won"
-        : "lost";
+  const expectedOutcome: DuelOutcome = maraOutcome(playerLane, rivalLane);
   return (
     sameMaraLane(attempt, "player", playerLane) &&
     sameMaraLane(attempt, "rival", rivalLane) &&
@@ -1530,7 +1551,7 @@ function maraWorkloadIds(level: DuelLevel): readonly string[] {
     : ["interactive-chat"];
 }
 
-function maraPlayerMetrics(
+export function maraBuildMetrics(
   state: SimulationState,
   build: BuildSnapshot,
   level: DuelLevel,
@@ -1920,7 +1941,7 @@ function startMaraDuel(
     return { memory, error: "The reliability conditions are unavailable." };
   const projected = duelBuildBenchmark(state, "mara", level, selectedBuild);
   if (!projected.eligible) return { memory, error: projected.reason };
-  const playerMetrics = maraPlayerMetrics(state, selectedBuild, level);
+  const playerMetrics = maraBuildMetrics(state, selectedBuild, level);
   const rivalMetrics = maraRivalMetrics(level);
   const playerLane = simulateMaraLane({
     rule,
@@ -1975,8 +1996,16 @@ function startMaraDuel(
     maraRivalCompleted: rivalLane.completed,
     maraPlayerDisqualified: playerLane.disqualified,
     maraRivalDisqualified: rivalLane.disqualified,
+    maraPlayerGoalMet: playerLane.goalMet,
+    maraRivalGoalMet: rivalLane.goalMet,
+    maraPlayerDeadlineMissed: playerLane.deadlineMissed,
+    maraRivalDeadlineMissed: rivalLane.deadlineMissed,
     maraPlayerRisk: playerLane.risk,
     maraRivalRisk: rivalLane.risk,
+    maraPlayerRiskReason: playerLane.riskReason,
+    maraRivalRiskReason: rivalLane.riskReason,
+    maraPlayerRecoveredFailures: playerLane.recoveredFailures,
+    maraRivalRecoveredFailures: rivalLane.recoveredFailures,
     maraPlayerFailures: playerLane.failures,
     maraRivalFailures: rivalLane.failures,
     maraPlayerMetrics: playerMetrics,
@@ -2295,6 +2324,24 @@ export function duelMargin(attempt: DuelAttempt): number {
 
 function duelOutcomeForAttempt(attempt: DuelAttempt): DuelOutcome {
   if (attempt.outcome !== null) return attempt.outcome;
+  if (
+    attempt.rival === "mara" &&
+    attempt.maraPlayerCompleted !== undefined &&
+    attempt.maraRivalCompleted !== undefined
+  ) {
+    return maraOutcome(
+      {
+        completed: attempt.maraPlayerCompleted,
+        disqualified: attempt.maraPlayerDisqualified ?? false,
+        score: attempt.playerMetric,
+      },
+      {
+        completed: attempt.maraRivalCompleted,
+        disqualified: attempt.maraRivalDisqualified ?? false,
+        score: attempt.rivalMetric,
+      },
+    );
+  }
   const margin = duelMargin(attempt);
   return Math.abs(margin) <
     (attempt.rival === "oren" || attempt.rival === "mara"
@@ -2317,6 +2364,17 @@ function failedAttemptDuration(timeline: readonly DuelTimelinePoint[]): number {
   return round(total);
 }
 
+function maraFailureTime(
+  timeline: readonly DuelTimelinePoint[],
+  failures: readonly MaraFailureEvent[],
+): number {
+  const failed = failedAttemptDuration(timeline);
+  const recoveredRetryDelay = failures
+    .filter((failure) => failure.recovered)
+    .reduce((total, failure) => total + failure.retryDelaySeconds, 0);
+  return round(failed + recoveredRetryDelay);
+}
+
 export function finishDuel(memory: DuelMemory, now = Date.now()): DuelMemory {
   const attempt = memory.active;
   if (!attempt || !validAttempt(attempt) || attempt.outcome !== null)
@@ -2324,15 +2382,7 @@ export function finishDuel(memory: DuelMemory, now = Date.now()): DuelMemory {
   const progress = duelProgress(attempt, now);
   if (!progress.done) return memory;
   const margin = duelMargin(attempt);
-  const outcome: DuelOutcome =
-    Math.abs(margin) <
-    (attempt.rival === "oren" || attempt.rival === "mara"
-      ? 0.1
-      : DUEL_TIE_EPSILON)
-      ? "tied"
-      : margin > 0
-        ? "won"
-        : "lost";
+  const outcome = duelOutcomeForAttempt(attempt);
   const result: DuelResult = {
     rival: attempt.rival,
     level: attempt.level,
@@ -2583,8 +2633,20 @@ export function duelAnalysis(attempt: DuelAttempt): DuelAnalysis {
       attempt.rival === "mara"
         ? (attempt.maraRivalFailures?.length ?? 0)
         : Math.max(0, attempt.rivalAttempts - attempt.rivalSuccesses),
-    playerFailureTime: failedAttemptDuration(attempt.playerTimeline),
-    rivalFailureTime: failedAttemptDuration(attempt.rivalTimeline),
+    playerFailureTime:
+      attempt.rival === "mara"
+        ? maraFailureTime(
+            attempt.playerTimeline,
+            attempt.maraPlayerFailures ?? [],
+          )
+        : failedAttemptDuration(attempt.playerTimeline),
+    rivalFailureTime:
+      attempt.rival === "mara"
+        ? maraFailureTime(
+            attempt.rivalTimeline,
+            attempt.maraRivalFailures ?? [],
+          )
+        : failedAttemptDuration(attempt.rivalTimeline),
     playerGross: attempt.playerGross,
     rivalGross: attempt.rivalGross,
     playerCost: attempt.playerCost,

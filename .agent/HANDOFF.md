@@ -1,8 +1,30 @@
-# Candidate handoff — Round 259 Mara Reliability Duels
+# Candidate handoff — Round 259 Mara Reliability Duels follow-up
 
-Implementation base: `1c43a74375549d17d7f9fa19733255b1cd0916a3`.
+Implementation base: `1802fe47eb0c9990ba1ef88c766ce327c0990b46`.
 Candidate SHA: final commit SHA returned to the Orchestrator after commit.
 Independent Verifier review and publication remain pending.
+
+## Follow-up delta
+
+- Retries now run sequentially and stop on the first rescue. Clean Run and Zero
+  Tolerance keep their explicit no-error streak semantics. Failure events carry
+  actual attempts, retry delay, recovered state, and exact cause.
+- Deadline crossings and incomplete objectives are explicit lane state. Risk
+  cannot report low after a guaranteed loss; What If and setup now use the same
+  simulation engine and show `ETA / deadline · status · reason`.
+- Mara scoring is objective-first: an incomplete/disqualified player lane
+  cannot win on score; both failed objectives tie. Levels vary hard jobs and
+  deadlines so balanced builds matter and max safety can lose the unstable
+  bracket. Mara's opponent remains an independent deterministic lane.
+- Mara What If keeps policy, comparison, and Revenge above the fixed Career nav
+  through a scoped compact layout. The entry reward now says reliability trophy,
+  not campaign prep.
+- Refreshed screenshots:
+  `output/playwright/round-259-reliability-duels/mara-entry-393.png`,
+  `mara-race-393.png`, `mara-failure-replay-393.png`, `mara-what-if-393.png`,
+  `mara-result-393.png`, `mara-breakdown-393.png`,
+  `mara-entry-320-200pct.png`, `mara-breakdown-320-200pct.png`,
+  `mara-replay-320-200pct.png`, `mara-what-if-320-200pct.png`.
 
 ## Implemented behavior summary
 
@@ -16,7 +38,7 @@ Independent Verifier review and publication remain pending.
   history, streaks, and best scores.
 - Persisted locked conditions, policy, workload metrics, risk, completion state,
   and exact failure events. Failure Replay jumps to the failure timestamp and
-  shows job/workload/cause/retries/verification/deadline time. Existing Replay,
+  shows job/workload/cause/retries/attempts/recovery delay/verification/deadline time. Existing Replay,
   Breakdown, What If, and Revenge now preserve Mara's exact sequence and allow
   editable policy projections before a same-opponent revenge race.
 - Added migration defaults for older duel saves, strict malformed Mara-policy
@@ -37,7 +59,8 @@ Independent Verifier review and publication remain pending.
 - Retains accepted D-176–D-190 Oren/Sana/Ivo contracts and legacy save
   migration. Mara uses the existing Career portrait deck and no new navigation.
 - Browser boundary: Mara entry/race/failure/What If screenshots, real 320/393
-  control bounds, stylesheet 200% root text, and retained Rival Duel suites.
+  control bounds and hit-safe analysis actions, stylesheet 200% root text, and
+  retained Rival Duel suites.
 
 ## Verifier findings resolved
 
@@ -52,11 +75,12 @@ Independent Verifier review and publication remain pending.
 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
 ./scripts/run
 npm run typecheck
-npx vitest run --coverage=false src/ui/rivalDuels.test.ts src/ui/maraDuels.test.ts
+npx vitest run --coverage=false src/ui/maraDuels.test.ts src/ui/rivalDuels.test.ts
 npm run test:canonical-unit
 npm run lint
 npx prettier --check src/ui/maraDuels.ts src/ui/maraDuels.test.ts src/ui/rivalDuels.ts src/ui/rivalDuels.test.ts src/ui/RivalDuelsPanel.tsx src/ui/styles.css tests/e2e/round-259-reliability-duels.spec.ts .agent/DECISIONS.md .agent/HANDOFF.md
-PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-259-reliability-duels.spec.ts --reporter=line
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-259-reliability-duels.spec.ts --workers=1 --reporter=line
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-259-reliability-duels.spec.ts --workers=1 --reporter=line
 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-252-rival-duels.spec.ts tests/e2e/round-255-duel-analysis.spec.ts tests/e2e/round-257-budget-duels.spec.ts --reporter=line
 npm run build
 git diff --check
@@ -69,15 +93,18 @@ cleans up its process after each run.
 ## Checks and exact results
 
 - `npm run typecheck` — passed.
-- Focused Mara + retained Duel Vitest — **21 passed**.
-- `npm run test:canonical-unit` — **162 files / 1144 tests passed**.
+- Focused Mara + retained Duel Vitest — **26 passed**.
+- `npm run test:canonical-unit` — not rerun in this focused follow-up; the
+  prior candidate's 162-file / 1144-test result remains historical evidence.
 - `npm run lint` — passed.
+- `npx prettier --check <focused files>` — passed.
 - `npm run build` — passed.
-- Focused Mara browser suite — **2 passed**; screenshots inspected at 393px
-  entry/race/failure replay/What If. Failure replay and What If showed bounded
-  controls and exact quality failure timing.
+- `npm run test:e2e -- tests/e2e/round-259-reliability-duels.spec.ts --workers=1 --reporter=line` — **2 passed** after the follow-up; screenshots
+  inspected at 393px entry/race/failure replay/What If/result/Breakdown and
+  320px with stylesheet text at 200%. Replay, Breakdown, What If, and Revenge
+  controls stayed above the fixed nav with hit-safe bounds.
 - Retained Round-252 Rival Duels + Round-255 analysis + Round-257 Budget Duels
-  browser suites — **25 passed**.
+  browser suites — **25 passed** after the scoped Mara layout change.
 - `git diff --check` — passed.
 - `npm test -- --coverage=false` — attempted but the package script already
   supplies `--coverage`, so Vitest rejected duplicate option values; the
@@ -106,8 +133,8 @@ cleans up its process after each run.
 - Canonical independent verification and publication remain with the
   independent Verifier. WebKit, native accessibility, hosted deployment, and
   full release checks were not run in this Implementer turn.
-- The risk/ETA preview is an estimate; the recorded lane timeline and failure
-  events are authoritative for results and replay.
+- The risk/ETA preview is a direct simulation projection; the recorded lane
+  timeline and failure events remain authoritative for results and replay.
 - Browser screenshots are generated under ignored output paths.
 
 ## Checks not run

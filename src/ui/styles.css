@@ -10815,6 +10815,139 @@ html[style*="font-size"] .build-benchmark-footnote {
   background: #111d2d;
 }
 
+/* Mara What If keeps the editable policy and the revenge action in the same
+ * fixed deck. The compact card already repeats its status in the risk row, so
+ * remove only the duplicate prose; never create a nested scroll surface. */
+.mara-policy-editor.compact {
+  gap: 0.2rem;
+  padding: 0.3rem;
+}
+
+.mara-policy-editor.compact .mara-policy-heading small,
+.mara-policy-editor.compact .mara-policy-status {
+  display: none;
+}
+
+.rival-duel-what-if:has(.mara-policy-editor)
+  > [data-testid="duel-what-if-recommendation"] {
+  display: none;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .mara-policy-editor.compact {
+  gap: 2px;
+  padding: 3px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .mara-policy-editor.compact
+  .mara-policy-heading {
+  min-height: 20px;
+  align-items: center;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .mara-policy-editor.compact
+  .mara-policy-heading
+  .eyebrow {
+  font-size: 8px;
+  line-height: 1;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .mara-policy-editor.compact
+  .mara-policy-heading
+  strong {
+  font-size: 12px;
+  line-height: 1;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .mara-policy-editor.compact
+  .mara-policy-controls {
+  gap: 3px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .mara-policy-editor.compact
+  .mara-policy-controls
+  label {
+  grid-template-columns: 0 minmax(0, 1fr);
+  gap: 0;
+  font-size: 9px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .mara-policy-editor.compact
+  .mara-policy-controls
+  label
+  > span {
+  width: 0;
+  overflow: hidden;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .mara-policy-editor.compact
+  .mara-policy-controls
+  select {
+  min-height: 44px;
+  padding: 2px 4px;
+  font-size: 10px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .mara-policy-editor.compact
+  .mara-risk-readout {
+  gap: 2px;
+  font-size: 9px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .mara-policy-editor.compact
+  .mara-risk-readout
+  > small {
+  height: 12px;
+  min-height: 12px;
+  font-size: 9px;
+  line-height: 1;
+}
+
+@media (max-width: 31rem) {
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .rival-duel-what-if:has(.mara-policy-editor) {
+    gap: 2px;
+    padding: 3px;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .rival-duel-what-if:has(.mara-policy-editor)
+    > [data-testid="duel-what-if-lock"] {
+    display: block;
+    height: 12px;
+    min-height: 12px;
+    overflow: hidden;
+    font-size: 9px;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .rival-duel-what-if:has(.mara-policy-editor)
+    .rival-duel-what-if-comparison {
+    gap: 3px;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .rival-duel-what-if:has(.mara-policy-editor)
+    .rival-duel-what-if-metric {
+    box-sizing: border-box;
+    height: 40px;
+    gap: 0;
+    padding: 2px;
+  }
+}
+
 .mara-policy-heading {
   display: flex;
   align-items: baseline;
@@ -37587,15 +37720,15 @@ html[style*="font-size"]
 
   html .rival-duel-objective {
     box-sizing: border-box;
-    height: 54px;
-    min-height: 54px;
-    padding: 4px;
+    height: 46px;
+    min-height: 46px;
+    padding: 3px;
     overflow: hidden;
   }
 
   html .rival-duel-objective .relationship-portrait {
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
   }
 
   html .rival-duel-objective strong {
@@ -37628,6 +37761,12 @@ html[style*="font-size"]
     padding: 4px 8px;
     font-size: 12px;
     line-height: 1.1;
+  }
+
+  /* Build Lab remains available from the main Career surface; do not leave a
+   * secondary action below the fixed rail in this one-screen duel deck. */
+  html .rival-duels-panel.mara-mode .rival-duel-lab-link {
+    display: none;
   }
 
   html .rival-duel-note,

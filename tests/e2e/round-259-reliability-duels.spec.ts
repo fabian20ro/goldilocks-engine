@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   createInitialState,
   sealSaveRecord,
@@ -64,6 +64,72 @@ async function openDuels(page: Page, width = 393) {
   await page.locator('summary[aria-label="Show Rival duels"]').click();
 }
 
+async function assertDeckBounds(panel: Locator, width: number) {
+  const report = await panel.evaluate((node) => {
+    const nav = document.querySelector(".bottom-nav")?.getBoundingClientRect();
+    const controls = [...node.querySelectorAll("button, select, input")].filter(
+      (item) => {
+        const box = item.getBoundingClientRect();
+        return box.width > 0 && box.height > 0;
+      },
+    );
+    const violations: string[] = [];
+    for (const control of controls) {
+      const box = control.getBoundingClientRect();
+      if (
+        box.left < 0 ||
+        box.right > window.innerWidth ||
+        box.bottom > (nav?.top ?? window.innerHeight)
+      ) {
+        violations.push(
+          `${control.getAttribute("data-testid") || control.tagName}:${box.left},${box.right},${box.bottom}`,
+        );
+      }
+      const center = document.elementFromPoint(
+        (box.left + box.right) / 2,
+        (box.top + box.bottom) / 2,
+      );
+      if (!center || !(control === center || control.contains(center))) {
+        violations.push(
+          `${control.getAttribute("data-testid") || control.tagName}:center-miss`,
+        );
+      }
+      let ancestor = control.parentElement;
+      while (ancestor && ancestor !== node) {
+        const style = getComputedStyle(ancestor);
+        if (
+          style.overflow === "hidden" ||
+          style.overflowY === "hidden" ||
+          style.overflowX === "hidden"
+        ) {
+          const ancestorBox = ancestor.getBoundingClientRect();
+          if (
+            box.left < ancestorBox.left ||
+            box.right > ancestorBox.right ||
+            box.top < ancestorBox.top ||
+            box.bottom > ancestorBox.bottom
+          ) {
+            violations.push(
+              `${control.tagName}:clipped-by-${ancestor.className || ancestor.tagName}`,
+            );
+          }
+        }
+        ancestor = ancestor.parentElement;
+      }
+    }
+    const root = node.getBoundingClientRect();
+    return {
+      violations,
+      root: { left: root.left, right: root.right, bottom: root.bottom },
+      navTop: nav?.top ?? window.innerHeight,
+    };
+  });
+  expect(report.root.left).toBeGreaterThanOrEqual(0);
+  expect(report.root.right).toBeLessThanOrEqual(width);
+  expect(report.violations).toEqual([]);
+  expect(report.navTop).toBeGreaterThan(0);
+}
+
 test("Mara exposes tactical setup and a two-sided reliability race", async ({
   page,
 }) => {
@@ -118,11 +184,12 @@ test("Mara exposes tactical setup and a two-sided reliability race", async ({
     path: "output/playwright/round-259-reliability-duels/mara-failure-replay-393.png",
   });
   await panel.getByTestId("duel-analysis-tab-whatif").click();
-  await panel.getByTestId("mara-verification").last().selectOption("standard");
-  await panel.getByTestId("mara-retries").last().selectOption("1");
+  await panel.getByTestId("mara-verification").last().selectOption("strict");
+  await panel.getByTestId("mara-retries").last().selectOption("2");
   await expect(panel.getByTestId("duel-what-if-comparison")).toContainText(
     "Projected won",
   );
+  await assertDeckBounds(panel, 393);
   await test.info().attach("mara-what-if-393", {
     body: await page.screenshot(),
     contentType: "image/png",
@@ -136,6 +203,57 @@ test("Mara exposes tactical setup and a two-sided reliability race", async ({
   await expect(panel.getByTestId("duel-result")).toHaveClass(/won/, {
     timeout: 3000,
   });
+  await page.screenshot({
+    path: "output/playwright/round-259-reliability-duels/mara-result-393.png",
+  });
+  await panel.getByTestId("duel-analyze").click();
+  await panel.getByTestId("duel-analysis-tab-breakdown").click();
+  await expect(panel.getByTestId("duel-breakdown")).toBeVisible();
+  await assertDeckBounds(panel, 393);
+  await page.screenshot({
+    path: "output/playwright/round-259-reliability-duels/mara-breakdown-393.png",
+  });
+  await page.setViewportSize({ width: 320, height: 742 });
+  await page.evaluate(() => {
+    document.documentElement.dataset.textScale = "large";
+    document.documentElement.style.fontSize = "32px";
+  });
+  await expect(panel.getByTestId("duel-breakdown")).toBeVisible();
+  await assertDeckBounds(panel, 320);
+  await page.screenshot({
+    path: "output/playwright/round-259-reliability-duels/mara-breakdown-320-200pct.png",
+  });
+  await panel.getByTestId("duel-analysis-tab-replay").click();
+  await expect(panel.getByTestId("duel-replay")).toBeVisible();
+  await page.screenshot({
+    path: "output/playwright/round-259-reliability-duels/mara-replay-320-200pct.png",
+  });
+  await assertDeckBounds(panel, 320);
+  await panel.getByTestId("duel-analysis-tab-whatif").click();
+  await expect(panel.getByTestId("duel-what-if")).toBeVisible();
+  await page.screenshot({
+    path: "output/playwright/round-259-reliability-duels/mara-what-if-320-200pct.png",
+  });
+  await assertDeckBounds(panel, 320);
+  const analysisBounds = await panel.evaluate((node) => {
+    const root = node.getBoundingClientRect();
+    return {
+      root: { left: root.left, right: root.right, bottom: root.bottom },
+      controls: [...node.querySelectorAll("button, select, input")].map(
+        (item) => {
+          const box = item.getBoundingClientRect();
+          return { left: box.left, right: box.right, bottom: box.bottom };
+        },
+      ),
+    };
+  });
+  expect(analysisBounds.root.left).toBeGreaterThanOrEqual(0);
+  expect(analysisBounds.root.right).toBeLessThanOrEqual(320);
+  expect(
+    analysisBounds.controls.every(
+      (item) => item.left >= 0 && item.right <= 320 && item.bottom <= 742,
+    ),
+  ).toBe(true);
 });
 
 test("Mara policy controls remain reachable at 320px and reload saves the result", async ({
@@ -147,6 +265,10 @@ test("Mara policy controls remain reachable at 320px and reload saves the result
   await panel.getByTestId("duel-rival-mara").click();
   await expect(panel.getByTestId("mara-retries")).toBeVisible();
   await expect(panel.getByTestId("mara-verification")).toBeVisible();
+  await assertDeckBounds(panel, 320);
+  await page.screenshot({
+    path: "output/playwright/round-259-reliability-duels/mara-entry-320-200pct.png",
+  });
   const bounds = await panel.evaluate((node) => {
     const root = node.getBoundingClientRect();
     return {
