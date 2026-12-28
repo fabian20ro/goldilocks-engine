@@ -10867,11 +10867,13 @@ html[style*="font-size"] .build-benchmark-footnote {
   color: #e8b44e;
   font-family: "SFMono-Regular", Consolas, monospace;
   font-size: 0.58rem;
+  line-height: 1.1;
 }
 
 .ivo-budget-net strong {
   flex: 0 0 auto;
   font-size: 0.68rem;
+  line-height: 1;
 }
 
 .ivo-budget-net small {
@@ -36986,6 +36988,12 @@ html[style*="font-size"]
   box-sizing: border-box;
   height: 18px;
   overflow: hidden;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .ivo-budget-net.blocked
+  small {
+  display: none;
 }
 
 :is(html[data-text-scale="large"], html[style*="font-size"])

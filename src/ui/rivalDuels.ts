@@ -18,6 +18,7 @@ import {
 } from "../simulation/catalog";
 import type { BuildSnapshot, SimulationState } from "../simulation/types";
 import { isBuildSnapshotShapeValid } from "../simulation/performanceHistory";
+import { createInitialState } from "../simulation/engine";
 
 export type DuelRivalId = "oren" | "sana" | "ivo";
 export type DuelLevel = 1 | 2 | 3 | 4 | 5;
@@ -619,8 +620,153 @@ function timelineMatchesTotals(
   );
 }
 
+let ivoCanonicalState: SimulationState | null = null;
+const validAttemptCache = new WeakMap<
+  object,
+  { fingerprint: string; valid: boolean }
+>();
+
+function canonicalIvoState(): SimulationState {
+  ivoCanonicalState ??= createInitialState(IVO_NEUTRAL_RNG_STATE);
+  return ivoCanonicalState;
+}
+
+function closeEnough(left: number, right: number): boolean {
+  return Math.abs(left - right) < 0.0001;
+}
+
+function sameBuildSnapshot(left: BuildSnapshot, right: BuildSnapshot): boolean {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
+function sameTimeline(
+  saved: readonly DuelTimelinePoint[],
+  expected: readonly DuelTimelinePoint[],
+): boolean {
+  return (
+    saved.length === expected.length &&
+    saved.every((point, index) => {
+      const expectedPoint = expected[index];
+      return (
+        expectedPoint !== undefined &&
+        point.attempt === expectedPoint.attempt &&
+        point.success === expectedPoint.success &&
+        point.successes === expectedPoint.successes &&
+        closeEnough(point.elapsedSeconds, expectedPoint.elapsedSeconds) &&
+        closeEnough(point.gross, expectedPoint.gross) &&
+        closeEnough(point.cost, expectedPoint.cost) &&
+        closeEnough(point.net, expectedPoint.net)
+      );
+    })
+  );
+}
+
+function attemptFingerprint(value: object): string | null {
+  try {
+    const fingerprint = JSON.stringify(value);
+    return typeof fingerprint === "string" ? fingerprint : null;
+  } catch {
+    return null;
+  }
+}
+
+function sameIvoLane(
+  attempt: DuelAttempt,
+  side: "player" | "rival",
+  expected: ReturnType<typeof simulateIvoLane>,
+): boolean {
+  const prefix = side === "player" ? "player" : "rival";
+  const timeline = attempt[`${prefix}Timeline`];
+  return (
+    sameTimeline(timeline, expected.timeline) &&
+    closeEnough(attempt[`${prefix}Duration`], expected.duration) &&
+    attempt[`${prefix}Attempts`] === expected.attempts &&
+    attempt[`${prefix}Successes`] === expected.successes &&
+    closeEnough(attempt[`${prefix}Gross`], expected.gross) &&
+    closeEnough(attempt[`${prefix}Cost`], expected.totalCost) &&
+    closeEnough(attempt[`${prefix}Metric`], expected.net) &&
+    closeEnough(attempt[`${prefix}Rate`], expected.rate) &&
+    closeEnough(attempt[`${prefix}Reliability`], expected.reliability)
+  );
+}
+
+function canonicalIvoAttempt(attempt: DuelAttempt): boolean {
+  if (
+    attempt.rival !== "ivo" ||
+    !levels.includes(attempt.level) ||
+    !validBuild(attempt.build) ||
+    !validBuild(attempt.rivalBuild)
+  )
+    return false;
+  const conditions = ivoConditions(attempt.level);
+  const quotes = ivoQuotes(conditions);
+  if (
+    JSON.stringify(attempt.conditions) !== JSON.stringify(conditions) ||
+    JSON.stringify(attempt.quotes) !== JSON.stringify(quotes) ||
+    !closeEnough(attempt.quote, quotes[0] ?? 0)
+  )
+    return false;
+  const canonicalRivalBuild = ivoRivalBuild(attempt.build, attempt.level);
+  if (!sameBuildSnapshot(attempt.rivalBuild, canonicalRivalBuild)) return false;
+
+  const state = canonicalIvoState();
+  const playerProjection = ivoBudgetProjection(
+    state,
+    attempt.level,
+    attempt.build,
+  );
+  const rivalProjection = ivoBudgetProjection(
+    state,
+    attempt.level,
+    attempt.rivalBuild,
+  );
+  if (!playerProjection.eligible || !rivalProjection.eligible) return false;
+
+  const playerLane = simulateIvoLane({
+    state,
+    build: attempt.build,
+    conditions,
+    quotes,
+    prepBonus: 0,
+    rival: false,
+  });
+  const rivalLane = simulateIvoLane({
+    state,
+    build: attempt.rivalBuild,
+    conditions,
+    quotes,
+    prepBonus: 0,
+    rival: true,
+  });
+  if (
+    attempt.budget !== playerProjection.rule.budget ||
+    attempt.constraintKind !== playerProjection.rule.kind ||
+    !closeEnough(attempt.playerSpend ?? Number.NaN, playerProjection.spend) ||
+    !closeEnough(attempt.rivalSpend ?? Number.NaN, rivalProjection.spend) ||
+    !sameIvoLane(attempt, "player", playerLane) ||
+    !sameIvoLane(attempt, "rival", rivalLane) ||
+    attempt.bottleneck !== playerLane.bottleneck
+  )
+    return false;
+  if (attempt.outcome !== null) {
+    const margin = attempt.playerMetric - attempt.rivalMetric;
+    const expectedOutcome =
+      Math.abs(margin) < DUEL_TIE_EPSILON
+        ? "tied"
+        : margin > 0
+          ? "won"
+          : "lost";
+    if (attempt.outcome !== expectedOutcome) return false;
+  }
+  return true;
+}
+
 function validAttempt(value: unknown): value is DuelAttempt {
   if (typeof value !== "object" || value === null) return false;
+  const fingerprint = attemptFingerprint(value);
+  if (fingerprint === null) return false;
+  const cached = validAttemptCache.get(value);
+  if (cached?.fingerprint === fingerprint) return cached.valid;
   const attempt = value as DuelAttempt;
   const safeLevel = levels.includes(attempt.level) ? attempt.level : 1;
   const ivoRule = ivoBudgetRule(safeLevel);
@@ -674,7 +820,7 @@ function validAttempt(value: unknown): value is DuelAttempt {
       (attempt.level !== 5 ||
         new Set(attempt.conditions.map((condition) => condition.workloadId))
           .size === ivoRule.workloads.length));
-  return (
+  const valid =
     (attempt.rival === "oren" ||
       attempt.rival === "sana" ||
       attempt.rival === "ivo") &&
@@ -756,8 +902,10 @@ function validAttempt(value: unknown): value is DuelAttempt {
         ) < 0.0001 &&
         attempt.playerAttempts === DUEL_JOB_COUNT &&
         attempt.rivalAttempts === DUEL_JOB_COUNT) &&
-    ivoMetadataValid
-  );
+    ivoMetadataValid &&
+    (attempt.rival !== "ivo" || canonicalIvoAttempt(attempt));
+  validAttemptCache.set(value, { fingerprint, valid });
+  return valid;
 }
 
 function resultMatchesAttempt(
@@ -1894,6 +2042,18 @@ export function duelReplayPoint(
   attempt: DuelAttempt,
   ratio: number,
 ): DuelReplayPoint {
+  if (!validAttempt(attempt)) {
+    return {
+      elapsedSeconds: 0,
+      player: 0,
+      rival: 0,
+      playerAttempts: 0,
+      rivalAttempts: 0,
+      playerSuccesses: 0,
+      rivalSuccesses: 0,
+      leader: "tie",
+    };
+  }
   const safeRatio = Math.max(
     0,
     Math.min(1, Number.isFinite(ratio) ? ratio : 0),

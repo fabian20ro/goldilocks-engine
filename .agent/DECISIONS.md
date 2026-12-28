@@ -4538,3 +4538,30 @@ false`, and hit-tests the 44px Info target; screenshots live under
   text, reduced motion, reload, stale recovery, level boundaries, expanded
   slot paging, and loss → tune → Revenge → settled WIN. Retained Round-252,
   Round-255, and Career hierarchy geometry suites remain green.
+
+## D-190 — Ivo persistence replays canonical locked contest and lanes
+
+- **Persistence boundary:** An Ivo attempt is valid only when its locked
+  conditions, per-round quotes, workload IDs, rival build, budgets, constraint,
+  and both player/rival lanes match a fresh reconstruction from the neutral
+  initial state. Load, replay, result recovery, finish, and rematch start use
+  the same validator. Forged quotes/conditions/builds, OOM or capacity failures,
+  constraint violations, timeline mutations, and inconsistent outcomes fail
+  closed; valid settled saves remain available.
+- **Mutation boundary:** The validator may cache a result only alongside the
+  attempt's serialized fingerprint. Mutating an object after a valid check
+  therefore forces fresh validation instead of reviving a stale result.
+- **Isolation boundary:** Canonical reconstruction uses only `ivoConditions`,
+  `ivoQuotes`, `ivoRivalBuild`, and `simulateIvoLane` with the neutral loaner
+  state. Campaign money, tier, specialization, challenge points, prep, unlocks,
+  and RNG cannot influence a loaded/replayed Ivo contest.
+- **Dense-editor boundary:** At 320px with stylesheet text at 200%, the blocked
+  score remains fully visible, the expansion action uses the compact `+3 · $45`
+  label, and memory failure uses `OOM risk · safer rig`; the full reason remains
+  available in the control title and normal-size copy is unchanged.
+- **Evidence boundary:** `rivalDuels.round258.adversarial.test.ts` proves valid
+  save/load/replay, forged lane rejection, and locked quote/condition rejection.
+  Focused Vitest (27), typecheck, lint, formatting, Round-257 browser (10),
+  Round-255 browser (3), and Round-252/Career browser (14) passed. Canonical
+  `./scripts/verify --profile=development` remains deferred to the independent
+  Verifier.

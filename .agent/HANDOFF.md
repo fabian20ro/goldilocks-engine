@@ -1,3 +1,108 @@
+# Candidate handoff — Round 258 Ivo persistence and editor legibility repair
+
+Implementation base: `1a7c6ec5342ecf3b671dbe8d8e041d0ad80d1665`.
+Candidate SHA: final commit SHA returned to the Orchestrator after commit.
+Independent Verifier review and publication remain pending.
+
+## Implemented behavior summary
+
+- Ivo persistence is now canonical at every boundary. Load, direct replay,
+  finish/result recovery, and rematch start revalidate the fixed neutral
+  conditions, per-round quotes, workload IDs, rival build, budgets, and both
+  actual player/rival simulation lanes. A forged quote, condition, build, OOM,
+  capacity, constraint, timeline, or outcome is rejected; a valid settled save
+  remains browseable and replayable.
+- Canonical Ivo simulation uses the neutral initial state and the same locked
+  quotes/conditions/rival-build constructors as a fresh contest. No campaign
+  tier, specialization, challenge points, prep, money, unlock, or RNG state can
+  alter a loaded or replayed Ivo result.
+- The 320px / stylesheet-200% editor keeps the blocked score fully visible,
+  shows the expansion action as `+3 · $45`, and uses compact `OOM risk · safer
+rig` feedback while retaining the full reason in the control title.
+
+## Plan requirements covered
+
+- V-257-001: forged Ivo quote/condition state cannot survive reload or replay.
+- V-257-002: a persisted Ivo OOM or otherwise illegal build cannot retain a
+  forged win; the neutral legal save path remains available.
+- Ivo Budget Duels fixed-condition, fixed-quote, independent-lane, persistence,
+  recovery, and bounded portrait-editor requirements remain covered without
+  changing accepted Oren/Sana behavior.
+
+## Verifier findings resolved
+
+- V-257-001 — exact canonical condition/quote and replay-lane validation on
+  load, direct replay, result recovery, and rematch start.
+- V-257-002 — canonical neutral projection rejects OOM/capacity/constraint
+  violations for both lanes before a persisted or rematched attempt can score.
+- 320px / 200% editor text crop — compact scoped labels preserve readable
+  score, expansion price, and failure guidance inside the fixed deck.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run typecheck
+npx vitest run --coverage=false src/ui/rivalDuels.test.ts src/ui/rivalDuels.round255.adversarial.test.ts src/ui/rivalDuels.round257.adversarial.test.ts src/ui/rivalDuels.round258.adversarial.test.ts
+npm run lint -- --no-warn-ignored
+npx prettier --check src/ui/rivalDuels.ts src/ui/RivalDuelsPanel.tsx src/ui/styles.css src/ui/rivalDuels.round258.adversarial.test.ts tests/e2e/round-257-budget-duels.spec.ts .agent/DECISIONS.md .agent/HANDOFF.md
+E2E_PORT=5792 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-257-budget-duels.spec.ts --workers=1 --reporter=line
+E2E_PORT=5790 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-255-duel-analysis.spec.ts --workers=1 --reporter=line
+E2E_PORT=5791 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-252-rival-duels.spec.ts tests/e2e/career-hierarchy.spec.ts --workers=1 --reporter=line
+git diff --check
+```
+
+## Checks and exact results
+
+- `npm run typecheck` — passed.
+- Focused Vitest — **27 passed** across four Ivo/duel files.
+- `npm run lint -- --no-warn-ignored` — passed.
+- Prettier check and `git diff --check` — passed.
+- Round-257 Budget Duels browser suite — **10 passed** on the final
+  fingerprinted validator build (E2E_PORT=5792).
+- Retained Round-255 analysis suite — **3 passed**.
+- Retained Round-252 Rival Duels + Career hierarchy suites — **14 passed**.
+- Screenshot inspection: `output/playwright/round-257-budget-duels/editor-320-200pct.png`
+  shows the complete blocked score, `+3 · $45`, and compact OOM guidance.
+- `./scripts/verify --profile=development` — intentionally deferred to the
+  independent Verifier; no canonical gate was run in this follow-up.
+
+## Important architectural decisions
+
+- A canonical Ivo attempt is validated by reconstructing both real lanes from
+  the neutral initial state and exact contest locks, then comparing timeline
+  and aggregate metrics with the persisted snapshot. The same validator is
+  shared by load/replay and start/rematch paths.
+- The validator caches only an object plus its serialized fingerprint, so an
+  in-memory mutation cannot reuse a stale validity result. It never mutates a
+  save or changes the campaign simulation. Invalid records fail closed to an
+  empty active round/result history.
+- Blocked editor copy is scoped to the dense large-text view. Full reasons stay
+  available through the title/Info affordance, and normal-size constraint text
+  is unchanged.
+
+## Known limitations and risks
+
+- Canonical release verification and publication remain with the independent
+  Verifier. WebKit, native accessibility, hosted deployment, and full release
+  checks were not run in this Implementer turn.
+- Browser screenshots are generated under ignored output paths.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` — intentionally deferred to the
+  independent Verifier per the Orchestrator request.
+- WebKit, native accessibility, hosted deployment, and full release checks —
+  not run in this Implementer turn.
+
+## Exact candidate handoff
+
+- Candidate SHA: final commit SHA returned separately after commit.
+- Worktree must be clean after commit; parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Candidate handoff — Round 257 Ivo Budget Duels fixed-deck follow-up
 
 Implementation base: `b108c2c71ba9bc35db2414e81135031311703be7`.

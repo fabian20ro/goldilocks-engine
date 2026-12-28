@@ -301,6 +301,11 @@ function IvoBudgetEditor({
     projection.rule.kind,
     projection.rule.budget,
   );
+  const constraintDisplay = projection.eligible
+    ? "Ready · parts are temporary"
+    : projection.reason.startsWith("Memory/OOM")
+      ? "OOM risk · safer rig"
+      : projection.reason;
   const updateSlot = (slotId: string, moduleId: string) => {
     onChange({
       ...draft,
@@ -388,7 +393,10 @@ function IvoBudgetEditor({
         </span>
         <span>{projection.processingModules} processing</span>
       </div>
-      <div className="ivo-budget-net" data-testid="ivo-budget-net">
+      <div
+        className={`ivo-budget-net${projection.eligible ? "" : " blocked"}`}
+        data-testid="ivo-budget-net"
+      >
         <strong>
           {projection.eligible
             ? `${projection.estimatedNet >= 0 ? "+" : "−"}$${Math.abs(projection.estimatedNet).toFixed(2)} net / 20`
@@ -533,13 +541,23 @@ function IvoBudgetEditor({
             type="button"
             className="secondary-action"
             onClick={toggleExpansion}
+            aria-label={
+              draft.activeExpansionId
+                ? "Remove three temporary loaner slots"
+                : "Add three temporary loaner slots for $45"
+            }
+            title={
+              draft.activeExpansionId
+                ? "Remove three temporary loaner slots"
+                : "Add three temporary loaner slots · $45"
+            }
             data-testid="ivo-budget-expansion"
           >
             {compact
               ? "EXP"
               : draft.activeExpansionId
                 ? "−3 SLOTS"
-                : "+3 SLOTS · $45"}
+                : "+3 · $45"}
           </button>
           <button
             type="button"
@@ -555,11 +573,10 @@ function IvoBudgetEditor({
         className={
           projection.eligible ? "ivo-budget-valid" : "ivo-budget-invalid"
         }
+        title={projection.reason}
         data-testid="ivo-budget-constraint"
       >
-        {projection.eligible
-          ? "Ready · parts are temporary"
-          : projection.reason}
+        {constraintDisplay}
       </small>
     </div>
   );
