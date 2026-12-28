@@ -4565,3 +4565,35 @@ false`, and hit-tests the 44px Info target; screenshots live under
   Round-255 browser (3), and Round-252/Career browser (14) passed. Canonical
   `./scripts/verify --profile=development` remains deferred to the independent
   Verifier.
+
+## D-191 — Mara reliability duels use policy, deadline, and exact failure replay
+
+- **Protocol boundary:** Mara is a fourth independent Career Rival Duel with
+  five fixed rules: Clean Run (10 consecutive error-free deliveries), Under
+  Pressure (20 deliveries inside a deadline), Zero Tolerance (one error ends
+  the round), Unstable System (temporary penalties at locked jobs), and Mission
+  Critical (mixed workloads with strict deadlines). Conditions and Mara's
+  opponent lane are deterministic and stored with every attempt.
+- **Policy boundary:** Before a race the player selects 0–2 retries and off,
+  standard, or strict verification. Verification raises reliability and costs
+  time; retries add recovery time and cost. The UI previews risk, ETA, and
+  deadline together, so maxing one value is not a universally dominant path.
+  The player policy never changes campaign resources, automation, or live
+  simulation state.
+- **Failure boundary:** The attempt persists the exact player/rival policy,
+  workload metrics, risk, completion/disqualification state, and failure
+  events. Each event names the job, workload, cause, retry count, verification
+  seconds, elapsed time, and deadline. Replay can jump to that timestamp;
+  Breakdown and What If use the same locked sequence, and What If can edit
+  Mara policy before Revenge starts the same opponent/conditions.
+- **Progression boundary:** Mara trophies and W/L/T history use the existing
+  bounded duel ledger. First-clear trophies are idempotent and do not mint
+  Oren/Sana campaign reliability-prep points. Older duel saves migrate with a
+  zeroed Mara record; malformed Mara attempts fail closed.
+- **Deck/evidence boundary:** Mara uses Mara's existing portrait in the
+  Rival Duels deck, compact selectors, an Info/detail path, two animated lanes,
+  failure replay, and the existing Replay/Breakdown/What If surfaces. Focused
+  unit and pinned Playwright checks cover all five wins, malformed policy,
+  failure → policy tweak → projected and actual Revenge win, 320/393, 200%
+  text, screenshot entry/race/failure/What If, and retained Oren/Sana/Ivo
+  suites.

@@ -25,11 +25,12 @@ import {
 function clearedMemory(): DuelMemory {
   return {
     ...createInitialDuelMemory(),
-    wins: { oren: 5, sana: 5, ivo: 0 },
+    wins: { oren: 5, sana: 5, ivo: 0, mara: 0 },
     clearedLevels: {
       oren: [1, 2, 3, 4, 5],
       sana: [1, 2, 3, 4, 5],
       ivo: [],
+      mara: [],
     },
   };
 }
@@ -281,6 +282,13 @@ describe("rival duels", () => {
           currentStreak: 0,
           bestWinMargin: null,
         },
+        mara: {
+          wins: 0,
+          losses: 0,
+          ties: 0,
+          currentStreak: 0,
+          bestWinMargin: null,
+        },
       };
       stored.set("goldilocks-rival-duels-v1", JSON.stringify(memory));
       const loaded = loadDuelMemory();
@@ -370,9 +378,9 @@ describe("rival duels", () => {
     const starter = currentBuildSnapshot(state);
     const unlocked: DuelMemory = {
       ...createInitialDuelMemory(),
-      wins: { oren: 0, sana: 0, ivo: 4 },
-      clearedLevels: { oren: [], sana: [], ivo: [1, 2, 3, 4] },
-      trophies: { oren: 0, sana: 0, ivo: 4 },
+      wins: { oren: 0, sana: 0, ivo: 4, mara: 0 },
+      clearedLevels: { oren: [], sana: [], ivo: [1, 2, 3, 4], mara: [] },
+      trophies: { oren: 0, sana: 0, ivo: 4, mara: 0 },
     };
     const intro = startDuel(state, unlocked, "ivo", 1, 1000, starter);
     expect(intro.error).toBeNull();
@@ -406,9 +414,9 @@ describe("rival duels", () => {
       state,
       {
         ...createInitialDuelMemory(),
-        wins: { oren: 0, sana: 0, ivo: 4 },
-        clearedLevels: { oren: [], sana: [], ivo: [1, 2, 3, 4] },
-        trophies: { oren: 0, sana: 0, ivo: 4 },
+        wins: { oren: 0, sana: 0, ivo: 4, mara: 0 },
+        clearedLevels: { oren: [], sana: [], ivo: [1, 2, 3, 4], mara: [] },
+        trophies: { oren: 0, sana: 0, ivo: 4, mara: 0 },
       },
       "ivo",
       5,
@@ -809,9 +817,15 @@ describe("rival duels", () => {
         oren: [1, 2],
         sana: [1],
         ivo: [],
+        mara: [],
       });
-      expect(normalized.wins).toEqual({ oren: 2, sana: 1, ivo: 0 });
-      expect(normalized.trophies).toEqual({ oren: 2, sana: 1, ivo: 0 });
+      expect(normalized.wins).toEqual({ oren: 2, sana: 1, ivo: 0, mara: 0 });
+      expect(normalized.trophies).toEqual({
+        oren: 2,
+        sana: 1,
+        ivo: 0,
+        mara: 0,
+      });
       expect(normalized.rivalryPoints).toBe(3);
 
       storage.setItem(

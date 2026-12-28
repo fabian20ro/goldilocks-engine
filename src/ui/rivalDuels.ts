@@ -19,8 +19,21 @@ import {
 import type { BuildSnapshot, SimulationState } from "../simulation/types";
 import { isBuildSnapshotShapeValid } from "../simulation/performanceHistory";
 import { createInitialState } from "../simulation/engine";
+import {
+  MARA_POLICIES,
+  MARA_RULES,
+  maraConditions,
+  maraRule,
+  maraRivalPolicy,
+  normalizeMaraPolicy,
+  simulateMaraLane,
+  type MaraFailureEvent,
+  type MaraPolicy,
+  type MaraRuleId,
+  type MaraWorkloadMetric,
+} from "./maraDuels";
 
-export type DuelRivalId = "oren" | "sana" | "ivo";
+export type DuelRivalId = "oren" | "sana" | "ivo" | "mara";
 export type DuelLevel = 1 | 2 | 3 | 4 | 5;
 export type DuelOutcome = "won" | "lost" | "tied";
 export type IvoBudgetConstraintKind =
@@ -57,6 +70,7 @@ export interface DuelDefinition {
   unlockWins: number;
   reward: string;
   budgetRules?: readonly IvoBudgetRule[];
+  maraRules?: readonly string[];
 }
 
 export const DUEL_DEFINITIONS: readonly DuelDefinition[] = [
@@ -147,6 +161,22 @@ export const DUEL_DEFINITIONS: readonly DuelDefinition[] = [
       },
     ],
   },
+  {
+    id: "mara",
+    name: "Mara",
+    role: "reliability rival",
+    objective: "Survive five increasingly strict reliability trials.",
+    workloadId: "interactive-chat",
+    jobs: 20,
+    rivalRates: [6.1, 5.85, 5.7, 5.55, 3],
+    rivalMargins: [1, 1, 1, 1, 1],
+    rivalReliabilities: [0.89, 0.9, 0.91, 0.92, 0.93],
+    rivalCosts: [0.09, 0.095, 0.1, 0.105, 0.115],
+    failureDelaySeconds: [2.4, 2.4, 2.6, 2.8, 3],
+    unlockWins: 0,
+    reward: "Reliability trophy · failure replay mastery",
+    maraRules: MARA_RULES.map((rule) => rule.id),
+  },
 ] as const;
 
 export const DUEL_STORAGE_KEY = "goldilocks-rival-duels-v1";
@@ -161,7 +191,7 @@ export const DUEL_TOTAL_REWARDS = 10;
 // RNG through unrelated jobs.
 const IVO_NEUTRAL_RNG_STATE = 257_257;
 
-const rivalIds: readonly DuelRivalId[] = ["oren", "sana", "ivo"];
+const rivalIds: readonly DuelRivalId[] = ["oren", "sana", "ivo", "mara"];
 const levels: readonly DuelLevel[] = [1, 2, 3, 4, 5];
 const DUEL_MAX_ATTEMPTS = 200;
 const DUEL_TIE_EPSILON = 0.005;
@@ -202,6 +232,8 @@ export interface DuelContestLock {
   rivalBuild?: BuildSnapshot;
   rivalSpend?: number;
   quotes?: readonly number[];
+  maraPolicy?: MaraPolicy;
+  maraRuleId?: MaraRuleId;
 }
 
 export interface DuelAttempt {
@@ -241,6 +273,19 @@ export interface DuelAttempt {
   rivalSpend?: number;
   rivalBuild?: BuildSnapshot;
   quotes?: readonly number[];
+  maraPolicy?: MaraPolicy;
+  maraRuleId?: MaraRuleId;
+  maraDeadlineSeconds?: number;
+  maraPlayerCompleted?: boolean;
+  maraRivalCompleted?: boolean;
+  maraPlayerDisqualified?: boolean;
+  maraRivalDisqualified?: boolean;
+  maraPlayerRisk?: number;
+  maraRivalRisk?: number;
+  maraPlayerFailures?: readonly MaraFailureEvent[];
+  maraRivalFailures?: readonly MaraFailureEvent[];
+  maraPlayerMetrics?: readonly MaraWorkloadMetric[];
+  maraRivalMetrics?: readonly MaraWorkloadMetric[];
 }
 
 export interface DuelResult {
@@ -475,9 +520,9 @@ export function ivoBudgetProjection(
 export function createInitialDuelMemory(): DuelMemory {
   return {
     version: 1,
-    wins: { oren: 0, sana: 0, ivo: 0 },
-    clearedLevels: { oren: [], sana: [], ivo: [] },
-    trophies: { oren: 0, sana: 0, ivo: 0 },
+    wins: { oren: 0, sana: 0, ivo: 0, mara: 0 },
+    clearedLevels: { oren: [], sana: [], ivo: [], mara: [] },
+    trophies: { oren: 0, sana: 0, ivo: 0, mara: 0 },
     rivalryPoints: 0,
     results: [],
     active: null,
@@ -485,6 +530,7 @@ export function createInitialDuelMemory(): DuelMemory {
       oren: createInitialRivalStats(),
       sana: createInitialRivalStats(),
       ivo: createInitialRivalStats(),
+      mara: createInitialRivalStats(),
     },
   };
 }
@@ -554,6 +600,62 @@ function validConditions(value: unknown): value is DuelJobCondition[] {
     value.every(
       (condition, index) =>
         validCondition(condition) && condition.index === index,
+    )
+  );
+}
+
+function validMaraPolicy(value: unknown): value is MaraPolicy {
+  if (typeof value !== "object" || value === null) return false;
+  const policy = value as MaraPolicy;
+  return (
+    (policy.retries === 0 || policy.retries === 1 || policy.retries === 2) &&
+    (policy.verification === "off" ||
+      policy.verification === "standard" ||
+      policy.verification === "strict")
+  );
+}
+
+function validMaraFailure(value: unknown): value is MaraFailureEvent {
+  if (typeof value !== "object" || value === null) return false;
+  const event = value as MaraFailureEvent;
+  return (
+    nonNegativeInteger(event.jobIndex) &&
+    event.jobIndex < DUEL_JOB_COUNT &&
+    typeof event.workloadId === "string" &&
+    Boolean(findWorkload(event.workloadId)) &&
+    (event.cause === "quality" ||
+      event.cause === "unstable-system" ||
+      event.cause === "deadline" ||
+      event.cause === "disqualified") &&
+    nonNegativeInteger(event.retries) &&
+    event.retries <= 2 &&
+    finite(event.verificationSeconds) &&
+    event.verificationSeconds >= 0 &&
+    finite(event.elapsedSeconds) &&
+    event.elapsedSeconds >= 0 &&
+    finite(event.deadlineSeconds) &&
+    event.deadlineSeconds > 0
+  );
+}
+
+function validMaraMetrics(value: unknown): value is MaraWorkloadMetric[] {
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.length <= 3 &&
+    value.every(
+      (metric) =>
+        typeof metric === "object" &&
+        metric !== null &&
+        typeof metric.workloadId === "string" &&
+        Boolean(findWorkload(metric.workloadId)) &&
+        finite(metric.rate) &&
+        metric.rate > 0 &&
+        finite(metric.reliability) &&
+        metric.reliability >= 0 &&
+        metric.reliability <= 1 &&
+        finite(metric.cost) &&
+        metric.cost >= 0,
     )
   );
 }
@@ -658,6 +760,113 @@ function sameTimeline(
         closeEnough(point.net, expectedPoint.net)
       );
     })
+  );
+}
+
+function sameMaraLane(
+  attempt: DuelAttempt,
+  side: "player" | "rival",
+  expected: ReturnType<typeof simulateMaraLane>,
+): boolean {
+  const prefix = side === "player" ? "player" : "rival";
+  const timeline = attempt[`${prefix}Timeline`];
+  return (
+    sameTimeline(timeline, expected.timeline) &&
+    closeEnough(attempt[`${prefix}Duration`], expected.duration) &&
+    attempt[`${prefix}Attempts`] === expected.attempts &&
+    attempt[`${prefix}Successes`] === expected.successes &&
+    closeEnough(attempt[`${prefix}Gross`], expected.gross) &&
+    closeEnough(attempt[`${prefix}Cost`], expected.totalCost) &&
+    closeEnough(attempt[`${prefix}Metric`], expected.score) &&
+    (side === "player"
+      ? JSON.stringify(attempt.maraPlayerFailures) ===
+        JSON.stringify(expected.failures)
+      : JSON.stringify(attempt.maraRivalFailures) ===
+        JSON.stringify(expected.failures))
+  );
+}
+
+function canonicalMaraAttempt(attempt: DuelAttempt): boolean {
+  if (
+    attempt.rival !== "mara" ||
+    !levels.includes(attempt.level) ||
+    !validBuild(attempt.build) ||
+    !validMaraPolicy(attempt.maraPolicy) ||
+    !validMaraMetrics(attempt.maraPlayerMetrics) ||
+    !validMaraMetrics(attempt.maraRivalMetrics) ||
+    !Array.isArray(attempt.maraPlayerFailures) ||
+    !attempt.maraPlayerFailures.every(validMaraFailure) ||
+    !Array.isArray(attempt.maraRivalFailures) ||
+    !attempt.maraRivalFailures.every(validMaraFailure)
+  )
+    return false;
+  const rule = maraRule(attempt.level);
+  const conditions = maraConditions(attempt.level);
+  const expectedWorkloads = maraWorkloadIds(attempt.level);
+  const playerWorkloads = attempt.maraPlayerMetrics.map(
+    (metric) => metric.workloadId,
+  );
+  const rivalWorkloads = attempt.maraRivalMetrics.map(
+    (metric) => metric.workloadId,
+  );
+  if (
+    attempt.maraRuleId !== rule.id ||
+    attempt.maraDeadlineSeconds !== rule.deadlineSeconds ||
+    JSON.stringify(attempt.conditions) !== JSON.stringify(conditions) ||
+    !closeEnough(attempt.quote, rule.quote) ||
+    expectedWorkloads.some(
+      (workloadId) => !playerWorkloads.includes(workloadId),
+    ) ||
+    expectedWorkloads.some(
+      (workloadId) => !rivalWorkloads.includes(workloadId),
+    ) ||
+    playerWorkloads.length !== expectedWorkloads.length ||
+    rivalWorkloads.length !== expectedWorkloads.length
+  )
+    return false;
+  const playerLane = simulateMaraLane({
+    rule,
+    conditions,
+    metrics: attempt.maraPlayerMetrics,
+    policy: attempt.maraPolicy,
+  });
+  const rivalLane = simulateMaraLane({
+    rule,
+    conditions,
+    metrics: attempt.maraRivalMetrics,
+    policy: maraRivalPolicy(attempt.level),
+    rival: true,
+  });
+  const expectedOutcome: DuelOutcome =
+    Math.abs(playerLane.score - rivalLane.score) < 0.1
+      ? "tied"
+      : playerLane.score > rivalLane.score
+        ? "won"
+        : "lost";
+  return (
+    sameMaraLane(attempt, "player", playerLane) &&
+    sameMaraLane(attempt, "rival", rivalLane) &&
+    attempt.playerRate ===
+      round(
+        attempt.maraPlayerMetrics.find(
+          (metric) => metric.workloadId === "interactive-chat",
+        )?.rate ?? attempt.playerRate,
+      ) &&
+    attempt.rivalRate ===
+      round(
+        attempt.maraRivalMetrics.find(
+          (metric) => metric.workloadId === "interactive-chat",
+        )?.rate ?? attempt.rivalRate,
+      ) &&
+    attempt.playerReliability >= 0 &&
+    attempt.rivalReliability >= 0 &&
+    attempt.maraPlayerCompleted === playerLane.completed &&
+    attempt.maraRivalCompleted === rivalLane.completed &&
+    attempt.maraPlayerDisqualified === playerLane.disqualified &&
+    attempt.maraRivalDisqualified === rivalLane.disqualified &&
+    closeEnough(attempt.maraPlayerRisk ?? Number.NaN, playerLane.risk) &&
+    closeEnough(attempt.maraRivalRisk ?? Number.NaN, rivalLane.risk) &&
+    (attempt.outcome === null || attempt.outcome === expectedOutcome)
   );
 }
 
@@ -820,10 +1029,13 @@ function validAttempt(value: unknown): value is DuelAttempt {
       (attempt.level !== 5 ||
         new Set(attempt.conditions.map((condition) => condition.workloadId))
           .size === ivoRule.workloads.length));
+  const maraMetadataValid =
+    attempt.rival !== "mara" || canonicalMaraAttempt(attempt);
   const valid =
     (attempt.rival === "oren" ||
       attempt.rival === "sana" ||
-      attempt.rival === "ivo") &&
+      attempt.rival === "ivo" ||
+      attempt.rival === "mara") &&
     levels.includes(attempt.level) &&
     validBuild(attempt.build) &&
     attempt.workloadId === duelDefinition(attempt.rival).workloadId &&
@@ -894,16 +1106,19 @@ function validAttempt(value: unknown): value is DuelAttempt {
         attempt.rivalSuccesses === DUEL_JOB_COUNT &&
         attempt.playerAttempts >= DUEL_JOB_COUNT &&
         attempt.rivalAttempts >= DUEL_JOB_COUNT
-      : Math.abs(
-          attempt.playerMetric - (attempt.playerGross - attempt.playerCost),
-        ) < 0.0001 &&
-        Math.abs(
-          attempt.rivalMetric - (attempt.rivalGross - attempt.rivalCost),
-        ) < 0.0001 &&
-        attempt.playerAttempts === DUEL_JOB_COUNT &&
-        attempt.rivalAttempts === DUEL_JOB_COUNT) &&
+      : attempt.rival === "mara"
+        ? finite(attempt.playerMetric) && finite(attempt.rivalMetric)
+        : Math.abs(
+            attempt.playerMetric - (attempt.playerGross - attempt.playerCost),
+          ) < 0.0001 &&
+          Math.abs(
+            attempt.rivalMetric - (attempt.rivalGross - attempt.rivalCost),
+          ) < 0.0001 &&
+          attempt.playerAttempts === DUEL_JOB_COUNT &&
+          attempt.rivalAttempts === DUEL_JOB_COUNT) &&
     ivoMetadataValid &&
-    (attempt.rival !== "ivo" || canonicalIvoAttempt(attempt));
+    (attempt.rival !== "ivo" || canonicalIvoAttempt(attempt)) &&
+    maraMetadataValid;
   validAttemptCache.set(value, { fingerprint, valid });
   return valid;
 }
@@ -943,7 +1158,8 @@ function validResult(value: unknown): value is DuelResult {
   return (
     (result.rival === "oren" ||
       result.rival === "sana" ||
-      result.rival === "ivo") &&
+      result.rival === "ivo" ||
+      result.rival === "mara") &&
     levels.includes(result.level) &&
     (result.outcome === "won" ||
       result.outcome === "lost" ||
@@ -981,6 +1197,7 @@ function validMemoryEnvelope(value: unknown): value is DuelMemory {
     Array.isArray(memory.clearedLevels?.oren) &&
     Array.isArray(memory.clearedLevels?.sana) &&
     Array.isArray(memory.clearedLevels?.ivo) &&
+    Array.isArray(memory.clearedLevels?.mara) &&
     rivalIds.every(
       (id) =>
         nonNegativeInteger(memory.wins?.[id]) &&
@@ -990,7 +1207,8 @@ function validMemoryEnvelope(value: unknown): value is DuelMemory {
     ) &&
     validClearedLevels(memory.clearedLevels.oren) &&
     validClearedLevels(memory.clearedLevels.sana) &&
-    validClearedLevels(memory.clearedLevels.ivo)
+    validClearedLevels(memory.clearedLevels.ivo) &&
+    validClearedLevels(memory.clearedLevels.mara)
   );
 }
 
@@ -1035,6 +1253,7 @@ function statsFromResults(
     oren: createInitialRivalStats(),
     sana: createInitialRivalStats(),
     ivo: createInitialRivalStats(),
+    mara: createInitialRivalStats(),
   };
   for (const result of results) {
     stats[result.rival] = applyResultToRivalStats(stats[result.rival], result);
@@ -1084,6 +1303,9 @@ function normalizeLoadedMemory(parsed: DuelMemory): DuelMemory {
   const ivoLevels = [...new Set(parsed.clearedLevels.ivo)].sort(
     (a, b) => a - b,
   );
+  const maraLevels = [...new Set(parsed.clearedLevels.mara)].sort(
+    (a, b) => a - b,
+  );
   // Cleared levels are the canonical trophy ledger. Re-deriving counters here
   // removes duplicate trophy claims and keeps unlocks/rewards coherent after a
   // hand-edited or interrupted local save.
@@ -1091,11 +1313,13 @@ function normalizeLoadedMemory(parsed: DuelMemory): DuelMemory {
     oren: orenLevels.length,
     sana: sanaLevels.length,
     ivo: ivoLevels.length,
+    mara: maraLevels.length,
   };
   const trophies = {
     oren: orenLevels.length,
     sana: sanaLevels.length,
     ivo: ivoLevels.length,
+    mara: maraLevels.length,
   };
   const results = normalizedResults(parsed.results.filter(validResult)).slice(
     -50,
@@ -1105,9 +1329,15 @@ function normalizeLoadedMemory(parsed: DuelMemory): DuelMemory {
         oren: { ...parsed.stats.oren },
         sana: { ...parsed.stats.sana },
         ivo: { ...parsed.stats.ivo },
+        mara: { ...parsed.stats.mara },
       }
     : statsFromResults(results);
-  const clearedLevels = { oren: orenLevels, sana: sanaLevels, ivo: ivoLevels };
+  const clearedLevels = {
+    oren: orenLevels,
+    sana: sanaLevels,
+    ivo: ivoLevels,
+    mara: maraLevels,
+  };
   const rivalryPoints = Math.min(DUEL_TOTAL_REWARDS, wins.oren + wins.sana);
   return {
     version: 1,
@@ -1145,11 +1375,23 @@ export function loadDuelMemory(): DuelMemory {
     const stats = legacy.stats as Record<string, unknown> | undefined;
     const migrated = {
       ...legacy,
-      wins: { ...wins, ivo: wins?.ivo ?? 0 },
-      clearedLevels: { ...clearedLevels, ivo: clearedLevels?.ivo ?? [] },
-      trophies: { ...trophies, ivo: trophies?.ivo ?? 0 },
+      wins: { ...wins, ivo: wins?.ivo ?? 0, mara: wins?.mara ?? 0 },
+      clearedLevels: {
+        ...clearedLevels,
+        ivo: clearedLevels?.ivo ?? [],
+        mara: clearedLevels?.mara ?? [],
+      },
+      trophies: {
+        ...trophies,
+        ivo: trophies?.ivo ?? 0,
+        mara: trophies?.mara ?? 0,
+      },
       stats: stats
-        ? { ...stats, ivo: stats.ivo ?? createInitialRivalStats() }
+        ? {
+            ...stats,
+            ivo: stats.ivo ?? createInitialRivalStats(),
+            mara: stats.mara ?? createInitialRivalStats(),
+          }
         : undefined,
     };
     if (!validMemoryEnvelope(migrated)) return createInitialDuelMemory();
@@ -1210,6 +1452,31 @@ export function duelBuildBenchmark(
       reason: projection.reason,
     };
   }
+  if (rival === "mara") {
+    const workloadIds = maraWorkloadIds(level);
+    const benchmarks = workloadIds.map((workloadId) =>
+      benchmarkBuild(state, build, {
+        workloadId,
+        horizonMinutes: DUEL_JOB_COUNT,
+      }),
+    );
+    const unavailable = benchmarks.find(
+      (benchmark) =>
+        !state.unlockedWorkloadIds.includes(benchmark.workloadId) ||
+        !benchmark.projectionAvailable ||
+        benchmark.guaranteedFailure ||
+        benchmark.capacityFailure,
+    );
+    return {
+      definition,
+      benchmark: benchmarks[0] ?? benchmarkBuild(state, build),
+      eligible: unavailable === undefined,
+      reason:
+        unavailable === undefined
+          ? "Ready for a deterministic reliability trial."
+          : `${findWorkload(unavailable.workloadId)?.name ?? unavailable.workloadId} cannot complete safely with this build.`,
+    };
+  }
   const workload = findWorkload(definition.workloadId);
   const eligibility = buildEligibility(state, build);
   if (!workload) {
@@ -1255,6 +1522,54 @@ export function duelBuildBenchmark(
         ? "Ready for a fair duel using this build."
         : "This build cannot complete the duel workload safely.",
   };
+}
+
+function maraWorkloadIds(level: DuelLevel): readonly string[] {
+  return level === 5
+    ? ["interactive-chat", "batch-classification", "long-document"]
+    : ["interactive-chat"];
+}
+
+function maraPlayerMetrics(
+  state: SimulationState,
+  build: BuildSnapshot,
+  level: DuelLevel,
+): MaraWorkloadMetric[] {
+  return maraWorkloadIds(level).map((workloadId) => {
+    const benchmark = benchmarkBuild(state, build, {
+      workloadId,
+      horizonMinutes: DUEL_JOB_COUNT,
+    });
+    return {
+      workloadId,
+      rate: round(benchmark.metrics?.throughputPerMinute ?? 0.05),
+      reliability: round(benchmark.metrics?.reliability ?? 0),
+      cost: round(benchmark.metrics?.operatingCost ?? 0),
+    };
+  });
+}
+
+function maraRivalMetrics(level: DuelLevel): MaraWorkloadMetric[] {
+  const definition = duelDefinition("mara");
+  const baseRate = definition.rivalRates[level - 1]!;
+  const baseReliability = definition.rivalReliabilities[level - 1]!;
+  const baseCost = definition.rivalCosts[level - 1]!;
+  return maraWorkloadIds(level).map((workloadId) => {
+    const factor =
+      workloadId === "long-document"
+        ? 0.72
+        : workloadId === "batch-classification"
+          ? 0.86
+          : 1;
+    return {
+      workloadId,
+      rate: round(baseRate * factor),
+      reliability: round(
+        Math.max(0.01, baseReliability - (factor < 1 ? 0.025 : 0)),
+      ),
+      cost: round(baseCost * (factor < 1 ? 1.15 : 1)),
+    };
+  });
 }
 
 /** The same deterministic conditions are replayed by both lanes. */
@@ -1583,6 +1898,99 @@ function simulateIvoLane({
   };
 }
 
+function startMaraDuel(
+  state: SimulationState,
+  memory: DuelMemory,
+  level: DuelLevel,
+  now: number,
+  selectedBuild: BuildSnapshot,
+  contest?: DuelContestLock,
+): { memory: DuelMemory; error: string | null } {
+  const rule = maraRule(level);
+  const conditions = contest?.conditions ?? maraConditions(level);
+  if (contest?.maraPolicy !== undefined && !validMaraPolicy(contest.maraPolicy))
+    return { memory, error: "The rematch conditions are unavailable." };
+  const policy = normalizeMaraPolicy(contest?.maraPolicy ?? MARA_POLICIES[1]);
+  if (
+    JSON.stringify(conditions) !== JSON.stringify(maraConditions(level)) ||
+    (contest?.maraRuleId !== undefined && contest.maraRuleId !== rule.id) ||
+    (contest?.quote !== undefined && !closeEnough(contest.quote, rule.quote)) ||
+    !validConditions(conditions)
+  )
+    return { memory, error: "The reliability conditions are unavailable." };
+  const projected = duelBuildBenchmark(state, "mara", level, selectedBuild);
+  if (!projected.eligible) return { memory, error: projected.reason };
+  const playerMetrics = maraPlayerMetrics(state, selectedBuild, level);
+  const rivalMetrics = maraRivalMetrics(level);
+  const playerLane = simulateMaraLane({
+    rule,
+    conditions,
+    metrics: playerMetrics,
+    policy,
+  });
+  const rivalLane = simulateMaraLane({
+    rule,
+    conditions,
+    metrics: rivalMetrics,
+    policy: maraRivalPolicy(level),
+    rival: true,
+  });
+  const playerPrimary = playerMetrics[0]!;
+  const rivalPrimary = rivalMetrics[0]!;
+  const active: DuelAttempt = {
+    rival: "mara",
+    level,
+    build: selectedBuild,
+    workloadId: duelDefinition("mara").workloadId,
+    playerMetric: playerLane.score,
+    rivalMetric: rivalLane.score,
+    playerRate: playerPrimary.rate,
+    rivalRate: rivalPrimary.rate,
+    playerReliability: playerPrimary.reliability,
+    rivalReliability: rivalPrimary.reliability,
+    playerPrepBonus: 0,
+    quote: rule.quote,
+    conditions,
+    playerTimeline: playerLane.timeline,
+    rivalTimeline: rivalLane.timeline,
+    playerDuration: playerLane.duration,
+    rivalDuration: rivalLane.duration,
+    playerAttempts: playerLane.attempts,
+    rivalAttempts: rivalLane.attempts,
+    playerSuccesses: playerLane.successes,
+    rivalSuccesses: rivalLane.successes,
+    playerGross: playerLane.gross,
+    rivalGross: rivalLane.gross,
+    playerCost: playerLane.totalCost,
+    rivalCost: rivalLane.totalCost,
+    bottleneck:
+      projected.benchmark.metrics?.dominantBottleneck ?? "balanced pipeline",
+    startedAt: now,
+    finishedAt: null,
+    outcome: null,
+    maraPolicy: policy,
+    maraRuleId: rule.id,
+    maraDeadlineSeconds: rule.deadlineSeconds,
+    maraPlayerCompleted: playerLane.completed,
+    maraRivalCompleted: rivalLane.completed,
+    maraPlayerDisqualified: playerLane.disqualified,
+    maraRivalDisqualified: rivalLane.disqualified,
+    maraPlayerRisk: playerLane.risk,
+    maraRivalRisk: rivalLane.risk,
+    maraPlayerFailures: playerLane.failures,
+    maraRivalFailures: rivalLane.failures,
+    maraPlayerMetrics: playerMetrics,
+    maraRivalMetrics: rivalMetrics,
+  };
+  if (!validAttempt(active)) {
+    return {
+      memory,
+      error: "This reliability policy cannot complete the duel safely.",
+    };
+  }
+  return { memory: { ...memory, active }, error: null };
+}
+
 function startIvoDuel(
   state: SimulationState,
   memory: DuelMemory,
@@ -1696,6 +2104,9 @@ export function startDuel(
   const metrics = projected.benchmark.metrics;
   if (!metrics || projected.benchmark.quote === null)
     return { memory, error: "This build has no stable duel projection." };
+
+  if (rival === "mara")
+    return startMaraDuel(state, memory, level, now, selectedBuild, contest);
 
   const definition = projected.definition;
   const levelIndex = level - 1;
@@ -1856,8 +2267,14 @@ export function duelProgress(
   const rivalNet = rivalPoint?.net ?? 0;
   return {
     elapsed,
-    player: attempt.rival === "oren" ? playerSuccesses : playerNet,
-    rival: attempt.rival === "oren" ? rivalSuccesses : rivalNet,
+    player:
+      attempt.rival === "oren" || attempt.rival === "mara"
+        ? playerSuccesses
+        : playerNet,
+    rival:
+      attempt.rival === "oren" || attempt.rival === "mara"
+        ? rivalSuccesses
+        : rivalNet,
     playerAttempts: playerPoint?.attempt ?? 0,
     rivalAttempts: rivalPoint?.attempt ?? 0,
     playerSuccesses,
@@ -1871,13 +2288,18 @@ export function duelProgress(
 export function duelMargin(attempt: DuelAttempt): number {
   return attempt.rival === "oren"
     ? attempt.rivalDuration - attempt.playerDuration
-    : attempt.playerMetric - attempt.rivalMetric;
+    : attempt.rival === "mara"
+      ? attempt.playerMetric - attempt.rivalMetric
+      : attempt.playerMetric - attempt.rivalMetric;
 }
 
 function duelOutcomeForAttempt(attempt: DuelAttempt): DuelOutcome {
   if (attempt.outcome !== null) return attempt.outcome;
   const margin = duelMargin(attempt);
-  return Math.abs(margin) < (attempt.rival === "oren" ? 0.1 : DUEL_TIE_EPSILON)
+  return Math.abs(margin) <
+    (attempt.rival === "oren" || attempt.rival === "mara"
+      ? 0.1
+      : DUEL_TIE_EPSILON)
     ? "tied"
     : margin > 0
       ? "won"
@@ -1903,7 +2325,10 @@ export function finishDuel(memory: DuelMemory, now = Date.now()): DuelMemory {
   if (!progress.done) return memory;
   const margin = duelMargin(attempt);
   const outcome: DuelOutcome =
-    Math.abs(margin) < (attempt.rival === "oren" ? 0.1 : DUEL_TIE_EPSILON)
+    Math.abs(margin) <
+    (attempt.rival === "oren" || attempt.rival === "mara"
+      ? 0.1
+      : DUEL_TIE_EPSILON)
       ? "tied"
       : margin > 0
         ? "won"
@@ -1948,7 +2373,10 @@ export function finishDuel(memory: DuelMemory, now = Date.now()): DuelMemory {
     },
     rivalryPoints: Math.min(
       DUEL_TOTAL_REWARDS,
-      memory.rivalryPoints + (firstClear && attempt.rival !== "ivo" ? 1 : 0),
+      memory.rivalryPoints +
+        (firstClear && (attempt.rival === "oren" || attempt.rival === "sana")
+          ? 1
+          : 0),
     ),
     results: [...memory.results, result].slice(-50),
     stats: {
@@ -2017,13 +2445,15 @@ export function duelDisplayMetric(
   value: number,
 ): string {
   if (!attempt) return "—";
-  return attempt.rival === "oren"
-    ? `${value.toFixed(1)} jobs`
-    : `$${value.toFixed(2)}`;
+  if (attempt.rival === "oren") return `${value.toFixed(1)} jobs`;
+  if (attempt.rival === "mara") return `${value.toFixed(0)} deliveries`;
+  return `$${value.toFixed(2)}`;
 }
 
 function valueAtPoint(attempt: DuelAttempt, point: DuelTimelinePoint): number {
-  return attempt.rival === "oren" ? point.successes : point.net;
+  return attempt.rival === "oren" || attempt.rival === "mara"
+    ? point.successes
+    : point.net;
 }
 
 /** Returns the immutable round snapshot that should be used for analysis. */
@@ -2077,7 +2507,8 @@ export function duelReplayPoint(
     playerSuccesses: playerPoint?.successes ?? 0,
     rivalSuccesses: rivalPoint?.successes ?? 0,
     leader:
-      Math.abs(player - rival) < DUEL_TIE_EPSILON
+      Math.abs(player - rival) <
+      (attempt.rival === "mara" ? 0.1 : DUEL_TIE_EPSILON)
         ? "tie"
         : player > rival
           ? "player"
@@ -2144,11 +2575,14 @@ export function duelAnalysis(attempt: DuelAttempt): DuelAnalysis {
   return {
     playerDuration: attempt.playerDuration,
     rivalDuration: attempt.rivalDuration,
-    playerFailures: Math.max(
-      0,
-      attempt.playerAttempts - attempt.playerSuccesses,
-    ),
-    rivalFailures: Math.max(0, attempt.rivalAttempts - attempt.rivalSuccesses),
+    playerFailures:
+      attempt.rival === "mara"
+        ? (attempt.maraPlayerFailures?.length ?? 0)
+        : Math.max(0, attempt.playerAttempts - attempt.playerSuccesses),
+    rivalFailures:
+      attempt.rival === "mara"
+        ? (attempt.maraRivalFailures?.length ?? 0)
+        : Math.max(0, attempt.rivalAttempts - attempt.rivalSuccesses),
     playerFailureTime: failedAttemptDuration(attempt.playerTimeline),
     rivalFailureTime: failedAttemptDuration(attempt.rivalTimeline),
     playerGross: attempt.playerGross,
@@ -2161,14 +2595,20 @@ export function duelAnalysis(attempt: DuelAttempt): DuelAnalysis {
       decisiveLeader === "player"
         ? attempt.rival === "oren"
           ? "You reached 20 first"
-          : "You finished with the higher net"
+          : attempt.rival === "mara"
+            ? "You completed the reliability protocol"
+            : "You finished with the higher net"
         : decisiveLeader === "rival"
           ? attempt.rival === "oren"
             ? `${definition.name} reached 20 first`
-            : `${definition.name} finished with the higher net`
+            : attempt.rival === "mara"
+              ? `${definition.name} completed the reliability protocol`
+              : `${definition.name} finished with the higher net`
           : attempt.rival === "oren"
             ? "Both reached 20 together"
-            : "No decisive net lead",
+            : attempt.rival === "mara"
+              ? "Both protocols settled together"
+              : "No decisive net lead",
     decisiveAtSeconds: decisivePoint.elapsedSeconds,
     decisiveLeader,
     leadChanges: leadChanges.length,
@@ -2192,6 +2632,7 @@ export function duelWhatIf(
   memory: DuelMemory,
   attempt: DuelAttempt,
   build: BuildSnapshot,
+  maraPolicy: MaraPolicy = attempt.maraPolicy ?? MARA_POLICIES[1]!,
 ): { attempt: DuelAttempt | null; error: string | null } {
   if (!validAttempt(attempt) || attempt.outcome === null) {
     return { attempt: null, error: "The round analysis is unavailable." };
@@ -2212,6 +2653,8 @@ export function duelWhatIf(
       rivalBuild: attempt.rivalBuild,
       rivalSpend: attempt.rivalSpend,
       quotes: attempt.quotes,
+      maraPolicy,
+      maraRuleId: attempt.maraRuleId,
     },
   );
   return { attempt: projected.memory.active, error: projected.error };

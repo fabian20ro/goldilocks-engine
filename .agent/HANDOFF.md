@@ -1,3 +1,128 @@
+# Candidate handoff — Round 259 Mara Reliability Duels
+
+Implementation base: `1c43a74375549d17d7f9fa19733255b1cd0916a3`.
+Candidate SHA: final commit SHA returned to the Orchestrator after commit.
+Independent Verifier review and publication remain pending.
+
+## Implemented behavior summary
+
+- Added Mara as the fourth Career Rival Duel with a dedicated deterministic
+  rules/simulation module. Five rules are playable and progressively unlock:
+  Clean Run, Under Pressure, Zero Tolerance, Unstable System, and Mission
+  Critical mixed workloads.
+- Added real pre-race retries (0/1/2), verification intensity (off/standard/
+  strict), risk/ETA/deadline preview, independent rival metrics, disqualification
+  and tie/loss/win scoring, animated two-lane race, and durable Mara trophies,
+  history, streaks, and best scores.
+- Persisted locked conditions, policy, workload metrics, risk, completion state,
+  and exact failure events. Failure Replay jumps to the failure timestamp and
+  shows job/workload/cause/retries/verification/deadline time. Existing Replay,
+  Breakdown, What If, and Revenge now preserve Mara's exact sequence and allow
+  editable policy projections before a same-opponent revenge race.
+- Added migration defaults for older duel saves, strict malformed Mara-policy
+  and canonical lane/timeline recovery guards, no duplicate first-clear awards,
+  and no campaign resource/automation mutation.
+- Added focused unit and Playwright coverage plus screenshots:
+  `output/playwright/round-259-reliability-duels/mara-entry-393.png`,
+  `mara-race-393.png`, `mara-failure-replay-393.png`, and
+  `mara-what-if-393.png`.
+
+## Plan requirements covered
+
+- Mara — Reliability Duels: complete five-level playable rival, deterministic
+  shared conditions, independent lane, meaningful policy tradeoffs, visible
+  risk/deadline meter, disqualification and ties, exact failure replay,
+  Replay/Breakdown/What If/Revenge integration, progression/history/trophies,
+  reload/offline-safe persistence, no campaign automation/resource changes.
+- Retains accepted D-176–D-190 Oren/Sana/Ivo contracts and legacy save
+  migration. Mara uses the existing Career portrait deck and no new navigation.
+- Browser boundary: Mara entry/race/failure/What If screenshots, real 320/393
+  control bounds, stylesheet 200% root text, and retained Rival Duel suites.
+
+## Verifier findings resolved
+
+- No new immutable verifier finding was supplied for this round. The candidate
+  resolves the assigned Mara scope, including malformed policy, exact lane
+  reconstruction, failure evidence, and idempotent trophy progression.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run typecheck
+npx vitest run --coverage=false src/ui/rivalDuels.test.ts src/ui/maraDuels.test.ts
+npm run test:canonical-unit
+npm run lint
+npx prettier --check src/ui/maraDuels.ts src/ui/maraDuels.test.ts src/ui/rivalDuels.ts src/ui/rivalDuels.test.ts src/ui/RivalDuelsPanel.tsx src/ui/styles.css tests/e2e/round-259-reliability-duels.spec.ts .agent/DECISIONS.md .agent/HANDOFF.md
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-259-reliability-duels.spec.ts --reporter=line
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-252-rival-duels.spec.ts tests/e2e/round-255-duel-analysis.spec.ts tests/e2e/round-257-budget-duels.spec.ts --reporter=line
+npm run build
+git diff --check
+```
+
+Pinned Playwright uses the repository-local ignored `.cache/ms-playwright`
+browser path. The Playwright web server binds deterministic loopback and
+cleans up its process after each run.
+
+## Checks and exact results
+
+- `npm run typecheck` — passed.
+- Focused Mara + retained Duel Vitest — **21 passed**.
+- `npm run test:canonical-unit` — **162 files / 1144 tests passed**.
+- `npm run lint` — passed.
+- `npm run build` — passed.
+- Focused Mara browser suite — **2 passed**; screenshots inspected at 393px
+  entry/race/failure replay/What If. Failure replay and What If showed bounded
+  controls and exact quality failure timing.
+- Retained Round-252 Rival Duels + Round-255 analysis + Round-257 Budget Duels
+  browser suites — **25 passed**.
+- `git diff --check` — passed.
+- `npm test -- --coverage=false` — attempted but the package script already
+  supplies `--coverage`, so Vitest rejected duplicate option values; the
+  canonical unit command above passed all tests.
+- `./scripts/verify --profile=development` — intentionally deferred to the
+  independent Verifier; no canonical release gate was run in this turn.
+
+## Important architectural decisions
+
+- Mara's pure rules and simulation live in `src/ui/maraDuels.ts`; the
+  existing duel ledger remains the persistence/analysis owner. This avoids
+  coupling Mara policy calculations to campaign reducers.
+- A Mara attempt stores enough deterministic evidence to reconstruct both lanes:
+  rule/conditions, policy, per-workload metrics, exact timelines, risks,
+  completion/disqualification flags, and failure events. The same guard protects
+  start, What If, finish, and reload.
+- Mission Critical deliberately mixes interactive, batch, and long-document
+  workload identities. Its rival rate is tuned to leave a narrow, build- and
+  policy-dependent victory path rather than making max retries/verification
+  universally dominant.
+- Mara first clears award a separate trophy/history record but no Oren/Sana
+  reliability-prep points. Older v1 duel memories gain zero-valued Mara maps.
+
+## Known limitations and risks
+
+- Canonical independent verification and publication remain with the
+  independent Verifier. WebKit, native accessibility, hosted deployment, and
+  full release checks were not run in this Implementer turn.
+- The risk/ETA preview is an estimate; the recorded lane timeline and failure
+  events are authoritative for results and replay.
+- Browser screenshots are generated under ignored output paths.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` — intentionally deferred to the
+  independent Verifier per the Orchestrator request.
+- WebKit, native accessibility, hosted deployment, and full release checks —
+  not run in this Implementer turn.
+
+## Exact candidate handoff
+
+- Candidate SHA: final commit SHA returned separately after commit.
+- Worktree must be clean after commit; parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Candidate handoff — Round 258 Ivo persistence and editor legibility repair
 
 Implementation base: `1a7c6ec5342ecf3b671dbe8d8e041d0ad80d1665`.
