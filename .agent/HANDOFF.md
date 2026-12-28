@@ -1,54 +1,53 @@
-# Candidate handoff — Round 257 Ivo Budget Duels follow-up
+# Candidate handoff — Round 257 Ivo Budget Duels fixed-deck follow-up
 
-Implementation base: `783e54b0b97086d094a5f869580e28aa088e5f17`.
+Implementation base: `b108c2c71ba9bc35db2414e81135031311703be7`.
 Candidate SHA: final commit SHA returned to the Orchestrator after commit.
 Independent Verifier review and publication remain pending.
 
 ## Implemented behavior summary
 
-- Neutralized the Ivo loaner bench: fixed bedroom starter rig, neutral
-  Lantern-3B/q4 baseline, no campaign specialization, prep, challenge points,
-  unlocks, money, or RNG state. Ivo and the player therefore use the same
-  reproducible independent catalog and conditions regardless of campaign state.
-- Counted processing modules from catalog slot type (`findSlot(...).type`),
-  enabled the three-slot workstation expansion, and made level four's `at most
-3` rule substantive. Added live spend, remaining budget, power/reliability,
-  processing count, signed twenty-attempt net estimate, per-workload estimates,
-  constraint reason, and temporary-price feedback.
-- Rejected guaranteed-failure/capacity-failure/OOM projections and race scores;
-  a non-scoring build cannot enter or win a duel. Fixed Ivo's level-four build
-  is legal under the same rules.
-- Tuned level-3/4 reliability bands and rival loadouts so the neutral $0
-  starter wins only the introductory bracket; later clears require a real
-  reliability-versus-cost adjustment while remaining solvable with legal
-  catalog builds.
-- Replaced the campaign-preset What If path with a real loaner editor seeded
-  from the recorded Ivo build. Slot paging, expansion/reset actions, same
-  catalog filters, and locked-condition/quote preservation apply to What If,
-  Revenge, and reload. Result inspection stays in Career Rival Duels; no Build
-  Lab detour.
-- Kept the fixed deck reachable at 320/393 CSS pixels and 200% root text.
-  Large-text selectors now use two full-width controls, short visual rule
-  labels retain the complete constraint as a tooltip, and all slot/action
-  controls remain at least 44px.
+- Ivo remains a neutral loaner bench: fixed bedroom CPU / Lantern-3B q4
+  baseline, catalog-only prices, no campaign cash, specialization, prep,
+  challenge points, unlocks, or RNG state. OOM/capacity failure is blocked and
+  cannot produce a positive projected score or enter a race.
+- The five real constraints stay visible as live budget, reliability, power,
+  processing-count, mixed-workload, net/20, and reason feedback. Processing
+  count comes from catalog slot types; the workstation expansion makes level 4's
+  at-most-three cap substantive. The neutral starter clears only the opening
+  level; later levels need a deliberate legal reliability/cost build.
+- Editor navigation is fixed-page: redundant rival/level rails collapse into a
+  44px Change control while editing, and result mode gets the same context
+  switch at large text. Starting a race closes setup context. Change restores
+  rival/level access without a nested page or scroll.
+- Expanded loaner slots use four-slot pages with explicit previous/next controls
+  and a page indicator. Compact What If uses a single 44px slot-cycle control,
+  keeping hardware/module/slot/expansion/reset actions reachable at 320px and
+  stylesheet 200% root text.
+- What If is a real editable Ivo loaner build, preserving locked quote,
+  conditions, prep, workload IDs, and catalog rules across reload. Opponent
+  inspection, Replay, Breakdown, Revenge, loss → tune → settled WIN, trophies,
+  stale recovery, and offline/reload behavior remain in Career Rival Duels.
+- Every visible button, select, and disclosure is checked against every real
+  overflow ancestor. Large analysis hides only its compact record header while
+  open; Oren/Sana record visibility after analysis remains unchanged.
 
 ## Plan requirements covered
 
 - Ivo — Budget Duels: complete five-level playable rival with fair independent
-  conditions/quotes, real mixed workloads, animated race/result/margin,
+  conditions/quotes, real distinct mixed workloads, animated race/result/margin,
   opponent inspection, progression/trophies, persistence/reload/offline,
-  replay/breakdown/What If editing, one-tap Revenge, loss-to-tune recovery,
+  Replay/Breakdown/What If editing, one-tap Revenge, loss-to-tune recovery,
   boundary guards, and campaign isolation.
-- Preserves accepted Oren/Sana behavior and D-176–D-187 fixed-deck,
-  deterministic-contest, save-recovery, and reward boundaries.
+- Preserves accepted Oren/Sana behavior and D-176–D-189 fixed-deck,
+  deterministic-contest, save-recovery, reward, and geometry boundaries.
 
 ## Verifier findings resolved
 
-- No new immutable verifier report was supplied. Pre-freeze Ivo issues are
-  covered by focused regression tests: neutral campaign parity, real process
-  slot counting/cap, OOM rejection, legal fixed rival build, sequential five
-  wins, loss → edit → Revenge, stale-record recovery, and 320/393 fixed-deck
-  geometry.
+- Pre-freeze 257 issues: editor/result clipping, hidden Change access, expanded
+  slot overflow, overlapping large-text record/rival chrome, processing-cap
+  reachability, blocked OOM score, mixed quote parity, and visible control-hit
+  bounds. Covered by the focused Round-257 suite and retained Round-252/255 +
+  Career hierarchy geometry suites.
 
 ## Setup, startup, and verification commands
 
@@ -59,57 +58,70 @@ PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
 npm run typecheck
 npx vitest run --coverage=false src/ui/rivalDuels.test.ts src/ui/rivalDuels.round255.adversarial.test.ts
 npm run lint -- --no-warn-ignored
-npx prettier --check src/ui/RivalDuelsPanel.tsx src/ui/rivalDuels.ts src/ui/rivalDuels.test.ts src/ui/styles.css tests/e2e/round-257-budget-duels.spec.ts
-E2E_PORT=5758 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-257-budget-duels.spec.ts --workers=1 --reporter=line
+npx prettier --check src/ui/RivalDuelsPanel.tsx src/ui/rivalDuels.ts src/ui/rivalDuels.test.ts src/ui/styles.css tests/e2e/round-257-budget-duels.spec.ts .agent/DECISIONS.md .agent/HANDOFF.md
+E2E_PORT=5785 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-257-budget-duels.spec.ts --workers=1 --reporter=line
+E2E_PORT=5786 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-255-duel-analysis.spec.ts --workers=1 --reporter=line
+E2E_PORT=5787 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-252-rival-duels.spec.ts tests/e2e/career-hierarchy.spec.ts --workers=1 --reporter=line
 git diff --check
 ```
 
 Playwright uses the pinned `@playwright/test` dependency and ignored
-repository-local `.cache/ms-playwright`; `scripts/run-e2e` builds and starts
-the app on deterministic loopback, then Playwright cleans it up. Screenshots:
+repository-local `.cache/ms-playwright`; the test runner starts deterministic
+loopback servers and cleans them up. Screenshots:
 
 - `output/playwright/round-257-budget-duels/entry-editor-393.png`
 - `output/playwright/round-257-budget-duels/race-393.png`
 - `output/playwright/round-257-budget-duels/result-opponent-393.png`
 - `output/playwright/round-257-budget-duels/what-if-393.png`
+- `output/playwright/round-257-budget-duels/editor-320-expanded.png`
 - `output/playwright/round-257-budget-duels/editor-320-200pct.png`
+- `output/playwright/round-257-budget-duels/result-320-200pct.png`
+- `output/playwright/round-257-budget-duels/what-if-320-200pct.png`
 
 ## Checks and exact results
 
-- `npm run typecheck` — passed.
+- `npm run typecheck` — passed after the fixed-page and slot-cycle edits.
 - Focused Vitest (`rivalDuels`, retained Round 255 adversarial) — **20 passed**.
 - `npm run lint -- --no-warn-ignored` — passed.
-- Prettier check on all changed executable files — passed.
-- Full focused Round 257 browser suite — **6 passed** (entry/editor/race/result/
-  opponent/What If, cap boundary, sequential five wins, loss/revenge, stale
-  record + reload, tuned difficulty, reduced motion, 320px, 393px, 200% root,
-  ancestor clipping, and centered control-hit checks). The suite's production
-  build passed.
+- Prettier check on changed UI, tests, decisions, and handoff — passed.
+- Full focused Round-257 browser suite — **10 passed** after paged slots,
+  compact What If cycle, and final analysis-header scope. Coverage includes
+  neutral/fresh and unlocked brackets, cap boundary, sequential five wins,
+  loss → tune → Revenge → settled WIN, stale/reload, mixed lock parity,
+  reduced motion, 320/393, 200% root, ancestor clipping, and centered hits.
+- Retained Round-255 analysis suite — **3 passed**.
+- Retained Round-252 Rival Duels + Career hierarchy — **14 passed**.
 - `git diff --check` — passed.
+- `./scripts/verify --profile=development` — intentionally deferred to the
+  independent Verifier under the sequential protocol.
 
 ## Important architectural decisions
 
 - Ivo budget pricing/projection remains pure over a loaner clone; no campaign
   reducer/action receives purchase, unlock, specialization, or prep commands.
 - The Ivo contest lock stores budget, constraint kind, rival build/spend,
-  per-round quotes, and workload IDs in the immutable `DuelAttempt`; What If,
+  per-round quotes, and workload IDs in immutable `DuelAttempt`; What If,
   Revenge, rematch, reload, and offline resume cannot silently resample it.
 - OOM/capacity failure is never a successful attempt, even if a benchmark emits
   partial metrics. The fixed rival is validated through the same neutral loaner
   rules as a player build.
+- Fixed context rails are CSS-scoped to Ivo editor/result/analysis states; the
+  retained Oren/Sana record and Career hierarchy stay visible after analysis.
 
 ## Known limitations and risks
 
 - Canonical release verification and publication remain with the independent
-  Verifier. `./scripts/verify --profile=development` was intentionally not run
+  Verifier. `./scripts/verify --profile=development` is intentionally not run
   in this follow-up, per the Orchestrator request.
 - Browser screenshot files are generated artifacts under ignored output paths;
   exact paths are listed above for independent inspection.
+- WebKit, native accessibility, hosted deployment, and full release checks are
+  not run in this Implementer turn.
 
 ## Checks not run
 
 - `./scripts/verify --profile=development` — intentionally deferred to the
-  independent Verifier under the sequential protocol.
+  independent Verifier.
 - WebKit, native accessibility, hosted deployment, and full release checks —
   not run in this Implementer turn.
 

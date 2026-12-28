@@ -4516,3 +4516,25 @@ false`, and hit-tests the 44px Info target; screenshots live under
   full constraint remains in the title/Info detail. At stylesheet 200% root
   text, the two editor selects use full-width columns and the slot/action
   controls stay 44px, avoiding clipped native arrows or a nested scroll area.
+
+## D-189 — Fixed Ivo context pages preserve access without clipping
+
+- **Context boundary:** While editing an Ivo draft, the redundant rival/level
+  rails collapse into a 44px Change control. Result mode gets the same context
+  switch at large text; starting a race closes setup context so the race/result
+  deck cannot inherit an open navigation rail. Change exposes the original
+  tabs again, preserving rival and level access without a second page or scroll.
+- **Slot boundary:** The full editor exposes four slots per page with explicit
+  previous/next controls and a page indicator. What If uses one 44px slot-cycle
+  control when compact, so expanded loaner slots and reset/expansion actions
+  remain one-row reachable at 320px and 200% root text.
+- **Analysis boundary:** Large-text analysis hides only the compact header record
+  while the analysis page is open; Oren/Sana records remain visible when their
+  analysis closes. Ivo's result/analysis controls and mixed-workload lock stay
+  inside every real overflow ancestor, with no misleading score for blocked
+  builds.
+- **Evidence boundary:** Round-257 checks assert every visible button, select,
+  and disclosure against all clipping ancestors at 320/393px, normal/200%
+  text, reduced motion, reload, stale recovery, level boundaries, expanded
+  slot paging, and loss → tune → Revenge → settled WIN. Retained Round-252,
+  Round-255, and Career hierarchy geometry suites remain green.

@@ -10544,6 +10544,57 @@ html[style*="font-size"] .build-benchmark-footnote {
   width: 100%;
 }
 
+.rival-duel-start:disabled {
+  cursor: not-allowed;
+  filter: saturate(0.35);
+  opacity: 0.42;
+}
+
+.rival-duel-editor-switch {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: #142033;
+  color: #f0efe8;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-align: left;
+}
+
+.rival-duel-editor-switch span,
+.rival-duel-editor-switch small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rival-duel-editor-switch small {
+  flex: 0 0 auto;
+  margin-left: 0.5rem;
+  color: var(--cyan);
+  font-size: 0.56rem;
+}
+
+/* Ivo's loaner bench is a dedicated fixed page. The rival and level tabs are
+ * still reachable through Change, but do not consume the editor's one-screen
+ * budget while a draft is open. */
+.rival-duels-panel.ivo-editor-mode:not(.setup-open) .rival-duel-rivals,
+.rival-duels-panel.ivo-editor-mode:not(.setup-open) .rival-duel-levels {
+  display: none;
+}
+
+.rival-duels-panel.ivo-editor-mode .rival-duel-editor-switch {
+  display: flex;
+}
+
 .rival-duel-race,
 .rival-duel-result {
   display: grid;
@@ -10774,6 +10825,13 @@ html[style*="font-size"] .build-benchmark-footnote {
   min-width: 0;
 }
 
+.ivo-budget-editor-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 44px;
+  align-items: center;
+  padding-right: 0;
+}
+
 .ivo-budget-editor-head > div {
   display: grid;
   min-width: 0;
@@ -10879,6 +10937,10 @@ html[style*="font-size"] .build-benchmark-footnote {
   gap: 0.25rem;
 }
 
+.ivo-budget-slot-tabs.paged {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
 .ivo-budget-editor-slot-controls {
   display: grid;
   gap: 0;
@@ -10886,11 +10948,14 @@ html[style*="font-size"] .build-benchmark-footnote {
 }
 
 .ivo-budget-editor.compact .ivo-budget-editor-slot-controls {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.25rem;
 }
 
-.ivo-budget-editor.compact .ivo-budget-slot-tabs,
+.ivo-budget-editor.compact .ivo-budget-slot-tabs {
+  display: none;
+}
+
 .ivo-budget-editor.compact .ivo-budget-editor-actions {
   display: contents;
 }
@@ -10908,6 +10973,7 @@ html[style*="font-size"] .build-benchmark-footnote {
 }
 
 .ivo-budget-slot-tabs button,
+.ivo-budget-slot-cycle,
 .ivo-budget-editor-actions button {
   min-width: 0;
   min-height: 44px;
@@ -10926,6 +10992,26 @@ html[style*="font-size"] .build-benchmark-footnote {
   border-color: var(--cyan);
   background: #17364a;
   color: #fff;
+}
+
+.ivo-budget-slot-tabs .ivo-budget-slot-page,
+.ivo-budget-slot-page-count {
+  display: grid;
+  min-width: 0;
+  min-height: 44px;
+  place-items: center;
+  padding: 0.2rem;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  background: #142033;
+  color: var(--muted);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.54rem;
+  font-weight: 700;
+}
+
+.ivo-budget-slot-tabs .ivo-budget-slot-page {
+  cursor: pointer;
 }
 
 .ivo-budget-module-picker {
@@ -10963,10 +11049,9 @@ html[style*="font-size"] .build-benchmark-footnote {
 }
 
 .ivo-budget-info {
-  position: absolute;
+  position: relative;
   z-index: 3;
-  top: 0.25rem;
-  right: 0.25rem;
+  justify-self: end;
 }
 
 .ivo-budget-info > summary {
@@ -10992,8 +11077,9 @@ html[style*="font-size"] .build-benchmark-footnote {
 .ivo-budget-info p {
   position: absolute;
   z-index: 4;
+  top: calc(100% + 0.35rem);
   right: 0;
-  bottom: 2rem;
+  bottom: auto;
   width: min(18rem, calc(100vw - 2rem));
   margin: 0;
   padding: 0.55rem;
@@ -11004,10 +11090,6 @@ html[style*="font-size"] .build-benchmark-footnote {
   color: var(--muted);
   font-size: 0.58rem;
   line-height: 1.35;
-}
-
-.ivo-budget-editor-head {
-  padding-right: 2.75rem;
 }
 
 .ivo-opponent-build {
@@ -11296,6 +11378,11 @@ html[style*="font-size"] .build-benchmark-footnote {
   .rival-duel-breakdown-grid {
     font-size: 0.5rem;
   }
+
+  .rival-duel-what-if:has(.ivo-budget-editor.compact) {
+    gap: 2px;
+    padding: 2px;
+  }
 }
 
 :is(html[data-text-scale="large"], html[style*="font-size"])
@@ -11317,6 +11404,73 @@ html[style*="font-size"] .build-benchmark-footnote {
 :is(html[data-text-scale="large"], html[style*="font-size"])
   .rival-duel-record-detail {
   display: none;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.ivo-editor-mode
+  .rival-duel-record {
+  display: none;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.ivo-result-mode
+  .rival-duel-record {
+  display: none;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.analysis-open
+  .rival-duel-record {
+  display: none;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.ivo-editor-mode:not(.setup-open)
+  .rival-duel-rivals,
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.ivo-editor-mode:not(.setup-open)
+  .rival-duel-levels {
+  display: none;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.ivo-result-mode:not(.setup-open)
+  .rival-duel-rivals,
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.ivo-result-mode:not(.setup-open)
+  .rival-duel-levels {
+  display: none;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.ivo-result-mode
+  .rival-duel-result-switch {
+  display: flex;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.ivo-editor-mode
+  .rival-duel-editor-switch {
+  display: flex;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .ivo-budget-editor-head {
+  grid-template-columns: minmax(0, 1fr) auto 44px;
+  padding-right: 0;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .ivo-budget-editor-head
+  strong {
+  font-size: 10px;
+  line-height: 1;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .ivo-budget-editor.compact
+  .ivo-budget-editor-head {
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 
 :is(html[data-text-scale="large"], html[style*="font-size"])
@@ -11427,6 +11581,46 @@ html[style*="font-size"] .build-benchmark-footnote {
   .rival-duel-what-if
   > small {
   font-size: 10px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-what-if:has(.ivo-budget-editor.compact) {
+  gap: 1px;
+  padding: 2px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-what-if:has(.ivo-budget-editor.compact)
+  > [data-testid="duel-what-if-lock"] {
+  display: block;
+  height: 12px;
+  min-height: 12px;
+  overflow: hidden;
+  font-size: 9px;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-what-if:has(.ivo-budget-editor.compact)
+  .ivo-budget-valid {
+  display: none;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-what-if:has(.ivo-budget-editor.compact)
+  .rival-duel-what-if-comparison {
+  grid-template-rows: 40px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-what-if:has(.ivo-budget-editor.compact)
+  .rival-duel-what-if-metric {
+  box-sizing: border-box;
+  height: 40px;
+  gap: 0;
+  padding: 2px;
 }
 
 .inspect-duel-return {

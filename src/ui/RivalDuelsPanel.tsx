@@ -45,6 +45,7 @@ import {
   type DuelRivalId,
   type DuelReplayPoint,
   type DuelStats,
+  type IvoBudgetConstraintKind,
   type IvoBudgetProjection,
 } from "./rivalDuels";
 import { currentBuildSnapshot } from "../simulation/buildComparison";
@@ -60,6 +61,24 @@ const rivalRelationshipId: Record<
 
 function levelLabel(level: DuelLevel): string {
   return `Level ${level}`;
+}
+
+function ivoConstraintShortLabel(
+  kind: IvoBudgetConstraintKind,
+  budget: number,
+): string {
+  switch (kind) {
+    case "max-profit":
+      return `MAX PROFIT · $${budget}`;
+    case "reliability":
+      return `95% REL · $${budget}`;
+    case "power":
+      return `<100W · $${budget}`;
+    case "modules":
+      return `≤3 MODULES · $${budget}`;
+    case "mixed":
+      return `MIXED · $${budget}`;
+  }
 }
 
 function outcomeCopy(outcome: "won" | "lost" | "tied" | null): string {
@@ -261,9 +280,14 @@ function IvoBudgetEditor({
   onChange: (build: BuildSnapshot) => void;
 }) {
   const [slotIndex, setSlotIndex] = useState(0);
+  const [slotPage, setSlotPage] = useState(0);
   const slotIds = draft.activeExpansionId
     ? IVO_EDITABLE_SLOT_IDS
     : IVO_EDITABLE_SLOT_IDS.filter((slotId) => !slotId.startsWith("process-"));
+  const slotPageCount = Math.max(1, Math.ceil(slotIds.length / 4));
+  const visibleSlotIds = compact
+    ? slotIds
+    : slotIds.slice(slotPage * 4, slotPage * 4 + 4);
   const selectedSlotId = slotIds[slotIndex] ?? slotIds[0]!;
   const selectedModuleId =
     draft.slots.find((slot) => slot.slotId === selectedSlotId)?.moduleId ?? "";
@@ -273,16 +297,10 @@ function IvoBudgetEditor({
       : selectedSlotId.startsWith("process-")
         ? `Process ${selectedSlotId.slice(-1)}`
         : selectedSlotId;
-  const ruleLabel =
-    projection.rule.kind === "max-profit"
-      ? "MAX PROFIT · $25"
-      : projection.rule.kind === "reliability"
-        ? "95% REL · $50"
-        : projection.rule.kind === "power"
-          ? "<100W · $75"
-          : projection.rule.kind === "modules"
-            ? "≤3 MODULES · $100"
-            : "MIXED · $150";
+  const ruleLabel = ivoConstraintShortLabel(
+    projection.rule.kind,
+    projection.rule.budget,
+  );
   const updateSlot = (slotId: string, moduleId: string) => {
     onChange({
       ...draft,
@@ -309,6 +327,7 @@ function IvoBudgetEditor({
         })),
       });
       setSlotIndex(0);
+      setSlotPage(0);
       return;
     }
     const existing = new Map(draft.slots.map((slot) => [slot.slotId, slot]));
@@ -329,10 +348,12 @@ function IvoBudgetEditor({
         moduleId: existing.get(slotId)?.moduleId ?? null,
       })),
     });
+    setSlotPage(0);
   };
   const resetDraft = () => {
     onChange(createIvoDraft(state));
     setSlotIndex(0);
+    setSlotPage(0);
   };
   return (
     <div
@@ -342,11 +363,21 @@ function IvoBudgetEditor({
       <div className="ivo-budget-editor-head">
         <div>
           <span className="eyebrow">Loaner bench · L{level}</span>
-          <strong title={projection.rule.label}>{ruleLabel}</strong>
+          <strong data-testid="ivo-budget-rule" title={projection.rule.label}>
+            {ruleLabel}
+          </strong>
         </div>
         <span className="ivo-budget-total" data-testid="ivo-budget-total">
           ${projection.spend.toFixed(0)} / ${projection.rule.budget}
         </span>
+        <details className="ivo-budget-info">
+          <summary aria-label="Ivo budget info">i</summary>
+          <p>
+            Every selector is a temporary loaner. Campaign ownership, cash,
+            bonuses, and unlocks stay unchanged. Ivo receives the same catalog,
+            quote sequence, and locked conditions.
+          </p>
+        </details>
       </div>
       <div className="ivo-budget-readout" aria-live="polite">
         <span>${Math.max(0, projection.remaining).toFixed(0)} left</span>
@@ -359,16 +390,19 @@ function IvoBudgetEditor({
       </div>
       <div className="ivo-budget-net" data-testid="ivo-budget-net">
         <strong>
-          {projection.estimatedNet >= 0 ? "+" : "−"}$
-          {Math.abs(projection.estimatedNet).toFixed(2)} net / 20
+          {projection.eligible
+            ? `${projection.estimatedNet >= 0 ? "+" : "−"}$${Math.abs(projection.estimatedNet).toFixed(2)} net / 20`
+            : "BLOCKED · no score"}
         </strong>
         <small>
-          {projection.workloadEstimates
-            .map(
-              (estimate) =>
-                `${estimate.workloadId === "interactive-chat" ? "Chat" : estimate.workloadId === "batch-classification" ? "Batch" : "Docs"} ${estimate.net >= 0 ? "+" : "−"}$${Math.abs(estimate.net).toFixed(2)}`,
-            )
-            .join(" · ")}
+          {projection.eligible
+            ? projection.workloadEstimates
+                .map(
+                  (estimate) =>
+                    `${estimate.workloadId === "interactive-chat" ? "Chat" : estimate.workloadId === "batch-classification" ? "Batch" : "Docs"} ${estimate.net >= 0 ? "+" : "−"}$${Math.abs(estimate.net).toFixed(2)}`,
+                )
+                .join(" · ")
+            : "Fix the constraint before racing"}
         </small>
       </div>
       <div className="ivo-budget-editor-pickers">
@@ -384,7 +418,12 @@ function IvoBudgetEditor({
           >
             {hardware.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.name} · ${item.purchaseCost}
+                {item.id === "workstation-gpu"
+                  ? "Workstation"
+                  : item.id === "used-gpu"
+                    ? "12 GB GPU"
+                    : "Bedroom CPU"}{" "}
+                · ${item.purchaseCost}
               </option>
             ))}
           </select>
@@ -400,40 +439,95 @@ function IvoBudgetEditor({
             <option value="">Empty</option>
             {moduleOptions(selectedSlotId).map((module) => (
               <option key={module.id} value={module.id}>
-                {module.name} · ${module.purchaseCost}
+                {module.shortName} · ${module.purchaseCost}
               </option>
             ))}
           </select>
         </label>
       </div>
       <div className="ivo-budget-editor-slot-controls">
-        <div
-          className="ivo-budget-slot-tabs"
-          role="tablist"
-          aria-label="Choose Ivo loaner slot"
-        >
-          {slotIds.map((slotId, index) => (
-            <button
-              key={slotId}
-              type="button"
-              role="tab"
-              aria-selected={index === slotIndex}
-              className={index === slotIndex ? "selected" : undefined}
-              onClick={() => setSlotIndex(index)}
-              data-testid={`ivo-budget-${slotId}`}
-            >
-              {slotId === "sink"
-                ? "OUT"
-                : slotId.startsWith("process-")
-                  ? `P${slotId.slice(-1)}`
-                  : slotId === "prepare"
-                    ? "PREP"
-                    : slotId === "runtime"
-                      ? "RUN"
-                      : "EVAL"}
-            </button>
-          ))}
-        </div>
+        {compact ? (
+          <button
+            type="button"
+            className="ivo-budget-slot-cycle"
+            onClick={() =>
+              setSlotIndex((index) => (index + 1) % slotIds.length)
+            }
+            aria-label={`Next Ivo loaner slot; ${selectedSlotLabel}`}
+            data-slot-id={selectedSlotId}
+            data-testid="ivo-budget-slot-cycle"
+          >
+            {selectedSlotLabel.toUpperCase()}
+          </button>
+        ) : (
+          <div
+            className={`ivo-budget-slot-tabs${draft.activeExpansionId ? " paged" : ""}`}
+            role="tablist"
+            aria-label="Choose Ivo loaner slot"
+          >
+            {!compact && draft.activeExpansionId && slotPage > 0 ? (
+              <button
+                type="button"
+                className="ivo-budget-slot-page"
+                onClick={() => {
+                  setSlotPage((page) => Math.max(0, page - 1));
+                  setSlotIndex((index) => Math.max(0, index - 4));
+                }}
+                aria-label="Previous Ivo loaner slots"
+                data-testid="ivo-budget-slot-prev"
+              >
+                ‹
+              </button>
+            ) : null}
+            {visibleSlotIds.map((slotId) => {
+              const index = slotIds.indexOf(slotId);
+              return (
+                <button
+                  key={slotId}
+                  type="button"
+                  role="tab"
+                  aria-selected={index === slotIndex}
+                  className={index === slotIndex ? "selected" : undefined}
+                  onClick={() => setSlotIndex(index)}
+                  data-testid={`ivo-budget-${slotId}`}
+                >
+                  {slotId === "sink"
+                    ? "OUT"
+                    : slotId.startsWith("process-")
+                      ? `P${slotId.slice(-1)}`
+                      : slotId === "prepare"
+                        ? "PREP"
+                        : slotId === "runtime"
+                          ? "RUN"
+                          : "EVAL"}
+                </button>
+              );
+            })}
+            {!compact &&
+            draft.activeExpansionId &&
+            slotPage + 1 < slotPageCount ? (
+              <button
+                type="button"
+                className="ivo-budget-slot-page"
+                onClick={() => {
+                  setSlotPage((page) => Math.min(slotPageCount - 1, page + 1));
+                  setSlotIndex((index) =>
+                    Math.min(slotIds.length - 1, index + 4),
+                  );
+                }}
+                aria-label="Next Ivo loaner slots"
+                data-testid="ivo-budget-slot-next"
+              >
+                ›
+              </button>
+            ) : null}
+            {!compact && draft.activeExpansionId ? (
+              <span className="ivo-budget-slot-page-count" aria-live="polite">
+                {slotPage + 1}/{slotPageCount}
+              </span>
+            ) : null}
+          </div>
+        )}
         <div className="ivo-budget-editor-actions">
           <button
             type="button"
@@ -467,14 +561,6 @@ function IvoBudgetEditor({
           ? "Ready · parts are temporary"
           : projection.reason}
       </small>
-      <details className="ivo-budget-info">
-        <summary aria-label="Ivo budget info">i</summary>
-        <p>
-          Every selector is a temporary loaner. Campaign ownership, cash,
-          bonuses, and unlocks stay unchanged. Ivo receives the same catalog,
-          quote sequence, and locked conditions.
-        </p>
-      </details>
     </div>
   );
 }
@@ -529,6 +615,7 @@ export function RivalDuelsPanel({
   const [analysisTab, setAnalysisTab] = useState<
     "replay" | "breakdown" | "whatif"
   >("replay");
+  const [setupOpen, setSetupOpen] = useState(false);
 
   const selectedDefinition = duelDefinition(selectedRival);
   const selectedAttempt = memory.active;
@@ -577,6 +664,13 @@ export function RivalDuelsPanel({
   const finishedAttempt =
     selectedAttempt?.outcome !== null ? selectedAttempt : null;
   const stats = duelStats(memory, selectedRival);
+  const ivoEditorMode =
+    selectedRival === "ivo" &&
+    !selectedAttempt &&
+    !analysisOpen &&
+    ivoProjection;
+  const ivoResultMode =
+    selectedRival === "ivo" && Boolean(finishedAttempt) && !analysisOpen;
 
   useEffect(() => {
     persistDuelMemory(memory);
@@ -627,6 +721,7 @@ export function RivalDuelsPanel({
     if (activeRace) return;
     setSelectedRival(rival);
     setSelectedLevel(1);
+    setSetupOpen(false);
     if (rival === "ivo") setIvoDraft(createIvoDraft(state));
     setError(null);
     setRematchContest(null);
@@ -654,6 +749,7 @@ export function RivalDuelsPanel({
     }
     setSelectedLevel(level);
     setMemory(result.memory);
+    setSetupOpen(false);
     setRematchContest(null);
     setClock(Date.now());
   };
@@ -717,6 +813,11 @@ export function RivalDuelsPanel({
     !memory.active &&
     duelUnlocked(memory, selectedRival, selectedLevel) &&
     selectedBenchmark.eligible;
+  const startButtonCopy = !duelUnlocked(memory, selectedRival, selectedLevel)
+    ? `Locked · ${levelLabel(selectedLevel)}`
+    : !selectedBenchmark.eligible
+      ? `Fix build · ${levelLabel(selectedLevel)}`
+      : `Start ${selectedDefinition.name} · ${levelLabel(selectedLevel)}`;
   const currentTrophy = memory.trophies[selectedRival];
   const selectedIsCleared =
     memory.clearedLevels[selectedRival].includes(selectedLevel);
@@ -837,7 +938,10 @@ export function RivalDuelsPanel({
   const recentResults = memory.results.slice().reverse().slice(0, 3);
 
   return (
-    <section className="rival-duels-panel" data-testid="rival-duels-panel">
+    <section
+      className={`rival-duels-panel${ivoEditorMode ? " ivo-editor-mode" : ""}${ivoResultMode ? " ivo-result-mode" : ""}${analysisOpen ? " analysis-open" : ""}${setupOpen ? " setup-open" : ""}`}
+      data-testid="rival-duels-panel"
+    >
       <div className="rival-duels-heading">
         <div>
           <span className="eyebrow">Match board</span>
@@ -927,6 +1031,7 @@ export function RivalDuelsPanel({
                 aria-label={`${levelLabel(level)}${cleared ? ", cleared" : unlocked ? "" : ", locked"}`}
                 onClick={() => {
                   setSelectedLevel(level);
+                  setSetupOpen(false);
                   setError(null);
                   setRematchContest(null);
                 }}
@@ -938,6 +1043,32 @@ export function RivalDuelsPanel({
             );
           })}
         </div>
+      ) : null}
+      {!activeRace && !analysisOpen && ivoEditorMode ? (
+        <button
+          type="button"
+          className="rival-duel-editor-switch"
+          onClick={() => setSetupOpen((open) => !open)}
+          data-testid="duel-editor-switch"
+        >
+          <span>
+            {selectedDefinition.name} · {levelLabel(selectedLevel)}
+          </span>
+          <small>{setupOpen ? "Close" : "Change"}</small>
+        </button>
+      ) : null}
+      {!activeRace && !analysisOpen && ivoResultMode ? (
+        <button
+          type="button"
+          className="rival-duel-editor-switch rival-duel-result-switch"
+          onClick={() => setSetupOpen((open) => !open)}
+          data-testid="duel-result-context-switch"
+        >
+          <span>
+            {selectedDefinition.name} · {levelLabel(selectedLevel)}
+          </span>
+          <small>{setupOpen ? "Close" : "Change"}</small>
+        </button>
       ) : null}
       {activeRace && selectedAttempt ? (
         <div
@@ -1049,9 +1180,15 @@ export function RivalDuelsPanel({
                 · ${finishedAttempt.rivalSpend?.toFixed(0) ?? "—"} / $
                 {finishedAttempt.budget ??
                   ivoBudgetRule(finishedAttempt.level).budget}{" "}
-                · {finishedAttempt.constraintKind ?? "budget"}
+                ·{" "}
+                {ivoConstraintShortLabel(
+                  finishedAttempt.constraintKind ?? "max-profit",
+                  finishedAttempt.budget ??
+                    ivoBudgetRule(finishedAttempt.level).budget,
+                )}
               </small>
               <small>
+                {" · "}
                 {finishedAttempt.rivalBuild.slots
                   .filter((slot) => slot.moduleId)
                   .map(
@@ -1299,6 +1436,9 @@ export function RivalDuelsPanel({
                 Locked quote ${analysisTarget.quote.toFixed(2)} · 20 conditions
                 · prep +{(analysisTarget.playerPrepBonus * 100).toFixed(1)}%
                 held constant
+                {analysisTarget.rival === "ivo" && analysisTarget.level === 5
+                  ? " · mixed workloads"
+                  : ""}
               </small>
               {analysisTarget.rival === "ivo" &&
               whatIfIvoDraft &&
@@ -1456,7 +1596,7 @@ export function RivalDuelsPanel({
             onClick={() => start()}
             data-testid="duel-start"
           >
-            Start {selectedDefinition.name} · {levelLabel(selectedLevel)}
+            {startButtonCopy}
           </button>
           {onOpenBuildLab && selectedRival !== "ivo" ? (
             <button
