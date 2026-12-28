@@ -1,36 +1,48 @@
-# Candidate handoff — Round 254 Rival Duels clipping follow-up
+# Candidate handoff — Round 255 Duel Analysis & Revenge
 
-Implementation base: `a3e90a7220272cc02a53609f6fff632ee80e626d`.
+Implementation base: `65d5587137f1b8c4f7c8548fb567fe76b0467fec`.
 Candidate SHA: pending commit. Independent Verifier review and publication
 remain pending.
 
 ## Implemented behavior summary
 
-- Removed the inherited narrow `.career-disclosure` 24rem ceiling from the
-  Rival Duels disclosure; the duel page now owns the full fixed-deck content
-  row through the bottom of the app region.
-- Compact race composition uses a 265px floor (including both lanes and the
-  footer) so the same-workload/locked-quote/countdown line remains visible at
-  320px and 393px, normal and stylesheet 200% text. The large-text override is
-  explicit so the earlier 285px rule cannot win by specificity.
-- Added strict browser geometry coverage for all four portrait states
-  (320/393 × normal/200%): Tune action, both race lanes, and the footer are
-  checked against every hidden/clip ancestor, with no page/document scrolling.
-- Refreshed `entry-393.png`, `race-393.png`, `sana-race-393.png`,
-  `result-393.png`, and `large-393.png`; inspected all five captures.
+- Finished Oren and Sana rounds persist an immutable attempt snapshot with both
+  real lane timelines, exact locked quote/conditions, metrics, costs, failures,
+  outcome, and build. Corrupt/mismatched result snapshots fail closed; legacy
+  results remain browseable with an honest unavailable-analysis fallback.
+- Added compact tabbed Round Analysis: timeline replay with play/pause/scrub,
+  actual lead-change/tie handling, side-by-side time/failure-loss/gross/cost/net
+  breakdown, and a recorded-data-only actionable bottleneck note.
+- Added read-only What If projections for current, owned Build Lab presets,
+  historical owned duel builds, and a legal one-step compute quick tune. The
+  projection reuses the exact quote/20 conditions/prep, never mutates live
+  state/results/rewards, marks unavailable builds, and starts Revenge only after
+  a fresh eligibility guard.
+- Added per-rival W/L/tie, win streak, best margin, and compact recent-result
+  browsing. Revenge starts the selected build against the same rival, level,
+  quote, and conditions. Active races hide non-actionable rival tabs so both
+  lanes and the footer remain inside the fixed portrait deck.
+- Added focused unit and Playwright coverage for Oren and Sana loss → replay →
+  What If → Revenge, read-only storage, malformed timeline/result recovery,
+  reload, portrait 320/393, 200% text, control hit bounds, and retained Career
+  / Rival Duels geometry.
 
 ## Plan requirements covered
 
-- Round-254 visual follow-up: real race composition, visible objective footer,
-  no clipped entry action, no scroll, and strict 320/393 plus 200% evidence.
-- Preserves Round-253 accepted hierarchy, semantic validation, portraits,
-  reduced-motion behavior, and Career page ordering.
+- Duel Analysis & Revenge: real replay, performance attribution from recorded
+  facts only, fair same-contest What If, persistent rivalry history, and one
+  explicit rematch action.
+- Preserves D-176–D-181: deterministic shared lanes, rival fairness, reward
+  idempotence, semantic timeline validation, fixed deck, 44px controls,
+  reduced-motion-safe CSS, keyboard/touch controls, reload/offline resume, and
+  no nested duel scroll surface.
 
 ## Verifier findings resolved
 
-- Source-level clipping seam: inherited `.career-disclosure` max-height and
-  large-text race min-height were constraining the duel panel. Both are now
-  overridden only for the Rival Duels page.
+- New round scope has no prior finding IDs. This candidate also hardens the
+  existing result/timeline trust boundary against forged attempt/result field
+  mismatches and adds the Rule-of-Three normal, malformed/recovery, and
+  lifecycle/cross-feature coverage.
 
 ## Setup, startup, and verification commands
 
@@ -38,46 +50,51 @@ remain pending.
 ./scripts/setup
 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
 ./scripts/run
-npx prettier --write src/ui/styles.css tests/e2e/round-252-rival-duels.spec.ts
+npx vitest run --coverage=false src/ui/rivalDuels.test.ts
 npm run typecheck
-E2E_PORT=4195 npm run test:e2e -- tests/e2e/round-252-rival-duels.spec.ts tests/e2e/career-hierarchy.spec.ts tests/e2e/round-226-cast-rivals.spec.ts tests/e2e/verifier-round-252-adversarial.spec.ts --workers=1
+E2E_PORT=5722 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-255-duel-analysis.spec.ts
+E2E_PORT=5716 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-252-rival-duels.spec.ts tests/e2e/career-hierarchy.spec.ts
 npm run format:check
 npm run lint
 git diff --check
 ```
 
-Playwright uses pinned `@playwright/test` and the ignored repository-local
-`.cache/ms-playwright` browser cache. Refreshed screenshots:
-
-- `output/playwright/round-252-duels/entry-393.png`
-- `output/playwright/round-252-duels/race-393.png`
-- `output/playwright/round-252-duels/sana-race-393.png`
-- `output/playwright/round-252-duels/result-393.png`
-- `output/playwright/round-252-duels/large-393.png`
+Playwright uses the pinned `@playwright/test` dependency and ignored
+repository-local `.cache/ms-playwright`; the app starts on deterministic
+loopback through the repository test runner. The canonical `./scripts/verify
+--profile=development` run is intentionally deferred to the independent
+Verifier under the sequential protocol.
 
 ## Checks and exact results
 
-- focused Rival Duels browser journey — **12 passed**. Includes all prior
-  entry/race/result, persistence, offline, Build Lab, rematch, and 200% paths;
-  new strict clipping regression passes all four 320/393 × normal/200% states.
-- final focused Rival Duels + retained Career/cast/adversarial browser lane —
-  **19 passed**.
+- `npx vitest run --coverage=false src/ui/rivalDuels.test.ts` — **10 passed**.
 - `npm run typecheck` — passed.
-- `npm run format:check`, `npm run lint`, `npm run typecheck`, and
-  `git diff --check` — passed after the documentation update.
+- `npm run build` — passed (Vite production bundle; chunk-size advisory only).
+- Round 255 focused browser suite — **3 passed** (Oren and Sana replay/What If/
+  Revenge, reload, 320/393, 200%, no side effects, control bounds).
+- Retained Career + Rival Duels browser suite — **14 passed**.
+- `npm run format:check`, `npm run lint`, and `git diff --check` — passed.
 
 ## Important architectural decisions
 
-- The max-height and race-floor overrides are scoped to the page containing
-  `.rival-duels-panel`; other Career pager pages retain their accepted layout.
-- The browser regression measures actual clipping ancestors and DOM rectangles,
-  not only visibility or text presence. It requires both lanes and the footer
-  objective/countdown line to be present in the rendered race.
+- `DuelAttempt` is the single source for replay and breakdown; no reconstructed
+  timings or invented failure causes are displayed.
+- What If calls the existing pure duel projection with `active: null` and an
+  explicit contest lock. Revenge calls `startDuel` again with that same lock,
+  so the final eligibility check remains authoritative.
+- Candidate history is bounded by the existing 50-result memory cap and uses
+  real BuildSnapshot records only. The quick tune changes only compute
+  allocation and is still run through owned-build eligibility.
+- The fixed Career deck remains page-scoped. During an active race, rival
+  selection is removed from the visual deck because it cannot be used until
+  the race ends; both actual lanes and the countdown footer remain visible.
 
 ## Known limitations and risks
 
-- Canonical release verification and publication remain with the independent
-  Verifier. Rival balance and the parked commercial gate remain unchanged.
+- Canonical release verification, publication, and the parked commercial gate
+  remain with the independent Verifier. Rival balance is unchanged.
+- Legacy results created before timeline snapshots can show their outcome but
+  cannot truthfully offer replay/What If; the UI labels those records as legacy.
 
 ## Checks not run
 

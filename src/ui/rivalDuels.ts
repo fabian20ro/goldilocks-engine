@@ -97,7 +97,7 @@ export interface DuelTimelinePoint {
 export interface DuelBuildOption {
   id: string;
   name: string;
-  source: "current" | "preset" | "record";
+  source: "current" | "preset" | "record" | "tweak";
   build: BuildSnapshot;
 }
 
@@ -152,6 +152,46 @@ export interface DuelResult {
   /** A rematch reuses the same contest instead of sampling a new quote. */
   quote?: number;
   conditions?: readonly DuelJobCondition[];
+  /** Full immutable round snapshot for replay and later analysis. */
+  attempt?: DuelAttempt;
+}
+
+export interface DuelAnalysis {
+  playerDuration: number;
+  rivalDuration: number;
+  playerFailures: number;
+  rivalFailures: number;
+  playerFailureTime: number;
+  rivalFailureTime: number;
+  playerGross: number;
+  rivalGross: number;
+  playerCost: number;
+  rivalCost: number;
+  playerNet: number;
+  rivalNet: number;
+  decisiveLead: string;
+  leadChanges: number;
+  finalMargin: number;
+}
+
+export interface DuelReplayPoint {
+  elapsedSeconds: number;
+  player: number;
+  rival: number;
+  playerAttempts: number;
+  rivalAttempts: number;
+  playerSuccesses: number;
+  rivalSuccesses: number;
+  leader: "player" | "rival" | "tie";
+}
+
+export interface DuelStats {
+  wins: number;
+  losses: number;
+  ties: number;
+  currentStreak: number;
+  bestWinMargin: number | null;
+  latest: DuelResult | null;
 }
 
 export interface DuelMemory {
@@ -363,6 +403,25 @@ function validAttempt(value: unknown): value is DuelAttempt {
   );
 }
 
+function resultMatchesAttempt(
+  result: DuelResult,
+  attempt: DuelAttempt,
+): boolean {
+  return (
+    result.rival === attempt.rival &&
+    result.level === attempt.level &&
+    result.outcome === attempt.outcome &&
+    result.playerMetric === attempt.playerMetric &&
+    result.rivalMetric === attempt.rivalMetric &&
+    result.finishedAt === attempt.finishedAt &&
+    result.margin === round(duelMargin(attempt)) &&
+    result.quote === attempt.quote &&
+    JSON.stringify(result.conditions) === JSON.stringify(attempt.conditions) &&
+    (result.build === undefined ||
+      JSON.stringify(result.build) === JSON.stringify(attempt.build))
+  );
+}
+
 function validClearedLevels(value: unknown): value is DuelLevel[] {
   if (!Array.isArray(value) || value.length > levels.length) return false;
   const unique = Array.from(new Set(value as DuelLevel[])).sort(
@@ -387,6 +446,11 @@ function validResult(value: unknown): value is DuelResult {
     finite(result.margin) &&
     finite(result.finishedAt) &&
     (result.build === undefined || validBuild(result.build)) &&
+    (result.attempt === undefined ||
+      (validAttempt(result.attempt) &&
+        result.quote !== undefined &&
+        result.conditions !== undefined &&
+        resultMatchesAttempt(result, result.attempt))) &&
     ((result.quote === undefined && result.conditions === undefined) ||
       (finite(result.quote) &&
         result.quote >= 0 &&
@@ -892,6 +956,7 @@ export function finishDuel(memory: DuelMemory, now = Date.now()): DuelMemory {
     build: attempt.build,
     quote: attempt.quote,
     conditions: attempt.conditions,
+    attempt: { ...attempt, finishedAt: now, outcome },
   };
   const alreadyCleared = memory.clearedLevels[attempt.rival].includes(
     attempt.level,
@@ -932,12 +997,27 @@ export function duelBuildCandidates(
   presets: readonly Pick<DuelBuildOption, "id" | "name" | "build">[] = [],
   memory: DuelMemory = createInitialDuelMemory(),
 ): DuelBuildOption[] {
+  const current = currentBuildSnapshot(state);
+  const tuneDelta = current.computeAllocation >= 100 ? -10 : 10;
+  const quickTune: BuildSnapshot = {
+    ...current,
+    computeAllocation: Math.max(
+      25,
+      Math.min(100, current.computeAllocation + tuneDelta),
+    ),
+  };
   const candidates: DuelBuildOption[] = [
     {
       id: "current",
       name: "Current build",
       source: "current",
-      build: currentBuildSnapshot(state),
+      build: current,
+    },
+    {
+      id: "quick-tune",
+      name: `Quick tune · CU ${quickTune.computeAllocation}%`,
+      source: "tweak",
+      build: quickTune,
     },
     ...presets.map((preset) => ({ ...preset, source: "preset" as const })),
     ...memory.results
@@ -969,4 +1049,165 @@ export function duelDisplayMetric(
   return attempt.rival === "oren"
     ? `${value.toFixed(1)} jobs`
     : `$${value.toFixed(2)}`;
+}
+
+function valueAtPoint(attempt: DuelAttempt, point: DuelTimelinePoint): number {
+  return attempt.rival === "oren" ? point.successes : point.net;
+}
+
+/** Returns the immutable round snapshot that should be used for analysis. */
+export function duelAttemptFromResult(
+  result: DuelResult | null | undefined,
+): DuelAttempt | null {
+  return result?.attempt &&
+    validAttempt(result.attempt) &&
+    result.attempt.outcome !== null
+    ? result.attempt
+    : null;
+}
+
+/** Converts persisted lanes into a replay frame. Ratio is clamped and read-only. */
+export function duelReplayPoint(
+  attempt: DuelAttempt,
+  ratio: number,
+): DuelReplayPoint {
+  const safeRatio = Math.max(
+    0,
+    Math.min(1, Number.isFinite(ratio) ? ratio : 0),
+  );
+  const duration = Math.max(
+    attempt.playerDuration,
+    attempt.rivalDuration,
+    0.001,
+  );
+  const elapsedSeconds = duration * safeRatio;
+  const playerPoint = timelineAt(attempt.playerTimeline, elapsedSeconds);
+  const rivalPoint = timelineAt(attempt.rivalTimeline, elapsedSeconds);
+  const player = playerPoint ? valueAtPoint(attempt, playerPoint) : 0;
+  const rival = rivalPoint ? valueAtPoint(attempt, rivalPoint) : 0;
+  return {
+    elapsedSeconds,
+    player,
+    rival,
+    playerAttempts: playerPoint?.attempt ?? 0,
+    rivalAttempts: rivalPoint?.attempt ?? 0,
+    playerSuccesses: playerPoint?.successes ?? 0,
+    rivalSuccesses: rivalPoint?.successes ?? 0,
+    leader:
+      Math.abs(player - rival) < DUEL_TIE_EPSILON
+        ? "tie"
+        : player > rival
+          ? "player"
+          : "rival",
+  };
+}
+
+/** Detects actual lead changes from the recorded event timelines. */
+export function duelLeadChanges(
+  attempt: DuelAttempt,
+): readonly DuelReplayPoint[] {
+  const times = Array.from(
+    new Set([
+      0,
+      ...attempt.playerTimeline.map((point) => point.elapsedSeconds),
+      ...attempt.rivalTimeline.map((point) => point.elapsedSeconds),
+    ]),
+  ).sort((a, b) => a - b);
+  const changes: DuelReplayPoint[] = [];
+  let previous: DuelReplayPoint["leader"] | null = null;
+  for (const time of times) {
+    const point = duelReplayPoint(
+      attempt,
+      time / Math.max(attempt.playerDuration, attempt.rivalDuration, 0.001),
+    );
+    if (point.leader !== previous) {
+      changes.push(point);
+      previous = point.leader;
+    }
+  }
+  return changes;
+}
+
+/** Side-by-side accounting derived only from the settled duel snapshot. */
+export function duelAnalysis(attempt: DuelAttempt): DuelAnalysis {
+  const definition = duelDefinition(attempt.rival);
+  const failureDelay = definition.failureDelaySeconds[attempt.level - 1] ?? 0;
+  const leadChanges = duelLeadChanges(attempt);
+  const decisive = leadChanges.at(-1)?.leader ?? "tie";
+  return {
+    playerDuration: attempt.playerDuration,
+    rivalDuration: attempt.rivalDuration,
+    playerFailures: Math.max(
+      0,
+      attempt.playerAttempts - attempt.playerSuccesses,
+    ),
+    rivalFailures: Math.max(0, attempt.rivalAttempts - attempt.rivalSuccesses),
+    playerFailureTime:
+      Math.max(0, attempt.playerAttempts - attempt.playerSuccesses) *
+      failureDelay,
+    rivalFailureTime:
+      Math.max(0, attempt.rivalAttempts - attempt.rivalSuccesses) *
+      failureDelay,
+    playerGross: attempt.playerGross,
+    rivalGross: attempt.rivalGross,
+    playerCost: attempt.playerCost,
+    rivalCost: attempt.rivalCost,
+    playerNet: attempt.playerGross - attempt.playerCost,
+    rivalNet: attempt.rivalGross - attempt.rivalCost,
+    decisiveLead:
+      decisive === "player"
+        ? "You held the final lead"
+        : decisive === "rival"
+          ? `${definition.name} held the final lead`
+          : "No decisive lead",
+    leadChanges: Math.max(0, leadChanges.length - 1),
+    finalMargin: duelMargin(attempt),
+  };
+}
+
+/** Stable rivalry summary. Results remain the source of truth. */
+export function duelStats(memory: DuelMemory, rival: DuelRivalId): DuelStats {
+  const results = memory.results.filter((result) => result.rival === rival);
+  let currentStreak = 0;
+  for (const result of results.slice().reverse()) {
+    if (result.outcome !== "won") break;
+    currentStreak += 1;
+  }
+  const wins = results.filter((result) => result.outcome === "won").length;
+  const losses = results.filter((result) => result.outcome === "lost").length;
+  const ties = results.filter((result) => result.outcome === "tied").length;
+  const winningMargins = results
+    .filter((result) => result.outcome === "won")
+    .map((result) => result.margin)
+    .filter((margin) => margin > 0);
+  return {
+    wins,
+    losses,
+    ties,
+    currentStreak,
+    bestWinMargin: winningMargins.length ? Math.max(...winningMargins) : null,
+    latest: results.at(-1) ?? null,
+  };
+}
+
+/** Read-only What If projection. It uses the exact locked quote/conditions. */
+export function duelWhatIf(
+  state: SimulationState,
+  memory: DuelMemory,
+  attempt: DuelAttempt,
+  build: BuildSnapshot,
+): { attempt: DuelAttempt | null; error: string | null } {
+  if (!validAttempt(attempt) || attempt.outcome === null) {
+    return { attempt: null, error: "The round analysis is unavailable." };
+  }
+  const projected = startDuel(
+    state,
+    { ...memory, active: null },
+    attempt.rival,
+    attempt.level,
+    attempt.startedAt,
+    build,
+    { quote: attempt.quote, conditions: attempt.conditions },
+  );
+  return { attempt: projected.memory.active, error: projected.error };
 }

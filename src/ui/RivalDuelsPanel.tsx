@@ -25,11 +25,20 @@ import {
   persistDuelMemory,
   startDuel,
   duelBuildBenchmark,
+  duelAnalysis,
+  duelAttemptFromResult,
+  duelLeadChanges,
+  duelReplayPoint,
+  duelStats,
+  duelWhatIf,
   type DuelLevel,
+  type DuelAnalysis,
+  type DuelAttempt,
   type DuelBuildOption,
   type DuelContestLock,
   type DuelMemory,
   type DuelRivalId,
+  type DuelReplayPoint,
 } from "./rivalDuels";
 
 const rivalRelationshipId: Record<DuelRivalId, "oren-rival" | "sana-creator"> =
@@ -60,6 +69,50 @@ function marginCopy(attempt: NonNullable<DuelMemory["active"]>): string {
   return `${margin >= 0 ? "+" : "−"}$${Math.abs(margin).toFixed(2)} net margin`;
 }
 
+function bestMarginCopy(rival: DuelRivalId, margin: number | null): string {
+  if (margin === null) return "";
+  return rival === "oren"
+    ? ` · best +${margin.toFixed(1)}s`
+    : ` · best +$${margin.toFixed(2)}`;
+}
+
+function analysisActionCopy(
+  attempt: DuelAttempt,
+  analysis: DuelAnalysis,
+): string {
+  if (analysis.playerFailures > 0) {
+    return `Action · remove ${analysis.playerFailures} recorded failure${analysis.playerFailures === 1 ? "" : "s"} to recover ${analysis.playerFailureTime.toFixed(1)}s`;
+  }
+  if (analysis.finalMargin < 0) {
+    return attempt.rival === "oren"
+      ? `Action · close the recorded ${Math.abs(analysis.finalMargin).toFixed(1)}s gap at ${attempt.bottleneck}`
+      : `Action · recover the recorded $${Math.abs(analysis.finalMargin).toFixed(2)} net gap at ${attempt.bottleneck}`;
+  }
+  return `Action · preserve this build; no recorded failure loss at ${attempt.bottleneck}`;
+}
+
+function replayBarPercent(
+  attempt: DuelAttempt,
+  replay: DuelReplayPoint,
+  lane: "player" | "rival",
+): number {
+  const value =
+    attempt.rival === "sana"
+      ? lane === "player"
+        ? replay.playerAttempts
+        : replay.rivalAttempts
+      : lane === "player"
+        ? replay.player
+        : replay.rival;
+  const target =
+    attempt.rival === "sana"
+      ? DUEL_JOB_COUNT
+      : lane === "player"
+        ? attempt.playerMetric
+        : attempt.rivalMetric;
+  return Math.max(0, Math.min(100, (value / Math.max(1, target)) * 100));
+}
+
 export function RivalDuelsPanel({
   state,
   duelPresets = [],
@@ -85,6 +138,16 @@ export function RivalDuelsPanel({
         ? { quote: memory.active.quote, conditions: memory.active.conditions }
         : null,
   );
+  const [analysisTarget, setAnalysisTarget] = useState<DuelAttempt | null>(
+    null,
+  );
+  const [analysisOpen, setAnalysisOpen] = useState(false);
+  const [replayRatio, setReplayRatio] = useState(1);
+  const [replayPlaying, setReplayPlaying] = useState(false);
+  const [whatIfBuildId, setWhatIfBuildId] = useState("current");
+  const [analysisTab, setAnalysisTab] = useState<
+    "replay" | "breakdown" | "whatif"
+  >("replay");
 
   const selectedDefinition = duelDefinition(selectedRival);
   const selectedAttempt = memory.active;
@@ -116,7 +179,7 @@ export function RivalDuelsPanel({
   const activeRace = selectedAttempt?.outcome === null;
   const finishedAttempt =
     selectedAttempt?.outcome !== null ? selectedAttempt : null;
-  const latestResult = memory.results.at(-1);
+  const stats = duelStats(memory, selectedRival);
 
   useEffect(() => {
     persistDuelMemory(memory);
@@ -127,6 +190,33 @@ export function RivalDuelsPanel({
     const timer = window.setInterval(() => setClock(Date.now()), 120);
     return () => window.clearInterval(timer);
   }, [activeRace]);
+
+  useEffect(() => {
+    if (!replayPlaying || !analysisTarget) return;
+    const timer = window.setInterval(() => {
+      setReplayRatio((ratio) => {
+        const next = ratio + 0.025;
+        if (next >= 1) {
+          setReplayPlaying(false);
+          return 1;
+        }
+        return next;
+      });
+    }, 120);
+    return () => window.clearInterval(timer);
+  }, [analysisTarget, replayPlaying]);
+
+  useEffect(() => {
+    if (!analysisOpen) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setAnalysisOpen(false);
+        setReplayPlaying(false);
+      }
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [analysisOpen]);
 
   useEffect(() => {
     if (!selectedAttempt || selectedAttempt.outcome !== null) return;
@@ -244,6 +334,58 @@ export function RivalDuelsPanel({
   const buildLabel = currentBuild
     ? `${findHardware(currentBuild.hardwareId)?.name ?? currentBuild.hardwareId} · ${findModule(runtimeModule ?? "")?.shortName ?? "runtime"} · ${findLocalModelTier(currentBuild.modelTierId)?.shortName ?? currentBuild.modelTierId}`
     : "Unavailable";
+  const analysis = analysisTarget ? duelAnalysis(analysisTarget) : null;
+  const replay = analysisTarget
+    ? duelReplayPoint(analysisTarget, replayRatio)
+    : null;
+  const leadChanges = analysisTarget ? duelLeadChanges(analysisTarget) : [];
+  const whatIfBuild =
+    buildCandidates.find((candidate) => candidate.id === whatIfBuildId) ??
+    buildCandidates[0] ??
+    null;
+  const whatIf =
+    analysisTarget && whatIfBuild
+      ? duelWhatIf(state, memory, analysisTarget, whatIfBuild.build)
+      : { attempt: null, error: "Choose an eligible build." };
+  const projectedOutcome = (attempt: DuelAttempt | null) => {
+    if (!attempt) return null;
+    const margin = duelMargin(attempt);
+    const epsilon = attempt.rival === "oren" ? 0.1 : 0.005;
+    return Math.abs(margin) < epsilon ? "tied" : margin > 0 ? "won" : "lost";
+  };
+  const openAnalysis = (attempt: DuelAttempt | null) => {
+    if (!attempt) return;
+    setAnalysisTarget(attempt);
+    setAnalysisOpen(true);
+    setReplayRatio(1);
+    setReplayPlaying(false);
+    setWhatIfBuildId("current");
+    setAnalysisTab("replay");
+  };
+  const startRevenge = () => {
+    if (!analysisTarget || !whatIf.attempt || !whatIfBuild) return;
+    const result = startDuel(
+      state,
+      { ...memory, active: null },
+      analysisTarget.rival,
+      analysisTarget.level,
+      Date.now(),
+      whatIfBuild.build,
+      { quote: analysisTarget.quote, conditions: analysisTarget.conditions },
+    );
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+    setSelectedRival(analysisTarget.rival);
+    setSelectedLevel(analysisTarget.level);
+    setSelectedBuildId(whatIfBuild.id);
+    setMemory(result.memory);
+    setAnalysisOpen(false);
+    setReplayPlaying(false);
+    setClock(Date.now());
+  };
+  const recentResults = memory.results.slice().reverse().slice(0, 3);
 
   return (
     <section className="rival-duels-panel" data-testid="rival-duels-panel">
@@ -256,6 +398,15 @@ export function RivalDuelsPanel({
           {memory.rivalryPoints} insight · {currentTrophy}{" "}
           {currentTrophy === 1 ? "trophy" : "trophies"}
         </span>
+        <small className="rival-duel-record" data-testid="duel-record">
+          <span>
+            {stats.wins}W · {stats.losses}L · {stats.ties}T
+          </span>
+          <span className="rival-duel-record-detail">
+            {stats.currentStreak > 0 ? ` · ${stats.currentStreak} streak` : ""}
+            {bestMarginCopy(selectedRival, stats.bestWinMargin)}
+          </span>
+        </small>
         <details className="rival-duel-info">
           <summary aria-label="Rival duels info">i</summary>
           <div>
@@ -268,37 +419,39 @@ export function RivalDuelsPanel({
           </div>
         </details>
       </div>
-      <div
-        className="rival-duel-rivals"
-        role="tablist"
-        aria-label="Choose a rival"
-      >
-        {DUEL_DEFINITIONS.map((definition) => {
-          const selected = definition.id === selectedRival && !activeRace;
-          return (
-            <button
-              key={definition.id}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              className={selected ? "selected" : undefined}
-              onClick={() => selectRival(definition.id)}
-              disabled={activeRace}
-              data-testid={`duel-rival-${definition.id}`}
-            >
-              <RelationshipPortrait
-                id={rivalRelationshipId[definition.id]}
-                size="compact"
-              />
-              <span>
-                <strong>{definition.name}</strong>
-                <small>{definition.role}</small>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      {!activeRace ? (
+      {!analysisOpen && !activeRace ? (
+        <div
+          className="rival-duel-rivals"
+          role="tablist"
+          aria-label="Choose a rival"
+        >
+          {DUEL_DEFINITIONS.map((definition) => {
+            const selected = definition.id === selectedRival && !activeRace;
+            return (
+              <button
+                key={definition.id}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                className={selected ? "selected" : undefined}
+                onClick={() => selectRival(definition.id)}
+                disabled={activeRace}
+                data-testid={`duel-rival-${definition.id}`}
+              >
+                <RelationshipPortrait
+                  id={rivalRelationshipId[definition.id]}
+                  size="compact"
+                />
+                <span>
+                  <strong>{definition.name}</strong>
+                  <small>{definition.role}</small>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+      {!activeRace && !analysisOpen ? (
         <div
           className="rival-duel-levels"
           role="group"
@@ -405,7 +558,7 @@ export function RivalDuelsPanel({
           </small>
         </div>
       ) : null}
-      {finishedAttempt ? (
+      {finishedAttempt && !analysisOpen ? (
         <div
           className={`rival-duel-result ${finishedAttempt.outcome}`}
           data-testid="duel-result"
@@ -424,6 +577,14 @@ export function RivalDuelsPanel({
             {finishedAttempt.bottleneck}
           </small>
           <div className="rival-duel-result-actions">
+            <button
+              type="button"
+              className="secondary-action"
+              onClick={() => openAnalysis(finishedAttempt)}
+              data-testid="duel-analyze"
+            >
+              Analyze round
+            </button>
             <button
               type="button"
               className="secondary-action"
@@ -461,7 +622,213 @@ export function RivalDuelsPanel({
           </div>
         </div>
       ) : null}
-      {!memory.active ? (
+      {analysisOpen && analysisTarget && analysis && replay ? (
+        <section
+          className="rival-duel-analysis"
+          data-testid="duel-analysis"
+          aria-label="Duel analysis"
+        >
+          <div className="rival-duel-analysis-heading">
+            <div>
+              <span className="eyebrow">Round analysis</span>
+              <strong>
+                {duelDefinition(analysisTarget.rival).name} ·{" "}
+                {levelLabel(analysisTarget.level)}
+              </strong>
+            </div>
+            <button
+              type="button"
+              className="secondary-action"
+              onClick={() => {
+                setAnalysisOpen(false);
+                setReplayPlaying(false);
+              }}
+              data-testid="duel-analysis-close"
+            >
+              Close
+            </button>
+          </div>
+          <div
+            className="rival-duel-analysis-tabs"
+            role="tablist"
+            aria-label="Analysis views"
+          >
+            {(["replay", "breakdown", "whatif"] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={analysisTab === tab}
+                className={analysisTab === tab ? "selected" : undefined}
+                onClick={() => setAnalysisTab(tab)}
+                data-testid={`duel-analysis-tab-${tab}`}
+              >
+                {tab === "whatif"
+                  ? "What If"
+                  : tab === "replay"
+                    ? "Replay"
+                    : "Breakdown"}
+              </button>
+            ))}
+          </div>
+          {analysisTab === "replay" ? (
+            <div className="rival-duel-replay" data-testid="duel-replay">
+              <div className="rival-duel-replay-head">
+                <strong>
+                  Replay ·{" "}
+                  {replay.leader === "player"
+                    ? "You lead"
+                    : replay.leader === "rival"
+                      ? `${duelDefinition(analysisTarget.rival).name} leads`
+                      : "Tie"}
+                </strong>
+                <small>{replay.elapsedSeconds.toFixed(1)}s</small>
+              </div>
+              <div className="rival-duel-replay-bars">
+                <span>
+                  <b>You</b>
+                  <i
+                    style={{
+                      width: `${replayBarPercent(analysisTarget, replay, "player")}%`,
+                    }}
+                  />
+                </span>
+                <span className="rival">
+                  <b>{duelDefinition(analysisTarget.rival).name}</b>
+                  <i
+                    style={{
+                      width: `${replayBarPercent(analysisTarget, replay, "rival")}%`,
+                    }}
+                  />
+                </span>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.01"
+                value={replayRatio}
+                onChange={(event) => {
+                  setReplayPlaying(false);
+                  setReplayRatio(Number(event.target.value));
+                }}
+                aria-label="Scrub duel replay"
+                data-testid="duel-replay-scrubber"
+              />
+              <button
+                type="button"
+                className="secondary-action"
+                onClick={() => {
+                  if (replayRatio >= 1) setReplayRatio(0);
+                  setReplayPlaying((playing) => !playing);
+                }}
+                data-testid="duel-replay-toggle"
+              >
+                {replayPlaying
+                  ? "Pause replay"
+                  : replayRatio >= 1
+                    ? "Play replay"
+                    : "Resume replay"}
+              </button>
+              <small>
+                {leadChanges.length > 1
+                  ? `${leadChanges.length - 1} lead change${leadChanges.length === 2 ? "" : "s"} · ${analysis.decisiveLead}`
+                  : analysis.decisiveLead}
+              </small>
+            </div>
+          ) : null}
+          {analysisTab === "breakdown" ? (
+            <div className="rival-duel-breakdown" data-testid="duel-breakdown">
+              <span className="eyebrow">Performance breakdown</span>
+              <div className="rival-duel-breakdown-grid">
+                <strong>Metric</strong>
+                <strong>You</strong>
+                <strong>{duelDefinition(analysisTarget.rival).name}</strong>
+                <span>Time</span>
+                <span>{analysis.playerDuration.toFixed(1)}s</span>
+                <span>{analysis.rivalDuration.toFixed(1)}s</span>
+                <span>Failures</span>
+                <span>
+                  {analysis.playerFailures} ·{" "}
+                  {analysis.playerFailureTime.toFixed(1)}s lost
+                </span>
+                <span>
+                  {analysis.rivalFailures} ·{" "}
+                  {analysis.rivalFailureTime.toFixed(1)}s lost
+                </span>
+                <span>Gross</span>
+                <span>${analysis.playerGross.toFixed(2)}</span>
+                <span>${analysis.rivalGross.toFixed(2)}</span>
+                <span>Cost</span>
+                <span>${analysis.playerCost.toFixed(2)}</span>
+                <span>${analysis.rivalCost.toFixed(2)}</span>
+                <span>Net</span>
+                <span>${analysis.playerNet.toFixed(2)}</span>
+                <span>${analysis.rivalNet.toFixed(2)}</span>
+              </div>
+              <small>
+                {analysis.decisiveLead} · {analysis.leadChanges} lead changes ·
+                bottleneck: {analysisTarget.bottleneck}
+              </small>
+              <small data-testid="duel-analysis-action">
+                {analysisActionCopy(analysisTarget, analysis)}
+              </small>
+            </div>
+          ) : null}
+          {analysisTab === "whatif" ? (
+            <div className="rival-duel-what-if" data-testid="duel-what-if">
+              <div className="rival-duel-analysis-heading">
+                <strong>What if?</strong>
+                <small>Estimate only · same locked sequence</small>
+              </div>
+              <small data-testid="duel-what-if-lock">
+                Locked quote ${analysisTarget.quote.toFixed(2)} · 20 conditions
+                · prep +{(analysisTarget.playerPrepBonus * 100).toFixed(1)}%
+                held constant
+              </small>
+              <select
+                value={whatIfBuild?.id ?? ""}
+                onChange={(event) => setWhatIfBuildId(event.target.value)}
+                aria-label="Choose What If build"
+                data-testid="duel-what-if-build"
+              >
+                {buildCandidates.map((candidate) => (
+                  <option
+                    key={candidate.id}
+                    value={candidate.id}
+                    disabled={
+                      !duelBuildBenchmark(
+                        state,
+                        analysisTarget.rival,
+                        analysisTarget.level,
+                        candidate.build,
+                      ).eligible
+                    }
+                  >
+                    {candidate.name} · {candidate.source}
+                  </option>
+                ))}
+              </select>
+              <p>
+                {whatIf.error ??
+                  (whatIf.attempt
+                    ? `Projected ${projectedOutcome(whatIf.attempt)} · ${marginCopy(whatIf.attempt)} · rival unchanged`
+                    : "Unavailable")}
+              </p>
+              <button
+                type="button"
+                className="primary-action"
+                disabled={!whatIf.attempt}
+                onClick={startRevenge}
+                data-testid="duel-revenge"
+              >
+                Revenge with this build
+              </button>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+      {!memory.active && !analysisOpen ? (
         <>
           <label className="rival-duel-build-picker">
             <span>Enter with</span>
@@ -536,12 +903,28 @@ export function RivalDuelsPanel({
           {error}
         </p>
       ) : null}
-      {latestResult && !memory.active ? (
-        <small className="rival-duel-history">
-          Last result · {latestResult.outcome} ·{" "}
-          {duelDefinition(latestResult.rival).name}{" "}
-          {levelLabel(latestResult.level)}
-        </small>
+      {recentResults.length > 0 && !memory.active ? (
+        <div className="rival-duel-history" aria-label="Recent duel results">
+          <span className="eyebrow">Recent rounds</span>
+          <div className="rival-duel-history-list">
+            {recentResults.map((result, index) => {
+              const attempt = duelAttemptFromResult(result);
+              return (
+                <button
+                  key={`${result.finishedAt}-${index}`}
+                  type="button"
+                  onClick={() => openAnalysis(attempt)}
+                  disabled={!attempt}
+                  data-testid={`duel-history-result${index === 0 ? "" : `-${index}`}`}
+                >
+                  {duelDefinition(result.rival).name} L{result.level} ·{" "}
+                  {result.outcome}
+                  <small>{attempt ? "Analyze" : "Legacy record"}</small>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       ) : null}
     </section>
   );

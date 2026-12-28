@@ -4372,3 +4372,28 @@ false`, and hit-tests the 44px Info target; screenshots live under
 - **Evidence boundary:** The browser regression checks Tune, both lanes, and
   the footer against every hidden/clip ancestor for 320/393 × normal/200%, and
   also asserts the page, app region, and document introduce no scroll.
+
+## D-182 — Duel Analysis is a recorded contest, and Revenge is an explicit locked rematch
+
+- **Replay boundary:** A finished duel stores the complete immutable `DuelAttempt`
+  snapshot. Replay frames, lead changes, ties, timings, failure loss, and
+  gross/cost/net breakdown are derived only from those persisted timelines;
+  legacy results without a valid snapshot remain history but do not get an
+  invented analysis.
+- **What If boundary:** What If is a pure projection over the same rival,
+  level, rounded quote, twenty conditions, and player preparation bonus. It may
+  use the current build, owned preset, historical owned build, or one legal
+  compute-allocation quick tune. It cannot change the active duel, results,
+  rewards, live simulation, or rival lane; unavailable/stale builds fail closed.
+- **Revenge boundary:** The single Revenge action reruns `startDuel` with the
+  selected eligible build and exact contest lock. The rival target and level
+  remain unchanged, and the final eligibility check—not the estimate—decides
+  whether the race can start.
+- **History boundary:** Per-rival W/L/tie totals, winning streak, best positive
+  margin, and bounded recent-result browsing derive from the result ledger.
+  Duplicate credit remains first-clear idempotent; malformed or mismatched
+  attempt/result pairs are rejected on load.
+- **Deck boundary:** Analysis is a compact tabbed deck (Replay, Breakdown, What
+  If). Active-race rival tabs are hidden while lanes run, because changing the
+  rival is unavailable until completion; this preserves the fixed 320/393
+  portrait composition and all 44px controls without a nested scroll surface.

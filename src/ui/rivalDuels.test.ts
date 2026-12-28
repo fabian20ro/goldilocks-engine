@@ -7,7 +7,14 @@ import { currentBuildSnapshot } from "../simulation/buildComparison";
 import {
   createInitialDuelMemory,
   duelBuildBenchmark,
+  duelAnalysis,
+  duelAttemptFromResult,
+  duelBuildCandidates,
+  duelLeadChanges,
   duelProgress,
+  duelReplayPoint,
+  duelStats,
+  duelWhatIf,
   finishDuel,
   loadDuelMemory,
   startDuel,
@@ -119,6 +126,102 @@ describe("rival duels", () => {
     expect(again.trophies).toEqual(finished.trophies);
     expect(again.rivalryPoints).toBe(finished.rivalryPoints);
     expect(again.results).toHaveLength(1);
+    const result = finished.results[0]!;
+    expect(duelAttemptFromResult(result)?.playerTimeline).toEqual(
+      finished.active?.playerTimeline,
+    );
+    expect(duelStats(finished, "oren")).toMatchObject({
+      wins: 1,
+      losses: 0,
+      ties: 0,
+    });
+  });
+
+  it("replays recorded lanes and keeps What If read-only on the same contest", () => {
+    const state = createEstablishedScenarioState(25501);
+    const started = startDuel(
+      state,
+      createInitialDuelMemory(),
+      "oren",
+      1,
+      1000,
+    );
+    expect(started.error).toBeNull();
+    const finished = finishDuel(started.memory, 8000);
+    const attempt = finished.active!;
+    const early = duelReplayPoint(attempt, 0.25);
+    const late = duelReplayPoint(attempt, 1);
+    expect(early.elapsedSeconds).toBeLessThan(late.elapsedSeconds);
+    expect(duelLeadChanges(attempt).length).toBeGreaterThan(0);
+    const before = JSON.stringify(finished);
+    const whatIf = duelWhatIf(
+      state,
+      { ...finished, active: null },
+      attempt,
+      attempt.build,
+    );
+    expect(whatIf.error).toBeNull();
+    expect(whatIf.attempt?.conditions).toEqual(attempt.conditions);
+    expect(whatIf.attempt?.rivalTimeline).toEqual(attempt.rivalTimeline);
+    expect(JSON.stringify(finished)).toBe(before);
+    expect(
+      duelWhatIf(
+        state,
+        { ...finished, active: null },
+        { ...attempt, finishedAt: null, outcome: null },
+        attempt.build,
+      ).attempt,
+    ).toBeNull();
+    expect(duelAnalysis(attempt).playerFailures).toBeGreaterThanOrEqual(0);
+  });
+
+  it("keeps Sana accounting honest and exposes a legal quick tune", () => {
+    const state = sanaEfficiencyState(createEstablishedScenarioState(25502));
+    const started = startDuel(
+      state,
+      createInitialDuelMemory(),
+      "sana",
+      1,
+      1000,
+    );
+    expect(started.error).toBeNull();
+    const finished = finishDuel(started.memory, 8000);
+    const attempt = finished.active!;
+    const analysis = duelAnalysis(attempt);
+    expect(attempt.playerAttempts).toBe(20);
+    expect(attempt.rivalAttempts).toBe(20);
+    expect(analysis.playerNet).toBeCloseTo(
+      attempt.playerGross - attempt.playerCost,
+      4,
+    );
+    expect(analysis.rivalNet).toBeCloseTo(
+      attempt.rivalGross - attempt.rivalCost,
+      4,
+    );
+
+    const candidates = duelBuildCandidates(state);
+    const quickTune = candidates.find(
+      (candidate) => candidate.id === "quick-tune",
+    );
+    expect(quickTune?.source).toBe("tweak");
+    expect(quickTune?.build.computeAllocation).not.toBe(
+      candidates.find((candidate) => candidate.id === "current")?.build
+        .computeAllocation,
+    );
+    const before = JSON.stringify(finished);
+    const whatIf = duelWhatIf(
+      state,
+      { ...finished, active: null },
+      attempt,
+      quickTune!.build,
+    );
+    expect(whatIf.error).toBeNull();
+    expect(whatIf.attempt?.rival).toBe("sana");
+    expect(whatIf.attempt?.level).toBe(1);
+    expect(whatIf.attempt?.quote).toBe(attempt.quote);
+    expect(whatIf.attempt?.conditions).toEqual(attempt.conditions);
+    expect(whatIf.attempt?.rivalTimeline).toEqual(attempt.rivalTimeline);
+    expect(JSON.stringify(finished)).toBe(before);
   });
 
   it("keeps locked content and malformed/legacy memory fail-closed", () => {
@@ -346,6 +449,17 @@ describe("rival duels", () => {
 
       storage.setItem("goldilocks-rival-duels-v1", JSON.stringify(finished));
       expect(loadDuelMemory().active?.outcome).toBe("won");
+
+      const tampered = {
+        ...finished,
+        results: finished.results.map((result) => ({
+          ...result,
+          playerMetric: result.playerMetric + 1,
+        })),
+      };
+      storage.setItem("goldilocks-rival-duels-v1", JSON.stringify(tampered));
+      expect(loadDuelMemory().results).toHaveLength(0);
+      expect(loadDuelMemory().active).toBeNull();
 
       storage.setItem(
         "goldilocks-rival-duels-v1",
