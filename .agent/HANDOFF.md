@@ -26,6 +26,10 @@ remain pending.
 - Breakdown now has one visible recorded Action line; full W/L/T, streak, and
   best-margin detail is readable from the Info popover even when the compact
   200% header hides secondary copy.
+- Oren losing-round tips now say to raise compute allocation to cut time, while
+  a winning What If says the projected Oren seconds. Sana tips stay in net
+  dollars. No tip promises recovery of the full original gap or failed-time
+  total.
 - Added durable per-rival W/L/tie, win streak, best margin, and compact
   recent-result browsing. The summary survives the bounded 50-result rotation;
   legacy saves without it derive only from available results. Revenge starts
@@ -90,7 +94,7 @@ Verifier under the sequential protocol.
   → real win, Sana loss → replay → What If → same-sequence win, reload, saved
   analysis/history reopen, 320/393, 200%, large-text history, no side effects,
   both-axis clip and centered control bounds, plus replay/history/What If
-  /Info screenshots).
+  /Info screenshots and copy-correctness assertions).
 - Retained Career + Rival Duels browser suite — **14 passed**.
 - `npm run format:check`, `npm run lint`, and `git diff --check` — passed.
 

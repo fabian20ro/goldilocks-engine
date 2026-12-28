@@ -214,7 +214,7 @@ test("analyzes a loss, scrubs the replay, and starts a fair revenge", async ({
   await expect(panel.getByTestId("duel-breakdown")).toContainText("Failures");
   await expect(panel.getByTestId("duel-breakdown")).toContainText("Cost");
   await expect(panel.getByTestId("duel-analysis-action")).toContainText(
-    "Action",
+    "raise compute allocation to cut time",
   );
   await expect(panel.getByTestId("duel-analysis-recommendation")).toContainText(
     "Recommendation",
@@ -233,7 +233,7 @@ test("analyzes a loss, scrubs the replay, and starts a fair revenge", async ({
     "Delta:",
   );
   await expect(panel.getByTestId("duel-what-if-recommendation")).toContainText(
-    "Recommendation",
+    "this build beats Oren by",
   );
   await expect(panel.getByTestId("duel-what-if")).toContainText(
     "Projected won",
@@ -342,6 +342,9 @@ test("runs Sana loss to replay, What If, and same-sequence revenge", async ({
   await panel.getByTestId("duel-what-if-build").selectOption("current");
   await expect(panel.getByTestId("duel-what-if")).toContainText(
     "Projected won",
+  );
+  await expect(panel.getByTestId("duel-what-if-recommendation")).toContainText(
+    "this build nets +$",
   );
   expect(
     await page.evaluate((key) => localStorage.getItem(key), DUEL_KEY),

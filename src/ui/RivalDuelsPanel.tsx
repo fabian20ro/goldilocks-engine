@@ -111,14 +111,16 @@ function analysisActionCopy(
   analysis: DuelAnalysis,
 ): string {
   if (analysis.playerFailures > 0) {
-    return `Action · remove ${analysis.playerFailures} failure${analysis.playerFailures === 1 ? "" : "s"} to recover ${analysis.playerFailureTime.toFixed(1)}s`;
+    return `Action · reduce ${analysis.playerFailures} failure${analysis.playerFailures === 1 ? "" : "s"}; target up to ${analysis.playerFailureTime.toFixed(1)}s retry time`;
   }
   if (analysis.finalMargin < 0) {
     return attempt.rival === "oren"
-      ? `Action · close ${Math.abs(analysis.finalMargin).toFixed(1)}s at ${attempt.bottleneck}`
-      : `Action · recover $${Math.abs(analysis.finalMargin).toFixed(2)} at ${attempt.bottleneck}`;
+      ? "Action · raise compute allocation to cut time"
+      : `Action · cut $${Math.abs(analysis.finalMargin).toFixed(2)} operating cost to improve net`;
   }
-  return `Action · preserve ${attempt.bottleneck}; no failure loss`;
+  return attempt.rival === "oren"
+    ? `Action · this build beats Oren by ${analysis.finalMargin.toFixed(1)}s`
+    : `Action · this build nets +$${analysis.finalMargin.toFixed(2)} vs Sana`;
 }
 
 function marginDeltaCopy(rival: DuelRivalId, delta: number): string {
@@ -131,20 +133,41 @@ function marginDeltaCopy(rival: DuelRivalId, delta: number): string {
 function recommendationCopy(
   attempt: DuelAttempt,
   analysis: DuelAnalysis,
+  projected: DuelAttempt | null = null,
 ): string {
+  if (projected) {
+    const projectedMargin = duelMargin(projected);
+    const epsilon = projected.rival === "oren" ? 0.1 : 0.005;
+    if (projected.rival === "oren") {
+      if (projectedMargin > epsilon) {
+        return `Recommendation · this build beats Oren by ${projectedMargin.toFixed(1)}s`;
+      }
+      return Math.abs(projectedMargin) <= epsilon
+        ? "Recommendation · raise compute allocation to break the tie"
+        : "Recommendation · raise compute allocation to cut time";
+    }
+    if (projectedMargin > epsilon) {
+      return `Recommendation · this build nets +$${projectedMargin.toFixed(2)} vs Sana`;
+    }
+    return Math.abs(projectedMargin) <= epsilon
+      ? "Recommendation · cut operating cost to break the tie"
+      : "Recommendation · cut operating cost to improve net";
+  }
   if (analysis.playerFailures > 0) {
-    return `Recommendation · fix ${analysis.playerFailures} failure${analysis.playerFailures === 1 ? "" : "s"}; recover ${analysis.playerFailureTime.toFixed(1)}s`;
+    return `Recommendation · reduce ${analysis.playerFailures} failure${analysis.playerFailures === 1 ? "" : "s"}; target up to ${analysis.playerFailureTime.toFixed(1)}s retry time`;
   }
   const costDelta = analysis.playerCost - analysis.rivalCost;
   if (attempt.rival === "sana" && costDelta > 0) {
-    return `Recommendation · cut $${costDelta.toFixed(2)} cost before throughput`;
+    return `Recommendation · cut $${costDelta.toFixed(2)} operating cost before throughput`;
   }
   if (analysis.finalMargin < 0) {
     return attempt.rival === "oren"
-      ? `Recommendation · add ${Math.abs(analysis.finalMargin).toFixed(1)}s at ${attempt.bottleneck}`
-      : `Recommendation · add $${Math.abs(analysis.finalMargin).toFixed(2)} at ${attempt.bottleneck}`;
+      ? "Recommendation · raise compute allocation to cut time"
+      : `Recommendation · cut $${Math.abs(analysis.finalMargin).toFixed(2)} operating cost to improve net`;
   }
-  return `Recommendation · keep ${attempt.bottleneck}; no failure loss`;
+  return attempt.rival === "oren"
+    ? `Recommendation · this build beats Oren by ${analysis.finalMargin.toFixed(1)}s`
+    : `Recommendation · this build nets +$${analysis.finalMargin.toFixed(2)} vs Sana`;
 }
 
 function replayBarPercent(
@@ -955,7 +978,7 @@ export function RivalDuelsPanel({
               ) : null}
               {whatIf.error ? <p>{whatIf.error}</p> : null}
               <small data-testid="duel-what-if-recommendation">
-                {recommendationCopy(analysisTarget, analysis)}
+                {recommendationCopy(analysisTarget, analysis, whatIf.attempt)}
               </small>
               <button
                 type="button"

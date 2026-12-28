@@ -4438,3 +4438,14 @@ false`, and hit-tests the 44px Info target; screenshots live under
   per-rival wins/losses/ties, active streak, and best winning margin are always
   available in the existing Info popover, including at 320px and explicit 200%
   root text, so the fixed deck does not trade readability for overflow.
+
+## D-185 — Analysis tips follow the measured projection
+
+- **Oren boundary:** A losing recorded round points to raising compute
+  allocation to cut time; it does not promise to recover the full original gap
+  or failed-attempt duration. When What If actually wins, the visible tip says
+  that build beats Oren by the projected seconds.
+- **Sana boundary:** Sana tips stay in net money terms: cut operating cost to
+  improve net when projected behind, or state the projected positive dollars
+  when the selected build wins. Copy is derived from the same projected margin
+  shown in the comparison cards.
