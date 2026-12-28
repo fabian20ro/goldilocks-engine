@@ -94,7 +94,7 @@ async function assertDeckGeometry(
   const report = await panel.evaluate((element) => {
     const controls = Array.from(
       element.querySelectorAll<HTMLElement>(
-        'button, select, input, [data-testid="duel-record"], [data-testid^="duel-history-result"]',
+        'button, select, input, summary[data-testid="duel-info-record-toggle"], [data-testid="duel-record"], [data-testid^="duel-history-result"]',
       ),
     )
       .filter((control) => {
@@ -181,6 +181,9 @@ test("analyzes a loss, scrubs the replay, and starts a fair revenge", async ({
   await expect(panel.getByTestId("duel-result")).toBeVisible({ timeout: 3000 });
   await expect(panel.getByTestId("duel-result")).toHaveClass(/lost|tied/);
   await assertDeckGeometry(page, panel);
+  await panel.getByTestId("duel-info-record-toggle").click();
+  await expect(panel.getByTestId("duel-info-record")).toContainText("streak");
+  await panel.getByTestId("duel-info-record-toggle").click();
   await panel.getByTestId("duel-analyze").click();
   await expect(panel.getByTestId("duel-analysis")).toBeVisible();
   await expect(panel.getByTestId("duel-replay-scores")).toContainText("jobs");
@@ -202,6 +205,7 @@ test("analyzes a loss, scrubs the replay, and starts a fair revenge", async ({
   expect(decisiveReplayRatio).toBeLessThanOrEqual(1);
   await expect(panel.getByTestId("duel-replay")).toContainText("Replay");
   await expect(panel.getByTestId("duel-replay")).toContainText("No overtakes");
+  await assertDeckGeometry(page, panel);
   await page.screenshot({
     path: "output/playwright/round-255-duel-analysis-replay-393.png",
   });
@@ -215,6 +219,7 @@ test("analyzes a loss, scrubs the replay, and starts a fair revenge", async ({
   await expect(panel.getByTestId("duel-analysis-recommendation")).toContainText(
     "Recommendation",
   );
+  await assertDeckGeometry(page, panel);
   await panel.getByTestId("duel-analysis-tab-whatif").click();
   const beforeWhatIf = await page.evaluate(
     (key) => localStorage.getItem(key),
@@ -233,9 +238,7 @@ test("analyzes a loss, scrubs the replay, and starts a fair revenge", async ({
   await expect(panel.getByTestId("duel-what-if")).toContainText(
     "Projected won",
   );
-  await expect(panel.getByTestId("duel-what-if")).toContainText(
-    "rival unchanged",
-  );
+  await expect(panel.getByTestId("duel-what-if")).toContainText("same rival");
   await expect(panel.getByTestId("duel-what-if-lock")).toContainText(
     "20 conditions",
   );
@@ -281,12 +284,30 @@ test("reopens persisted analysis and keeps controls inside the large-text deck",
   expect(bounds.width).toBeLessThanOrEqual(321);
   await expect(reloaded.getByTestId("duel-replay-scores")).toBeVisible();
   await expect(reloaded.getByTestId("duel-replay-decisive")).toBeVisible();
+  await reloaded.getByTestId("duel-info-record-toggle").click();
+  await expect(reloaded.getByTestId("duel-info-record")).toContainText("best");
+  await page.screenshot({
+    path: "output/playwright/round-255-duel-analysis-info-320-large.png",
+  });
+  await reloaded.getByTestId("duel-info-record-toggle").click();
   await reloaded.getByTestId("duel-replay-decisive").click();
+  await assertDeckGeometry(page, reloaded);
   await reloaded.getByTestId("duel-analysis-tab-breakdown").click();
   await expect(reloaded.getByTestId("duel-breakdown")).toBeVisible();
   await assertDeckGeometry(page, reloaded);
   await page.screenshot({
     path: "output/playwright/round-255-duel-analysis-320-large.png",
+  });
+  await reloaded.getByTestId("duel-analysis-tab-whatif").click();
+  await expect(reloaded.getByTestId("duel-what-if-comparison")).toContainText(
+    "Delta:",
+  );
+  await expect(
+    reloaded.getByTestId("duel-what-if-recommendation"),
+  ).toContainText("Recommendation");
+  await assertDeckGeometry(page, reloaded);
+  await page.screenshot({
+    path: "output/playwright/round-255-duel-analysis-320-large-whatif.png",
   });
   await reloaded.getByTestId("duel-analysis-close").click();
   await assertDeckGeometry(page, reloaded);

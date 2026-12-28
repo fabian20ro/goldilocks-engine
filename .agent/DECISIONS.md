@@ -4423,3 +4423,18 @@ false`, and hit-tests the 44px Info target; screenshots live under
   at 320px with explicit 200% root text. The Rival Duels page uses only scoped
   compact gap/padding reductions; no nested scroll surface or unrelated Career
   page sizing changes are introduced.
+
+## D-184 — Duel analysis uses a single visual comparison and readable record detail
+
+- **Comparison boundary:** What If presents three aligned cards—Original,
+  Projected, and Delta—with signed Oren seconds or Sana currency as the primary
+  read. The locked quote/conditions line remains secondary; repeated projected
+  prose is removed. One concise recommendation remains below the cards.
+- **Breakdown boundary:** The recorded performance table is followed by one
+  visible Action line. The recommendation test hook remains available to
+  accessibility/verification tooling without rendering a duplicate visible
+  paragraph.
+- **Record boundary:** The compact header keeps W/L/T in the deck. Full
+  per-rival wins/losses/ties, active streak, and best winning margin are always
+  available in the existing Info popover, including at 320px and explicit 200%
+  root text, so the fixed deck does not trade readability for overflow.

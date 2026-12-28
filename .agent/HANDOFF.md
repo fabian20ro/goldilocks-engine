@@ -19,9 +19,13 @@ remain pending.
 - Added read-only What If projections for current, owned Build Lab presets,
   historical owned duel builds, and a legal one-step compute quick tune. The
   projection reuses the exact quote/20 conditions/saved prep bonus, shows
-  original/projected margin plus delta, never mutates live state/results/
-  rewards, marks unavailable builds, and starts Revenge only after a fresh
-  eligibility guard. Rematch uses the same saved prep lock.
+  aligned Original/Projected/Delta signed margins plus one concise tip, never
+  mutates live state/results/rewards, marks unavailable builds, and starts
+  Revenge only after a fresh eligibility guard. Rematch uses the same saved
+  prep lock.
+- Breakdown now has one visible recorded Action line; full W/L/T, streak, and
+  best-margin detail is readable from the Info popover even when the compact
+  200% header hides secondary copy.
 - Added durable per-rival W/L/tie, win streak, best margin, and compact
   recent-result browsing. The summary survives the bounded 50-result rotation;
   legacy saves without it derive only from available results. Revenge starts
@@ -52,7 +56,9 @@ remain pending.
   scores; no-overtake/tie semantics; timeline-derived failure time; saved-prep
   What If/Revenge/Rematch parity; original/projected/delta plus actionable
   recommendation copy; durable per-rival history summaries beyond the recent
-  rotation; and 320/393 × normal/200% geometry/hit evidence.
+  rotation; visual comparison/recommendation duplication; readable per-rival
+  stats; and 320/393 × normal/200% geometry/hit evidence across Replay,
+  Breakdown, What If, Result, History, and Info.
 
 ## Setup, startup, and verification commands
 
@@ -84,7 +90,7 @@ Verifier under the sequential protocol.
   → real win, Sana loss → replay → What If → same-sequence win, reload, saved
   analysis/history reopen, 320/393, 200%, large-text history, no side effects,
   both-axis clip and centered control bounds, plus replay/history/What If
-  screenshots).
+  /Info screenshots).
 - Retained Career + Rival Duels browser suite — **14 passed**.
 - `npm run format:check`, `npm run lint`, and `git diff --check` — passed.
 

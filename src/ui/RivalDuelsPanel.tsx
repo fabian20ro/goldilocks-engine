@@ -40,6 +40,7 @@ import {
   type DuelMemory,
   type DuelRivalId,
   type DuelReplayPoint,
+  type DuelStats,
 } from "./rivalDuels";
 
 const rivalRelationshipId: Record<DuelRivalId, "oren-rival" | "sana-creator"> =
@@ -70,6 +71,34 @@ function marginCopy(attempt: NonNullable<DuelMemory["active"]>): string {
   return `${margin >= 0 ? "+" : "−"}$${Math.abs(margin).toFixed(2)} net margin`;
 }
 
+function signedMarginCopy(attempt: DuelAttempt): string {
+  const margin = duelMargin(attempt);
+  const sign = margin >= 0 ? "+" : "−";
+  return attempt.rival === "oren"
+    ? `${sign}${Math.abs(margin).toFixed(1)}s`
+    : `${sign}$${Math.abs(margin).toFixed(2)}`;
+}
+
+function recordDetailCopy(
+  rival: DuelRivalId,
+  stats: Pick<
+    DuelStats,
+    "wins" | "losses" | "ties" | "currentStreak" | "bestWinMargin"
+  >,
+): string {
+  const streak =
+    stats.currentStreak > 0
+      ? `${stats.currentStreak} win streak`
+      : "no active streak";
+  const best =
+    stats.bestWinMargin === null
+      ? "no winning best yet"
+      : rival === "oren"
+        ? `best +${stats.bestWinMargin.toFixed(1)}s`
+        : `best +$${stats.bestWinMargin.toFixed(2)}`;
+  return `${stats.wins} wins · ${stats.losses} losses · ${stats.ties} ties · ${streak} · ${best}`;
+}
+
 function bestMarginCopy(rival: DuelRivalId, margin: number | null): string {
   if (margin === null) return "";
   return rival === "oren"
@@ -82,21 +111,21 @@ function analysisActionCopy(
   analysis: DuelAnalysis,
 ): string {
   if (analysis.playerFailures > 0) {
-    return `Action · remove ${analysis.playerFailures} recorded failure${analysis.playerFailures === 1 ? "" : "s"} to recover ${analysis.playerFailureTime.toFixed(1)}s`;
+    return `Action · remove ${analysis.playerFailures} failure${analysis.playerFailures === 1 ? "" : "s"} to recover ${analysis.playerFailureTime.toFixed(1)}s`;
   }
   if (analysis.finalMargin < 0) {
     return attempt.rival === "oren"
-      ? `Action · close the recorded ${Math.abs(analysis.finalMargin).toFixed(1)}s gap at ${attempt.bottleneck}`
-      : `Action · recover the recorded $${Math.abs(analysis.finalMargin).toFixed(2)} net gap at ${attempt.bottleneck}`;
+      ? `Action · close ${Math.abs(analysis.finalMargin).toFixed(1)}s at ${attempt.bottleneck}`
+      : `Action · recover $${Math.abs(analysis.finalMargin).toFixed(2)} at ${attempt.bottleneck}`;
   }
-  return `Action · preserve this build; no recorded failure loss at ${attempt.bottleneck}`;
+  return `Action · preserve ${attempt.bottleneck}; no failure loss`;
 }
 
 function marginDeltaCopy(rival: DuelRivalId, delta: number): string {
   const sign = delta >= 0 ? "+" : "−";
   return rival === "oren"
-    ? `${sign}${Math.abs(delta).toFixed(1)}s margin`
-    : `${sign}$${Math.abs(delta).toFixed(2)} margin`;
+    ? `${sign}${Math.abs(delta).toFixed(1)}s`
+    : `${sign}$${Math.abs(delta).toFixed(2)}`;
 }
 
 function recommendationCopy(
@@ -104,18 +133,18 @@ function recommendationCopy(
   analysis: DuelAnalysis,
 ): string {
   if (analysis.playerFailures > 0) {
-    return `Recommendation · remove the recorded failures first; ${analysis.playerFailureTime.toFixed(1)}s of failed-attempt time is recoverable`;
+    return `Recommendation · fix ${analysis.playerFailures} failure${analysis.playerFailures === 1 ? "" : "s"}; recover ${analysis.playerFailureTime.toFixed(1)}s`;
   }
   const costDelta = analysis.playerCost - analysis.rivalCost;
   if (attempt.rival === "sana" && costDelta > 0) {
-    return `Recommendation · lower the recorded $${costDelta.toFixed(2)} cost gap before chasing throughput`;
+    return `Recommendation · cut $${costDelta.toFixed(2)} cost before throughput`;
   }
   if (analysis.finalMargin < 0) {
     return attempt.rival === "oren"
-      ? `Recommendation · close the recorded ${Math.abs(analysis.finalMargin).toFixed(1)}s gap at ${attempt.bottleneck}`
-      : `Recommendation · close the recorded $${Math.abs(analysis.finalMargin).toFixed(2)} net gap at ${attempt.bottleneck}`;
+      ? `Recommendation · add ${Math.abs(analysis.finalMargin).toFixed(1)}s at ${attempt.bottleneck}`
+      : `Recommendation · add $${Math.abs(analysis.finalMargin).toFixed(2)} at ${attempt.bottleneck}`;
   }
-  return `Recommendation · preserve the ${attempt.bottleneck} profile; no recorded failure loss`;
+  return `Recommendation · keep ${attempt.bottleneck}; no failure loss`;
 }
 
 function replayBarPercent(
@@ -459,13 +488,22 @@ export function RivalDuelsPanel({
           </span>
         </small>
         <details className="rival-duel-info">
-          <summary aria-label="Rival duels info">i</summary>
+          <summary
+            aria-label="Rival duels info"
+            data-testid="duel-info-record-toggle"
+          >
+            i
+          </summary>
           <div>
             <strong>Equal test, useful result</strong>
             <p>
               Both lanes replay one locked quote and the same twenty job
               conditions. The result is a pure build comparison: no live queue,
               cash, or reputation changes.
+            </p>
+            <p data-testid="duel-info-record">
+              {selectedDefinition.name} record ·{" "}
+              {recordDetailCopy(selectedRival, stats)}
             </p>
           </div>
         </details>
@@ -846,7 +884,10 @@ export function RivalDuelsPanel({
               <small data-testid="duel-analysis-action">
                 {analysisActionCopy(analysisTarget, analysis)}
               </small>
-              <small data-testid="duel-analysis-recommendation">
+              <small
+                className="visually-hidden"
+                data-testid="duel-analysis-recommendation"
+              >
                 {recommendationCopy(analysisTarget, analysis)}
               </small>
             </div>
@@ -886,23 +927,33 @@ export function RivalDuelsPanel({
                 ))}
               </select>
               {whatIf.attempt ? (
-                <p data-testid="duel-what-if-comparison">
-                  Original: {analysisTarget.outcome ?? "settled"} ·{" "}
-                  {marginCopy(analysisTarget)} · Projected:{" "}
-                  {projectedOutcome(whatIf.attempt)} ·{" "}
-                  {marginCopy(whatIf.attempt)} · Delta:{" "}
-                  {marginDeltaCopy(
-                    analysisTarget.rival,
-                    duelMargin(whatIf.attempt) - duelMargin(analysisTarget),
-                  )}
-                </p>
+                <div
+                  className="rival-duel-what-if-comparison"
+                  data-testid="duel-what-if-comparison"
+                >
+                  <div className="rival-duel-what-if-metric original">
+                    <span>Original: {analysisTarget.outcome ?? "settled"}</span>
+                    <strong>{signedMarginCopy(analysisTarget)}</strong>
+                    <small>locked margin</small>
+                  </div>
+                  <div className="rival-duel-what-if-metric projected">
+                    <span>Projected {projectedOutcome(whatIf.attempt)}</span>
+                    <strong>{signedMarginCopy(whatIf.attempt)}</strong>
+                    <small>same rival</small>
+                  </div>
+                  <div className="rival-duel-what-if-metric delta">
+                    <span>Delta:</span>
+                    <strong>
+                      {marginDeltaCopy(
+                        analysisTarget.rival,
+                        duelMargin(whatIf.attempt) - duelMargin(analysisTarget),
+                      )}
+                    </strong>
+                    <small>margin change</small>
+                  </div>
+                </div>
               ) : null}
-              <p>
-                {whatIf.error ??
-                  (whatIf.attempt
-                    ? `Projected ${projectedOutcome(whatIf.attempt)} · ${marginCopy(whatIf.attempt)} · rival unchanged`
-                    : "Unavailable")}
-              </p>
+              {whatIf.error ? <p>{whatIf.error}</p> : null}
               <small data-testid="duel-what-if-recommendation">
                 {recommendationCopy(analysisTarget, analysis)}
               </small>
