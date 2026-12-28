@@ -2427,6 +2427,34 @@
         ".agent/verification/round-252.md"
       ],
       "note": "The new Career Rival Duels page clips the Build Lab action below fixed navigation and exposes sub-44px level/build controls at retained portrait and 200% text boundaries; its new pager section also falls outside the retained Career disclosure hierarchy."
+    },
+    {
+      "id": "V-255-001",
+      "match": { "exact": ["V-255-001"] },
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-256.md",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/rivalDuels.ts",
+        "src/ui/rivalDuels.round255.adversarial.test.ts",
+        ".agent/verification/round-255.md",
+        ".agent/verification/round-256.md"
+      ],
+      "note": "Round 255 found that a finished active duel could diverge from its persisted result snapshot during reload. Round 256 independently checks exact-attempt matching at the persistence boundary."
+    },
+    {
+      "id": "V-255-002",
+      "match": { "exact": ["V-255-002"] },
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-256.md",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/rivalDuels.ts",
+        "src/ui/rivalDuels.round255.adversarial.test.ts",
+        ".agent/verification/round-255.md",
+        ".agent/verification/round-256.md"
+      ],
+      "note": "Round 255 found that a formally eligible Oren build could create an unfinishable bounded race. Round 256 independently checks the start guard and the no-stuck-active invariant."
     }
   ],
   "supersededProbes": [
