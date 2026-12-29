@@ -1,3 +1,127 @@
+# Candidate handoff — Round 261 Rival Championship
+
+Implementation base: `98b5d196f5538556bb67d778572df60d4db209e0`.
+Candidate SHA: assigned by the final semantic commit and returned separately.
+Independent Verifier review and publication remain pending.
+
+## Implemented behavior summary
+
+- Added a compact Rival Championship board inside Career → Rival Duels. Four
+  fixed stages run Oren speed, Sana profit, Ivo budget, and Mara reliability
+  using the existing deterministic duel lanes.
+- Added cumulative 3/1/0 stage scoring, five-entry fair parallel standings
+  (every contender has four possible 0/1/3 rounds, equal totals share rank),
+  two bounded rig signature changes per season, stage-by-stage persistence,
+  reload recovery, and idempotent settlement after a completed duel.
+- Added permanent seasonal Bronze/Silver/Gold/Platinum medal records with
+  exclusive crest/archive reward copy, visible collected/locked crest slots,
+  attainable 3/6/9/12 cutoffs, a truthful no-medal result below Bronze, and a
+  harder next-season condition bracket through existing duel levels.
+- Kept campaign economy, automation, relationship state, ordinary duel unlocks,
+  and regular Rival Duel UI behavior isolated. Championship bypasses a solo
+  unlock only through an explicit contest flag.
+- Added compact visual treatment, Info disclosure, 44px controls, and browser
+  checks at 320/393px with normal and large text. The complete real four-stage
+  flow consumes both swaps, proves the third change is disabled, reloads the
+  completed season, and starts Season 2 without a new Career destination or
+  page scroll.
+
+## Plan requirements covered
+
+- User-approved Rival Championship: fixed four-rival circuit, cumulative points,
+  dynamic standings, meaningful limited configuration changes, permanent medal
+  tiers, recurring seasonal progression, and long-term reward archive.
+- Existing rival mechanics and economy remain authoritative; championship uses
+  the real Oren/Sana/Ivo/Mara race/result lifecycle rather than a mock result.
+- D-196/D-197 record the product boundaries, fair standings, crest persistence,
+  tie handling, and seasonal evidence contract.
+
+## Verifier findings resolved
+
+- No unresolved verifier findings were present at the implementation base
+  (`round-260.md` was PASS). This round adds the user-requested feature and its
+  focused regression coverage.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run typecheck
+npx vitest run --coverage=false src/ui/rivalChampionship.test.ts src/ui/rivalDuels.test.ts src/ui/maraDuels.test.ts
+npx prettier --check src/ui/RivalDuelsPanel.tsx src/ui/rivalDuels.ts src/ui/rivalChampionship.ts src/ui/rivalChampionship.test.ts src/ui/styles.css tests/e2e/round-261-rival-championship.spec.ts .agent/DECISIONS.md .agent/HANDOFF.md
+npm run lint
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-261-rival-championship.spec.ts --workers=1 --reporter=line
+./scripts/verify --profile=development
+git diff --check
+```
+
+The pinned Playwright browser is installed in the ignored repository-local
+`.cache/ms-playwright` path. `./scripts/run` and Playwright use deterministic
+loopback ports and clean up their preview processes.
+
+## Important architectural decisions
+
+- Championship memory is isolated under
+  `goldilocks-rival-championship-v1`; malformed or unavailable storage fails
+  closed to a fresh season and never touches the simulation save.
+- `startDuel(..., { championship: true })` is the only unlock bypass and only
+  exists to let the seasonal bracket use the current condition level. Ordinary
+  rival starts retain their existing progression lock.
+- Stage settlement is recorded from both the normal race completion path and a
+  reload/resume recovery effect. Duplicate stage and season settlement is
+  rejected by stable stage/season keys.
+- Two rig changes are counted by build signature versus the immediately
+  previous stage; reusing the same rig is free, while switching after the two
+  changes is disabled with an explicit reason.
+- Rival form points are deterministic and season-rotated; a featured rival gets
+  the honest opposite of the player's real stage result. Season records age out
+  after 100 rows, but collected crest IDs never do.
+
+## Known limitations and risks
+
+- The five supported duel levels are the available seasonal difficulty ladder;
+  seasons beyond the final bracket replay level-five conditions and remain
+  archived, rather than fabricating a sixth rival ruleset.
+- Championship rewards are persistent local crest collectibles and archive
+  records, not a new campaign currency or external leaderboard.
+- Canonical independent verification and publication remain pending.
+
+## Checks not run
+
+- WebKit, native VoiceOver/TalkBack, physical-device performance, and hosted
+  deployment — outside this implementation turn.
+
+## Checks and exact results
+
+- `npm run typecheck` — passed.
+- `npx vitest run --coverage=false src/ui/rivalChampionship.test.ts
+src/ui/rivalDuels.test.ts src/ui/maraDuels.test.ts` — 33 passed.
+- `npm run lint` — passed.
+- `npm run build` — passed.
+- `npx prettier --check` on the changed production, test, decision, and handoff
+  files — passed.
+- `E2E_PORT=5848 ... round-261-rival-championship.spec.ts` — 2 passed.
+- `E2E_PORT=5851 ... round-261-rival-championship.spec.ts` — 7 passed in 49.3s
+  (before the stronger persisted-medal assertion).
+- `E2E_PORT=5853 ... --grep "complete four-stage"` — 1 passed in 40.2s,
+  including real Oren→Sana→Ivo→Mara play, exhausted swaps, reload, persistent
+  earned crest/medal, and Season 2 rollover.
+- 320/393 normal and large-text Championship layout cases — passed.
+- Retained Oren/Sana/Ivo/Mara browser suites before the final adjustment —
+  21 passed; no retained production surface was changed by the adjustment.
+- `./scripts/verify --profile=development` — passed after the fair-table/crest
+  changes: 1,159 unit tests, all balance lanes, build, production audit,
+  685 browser tests, and 2 Pages tests. The profile explicitly reports the
+  parked M7B commercial gate as blocked under D-044.
+
+## Exact candidate handoff
+
+- Candidate SHA: returned separately after commit.
+- Worktree must be clean after commit; parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Candidate handoff — Round 260 Mara retained-analysis repair
 
 Implementation base: `c91df69fe4c538c27160f75dd6ba0bd33b7e62ad`.

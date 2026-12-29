@@ -225,8 +225,8 @@ export interface DuelBuildOption {
 }
 
 export interface DuelContestLock {
-  quote: number;
-  conditions: readonly DuelJobCondition[];
+  quote?: number;
+  conditions?: readonly DuelJobCondition[];
   /** Preserve the preparation state that produced the recorded contest. */
   playerPrepBonus?: number;
   /** Budget-duel metadata is persisted so replay and revenge cannot drift. */
@@ -237,6 +237,8 @@ export interface DuelContestLock {
   quotes?: readonly number[];
   maraPolicy?: MaraPolicy;
   maraRuleId?: MaraRuleId;
+  /** Championship entries may use the season's locked level before its solo trophy is cleared. */
+  championship?: boolean;
 }
 
 export interface DuelAttempt {
@@ -2127,7 +2129,7 @@ export function startDuel(
 ): { memory: DuelMemory; error: string | null } {
   if (!validMemoryEnvelope(memory))
     return { memory, error: "The duel record is unavailable." };
-  if (!duelUnlocked(memory, rival, level))
+  if (!duelUnlocked(memory, rival, level) && !contest?.championship)
     return { memory, error: "Clear the earlier duel level first." };
   if (memory.active) return { memory, error: "Finish the active duel first." };
   const projected = duelBuildBenchmark(state, rival, level, selectedBuild);
@@ -2143,9 +2145,10 @@ export function startDuel(
   const levelIndex = level - 1;
   if (
     contest &&
-    (!finite(contest.quote) ||
-      contest.quote < 0 ||
-      !validConditions(contest.conditions) ||
+    ((contest.quote !== undefined &&
+      (!finite(contest.quote) || contest.quote < 0)) ||
+      (contest.conditions !== undefined &&
+        !validConditions(contest.conditions)) ||
       (contest.playerPrepBonus !== undefined &&
         (!finite(contest.playerPrepBonus) ||
           contest.playerPrepBonus < 0 ||

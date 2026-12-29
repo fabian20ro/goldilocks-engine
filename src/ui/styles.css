@@ -10420,6 +10420,406 @@ html[style*="font-size"] .build-benchmark-footnote {
   font-size: 1rem;
 }
 
+.rival-championship-toggle {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: auto;
+  max-width: 10rem;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.4rem 0.55rem;
+  border-color: #66745e;
+  background: #192b2d;
+  color: #e8b44e;
+  text-align: left;
+}
+
+.rival-championship-toggle small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.55rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rival-duels-heading .rival-championship-toggle {
+  display: grid;
+  flex: 0 1 auto;
+  gap: 0.05rem;
+  min-width: 5.2rem;
+  text-align: left;
+}
+
+.rival-duels-heading .rival-championship-toggle .counter {
+  overflow: hidden;
+  font-size: 0.55rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-heading
+  .rival-championship-toggle {
+  width: 44px;
+  max-width: 44px;
+  min-width: 44px;
+  padding: 2px;
+  overflow: hidden;
+  text-align: center;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-heading
+  .rival-championship-toggle
+  .counter {
+  display: none;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-heading
+  .rival-championship-toggle
+  small {
+  font-size: 9px;
+  line-height: 1;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-heading {
+  gap: 2px;
+  padding-right: 48px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-heading
+  > div {
+  max-width: 84px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-heading
+  .rival-duel-record {
+  max-width: 68px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-heading
+  .rival-duel-record-detail {
+  display: none;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-heading
+  .rival-championship-toggle {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 50px;
+  grid-column: auto;
+  grid-row: auto;
+  justify-self: auto;
+}
+
+.rival-championship {
+  position: relative;
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 0.55rem;
+  border: 1px solid #66745e;
+  border-radius: 0.45rem;
+  background: #13252a;
+}
+
+.rival-championship-heading,
+.rival-championship-scoreline,
+.rival-championship-complete,
+.rival-championship-prep > label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.rival-championship-heading > div {
+  display: grid;
+  min-width: 0;
+  gap: 0.08rem;
+}
+
+.rival-championship-heading strong {
+  font-size: 0.8rem;
+}
+
+.rival-championship-heading small,
+.rival-championship-scoreline,
+.rival-championship-prep small,
+.rival-championship-complete small {
+  color: var(--muted);
+  font-size: 0.55rem;
+  line-height: 1.25;
+}
+
+.rival-championship-status {
+  color: #e8b44e;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.rival-championship-stages {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.28rem;
+}
+
+.rival-championship-stage {
+  display: grid;
+  min-width: 0;
+  min-height: 54px;
+  gap: 0.05rem;
+  padding: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  background: #162733;
+  color: var(--muted);
+  text-align: left;
+}
+
+.rival-championship-stage:disabled {
+  opacity: 0.58;
+}
+
+.rival-championship-stage.active {
+  border-color: #e8b44e;
+  color: #fff;
+}
+
+.rival-championship-stage.settled {
+  border-color: #66745e;
+  color: #d7e0c3;
+}
+
+.rival-championship-stage > span {
+  color: #e8b44e;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.55rem;
+}
+
+.rival-championship-stage strong {
+  overflow: hidden;
+  font-size: 0.6rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rival-championship-stage small {
+  color: var(--muted);
+  font-size: 0.5rem;
+}
+
+.rival-championship-scoreline {
+  justify-content: flex-start;
+  font-family: "SFMono-Regular", Consolas, monospace;
+}
+
+.rival-championship-scoreline strong {
+  color: #e8b44e;
+  font-size: 0.7rem;
+}
+
+.rival-championship-crests {
+  display: flex;
+  align-items: center;
+  gap: 0.22rem;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.52rem;
+}
+
+.rival-championship-crests > span:first-child {
+  margin-right: 0.08rem;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  text-transform: uppercase;
+}
+
+.rival-championship-crests > span:not(:first-child) {
+  display: grid;
+  width: 1.35rem;
+  min-width: 22px;
+  height: 1.35rem;
+  min-height: 22px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #101a2a;
+  color: #68778b;
+  font:
+    800 0.55rem "SFMono-Regular",
+    Consolas,
+    monospace;
+}
+
+.rival-championship-crests > span.earned {
+  border-color: #e8b44e;
+  background: #3b3020;
+  color: #ffe2a0;
+}
+
+.rival-championship-standings-label {
+  color: var(--muted);
+  font:
+    0.5rem "SFMono-Regular",
+    Consolas,
+    monospace;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.rival-championship-standings {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.2rem;
+}
+
+.rival-championship-standings > div {
+  display: grid;
+  min-width: 0;
+  gap: 0.04rem;
+  padding: 0.2rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  background: #111d2d;
+  color: var(--muted);
+  text-align: center;
+}
+
+.rival-championship-standings > div.player {
+  border-color: var(--cyan);
+  color: #fff;
+}
+
+.rival-championship-standings span {
+  color: #e8b44e;
+  font:
+    700 0.52rem "SFMono-Regular",
+    Consolas,
+    monospace;
+}
+
+.rival-championship-standings strong {
+  overflow: hidden;
+  font-size: 0.55rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rival-championship-standings small {
+  font-size: 0.5rem;
+}
+
+.rival-championship-prep {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.rival-championship-prep > label {
+  color: var(--muted);
+  font-size: 0.56rem;
+}
+
+.rival-championship-prep select {
+  min-width: 0;
+  max-width: 72%;
+  min-height: 36px;
+  padding: 0.2rem 0.3rem;
+  border: 1px solid var(--line-bright);
+  border-radius: 0.3rem;
+  background: #142033;
+  color: #f0efe8;
+  font: inherit;
+}
+
+.rival-championship-prep .primary-action,
+.rival-championship-complete .primary-action {
+  width: 100%;
+  min-height: 44px;
+}
+
+.rival-championship-complete {
+  display: grid;
+  align-items: stretch;
+  gap: 0.25rem;
+}
+
+.rival-championship-complete strong {
+  color: #e8b44e;
+  font-size: 0.72rem;
+}
+
+.rival-championship-info {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+}
+
+.rival-championship-info > summary {
+  display: grid;
+  width: 2rem;
+  min-width: 44px;
+  height: 2rem;
+  min-height: 44px;
+  place-items: center;
+  border: 1px solid var(--line-bright);
+  border-radius: 50%;
+  background: #182436;
+  color: var(--acid);
+  cursor: pointer;
+  font:
+    800 1rem Georgia,
+    serif;
+  list-style: none;
+}
+
+.rival-championship-info > summary::-webkit-details-marker {
+  display: none;
+}
+
+.rival-championship-info > p {
+  position: absolute;
+  z-index: 4;
+  top: 2.8rem;
+  right: 0;
+  width: min(17rem, calc(100vw - 2rem));
+  margin: 0;
+  padding: 0.55rem;
+  border: 1px solid var(--line-bright);
+  border-radius: 0.4rem;
+  background: #0e1725;
+  box-shadow: 0 0.8rem 1.8rem #000b;
+  color: var(--muted);
+  font-size: 0.58rem;
+  line-height: 1.35;
+}
+
+.rival-duels-panel.championship-open > .rival-duel-rivals,
+.rival-duels-panel.championship-open > .rival-duel-levels,
+.rival-duels-panel.championship-open > .rival-duel-objective,
+.rival-duels-panel.championship-open > .rival-duel-build-picker,
+.rival-duels-panel.championship-open > .mara-policy-editor,
+.rival-duels-panel.championship-open > .ivo-budget-editor,
+.rival-duels-panel.championship-open > .rival-duel-start,
+.rival-duels-panel.championship-open > .rival-duel-lab-link,
+.rival-duels-panel.championship-open > .rival-duel-history {
+  display: none;
+}
+
 .rival-duel-rivals {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

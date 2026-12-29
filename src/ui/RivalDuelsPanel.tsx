@@ -63,6 +63,24 @@ import {
   type MaraVerification,
 } from "./maraDuels";
 import { currentBuildSnapshot } from "../simulation/buildComparison";
+import {
+  CHAMPIONSHIP_CONFIG_CHANGES,
+  CHAMPIONSHIP_MEDALS,
+  CHAMPIONSHIP_ORDER,
+  beginChampionshipStage,
+  championshipCanChangeBuild,
+  championshipCurrentStage,
+  championshipPressureLabel,
+  championshipSeasonLabel,
+  championshipScoreForOutcome,
+  championshipStandings,
+  championshipStageLevel,
+  loadChampionshipMemory,
+  persistChampionshipMemory,
+  recordChampionshipStage,
+  startNextChampionshipSeason,
+  type ChampionshipMemory,
+} from "./rivalChampionship";
 
 const rivalRelationshipId: Record<
   DuelRivalId,
@@ -765,6 +783,219 @@ function IvoBudgetEditor({
   );
 }
 
+function RivalChampionshipBoard({
+  memory,
+  buildCandidates,
+  selectedBuildId,
+  selectedBuild,
+  onBuildChange,
+  onStartStage,
+  onNextSeason,
+}: {
+  memory: ChampionshipMemory;
+  buildCandidates: readonly DuelBuildOption[];
+  selectedBuildId: string;
+  selectedBuild: DuelBuildOption | null;
+  onBuildChange: (id: string) => void;
+  onStartStage: () => void;
+  onNextSeason: () => void;
+}) {
+  const stage = championshipCurrentStage(memory);
+  const level = championshipStageLevel(memory.season);
+  const standings = championshipStandings(memory);
+  const change = selectedBuild
+    ? championshipCanChangeBuild(memory, JSON.stringify(selectedBuild.build))
+    : { allowed: false, cost: 0, reason: "Choose a build first." };
+  const stageResult = memory.stageResults.find(
+    (result) => result.stage === stage,
+  );
+  return (
+    <section
+      className="rival-championship"
+      data-testid="rival-championship"
+      aria-label="Rival Championship"
+    >
+      <div className="rival-championship-heading">
+        <div>
+          <span className="eyebrow">Career circuit</span>
+          <strong>Season {memory.season}</strong>
+          <small>
+            {championshipSeasonLabel(memory.season)} ·{" "}
+            {championshipPressureLabel(memory.season)}
+          </small>
+        </div>
+        <span className={`rival-championship-status ${memory.status}`}>
+          {memory.status === "complete"
+            ? "MEDAL"
+            : `${memory.stageResults.length}/4 stages`}
+        </span>
+      </div>
+      <div
+        className="rival-championship-stages"
+        aria-label="Championship stages"
+      >
+        {CHAMPIONSHIP_ORDER.map((rival, index) => {
+          const result = memory.stageResults.find(
+            (item) => item.stage === index,
+          );
+          const active = memory.activeStage === index;
+          const available = memory.status === "ready" && index === stage;
+          return (
+            <button
+              key={rival}
+              type="button"
+              className={`rival-championship-stage${active ? " active" : ""}${result ? " settled" : ""}`}
+              disabled={!available}
+              onClick={onStartStage}
+              data-testid={`championship-stage-${rival}`}
+              aria-label={`${index + 1}. ${duelDefinition(rival).name}${result ? `, ${result.outcome}` : active ? ", active" : available ? ", ready" : ", locked"}`}
+            >
+              <span>{index + 1}</span>
+              <strong>{duelDefinition(rival).name}</strong>
+              <small>
+                {result
+                  ? `${result.points} pts`
+                  : active
+                    ? "LIVE"
+                    : index === stage
+                      ? "READY"
+                      : "LOCK"}
+              </small>
+            </button>
+          );
+        })}
+      </div>
+      <div className="rival-championship-scoreline">
+        <strong>
+          {memory.stageResults.reduce(
+            (total, result) => total + result.points,
+            0,
+          )}{" "}
+          pts
+        </strong>
+        <span>
+          · level {level} ·{" "}
+          {CHAMPIONSHIP_CONFIG_CHANGES - memory.configChangesUsed} rig changes
+          left
+        </span>
+      </div>
+      <div
+        className="rival-championship-crests"
+        data-testid="championship-crests"
+        aria-label="Permanent championship crests"
+      >
+        <span>Crests</span>
+        {CHAMPIONSHIP_MEDALS.map((medal) => {
+          const earned = memory.collectedCrests.includes(medal);
+          return (
+            <span
+              key={medal}
+              className={earned ? "earned" : undefined}
+              title={`${medal} crest · ${earned ? "collected" : "locked"}`}
+              aria-label={`${medal} crest ${earned ? "collected" : "locked"}`}
+            >
+              {medal[0]!.toUpperCase()}
+            </span>
+          );
+        })}
+      </div>
+      <span className="rival-championship-standings-label">
+        Live table · parallel form
+      </span>
+      <div
+        className="rival-championship-standings"
+        data-testid="championship-standings"
+      >
+        {standings.map((standing) => (
+          <div
+            key={standing.id}
+            className={standing.id === "player" ? "player" : undefined}
+          >
+            <span>{standing.rank}</span>
+            <strong>{standing.name}</strong>
+            <small>{standing.points} pts</small>
+          </div>
+        ))}
+      </div>
+      {memory.status !== "complete" ? (
+        <div className="rival-championship-prep">
+          <label>
+            Rig
+            <select
+              value={selectedBuildId}
+              onChange={(event) => onBuildChange(event.target.value)}
+              aria-label="Choose championship rig"
+              data-testid="championship-build-select"
+              disabled={memory.activeStage !== null}
+            >
+              {buildCandidates.map((candidate) => {
+                const candidateChange = championshipCanChangeBuild(
+                  memory,
+                  JSON.stringify(candidate.build),
+                );
+                return (
+                  <option
+                    key={candidate.id}
+                    value={candidate.id}
+                    disabled={!candidateChange.allowed}
+                  >
+                    {candidate.name} · {candidate.source}
+                  </option>
+                );
+              })}
+            </select>
+          </label>
+          <small data-testid="championship-build-budget">{change.reason}</small>
+          {memory.status === "ready" ? (
+            <button
+              type="button"
+              className="primary-action"
+              disabled={!change.allowed || stageResult !== undefined}
+              onClick={onStartStage}
+              data-testid="championship-start"
+            >
+              Enter{" "}
+              {stage < CHAMPIONSHIP_ORDER.length
+                ? duelDefinition(CHAMPIONSHIP_ORDER[stage]!).name
+                : "stage"}
+            </button>
+          ) : null}
+        </div>
+      ) : (
+        <div
+          className="rival-championship-complete"
+          data-testid="championship-complete"
+        >
+          <strong>
+            Season complete · {memory.seasons.at(-1)?.medal ?? "no medal"}
+          </strong>
+          <small>
+            {memory.seasons.at(-1)?.reward ?? "Archive saved"} · best{" "}
+            {memory.bestScore} pts
+          </small>
+          <button
+            type="button"
+            className="primary-action"
+            onClick={onNextSeason}
+            data-testid="championship-next-season"
+          >
+            Start Season {memory.season + 1}
+          </button>
+        </div>
+      )}
+      <details className="rival-championship-info">
+        <summary aria-label="Rival Championship info">i</summary>
+        <p>
+          Four rivals, one score. Parallel form gives every rival a live table
+          total; the featured rival gets the real result. Spend two rig changes
+          across the season, so one sacrificed stage can still win. Bronze 3 ·
+          Silver 6 · Gold 9 · Platinum 12. Crests stay collected forever.
+        </p>
+      </details>
+    </section>
+  );
+}
+
 export function RivalDuelsPanel({
   state,
   duelPresets = [],
@@ -775,6 +1006,10 @@ export function RivalDuelsPanel({
   onOpenBuildLab?: () => void;
 }) {
   const [memory, setMemory] = useState<DuelMemory>(() => loadDuelMemory());
+  const [championship, setChampionship] = useState<ChampionshipMemory>(() =>
+    loadChampionshipMemory(),
+  );
+  const [championshipOpen, setChampionshipOpen] = useState(false);
   const [selectedRival, setSelectedRival] = useState<DuelRivalId>(
     () => memory.active?.rival ?? "oren",
   );
@@ -851,6 +1086,29 @@ export function RivalDuelsPanel({
           null),
     [buildCandidates, ivoDraft, selectedBuildId, selectedRival],
   );
+  const championshipBuildCandidates = useMemo(
+    () => [
+      {
+        id: "ivo-budget-draft",
+        name: "Ivo budget draft",
+        source: "tweak" as const,
+        build: ivoDraft,
+      },
+      ...buildCandidates.filter(
+        (candidate) => candidate.id !== "ivo-budget-draft",
+      ),
+    ],
+    [buildCandidates, ivoDraft],
+  );
+  const championshipSelectedBuild = useMemo(
+    () =>
+      championshipBuildCandidates.find(
+        (candidate) => candidate.id === selectedBuildId,
+      ) ??
+      championshipBuildCandidates[0] ??
+      null,
+    [championshipBuildCandidates, selectedBuildId],
+  );
   useEffect(() => {
     if (selectedBuild && selectedBuild.id !== selectedBuildId)
       setSelectedBuildId(selectedBuild.id);
@@ -889,6 +1147,10 @@ export function RivalDuelsPanel({
   }, [memory]);
 
   useEffect(() => {
+    persistChampionshipMemory(championship);
+  }, [championship]);
+
+  useEffect(() => {
     if (!activeRace) return;
     const timer = window.setInterval(() => setClock(Date.now()), 120);
     return () => window.clearInterval(timer);
@@ -925,9 +1187,67 @@ export function RivalDuelsPanel({
     if (!selectedAttempt || selectedAttempt.outcome !== null) return;
     if (!raceProgress?.done) return;
     const next = finishDuel(memory, clock);
-    setMemory(next);
+    const settled = next.active;
+    if (
+      next !== memory &&
+      settled &&
+      settled.outcome !== null &&
+      settled.finishedAt !== null
+    ) {
+      setMemory(next);
+      if (championship.activeStage !== null && settled.outcome !== null) {
+        const stage = championship.activeStage;
+        setChampionship(
+          recordChampionshipStage(championship, {
+            stage,
+            rival: settled.rival,
+            level: settled.level,
+            outcome: settled.outcome,
+            points: championshipScoreForOutcome(settled.outcome),
+            margin: duelMargin(settled),
+            buildId: championship.activeBuildId ?? "current",
+            buildSignature:
+              championship.activeBuildSignature ??
+              JSON.stringify(settled.build),
+            changedBuild:
+              championship.stageResults.at(-1)?.buildSignature !==
+              championship.activeBuildSignature,
+            finishedAt: settled.finishedAt,
+          }),
+        );
+      }
+    }
     setClock(clock);
-  }, [clock, memory, raceProgress?.done, selectedAttempt]);
+  }, [championship, clock, memory, raceProgress?.done, selectedAttempt]);
+
+  useEffect(() => {
+    if (
+      championship.activeStage === null ||
+      !memory.active ||
+      memory.active.outcome === null ||
+      memory.active.finishedAt === null
+    )
+      return;
+    const stage = championship.activeStage;
+    setChampionship(
+      recordChampionshipStage(championship, {
+        stage,
+        rival: memory.active.rival,
+        level: memory.active.level,
+        outcome: memory.active.outcome,
+        points: championshipScoreForOutcome(memory.active.outcome),
+        margin: duelMargin(memory.active),
+        buildId: championship.activeBuildId ?? "current",
+        buildSignature:
+          championship.activeBuildSignature ??
+          JSON.stringify(memory.active.build),
+        changedBuild:
+          championship.stageResults.at(-1)?.buildSignature !==
+          championship.activeBuildSignature,
+        finishedAt: memory.active.finishedAt,
+      }),
+    );
+  }, [championship, memory.active]);
 
   const selectRival = (rival: DuelRivalId) => {
     if (activeRace) return;
@@ -973,6 +1293,64 @@ export function RivalDuelsPanel({
     setSetupOpen(false);
     setRematchContest(null);
     setClock(Date.now());
+  };
+
+  const startChampionshipStage = () => {
+    const stage = championshipCurrentStage(championship);
+    if (championship.status !== "ready" || stage >= CHAMPIONSHIP_ORDER.length) {
+      setError("Finish the current championship season first.");
+      return;
+    }
+    const rival = CHAMPIONSHIP_ORDER[stage]!;
+    const level = championshipStageLevel(championship.season);
+    const candidate = championshipSelectedBuild;
+    if (!candidate) {
+      setError("Choose a build before entering the championship.");
+      return;
+    }
+    const baseMemory =
+      memory.active?.outcome !== null && memory.active
+        ? { ...memory, active: null }
+        : memory;
+    const started = startDuel(
+      state,
+      baseMemory,
+      rival,
+      level,
+      Date.now(),
+      candidate.build,
+      { championship: true },
+    );
+    if (started.error) {
+      setError(started.error);
+      return;
+    }
+    const prepared = beginChampionshipStage(
+      championship,
+      stage,
+      candidate.id,
+      JSON.stringify(candidate.build),
+    );
+    if (prepared.error) {
+      setError(prepared.error);
+      return;
+    }
+    setError(null);
+    setChampionship(prepared.memory);
+    setMemory(started.memory);
+    setSelectedRival(rival);
+    setSelectedLevel(level);
+    setSelectedBuildId(candidate.id);
+    setChampionshipOpen(true);
+    setSetupOpen(false);
+    setClock(Date.now());
+  };
+
+  const startNextSeason = () => {
+    setChampionship(startNextChampionshipSeason(championship));
+    setMemory((current) => ({ ...current, active: null }));
+    setError(null);
+    setSelectedLevel(1);
   };
 
   const rematch = () => {
@@ -1240,7 +1618,7 @@ export function RivalDuelsPanel({
 
   return (
     <section
-      className={`rival-duels-panel${selectedRival === "mara" ? " mara-mode" : ""}${ivoEditorMode ? " ivo-editor-mode" : ""}${ivoResultMode ? " ivo-result-mode" : ""}${analysisOpen ? " analysis-open" : ""}${setupOpen ? " setup-open" : ""}`}
+      className={`rival-duels-panel${selectedRival === "mara" ? " mara-mode" : ""}${ivoEditorMode ? " ivo-editor-mode" : ""}${ivoResultMode ? " ivo-result-mode" : ""}${analysisOpen ? " analysis-open" : ""}${setupOpen ? " setup-open" : ""}${championshipOpen ? " championship-open" : ""}`}
       data-testid="rival-duels-panel"
     >
       <div className="rival-duels-heading">
@@ -1248,10 +1626,25 @@ export function RivalDuelsPanel({
           <span className="eyebrow">Match board</span>
           <h3>{selectedDefinition.name} duel</h3>
         </div>
-        <span className="counter" data-testid="duel-trophy-count">
-          {memory.rivalryPoints} insight · {currentTrophy}{" "}
-          {currentTrophy === 1 ? "trophy" : "trophies"}
-        </span>
+        <button
+          type="button"
+          className="rival-championship-toggle secondary-action"
+          aria-expanded={championshipOpen}
+          onClick={() => setChampionshipOpen((open) => !open)}
+          data-testid="rival-championship-toggle"
+        >
+          <span className="counter" data-testid="duel-trophy-count">
+            {memory.rivalryPoints} insight · {currentTrophy}{" "}
+            {currentTrophy === 1 ? "trophy" : "trophies"}
+          </span>
+          <small>
+            {championshipOpen
+              ? "Hide"
+              : championship.status === "complete"
+                ? `Season ${championship.season} medal`
+                : `${championship.stageResults.length}/4 stages`}
+          </small>
+        </button>
         <small className="rival-duel-record" data-testid="duel-record">
           <span>
             {stats.wins}W · {stats.losses}L · {stats.ties}T
@@ -1282,6 +1675,20 @@ export function RivalDuelsPanel({
           </div>
         </details>
       </div>
+      {championshipOpen ? (
+        <RivalChampionshipBoard
+          memory={championship}
+          buildCandidates={championshipBuildCandidates}
+          selectedBuildId={selectedBuildId}
+          selectedBuild={championshipSelectedBuild}
+          onBuildChange={(id) => {
+            setSelectedBuildId(id);
+            setError(null);
+          }}
+          onStartStage={startChampionshipStage}
+          onNextSeason={startNextSeason}
+        />
+      ) : null}
       {!analysisOpen && !activeRace ? (
         <div
           className="rival-duel-rivals"

@@ -4666,3 +4666,45 @@ false`, and hit-tests the 44px Info target; screenshots live under
   high at normal text as well as large-text stimuli. The retained rival controls
   keep their existing normal geometry; the independent normal-text probe and
   Round-252/255/257/259 suites are required evidence.
+
+## D-196 — Rival Championship is a bounded seasonal projection
+
+- **Contest boundary:** The championship is a separate Career projection over
+  the four existing rival lanes in fixed order: Oren speed, Sana profit, Ivo
+  budget, then Mara reliability. It reuses their deterministic duel engines and
+  never mutates campaign cash, queue, automation, or relationship state.
+- **Decision boundary:** A season permits two rig-signature changes between
+  stages. Stage results award 3/1/0 points for win/tie/loss, and the five-entry
+  standings update after every settled stage. Spending a change on one rival is
+  therefore a deliberate tradeoff against the remaining three stages.
+- **Reward boundary:** Completed seasons remain in a separate bounded archive;
+  Bronze/Silver/Gold/Platinum are permanent score-tier medals (3/6/9/12),
+  with one exclusive crest/archive reward per earned tier and no medal below
+  Bronze. Stage completion and season rewards are idempotent across reloads.
+- **Season boundary:** Each new season resets only championship stage state and
+  raises the shared duel condition bracket through the five existing levels;
+  stage order, rival mechanics, and the two-change budget remain legible on the
+  compact mobile board. Beyond the final bracket, the season remains a replayable
+  final-bracket archive rather than inventing unsupported rival mechanics.
+- **Disclosure boundary:** Championship lives inside the existing Rival Duels
+  Career destination behind one compact toggle and one info disclosure. The
+  normal rival/level/editor surfaces remain unchanged when the board is closed.
+
+## D-197 — Championship standings are a fair parallel table with permanent crests
+
+- **Standings boundary:** The player receives only the points from the real
+  four-stage duels. Each non-featured rival receives a deterministic 0/1/3
+  parallel-form result for that settled stage; the featured rival receives the
+  honest opposite of the player's actual outcome. Every contender therefore
+  has four possible scoring rounds and a 12-point ceiling, while a four-point
+  player run cannot auto-win a partial table.
+- **Tie boundary:** Equal totals share the same competition rank. Stable display
+  order is only presentation; it never grants the player a hidden tie-break.
+- **Collectible boundary:** Earned medal crests live in an independent unique
+  set on championship memory and survive season rollover/old-season archive
+  trimming. The board renders all four crest slots, including locked states,
+  without adding a destination or a scroll surface.
+- **Evidence boundary:** Browser acceptance must play all four real stages in
+  order, consume both rig changes, prove the third change is disabled, reload a
+  completed season, and start the harder next season at both portrait widths
+  and large text. No test may inject fabricated stage results for that flow.
