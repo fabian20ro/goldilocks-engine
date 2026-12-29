@@ -2577,7 +2577,7 @@
         "tests/e2e/verifier-round-263-championship-planner.spec.ts",
         ".agent/verification/round-263.md"
       ],
-      "note": "Opening the Championship Strategy Planner places its controls below the fixed bottom rail at 320px and 393px in normal and 200% text modes; the deck stays non-scrollable, so the newly added planner actions are not reachable."
+      "note": "Round 263 found the planner body below the fixed rail. Round 264 independently confirms the repaired body geometry stays above the rail at the required portrait sizes."
     },
     {
       "id": "V-263-002",
@@ -2590,7 +2590,20 @@
         "tests/e2e/verifier-round-263-championship-planner.spec.ts",
         ".agent/verification/round-263.md"
       ],
-      "note": "Season Preview renders only generic rival objectives, omitting the concrete first-stage conditions required to choose a build (including Ivo's $25 budget and Mara's Clean Run rule)."
+      "note": "Round 263 found generic Season Preview copy. Round 264 independently confirms the preview names the concrete Oren, Sana, Ivo $25, and Mara Clean Run conditions."
+    },
+    {
+      "id": "V-264-001",
+      "match": { "exact": ["V-264-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/RivalDuelsPanel.tsx",
+        "src/ui/styles.css",
+        "tests/e2e/verifier-round-264-planner.spec.ts",
+        ".agent/verification/round-264.md"
+      ],
+      "note": "At 320px and 393px with 200% text, the open Strategy Planner tab buttons are painted underneath the Career surface pager and real pointer activation is intercepted. Bounding-box checks pass, but users cannot switch planner views by touch or mouse."
     }
   ],
   "supersededProbes": [
