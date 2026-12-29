@@ -1,3 +1,106 @@
+# Candidate handoff — Round 262 Rival Championship repair
+
+Implementation base: `3d07828f8e49f95d5a0c8fb893a8a59554a287b2`.
+Candidate SHA: assigned by the final semantic commit and returned separately.
+Independent Verifier review and publication remain pending.
+
+## Implemented behavior summary
+
+- Completed-season memory now fails closed unless the current four-stage list
+  has a matching, valid current-season archive record. Stage records are checked
+  semantically, so a rewardless forged completion cannot resume as complete.
+- First-stage settlement now reports `changedBuild: false`; only a signature
+  change after an earlier settled stage consumes/report a rig change.
+- Championship rig selection is a 44px target at normal text and large text.
+- Added a px-budgeted large-text championship deck: all visible controls remain
+  reachable above the fixed Career rail at 320/393px with root text at 200%,
+  without adding a nested scroll surface.
+
+## Plan requirements covered
+
+- D-196/D-197 malformed persistence, fair rig-change accounting, and complete
+  seasonal lifecycle remain isolated from the campaign save/economy.
+- D-197 portrait accessibility contract now covers the rig selector as well as
+  existing stage/start/info controls.
+- D-194 fixed Career deck and low-text Info disclosure constraints are preserved
+  at large text.
+
+## Verifier findings resolved
+
+- V-261-001 — bounded the open large-text Championship board above the fixed
+  bottom rail at 320/393px.
+- V-261-002 — require a matching current-season archive for completed memory;
+  malformed completion resets to a fresh season.
+- V-261-003 — raised the Championship rig selector to the shared 44px target.
+- V-261-004 — first stage no longer records a nonexistent rig change.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run typecheck
+npm run build
+npx vitest run --coverage=false src/ui/rivalChampionship.test.ts src/ui/rivalDuels.test.ts src/ui/maraDuels.test.ts src/ui/rivalDuels.round258.verifier.test.ts src/ui/rivalDuels.round259.verifier.test.ts
+npx prettier --check src/ui/RivalDuelsPanel.tsx src/ui/rivalChampionship.ts src/ui/styles.css .agent/DECISIONS.md .agent/HANDOFF.md
+npm run lint
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/verifier-round-261-championship.spec.ts --reporter=line
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-261-rival-championship.spec.ts --reporter=line
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/verifier-round-035.spec.ts --reporter=line
+git diff --check
+```
+
+The focused Playwright commands use the pinned browser from ignored
+`.cache/ms-playwright`; each runner starts and cleans its deterministic
+loopback server. The canonical `./scripts/verify` gate is intentionally
+deferred to the fresh independent Verifier as requested.
+
+## Important architectural decisions
+
+- Championship memory remains isolated at
+  `goldilocks-rival-championship-v1`; archive validation never touches the
+  simulation save.
+- Large-text rules use explicit px dimensions only for the Championship board,
+  because rem values scale with the user's 200% root text size. The existing
+  Info disclosure remains the prose route and all controls keep native targets.
+
+## Known limitations and risks
+
+- The retained independent reload/isolation probe currently has a timing-sensitive
+  campaign-save assertion: in this environment the app's normal 500ms simulation
+  tick advances the campaign save from tick 500 to 1000 during `page.reload()`.
+  It is unrelated to Championship storage and was not changed; the authored
+  full-season flow and all four repair probes pass. Independent verification
+  should classify this existing probe behavior separately from the four repaired
+  findings.
+- WebKit, native VoiceOver/TalkBack, physical-device performance, hosted
+  deployment, and the parked M7B commercial gate remain outside this turn.
+
+## Checks and exact results
+
+- `npm run typecheck` — passed.
+- `npm run build` — passed; Vite retained the existing large-chunk advisory.
+- Focused Rival Championship/Rival Duel/Mara verifier unit suite — **40 passed**.
+- `npx prettier --check ...` — passed.
+- `npm run lint` — passed.
+- `tests/e2e/verifier-round-261-championship.spec.ts` — **6 passed, 1 failed**;
+  the one failure is the existing reload campaign-save timing assertion above;
+  archive, 44px, first-stage metadata, and both fixed-rail probes pass.
+- `tests/e2e/round-261-rival-championship.spec.ts` — **7/7 passed**, including
+  real Oren→Sana→Ivo→Mara play, exhausted swaps, reload, permanent crest, and
+  Season 2 rollover at 320/393px and large text.
+- `tests/e2e/verifier-round-035.spec.ts` — **2/2 passed**.
+- `git diff --check` — passed.
+- `./scripts/verify --profile=development` — intentionally deferred to the
+  fresh independent Verifier; no canonical gate run in this turn.
+
+## Exact candidate handoff
+
+- Candidate SHA: returned separately after commit.
+- Worktree must be clean after commit; parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Candidate handoff — Round 261 Rival Championship
 
 Implementation base: `98b5d196f5538556bb67d778572df60d4db209e0`.

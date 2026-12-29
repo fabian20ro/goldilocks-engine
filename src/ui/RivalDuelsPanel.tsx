@@ -1210,8 +1210,9 @@ export function RivalDuelsPanel({
               championship.activeBuildSignature ??
               JSON.stringify(settled.build),
             changedBuild:
+              championship.stageResults.at(-1)?.buildSignature !== undefined &&
               championship.stageResults.at(-1)?.buildSignature !==
-              championship.activeBuildSignature,
+                championship.activeBuildSignature,
             finishedAt: settled.finishedAt,
           }),
         );
@@ -1242,8 +1243,9 @@ export function RivalDuelsPanel({
           championship.activeBuildSignature ??
           JSON.stringify(memory.active.build),
         changedBuild:
+          championship.stageResults.at(-1)?.buildSignature !== undefined &&
           championship.stageResults.at(-1)?.buildSignature !==
-          championship.activeBuildSignature,
+            championship.activeBuildSignature,
         finishedAt: memory.active.finishedAt,
       }),
     );

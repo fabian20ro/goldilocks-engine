@@ -4708,3 +4708,18 @@ false`, and hit-tests the 44px Info target; screenshots live under
   order, consume both rig changes, prove the third change is disabled, reload a
   completed season, and start the harder next season at both portrait widths
   and large text. No test may inject fabricated stage results for that flow.
+
+## D-198 — Championship persistence and large-text deck are fail-closed
+
+- **Archive boundary:** A persisted `complete` season is valid only when its
+  current four stage results match the four stage records in the current season
+  archive. A shape-valid stage list without that archive is rejected to a fresh
+  season rather than displaying a rewardless completion state.
+- **Metadata boundary:** The first stage has no previous rig signature, so it
+  cannot consume or report a configuration change. Later signature changes keep
+  the two-change strategic budget and its persisted audit meaning.
+- **Deck boundary:** At 200% root text, the championship uses a bounded px
+  layout with every visible select, button, and info disclosure at least 44px.
+  The board keeps its controls above the fixed Career rail without introducing
+  a nested scroll owner; text remains available through the existing Info
+  disclosure.

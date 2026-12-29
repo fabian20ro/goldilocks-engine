@@ -154,6 +154,41 @@ function validSeasonRecord(value: unknown): value is ChampionshipSeasonRecord {
   );
 }
 
+function sameStageResult(
+  left: ChampionshipStageResult,
+  right: ChampionshipStageResult,
+): boolean {
+  return (
+    left.season === right.season &&
+    left.stage === right.stage &&
+    left.rival === right.rival &&
+    left.level === right.level &&
+    left.outcome === right.outcome &&
+    left.points === right.points &&
+    left.margin === right.margin &&
+    left.buildId === right.buildId &&
+    left.buildSignature === right.buildSignature &&
+    left.changedBuild === right.changedBuild &&
+    left.finishedAt === right.finishedAt
+  );
+}
+
+function validCompletedArchive(memory: ChampionshipMemory): boolean {
+  if (memory.status !== "complete") return true;
+  const record = memory.seasons.find(
+    (candidate) => candidate.season === memory.season,
+  );
+  return (
+    memory.stageResults.length === CHAMPIONSHIP_ORDER.length &&
+    record !== undefined &&
+    record.stages.length === CHAMPIONSHIP_ORDER.length &&
+    record.stages.every((stage, index) => {
+      const current = memory.stageResults[index];
+      return current !== undefined && sameStageResult(stage, current);
+    })
+  );
+}
+
 function validMemory(value: unknown): value is ChampionshipMemory {
   if (typeof value !== "object" || value === null) return false;
   const memory = value as ChampionshipMemory;
@@ -194,6 +229,7 @@ function validMemory(value: unknown): value is ChampionshipMemory {
     Array.isArray(memory.seasons) &&
     memory.seasons.length <= 100 &&
     memory.seasons.every(validSeasonRecord) &&
+    validCompletedArchive(memory) &&
     (memory.collectedCrests === undefined ||
       (Array.isArray(memory.collectedCrests) &&
         memory.collectedCrests.length <= CHAMPIONSHIP_MEDALS.length &&
