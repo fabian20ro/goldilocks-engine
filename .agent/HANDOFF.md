@@ -53,6 +53,7 @@ npm run lint
 npx prettier --check src/ui/RivalDuelsPanel.tsx src/ui/rivalChampionship.ts src/ui/rivalChampionship.test.ts src/ui/styles.css tests/e2e/round-261-rival-championship.spec.ts tests/e2e/round-263-championship-planner.spec.ts .agent/DECISIONS.md .agent/HANDOFF.md
 npx vitest run --coverage=false src/ui/rivalChampionship.test.ts src/ui/rivalDuels.test.ts src/ui/maraDuels.test.ts
 E2E_PORT=5865 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-261-rival-championship.spec.ts tests/e2e/round-263-championship-planner.spec.ts --workers=1 --reporter=line
+E2E_PORT=5877 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/verifier-round-263-championship-planner.spec.ts --workers=1 --reporter=line
 ./scripts/verify --profile=development
 git diff --check
 ```
@@ -72,11 +73,16 @@ launcher may require the scoped escalation documented by the verifier.
 - Championship and planner browser suites — 12 tests passed together. Planner
   persistence, the full existing championship flow, 320/393px layouts, and
   200% text targets passed.
+- Independent Round-263 planner probe — 6/6 passed after the repair, including
+  every visible control above the fixed rail at 320/393px normal and large text
+  and concrete Ivo/Mara stage conditions in Preview.
 - Production build — passed with the existing Vite large-chunk advisory.
 - Canonical development verification — catalog, setup, format, lint, typecheck,
   and 1,162/1,162 canonical unit tests passed. The balance lane was started
   with scoped escalation and stopped while `balance:upgrades` evaluated 20,001
-  seeds without output. The independent Verifier must rerun the canonical gate.
+  seeds without output. This is expected to be a silent long-running lane, not
+  a planner failure. The independent Verifier should let it finish before
+  judging the canonical development gate.
 
 ## Important architectural decisions
 

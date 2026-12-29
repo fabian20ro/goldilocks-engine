@@ -10848,12 +10848,18 @@ html[style*="font-size"] .build-benchmark-footnote {
 }
 
 .rival-planner-body {
+  position: absolute;
+  z-index: 8;
+  right: 0;
+  bottom: 44px;
+  left: 0;
   display: grid;
   gap: 0.3rem;
   min-width: 0;
   padding: 0.25rem 0 0.1rem;
   border-top: 1px solid var(--line);
   background: #10202a;
+  box-shadow: 0 -0.8rem 1.8rem #000b;
 }
 
 .rival-planner-tabs {
@@ -11338,8 +11344,9 @@ html[style*="font-size"] .build-benchmark-footnote {
   .rival-planner-body {
   position: absolute;
   z-index: 8;
-  top: 100%;
+  top: auto;
   right: 0;
+  bottom: 44px;
   left: 0;
   box-sizing: border-box;
   padding: 4px;

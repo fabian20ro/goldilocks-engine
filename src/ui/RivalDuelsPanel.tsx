@@ -121,6 +121,22 @@ function ivoConstraintShortLabel(
   }
 }
 
+function championshipConditionCopy(
+  rival: DuelRivalId,
+  level: DuelLevel,
+): string {
+  if (rival === "ivo") {
+    const rule = ivoBudgetRule(level);
+    return rule.label;
+  }
+  if (rival === "mara") {
+    const rule = maraRule(level);
+    return rule.name;
+  }
+  if (rival === "oren") return "20 jobs · fastest finish";
+  return "20 jobs · net after cost";
+}
+
 function outcomeCopy(outcome: "won" | "lost" | "tied" | null): string {
   if (outcome === "won") return "You take the lead";
   if (outcome === "lost") return "Rival takes the round";
@@ -1256,7 +1272,8 @@ function RivalChampionshipPlanner({
                 </span>
                 <small>
                   {CHAMPIONSHIP_ORDER.map(
-                    (rival) => duelDefinition(rival).objective,
+                    (rival) =>
+                      `${duelDefinition(rival).name}: ${championshipConditionCopy(rival, championshipStageLevel(memory.season))}`,
                   ).join(" · ")}
                 </small>
               </div>
