@@ -4635,3 +4635,19 @@ false`, and hit-tests the 44px Info target; screenshots live under
   deliberately failing build; all five Mara levels are won in sequence, level
   five remains locked before progression, and multiple failures plus offline
   reload are exercised at 320/393px with root text at 200%.
+
+## D-194 — Mara large-text analysis pages keep every recovery action reachable
+
+- **Replay boundary:** Decisive, Jump failure, and Play/Pause are one compact
+  three-column action row. Opening analysis computes the same selected failure
+  index and elapsed ratio used by the failure navigator, so the replay clock
+  starts on the exact diagnostic event instead of silently resetting to finish.
+- **Editor boundary:** Mara What If uses a two-page Policy/Build switch in its
+  heading. Only the active editor occupies the fixed deck; selecting a build
+  therefore remains possible at large text without hiding the policy controls
+  or pushing Revenge below the Career rail.
+- **Dense-deck boundary:** At 320×693, normal text, `data-text-scale="large"`,
+  and stylesheet root 200% compact only redundant prose/bars, retain the full
+  failure card and native 44px action targets, and assert actual ancestor/nav
+  bounds. Streak-rule retry selects render `0 · fastest` while disabled and
+  retain their explanation.

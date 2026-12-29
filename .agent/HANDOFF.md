@@ -28,6 +28,13 @@ Independent Verifier review and publication remain pending.
   build, wins all five unlocked levels, proves level-five locking before
   progression, exercises multiple-failure navigation, and reloads the loss
   replay while offline at 320px and stylesheet `:root` 200%.
+- Large-text controls are functional rather than hidden: Replay opens on the
+  exact selected failure, Decisive/Jump failure/Play-Pause share one compact
+  action row, and Mara What If pages between Policy and Build so both editors
+  remain reachable without a nested scroll. Streak trials display `0` retries.
+- The browser lane now proves normal text plus `data-text-scale="large"` and
+  stylesheet root 200% at 320×693, including build selection, failure metadata
+  above the fixed nav, Replay actions, and What If Policy/Build paging.
 - Refreshed screenshots:
   `output/playwright/round-259-reliability-duels/mara-entry-393.png`,
   `mara-race-393.png`, `mara-failure-replay-393.png`, `mara-what-if-393.png`,
@@ -36,7 +43,8 @@ Independent Verifier review and publication remain pending.
   `mara-replay-320-200pct.png`, `mara-what-if-320-200pct.png`,
   `mara-reload-replay-320-200pct.png`,
   `mara-failure-navigation-393-200pct.png`,
-  `mara-all-levels-393-200pct.png`.
+  `mara-all-levels-393-200pct.png`, `mara-actions-320-data-large.png`,
+  `mara-actions-320-root200.png`.
 
 ## Implemented behavior summary
 
@@ -71,8 +79,8 @@ Independent Verifier review and publication remain pending.
 - Retains accepted D-176–D-190 Oren/Sana/Ivo contracts and legacy save
   migration. Mara uses the existing Career portrait deck and no new navigation.
 - Browser boundary: Mara entry/race/failure/What If screenshots, real 320/393
-  control bounds and hit-safe analysis actions, stylesheet 200% root text, and
-  retained Rival Duel suites.
+  control bounds and hit-safe analysis actions, normal/data-large/root-200 text
+  at 320×693, and retained Rival Duel suites.
 
 ## Verifier findings resolved
 
@@ -111,11 +119,12 @@ cleans up its process after each run.
 - `npm run lint` — passed.
 - `npx prettier --check <focused files>` — passed.
 - `npm run build` — passed.
-- `npm run test:e2e -- tests/e2e/round-259-reliability-duels.spec.ts --workers=1 --reporter=line` — **5 passed**; all five Mara levels won with the
+- `npm run test:e2e -- tests/e2e/round-259-reliability-duels.spec.ts --workers=1 --reporter=line` — **6 passed**; all five Mara levels won with the
   progressed build, level five stayed locked before progression, multiple
   failures were navigable with decisive-deadline default, and offline reload
-  replay passed at 320px / stylesheet 200%. Screenshots covered 393px
-  entry/race/failure/What If/result/Breakdown and 320px replay/What If.
+  replay passed. The new 320×693 lane exercised normal text,
+  `data-text-scale="large"`, and stylesheet root 200% with Replay actions and
+  What If Policy/Build paging above the fixed nav.
 - Retained Round-252 Rival Duels + Round-255 analysis + Round-257 Budget Duels
   browser suites — **25 passed** after the scoped Mara layout change.
 - `git diff --check` — passed.

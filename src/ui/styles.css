@@ -11529,6 +11529,31 @@ html[style*="font-size"] .build-benchmark-footnote {
   font-size: 0.58rem;
 }
 
+.mara-what-if-view-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  min-width: 112px;
+}
+
+.mara-what-if-view-switch button {
+  min-width: 0;
+  min-height: 36px;
+  padding: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.3rem;
+  background: #142033;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.56rem;
+}
+
+.mara-what-if-view-switch button.selected {
+  border-color: var(--cyan);
+  background: #17364a;
+  color: #fff;
+}
+
 .rival-duel-replay,
 .rival-duel-breakdown,
 .rival-duel-what-if {
@@ -11571,6 +11596,23 @@ html[style*="font-size"] .build-benchmark-footnote {
   width: 100%;
   min-height: 24px;
   accent-color: var(--cyan);
+}
+
+.rival-duel-replay-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.rival-duel-replay-actions button {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 36px;
+  overflow: hidden;
+  padding: 0.25rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .rival-duel-breakdown-grid {
@@ -11859,6 +11901,32 @@ html[style*="font-size"] .build-benchmark-footnote {
   button {
   min-height: 44px;
   font-size: 11px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-replay-actions {
+  gap: 3px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duel-replay-actions
+  button {
+  min-height: 44px;
+  padding: 4px;
+  font-size: 10px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .mara-what-if-view-switch {
+  min-width: 112px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .mara-what-if-view-switch
+  button {
+  min-height: 44px;
+  padding: 4px;
+  font-size: 10px;
 }
 
 :is(html[data-text-scale="large"], html[style*="font-size"])
@@ -37664,22 +37732,7 @@ html[style*="font-size"]
 :is(html[data-text-scale="large"], html[style*="font-size"])
   .rival-duels-panel.mara-mode.analysis-open
   .rival-duel-replay
-  > [data-testid="duel-replay-decisive"],
-:is(html[data-text-scale="large"], html[style*="font-size"])
-  .rival-duels-panel.mara-mode.analysis-open
-  .rival-duel-replay
-  > [data-testid="duel-replay-toggle"],
-:is(html[data-text-scale="large"], html[style*="font-size"])
-  .rival-duels-panel.mara-mode.analysis-open
-  .rival-duel-replay
   > small:not(.mara-replay-final) {
-  display: none;
-}
-
-:is(html[data-text-scale="large"], html[style*="font-size"])
-  .rival-duels-panel.mara-mode.analysis-open
-  .rival-duel-what-if
-  > select {
   display: none;
 }
 
@@ -37711,13 +37764,6 @@ html[style*="font-size"]
   small {
   font-size: 9px;
   line-height: 1.1;
-}
-
-:is(html[data-text-scale="large"], html[style*="font-size"])
-  .rival-duels-panel.mara-mode.analysis-open
-  .mara-failure-replay
-  > [data-testid="mara-jump-failure"] {
-  display: none;
 }
 
 :is(html[data-text-scale="large"], html[style*="font-size"]) .rival-duel-start,
@@ -38001,6 +38047,62 @@ html[style*="font-size"]
     white-space: nowrap;
   }
 
+  html .rival-duels-panel.mara-mode .mara-policy-editor {
+    gap: 2px;
+    padding: 3px;
+  }
+
+  html .rival-duels-panel.mara-mode .mara-policy-heading {
+    display: none;
+  }
+
+  html .rival-duels-panel.mara-mode .mara-policy-heading small,
+  html .rival-duels-panel.mara-mode .mara-policy-status {
+    display: none;
+  }
+
+  html .rival-duels-panel.mara-mode .mara-policy-heading strong {
+    font-size: 12px;
+    line-height: 1;
+  }
+
+  html .rival-duels-panel.mara-mode .mara-policy-controls {
+    gap: 3px;
+  }
+
+  html .rival-duels-panel.mara-mode .mara-policy-controls label {
+    grid-template-columns: 0 minmax(0, 1fr);
+    gap: 0;
+    font-size: 9px;
+  }
+
+  html .rival-duels-panel.mara-mode .mara-policy-controls label > span {
+    width: 0;
+    overflow: hidden;
+  }
+
+  html .rival-duels-panel.mara-mode .mara-policy-controls label > small {
+    font-size: 8px;
+    line-height: 1;
+  }
+
+  html .rival-duels-panel.mara-mode .mara-policy-controls select {
+    box-sizing: border-box;
+    height: 44px;
+    min-height: 44px;
+    padding: 2px 4px;
+    font-size: 10px;
+  }
+
+  html .rival-duels-panel.mara-mode .mara-risk-readout {
+    gap: 2px;
+    font-size: 9px;
+  }
+
+  html .rival-duels-panel.mara-mode .mara-risk-readout > small {
+    display: none;
+  }
+
   html .rival-duel-start,
   html .rival-duel-lab-link {
     box-sizing: border-box;
@@ -38096,6 +38198,58 @@ html[style*="font-size"]
     min-height: 44px;
     padding: 4px 8px;
     font-size: 11px;
+  }
+
+  html .rival-duels-panel.analysis-open .rival-duel-what-if {
+    gap: 1px;
+    padding: 2px;
+  }
+
+  html
+    .rival-duels-panel.analysis-open
+    .rival-duel-what-if
+    > [data-testid="duel-what-if-lock"] {
+    display: block;
+    height: 12px;
+    max-height: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html
+    .rival-duels-panel.analysis-open
+    .rival-duel-what-if-comparison
+    .rival-duel-what-if-metric {
+    box-sizing: border-box;
+    height: 36px;
+    padding: 2px;
+  }
+
+  html
+    .rival-duels-panel.analysis-open
+    .rival-duel-what-if:has(> [data-testid="duel-what-if-build"])
+    > [data-testid="duel-what-if-recommendation"] {
+    display: none;
+  }
+
+  html .rival-duels-panel.analysis-open .rival-duel-replay-bars {
+    display: none;
+  }
+
+  html .rival-duels-panel.analysis-open .mara-failure-replay {
+    gap: 1px;
+    padding: 2px;
+  }
+
+  html .rival-duels-panel.analysis-open .mara-replay-final {
+    display: block;
+    max-height: 13px;
+    overflow: hidden;
+    font-size: 9px;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   :is(html[data-text-scale="large"], html[style*="font-size"])

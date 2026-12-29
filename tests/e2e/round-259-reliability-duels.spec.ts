@@ -120,8 +120,8 @@ async function seed(
   );
 }
 
-async function openDuels(page: Page, width = 393) {
-  await page.setViewportSize({ width, height: 742 });
+async function openDuels(page: Page, width = 393, height = 742) {
+  await page.setViewportSize({ width, height });
   await page.goto("/");
   await revealDuels(page);
 }
@@ -144,6 +144,17 @@ async function applyRoot200(page: Page) {
       page.evaluate(() => getComputedStyle(document.documentElement).fontSize),
     )
     .toBe("32px");
+}
+
+async function applyLargeText(page: Page) {
+  await page.evaluate(() => {
+    document.documentElement.dataset.textScale = "large";
+  });
+  await expect
+    .poll(() =>
+      page.evaluate(() => getComputedStyle(document.documentElement).fontSize),
+    )
+    .toBe("16px");
 }
 
 async function assertDeckBounds(panel: Locator, width: number) {
@@ -253,6 +264,7 @@ test("Mara exposes tactical setup and a two-sided reliability race", async ({
   );
   await expect(panel).not.toContainText("Blocked");
   await expect(panel.getByTestId("duel-start")).toBeEnabled();
+  await expect(panel.getByTestId("mara-retries")).toHaveValue("0");
   await assertDeckBounds(panel, 393);
   await test.info().attach("mara-entry-393", {
     body: await page.screenshot(),
@@ -390,6 +402,111 @@ test("keeps level five locked before Mara progression", async ({ page }) => {
   await expect(panel.getByTestId("duel-start")).toBeEnabled();
   await expect(panel.getByTestId("duel-result")).toHaveCount(0);
   await assertDeckBounds(panel, 393);
+});
+
+test("keeps replay actions and What If build paging reachable at 320x693 large text", async ({
+  page,
+}) => {
+  test.setTimeout(45_000);
+  await seed(page, { progressed: true, unlockMixedWorkloads: true });
+  await openDuels(page, 320, 693);
+  const panel = page.getByTestId("rival-duels-panel");
+  await panel.getByTestId("duel-rival-mara").click();
+  await panel.getByTestId("duel-level-mara-4").click();
+  await expect(panel.getByTestId("duel-build-select")).toBeVisible();
+  await panel
+    .getByTestId("duel-build-select")
+    .selectOption("mara-failure-build");
+  await panel.getByTestId("mara-retries").selectOption("1");
+  await panel.getByTestId("mara-verification").selectOption("standard");
+  await assertDeckBounds(panel, 320);
+  await panel.getByTestId("duel-start").click();
+  await expect(panel.getByTestId("duel-race")).toBeVisible();
+  await page.waitForTimeout(7400);
+  await expect(panel.getByTestId("duel-result")).toHaveClass(/lost/);
+  await panel.getByTestId("duel-analyze").click();
+  await expect(panel.getByTestId("duel-analysis")).toBeVisible();
+  for (const testId of [
+    "duel-replay-decisive",
+    "mara-jump-failure",
+    "duel-replay-toggle",
+  ]) {
+    await expect(panel.getByTestId(testId)).toBeVisible();
+  }
+  const openedFailureTime = await panel
+    .getByTestId("mara-failure-elapsed")
+    .innerText();
+  await expect(panel.getByTestId("duel-replay-clock")).toHaveText(
+    openedFailureTime,
+  );
+  await assertDeckBounds(panel, 320);
+
+  const replayToggle = panel.getByTestId("duel-replay-toggle");
+  await replayToggle.click();
+  await expect(replayToggle).toHaveText("Pause");
+  await replayToggle.click();
+  await expect(replayToggle).toHaveText("Resume");
+  await panel.getByTestId("mara-failure-select").selectOption("0");
+  const firstFailureTime = await panel
+    .getByTestId("mara-failure-elapsed")
+    .innerText();
+  await panel.getByTestId("duel-replay-scrubber").fill("1");
+  await panel.getByTestId("mara-jump-failure").click();
+  await expect(panel.getByTestId("duel-replay-clock")).toHaveText(
+    firstFailureTime,
+  );
+  await panel.getByTestId("duel-replay-decisive").click();
+
+  await applyLargeText(page);
+  await expect(panel.getByTestId("duel-replay-decisive")).toBeVisible();
+  await expect(panel.getByTestId("mara-jump-failure")).toBeVisible();
+  await expect(panel.getByTestId("duel-replay-toggle")).toBeVisible();
+  await assertDeckBounds(panel, 320);
+  await expect
+    .poll(() =>
+      panel.getByTestId("mara-failure-replay").evaluate((node) => {
+        const nav = document
+          .querySelector<HTMLElement>(".bottom-nav")
+          ?.getBoundingClientRect();
+        return node.getBoundingClientRect().bottom <= (nav?.top ?? Infinity);
+      }),
+    )
+    .toBe(true);
+  await page.screenshot({
+    path: "output/playwright/round-259-reliability-duels/mara-actions-320-data-large.png",
+  });
+
+  await panel.getByTestId("duel-analysis-tab-whatif").click();
+  await panel.getByTestId("mara-what-if-build-view").click();
+  await expect(panel.getByTestId("duel-what-if-build")).toBeVisible();
+  await panel
+    .getByTestId("duel-what-if-build")
+    .selectOption("mara-failure-build");
+  await assertDeckBounds(panel, 320);
+  await panel.getByTestId("mara-what-if-policy").click();
+  await expect(panel.getByTestId("mara-policy-editor")).toBeVisible();
+  await assertDeckBounds(panel, 320);
+
+  await applyRoot200(page);
+  await panel.getByTestId("duel-analysis-tab-replay").click();
+  for (const testId of [
+    "duel-replay-decisive",
+    "mara-jump-failure",
+    "duel-replay-toggle",
+  ]) {
+    await expect(panel.getByTestId(testId)).toBeVisible();
+  }
+  await assertDeckBounds(panel, 320);
+  await page.screenshot({
+    path: "output/playwright/round-259-reliability-duels/mara-actions-320-root200.png",
+  });
+  await panel.getByTestId("duel-analysis-tab-whatif").click();
+  await panel.getByTestId("mara-what-if-build-view").click();
+  await expect(panel.getByTestId("duel-what-if-build")).toBeVisible();
+  await panel
+    .getByTestId("duel-what-if-build")
+    .selectOption("mara-progressed-build");
+  await assertDeckBounds(panel, 320);
 });
 
 test("Failure Replay navigates every Mara failure and defaults to the decisive cause", async ({

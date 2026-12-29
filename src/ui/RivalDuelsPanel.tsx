@@ -388,7 +388,7 @@ function MaraPolicyEditor({
         <label>
           <span>Retries{streakRule ? " · streak rule" : ""}</span>
           <select
-            value={policy.retries}
+            value={streakRule ? 0 : policy.retries}
             disabled={streakRule}
             onChange={(event) =>
               onChange({
@@ -816,6 +816,9 @@ export function RivalDuelsPanel({
   const [whatIfMaraPolicy, setWhatIfMaraPolicy] = useState<MaraPolicy>(
     () => memory.active?.maraPolicy ?? MARA_POLICIES[1]!,
   );
+  const [whatIfMaraView, setWhatIfMaraView] = useState<"policy" | "build">(
+    "policy",
+  );
   const [analysisOpen, setAnalysisOpen] = useState(false);
   const [replayRatio, setReplayRatio] = useState(1);
   const [replayPlaying, setReplayPlaying] = useState(false);
@@ -1172,18 +1175,30 @@ export function RivalDuelsPanel({
     if (!attempt) return;
     setAnalysisTarget(attempt);
     setAnalysisOpen(true);
-    setReplayRatio(1);
     setReplayPlaying(false);
     setWhatIfBuildId(attempt.rival === "ivo" ? "ivo-budget-draft" : "current");
     setWhatIfIvoDraft(attempt.rival === "ivo" ? attempt.build : null);
     setWhatIfMaraPolicy(attempt.maraPolicy ?? MARA_POLICIES[1]!);
-    setFailureIndex(
+    setWhatIfMaraView("policy");
+    const failures = attempt.maraPlayerFailures ?? [];
+    const nextFailureIndex =
       attempt.rival === "mara"
-        ? Math.max(
-            0,
-            maraDecisiveFailureIndex(attempt.maraPlayerFailures ?? []),
+        ? Math.max(0, maraDecisiveFailureIndex(failures))
+        : 0;
+    setFailureIndex(nextFailureIndex);
+    const selectedFailure = failures[nextFailureIndex];
+    const replayDuration = Math.max(
+      attempt.playerDuration,
+      attempt.rivalDuration,
+      0.001,
+    );
+    setReplayRatio(
+      selectedFailure
+        ? Math.min(
+            1,
+            Math.max(0, selectedFailure.elapsedSeconds / replayDuration),
           )
-        : 0,
+        : 1,
     );
     setAnalysisTab("replay");
   };
@@ -1650,14 +1665,53 @@ export function RivalDuelsPanel({
                 aria-label="Scrub duel replay"
                 data-testid="duel-replay-scrubber"
               />
-              <button
-                type="button"
-                className="secondary-action"
-                onClick={jumpToDecisive}
-                data-testid="duel-replay-decisive"
+              <div
+                className="rival-duel-replay-actions"
+                data-testid="duel-replay-actions"
               >
-                Decisive · {analysis.decisiveAtSeconds.toFixed(1)}s
-              </button>
+                <button
+                  type="button"
+                  className="secondary-action"
+                  onClick={jumpToDecisive}
+                  title={`Jump replay to decisive event at ${analysis.decisiveAtSeconds.toFixed(1)}s`}
+                  data-testid="duel-replay-decisive"
+                >
+                  Decisive
+                </button>
+                {analysisTarget.rival === "mara" && selectedMaraFailure ? (
+                  <button
+                    type="button"
+                    className="secondary-action"
+                    onClick={jumpToFailure}
+                    title="Jump replay to selected Mara failure"
+                    data-testid="mara-jump-failure"
+                  >
+                    Jump failure
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className="secondary-action"
+                  onClick={() => {
+                    if (replayRatio >= 1) setReplayRatio(0);
+                    setReplayPlaying((playing) => !playing);
+                  }}
+                  title={
+                    replayPlaying
+                      ? "Pause replay"
+                      : replayRatio >= 1
+                        ? "Play replay"
+                        : "Resume replay"
+                  }
+                  data-testid="duel-replay-toggle"
+                >
+                  {replayPlaying
+                    ? "Pause"
+                    : replayRatio >= 1
+                      ? "Play"
+                      : "Resume"}
+                </button>
+              </div>
               {analysisTarget.rival === "mara" ? (
                 <small
                   className="mara-replay-final"
@@ -1766,34 +1820,13 @@ export function RivalDuelsPanel({
                     )}{" "}
                     · {selectedMaraFailure.verificationSeconds.toFixed(1)}s
                     verification ·{" "}
-                    {selectedMaraFailure.elapsedSeconds.toFixed(1)}s /{" "}
-                    {selectedMaraFailure.deadlineSeconds}s deadline
+                    <span data-testid="mara-failure-elapsed">
+                      {selectedMaraFailure.elapsedSeconds.toFixed(1)}s
+                    </span>{" "}
+                    / {selectedMaraFailure.deadlineSeconds}s deadline
                   </small>
-                  <button
-                    type="button"
-                    className="secondary-action"
-                    onClick={jumpToFailure}
-                    data-testid="mara-jump-failure"
-                  >
-                    Jump to selected failure
-                  </button>
                 </div>
               ) : null}
-              <button
-                type="button"
-                className="secondary-action"
-                onClick={() => {
-                  if (replayRatio >= 1) setReplayRatio(0);
-                  setReplayPlaying((playing) => !playing);
-                }}
-                data-testid="duel-replay-toggle"
-              >
-                {replayPlaying
-                  ? "Pause replay"
-                  : replayRatio >= 1
-                    ? "Play replay"
-                    : "Resume replay"}
-              </button>
               <small>
                 {leadChanges.length > 0
                   ? `${leadChanges.length} overtake${leadChanges.length === 1 ? "" : "s"} · ${analysis.decisiveLead}`
@@ -1868,7 +1901,40 @@ export function RivalDuelsPanel({
             <div className="rival-duel-what-if" data-testid="duel-what-if">
               <div className="rival-duel-analysis-heading">
                 <strong>What if?</strong>
-                <small>Estimate only · same locked sequence</small>
+                {analysisTarget.rival === "mara" ? (
+                  <div
+                    className="mara-what-if-view-switch"
+                    role="tablist"
+                    aria-label="What If editor"
+                  >
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={whatIfMaraView === "policy"}
+                      className={
+                        whatIfMaraView === "policy" ? "selected" : undefined
+                      }
+                      onClick={() => setWhatIfMaraView("policy")}
+                      data-testid="mara-what-if-policy"
+                    >
+                      Policy
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={whatIfMaraView === "build"}
+                      className={
+                        whatIfMaraView === "build" ? "selected" : undefined
+                      }
+                      onClick={() => setWhatIfMaraView("build")}
+                      data-testid="mara-what-if-build-view"
+                    >
+                      Build
+                    </button>
+                  </div>
+                ) : (
+                  <small>Estimate only · same locked sequence</small>
+                )}
               </div>
               <small data-testid="duel-what-if-lock">
                 Locked quote ${analysisTarget.quote.toFixed(2)} ·{" "}
@@ -1881,7 +1947,8 @@ export function RivalDuelsPanel({
                   ? " · mixed workloads"
                   : ""}
               </small>
-              {analysisTarget.rival === "mara" ? (
+              {analysisTarget.rival === "mara" &&
+              whatIfMaraView === "policy" ? (
                 <MaraPolicyEditor
                   level={analysisTarget.level}
                   policy={whatIfMaraPolicy}
@@ -1890,23 +1957,7 @@ export function RivalDuelsPanel({
                   onChange={setWhatIfMaraPolicy}
                 />
               ) : null}
-              {analysisTarget.rival === "ivo" &&
-              whatIfIvoDraft &&
-              whatIfIvoProjection ? (
-                <div data-testid="duel-what-if-build">
-                  <IvoBudgetEditor
-                    state={state}
-                    level={analysisTarget.level}
-                    draft={whatIfIvoDraft}
-                    projection={whatIfIvoProjection}
-                    compact
-                    onChange={(build) => {
-                      setWhatIfIvoDraft(build);
-                      setWhatIfBuildId("ivo-budget-draft");
-                    }}
-                  />
-                </div>
-              ) : (
+              {analysisTarget.rival === "mara" && whatIfMaraView === "build" ? (
                 <select
                   value={whatIfBuild?.id ?? ""}
                   onChange={(event) => setWhatIfBuildId(event.target.value)}
@@ -1930,7 +1981,49 @@ export function RivalDuelsPanel({
                     </option>
                   ))}
                 </select>
-              )}
+              ) : null}
+              {analysisTarget.rival !== "mara" &&
+              analysisTarget.rival === "ivo" &&
+              whatIfIvoDraft &&
+              whatIfIvoProjection ? (
+                <div data-testid="duel-what-if-build">
+                  <IvoBudgetEditor
+                    state={state}
+                    level={analysisTarget.level}
+                    draft={whatIfIvoDraft}
+                    projection={whatIfIvoProjection}
+                    compact
+                    onChange={(build) => {
+                      setWhatIfIvoDraft(build);
+                      setWhatIfBuildId("ivo-budget-draft");
+                    }}
+                  />
+                </div>
+              ) : analysisTarget.rival !== "mara" ? (
+                <select
+                  value={whatIfBuild?.id ?? ""}
+                  onChange={(event) => setWhatIfBuildId(event.target.value)}
+                  aria-label="Choose What If build"
+                  data-testid="duel-what-if-build"
+                >
+                  {whatIfCandidates.map((candidate) => (
+                    <option
+                      key={candidate.id}
+                      value={candidate.id}
+                      disabled={
+                        !duelBuildBenchmark(
+                          state,
+                          analysisTarget.rival,
+                          analysisTarget.level,
+                          candidate.build,
+                        ).eligible
+                      }
+                    >
+                      {candidate.name} · {candidate.source}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
               {whatIf.attempt ? (
                 <div
                   className="rival-duel-what-if-comparison"
