@@ -2569,41 +2569,47 @@
     {
       "id": "V-263-001",
       "match": { "exact": ["V-263-001"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-265.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "src/ui/RivalDuelsPanel.tsx",
         "src/ui/styles.css",
         "tests/e2e/verifier-round-263-championship-planner.spec.ts",
-        ".agent/verification/round-263.md"
+        ".agent/verification/round-263.md",
+        ".agent/verification/round-265.md"
       ],
-      "note": "Round 263 found the planner body below the fixed rail. Round 264 independently confirms the repaired body geometry stays above the rail at the required portrait sizes."
+      "note": "Round 263 found the planner body below the fixed rail. Round 264 independently confirmed the repaired body geometry, and Round 265 rechecked all planner views at normal and 200% text."
     },
     {
       "id": "V-263-002",
       "match": { "exact": ["V-263-002"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-265.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "src/ui/RivalDuelsPanel.tsx",
         "src/ui/rivalChampionship.ts",
         "tests/e2e/verifier-round-263-championship-planner.spec.ts",
-        ".agent/verification/round-263.md"
+        ".agent/verification/round-263.md",
+        ".agent/verification/round-265.md"
       ],
-      "note": "Round 263 found generic Season Preview copy. Round 264 independently confirms the preview names the concrete Oren, Sana, Ivo $25, and Mara Clean Run conditions."
+      "note": "Round 263 found generic Season Preview copy. Round 264 independently confirmed concrete Oren, Sana, Ivo $25, and Mara Clean Run conditions, retained by Round 265."
     },
     {
       "id": "V-264-001",
       "match": { "exact": ["V-264-001"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-265.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "src/ui/RivalDuelsPanel.tsx",
         "src/ui/styles.css",
         "tests/e2e/verifier-round-264-planner.spec.ts",
-        ".agent/verification/round-264.md"
+        ".agent/verification/round-264.md",
+        ".agent/verification/round-265.md"
       ],
-      "note": "At 320px and 393px with 200% text, the open Strategy Planner tab buttons are painted underneath the Career surface pager and real pointer activation is intercepted. Bounding-box checks pass, but users cannot switch planner views by touch or mouse."
+      "note": "At 320px and 393px with 200% text, planner tabs were painted beneath the Career surface pager and pointer activation was intercepted. The fixed overlay and stacking-context repair passes all four tab hit tests at both widths and text scales."
     }
   ],
   "supersededProbes": [
