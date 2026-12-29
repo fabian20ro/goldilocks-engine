@@ -2489,26 +2489,30 @@
     {
       "id": "V-259-001",
       "match": { "exact": ["V-259-001"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-260.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "src/ui/RivalDuelsPanel.tsx",
         "tests/e2e/round-255-duel-analysis.spec.ts",
-        ".agent/verification/round-259.md"
+        ".agent/verification/round-259.md",
+        ".agent/verification/round-260.md"
       ],
-      "note": "The Mara large-text replay repair shortens the retained replay toggle's visible Play/Pause/Resume labels, so the accepted Round-255 keyboard replay assertion now fails even though the full phrase remains only in title."
+      "note": "Round 259 found that Mara's compact replay labels regressed the retained Oren/Sana/Ivo visible action contract. Round 260 independently confirms the full non-Mara labels and keyboard replay behavior are restored."
     },
     {
       "id": "V-259-002",
       "match": { "exact": ["V-259-002"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-260.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "src/ui/styles.css",
         "tests/e2e/verifier-round-259-adversarial.spec.ts",
-        ".agent/verification/round-259.md"
+        ".agent/verification/round-259.md",
+        ".agent/verification/round-260.md"
       ],
-      "note": "Mara replay Decisive, Jump failure, and Play/Pause controls measure 36px at normal text because the scoped action-row rule overrides the shared 44px target; large-text overrides do not repair the normal portrait boundary."
+      "note": "Round 259 found that Mara replay actions measured 36px at normal text. Round 260 independently measures Decisive, Jump failure, and Play/Pause at 44px while retaining the fixed portrait deck."
     }
   ],
   "supersededProbes": [
