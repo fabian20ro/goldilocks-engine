@@ -2517,44 +2517,52 @@
     {
       "id": "V-261-001",
       "match": { "exact": ["V-261-001"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-262.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "tests/e2e/verifier-round-261-championship.spec.ts",
-        ".agent/verification/round-261.md"
+        ".agent/verification/round-261.md",
+        ".agent/verification/round-262.md"
       ],
       "note": "The Rival Championship board extends beneath the fixed bottom rail at 320px and 393px with large text, hiding standings and preparation controls."
     },
     {
       "id": "V-261-002",
       "match": { "exact": ["V-261-002"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-262.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "tests/e2e/verifier-round-261-championship.spec.ts",
-        ".agent/verification/round-261.md"
+        ".agent/verification/round-261.md",
+        ".agent/verification/round-262.md"
       ],
       "note": "A complete four-stage championship without an accepted archive record renders a completed board and offers Season 2 instead of failing closed."
     },
     {
       "id": "V-261-003",
       "match": { "exact": ["V-261-003"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-262.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "tests/e2e/verifier-round-261-championship.spec.ts",
-        ".agent/verification/round-261.md"
+        ".agent/verification/round-261.md",
+        ".agent/verification/round-262.md"
       ],
       "note": "The championship rig selector measures 36px, below the retained 44px interaction target contract."
     },
     {
       "id": "V-261-004",
       "match": { "exact": ["V-261-004"] },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-262.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "tests/e2e/verifier-round-261-championship.spec.ts",
-        ".agent/verification/round-261.md"
+        ".agent/verification/round-261.md",
+        ".agent/verification/round-262.md"
       ],
       "note": "The first Rival Championship stage records changedBuild true while its persisted configChangesUsed remains zero, contradicting the stage change metadata contract."
     }
