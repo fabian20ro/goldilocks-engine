@@ -1,3 +1,98 @@
+# Candidate handoff — Round 260 Mara retained-analysis repair
+
+Implementation base: `c91df69fe4c538c27160f75dd6ba0bd33b7e62ad`.
+Candidate SHA: assigned by the final semantic commit and returned separately.
+Independent Verifier review and publication remain pending.
+
+## Implemented behavior summary
+
+- Resolved V-259-001: Oren, Sana, and Ivo replay controls again use the full
+  visible `Decisive · <time>s`, `Play replay`, `Pause replay`, and `Resume
+replay` labels. Mara keeps its compact three-column labels and selected
+  failure context.
+- Resolved V-259-002: Mara Decisive, Jump failure, and Play/Pause controls are
+  native 44px targets at normal text, `data-text-scale="large"`, and stylesheet
+  root 200%.
+- Scoped dense replay, What If, and history compaction to actual Mara analysis.
+  Retained Oren/Sana/Ivo replay text, bars, and history are not hidden by Mara
+  selectors. Normal retained geometry remains unchanged.
+
+## Plan requirements covered
+
+- D-194 large-text recovery actions remain reachable while the fixed Career deck
+  stays within its real overflow ancestors.
+- D-176–D-190 retained replay labels, history, normal geometry, and Oren/Sana/
+  Ivo analysis flows remain intact.
+- V-259-001 and V-259-002 are addressed by production code and independently
+  exercised by the retained suites plus the verifier adversarial probe.
+
+## Verifier findings resolved
+
+- V-259-001 — restored explicit non-Mara replay action labels and retained
+  keyboard/touch state labels.
+- V-259-002 — raised Mara replay action row controls to 44px at normal text.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run typecheck
+npx vitest run --coverage=false src/ui/maraDuels.test.ts src/ui/rivalDuels.test.ts src/ui/rivalDuels.round259.verifier.test.ts
+npm run lint
+npx prettier --check src/ui/RivalDuelsPanel.tsx src/ui/styles.css tests/e2e/round-259-reliability-duels.spec.ts .agent/DECISIONS.md .agent/HANDOFF.md
+E2E_PORT=5824 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/verifier-round-259-adversarial.spec.ts --workers=1 --reporter=line
+E2E_PORT=5821 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-255-duel-analysis.spec.ts --workers=1 --reporter=line
+E2E_PORT=5820 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-259-reliability-duels.spec.ts tests/e2e/round-252-rival-duels.spec.ts tests/e2e/round-255-duel-analysis.spec.ts tests/e2e/round-257-budget-duels.spec.ts --workers=1 --reporter=line
+git diff --check
+```
+
+Pinned Playwright uses the ignored repository-local `.cache/ms-playwright`
+browser path. Each E2E command uses a scoped loopback port and cleans up its
+preview process.
+
+## Checks and exact results
+
+- Focused typecheck — passed.
+- Focused Mara/duel Vitest — **30 passed**.
+- Independent `verifier-round-259-adversarial.spec.ts` — **1 passed**;
+  normal-text Mara action heights measured `[44, 44, 44]`.
+- Isolated retained Round-255 analysis — **3 passed**; explicit `Pause replay`
+  assertion and keyboard activation passed.
+- Retained Round-252 + Round-255 + Round-257 + Round-259 browser suites —
+  **31 passed**.
+- Lint, Prettier, and `git diff --check` — passed.
+- `./scripts/verify --profile=development` — intentionally deferred to the
+  fresh independent Verifier; no canonical gate run in this turn.
+
+## Important architectural decisions
+
+- Mara compact controls are marked with `mara-replay-actions`; non-Mara
+  analysis renders the accepted legacy button markup and labels.
+- Mara-only dense rules use `.rival-duels-panel.mara-mode` and preserve the
+  retained history row for Oren/Sana/Ivo. No simulation, persistence, economy,
+  or campaign automation behavior changed.
+
+## Known limitations and risks
+
+- Canonical independent verification and publication remain pending.
+- WebKit, native accessibility, hosted deployment, and the parked M7B
+  commercial gate were not run in this focused repair turn.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` — deferred to the independent
+  Verifier per the Orchestrator request.
+- WebKit, native VoiceOver/TalkBack, physical-device performance, and hosted
+  deployment — outside this focused repair turn.
+
+## Exact candidate handoff
+
+- Candidate SHA: returned separately after commit.
+- Worktree must be clean after commit; parent Orchestrator receives the exact
+  SHA and focused command results directly.
+
 # Candidate handoff — Round 259 Mara Reliability Duels follow-up
 
 Implementation base: `4bdddadf2100788f900addf1ecbf832fafb7599c`.

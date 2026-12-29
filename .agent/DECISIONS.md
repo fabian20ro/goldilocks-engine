@@ -4651,3 +4651,18 @@ false`, and hit-tests the 44px Info target; screenshots live under
   failure card and native 44px action targets, and assert actual ancestor/nav
   bounds. Streak-rule retry selects render `0 · fastest` while disabled and
   retain their explanation.
+
+## D-195 — Mara compaction cannot change retained rival analysis contracts
+
+- **Ownership boundary:** The three-column compact action row, short Mara
+  labels, failure card paging, replay-bar compaction, What If paging, and
+  history reduction are owned by `.mara-mode` analysis only. Oren, Sana, and
+  Ivo keep the pre-Mara replay controls and visible history contract.
+- **Label boundary:** Non-Mara replay controls retain the explicit visible
+  `Decisive · <time>s`, `Play replay`, `Pause replay`, and `Resume replay`
+  labels. Mara may use the compact labels because the buttons remain titled and
+  the failure card supplies the selected event context.
+- **Hit-target boundary:** Every Mara replay action is at least 44 CSS pixels
+  high at normal text as well as large-text stimuli. The retained rival controls
+  keep their existing normal geometry; the independent normal-text probe and
+  Round-252/255/257/259 suites are required evidence.

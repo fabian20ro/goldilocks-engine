@@ -11598,17 +11598,17 @@ html[style*="font-size"] .build-benchmark-footnote {
   accent-color: var(--cyan);
 }
 
-.rival-duel-replay-actions {
+.rival-duel-replay-actions.mara-replay-actions {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.25rem;
   min-width: 0;
 }
 
-.rival-duel-replay-actions button {
+.rival-duel-replay-actions.mara-replay-actions button {
   box-sizing: border-box;
   min-width: 0;
-  min-height: 36px;
+  min-height: 44px;
   overflow: hidden;
   padding: 0.25rem;
   text-overflow: ellipsis;
@@ -11904,12 +11904,12 @@ html[style*="font-size"] .build-benchmark-footnote {
 }
 
 :is(html[data-text-scale="large"], html[style*="font-size"])
-  .rival-duel-replay-actions {
+  .rival-duel-replay-actions.mara-replay-actions {
   gap: 3px;
 }
 
 :is(html[data-text-scale="large"], html[style*="font-size"])
-  .rival-duel-replay-actions
+  .rival-duel-replay-actions.mara-replay-actions
   button {
   min-height: 44px;
   padding: 4px;
@@ -37779,6 +37779,7 @@ html[style*="font-size"]
 
 :is(html[data-text-scale="large"], html[style*="font-size"]) .rival-duel-note,
 :is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.mara-mode
   .rival-duel-history {
   display: none;
 }
@@ -38120,7 +38121,7 @@ html[style*="font-size"]
   }
 
   html .rival-duel-note,
-  html .rival-duel-history {
+  html .rival-duels-panel.mara-mode .rival-duel-history {
     display: none;
   }
 
@@ -38200,13 +38201,13 @@ html[style*="font-size"]
     font-size: 11px;
   }
 
-  html .rival-duels-panel.analysis-open .rival-duel-what-if {
+  html .rival-duels-panel.mara-mode.analysis-open .rival-duel-what-if {
     gap: 1px;
     padding: 2px;
   }
 
   html
-    .rival-duels-panel.analysis-open
+    .rival-duels-panel.mara-mode.analysis-open
     .rival-duel-what-if
     > [data-testid="duel-what-if-lock"] {
     display: block;
@@ -38218,7 +38219,7 @@ html[style*="font-size"]
   }
 
   html
-    .rival-duels-panel.analysis-open
+    .rival-duels-panel.mara-mode.analysis-open
     .rival-duel-what-if-comparison
     .rival-duel-what-if-metric {
     box-sizing: border-box;
@@ -38227,13 +38228,13 @@ html[style*="font-size"]
   }
 
   html
-    .rival-duels-panel.analysis-open
+    .rival-duels-panel.mara-mode.analysis-open
     .rival-duel-what-if:has(> [data-testid="duel-what-if-build"])
     > [data-testid="duel-what-if-recommendation"] {
     display: none;
   }
 
-  html .rival-duels-panel.analysis-open .rival-duel-replay-bars {
+  html .rival-duels-panel.mara-mode.analysis-open .rival-duel-replay-bars {
     display: none;
   }
 

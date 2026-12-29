@@ -1665,53 +1665,81 @@ export function RivalDuelsPanel({
                 aria-label="Scrub duel replay"
                 data-testid="duel-replay-scrubber"
               />
-              <div
-                className="rival-duel-replay-actions"
-                data-testid="duel-replay-actions"
-              >
-                <button
-                  type="button"
-                  className="secondary-action"
-                  onClick={jumpToDecisive}
-                  title={`Jump replay to decisive event at ${analysis.decisiveAtSeconds.toFixed(1)}s`}
-                  data-testid="duel-replay-decisive"
+              {analysisTarget.rival === "mara" ? (
+                <div
+                  className="rival-duel-replay-actions mara-replay-actions"
+                  data-testid="duel-replay-actions"
                 >
-                  Decisive
-                </button>
-                {analysisTarget.rival === "mara" && selectedMaraFailure ? (
                   <button
                     type="button"
                     className="secondary-action"
-                    onClick={jumpToFailure}
-                    title="Jump replay to selected Mara failure"
-                    data-testid="mara-jump-failure"
+                    onClick={jumpToDecisive}
+                    title={`Jump replay to decisive event at ${analysis.decisiveAtSeconds.toFixed(1)}s`}
+                    data-testid="duel-replay-decisive"
                   >
-                    Jump failure
+                    Decisive
                   </button>
-                ) : null}
-                <button
-                  type="button"
-                  className="secondary-action"
-                  onClick={() => {
-                    if (replayRatio >= 1) setReplayRatio(0);
-                    setReplayPlaying((playing) => !playing);
-                  }}
-                  title={
-                    replayPlaying
+                  {selectedMaraFailure ? (
+                    <button
+                      type="button"
+                      className="secondary-action"
+                      onClick={jumpToFailure}
+                      title="Jump replay to selected Mara failure"
+                      data-testid="mara-jump-failure"
+                    >
+                      Jump failure
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="secondary-action"
+                    onClick={() => {
+                      if (replayRatio >= 1) setReplayRatio(0);
+                      setReplayPlaying((playing) => !playing);
+                    }}
+                    title={
+                      replayPlaying
+                        ? "Pause replay"
+                        : replayRatio >= 1
+                          ? "Play replay"
+                          : "Resume replay"
+                    }
+                    data-testid="duel-replay-toggle"
+                  >
+                    {replayPlaying
+                      ? "Pause"
+                      : replayRatio >= 1
+                        ? "Play"
+                        : "Resume"}
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="secondary-action"
+                    onClick={jumpToDecisive}
+                    data-testid="duel-replay-decisive"
+                  >
+                    Decisive · {analysis.decisiveAtSeconds.toFixed(1)}s
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary-action"
+                    onClick={() => {
+                      if (replayRatio >= 1) setReplayRatio(0);
+                      setReplayPlaying((playing) => !playing);
+                    }}
+                    data-testid="duel-replay-toggle"
+                  >
+                    {replayPlaying
                       ? "Pause replay"
                       : replayRatio >= 1
                         ? "Play replay"
-                        : "Resume replay"
-                  }
-                  data-testid="duel-replay-toggle"
-                >
-                  {replayPlaying
-                    ? "Pause"
-                    : replayRatio >= 1
-                      ? "Play"
-                      : "Resume"}
-                </button>
-              </div>
+                        : "Resume replay"}
+                  </button>
+                </>
+              )}
               {analysisTarget.rival === "mara" ? (
                 <small
                   className="mara-replay-final"
