@@ -4723,3 +4723,28 @@ false`, and hit-tests the 44px Info target; screenshots live under
   The board keeps its controls above the fixed Career rail without introducing
   a nested scroll owner; text remains available through the existing Info
   disclosure.
+
+## D-199 — Championship Strategy Planner reuses the real lanes and stays read-only
+
+- **Forecast boundary:** Season Preview and Build Forecast use the same
+  `startDuel` and `finishDuel` lane engine as an actual championship stage,
+  including Ivo's temporary budget catalog and Mara's reliability policy. They
+  settle in an in-memory duel record only and never award a trophy, write a
+  result, spend a rig change, alter campaign cash, queue, automation, or
+  relationship state.
+- **Plan boundary:** Plan A and Plan B each hold one build choice per fixed
+  stage. Compare reports the resulting W/T/L path, points, rank, eligibility,
+  and two-change budget. Applying a plan only selects the next actual rig. The
+  player still spends a change at the real stage start.
+- **Odds boundary:** Live Championship Odds enumerates every remaining
+  W/T/L sequence against deterministic parallel rival form and reports a
+  concrete shared-first and outright-first path when one exists. It never
+  presents a probability or hides unresolved ties.
+- **Debrief boundary:** A completed season reports `3 - actual points` for each
+  missed point and tests current eligible builds in the same locked lane. It
+  recommends only a feasible point gain under the remaining change budget, or
+  names Build Lab as the next action when no such alternative exists.
+- **Persistence and disclosure boundary:** Planner choices live in an isolated
+  versioned local record and fail closed to current-build plans. Planner rows
+  render lazily inside the existing Championship disclosure, retain the fixed
+  mobile deck, and expose 44px controls at 320/393px and 200% text.

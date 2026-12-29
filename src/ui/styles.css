@@ -10808,6 +10808,156 @@ html[style*="font-size"] .build-benchmark-footnote {
   line-height: 1.35;
 }
 
+.rival-championship-planner {
+  position: relative;
+  z-index: 3;
+  min-width: 0;
+  border-top: 1px solid var(--line);
+}
+
+.rival-championship-planner > summary {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  color: #d7e0c3;
+  cursor: pointer;
+  font-size: 0.62rem;
+  list-style: none;
+}
+
+.rival-championship-planner > summary::-webkit-details-marker {
+  display: none;
+}
+
+.rival-championship-planner > summary::before {
+  color: #e8b44e;
+  content: "＋";
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.rival-championship-planner[open] > summary::before {
+  content: "−";
+}
+
+.rival-championship-planner > summary small {
+  color: var(--muted);
+  font-size: 0.52rem;
+}
+
+.rival-planner-body {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.25rem 0 0.1rem;
+  border-top: 1px solid var(--line);
+  background: #10202a;
+}
+
+.rival-planner-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.2rem;
+}
+
+.rival-planner-tabs button,
+.rival-planner-plan-heading button,
+.rival-planner-summary button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.2rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  background: #152b36;
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.54rem;
+}
+
+.rival-planner-tabs button.selected,
+.rival-planner-plan-heading button.selected {
+  border-color: var(--cyan);
+  color: #fff;
+}
+
+.rival-planner-plan-grid {
+  display: grid;
+  gap: 0.18rem;
+  min-width: 0;
+}
+
+.rival-planner-plan-heading,
+.rival-planner-plan-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.rival-planner-plan-heading > span,
+.rival-planner-plan-row > span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.52rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rival-planner-plan-row select {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.15rem;
+  border: 1px solid var(--line-bright);
+  border-radius: 0.25rem;
+  background: #142033;
+  color: #f0efe8;
+  font: inherit;
+  font-size: 0.5rem;
+}
+
+.rival-planner-summary {
+  display: grid;
+  min-width: 0;
+  padding: 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: 0.3rem;
+  background: #111d2d;
+}
+
+.rival-planner-summary > div {
+  display: grid;
+  gap: 0.18rem;
+  min-width: 0;
+}
+
+.rival-planner-summary strong {
+  color: #e8b44e;
+  font-size: 0.62rem;
+}
+
+.rival-planner-summary span,
+.rival-planner-summary small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.52rem;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+}
+
+.rival-planner-summary button {
+  width: 100%;
+  margin-top: 0.1rem;
+}
+
+.rival-championship:has(.rival-championship-planner[open]) {
+  overflow: visible;
+}
+
 .rival-duels-panel.championship-open > .rival-duel-rivals,
 .rival-duels-panel.championship-open > .rival-duel-levels,
 .rival-duels-panel.championship-open > .rival-duel-objective,
@@ -11173,6 +11323,52 @@ html[style*="font-size"] .build-benchmark-footnote {
   min-height: 44px;
   max-height: 44px;
   font-size: 16px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.championship-open
+  > .rival-championship:has(.rival-championship-planner[open]) {
+  overflow: visible;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.championship-open
+  > .rival-championship
+  .rival-championship-planner[open]
+  .rival-planner-body {
+  position: absolute;
+  z-index: 8;
+  top: 100%;
+  right: 0;
+  left: 0;
+  box-sizing: border-box;
+  padding: 4px;
+  border: 1px solid var(--line-bright);
+  font-size: 10px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.championship-open
+  > .rival-championship
+  .rival-planner-plan-row
+  select,
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.championship-open
+  > .rival-championship
+  .rival-planner-tabs
+  button,
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .rival-duels-panel.championship-open
+  > .rival-championship
+  .rival-planner-plan-heading
+  button {
+  box-sizing: border-box;
+  height: 44px;
+  min-height: 44px;
+  max-height: 44px;
+  padding: 2px;
+  overflow: hidden;
+  font-size: 10px;
 }
 
 .rival-duel-rivals {

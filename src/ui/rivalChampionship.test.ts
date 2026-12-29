@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { createEstablishedScenarioState } from "../simulation/engine";
+import { currentBuildSnapshot } from "../simulation/buildComparison";
 import {
   CHAMPIONSHIP_ORDER,
   beginChampionshipStage,
   championshipCanChangeBuild,
   championshipCurrentStage,
   championshipMedalForScore,
+  championshipDebrief,
+  championshipForecastPlan,
+  championshipOdds,
   championshipRivalStagePoints,
   championshipScoreForOutcome,
   championshipStandings,
@@ -13,6 +18,7 @@ import {
   recordChampionshipStage,
   startNextChampionshipSeason,
 } from "./rivalChampionship";
+import { createInitialDuelMemory, duelBuildCandidates } from "./rivalDuels";
 
 describe("rival championship", () => {
   it("keeps four stages in order and spends only two build changes", () => {
@@ -236,5 +242,75 @@ describe("rival championship", () => {
     expect(startNextChampionshipSeason(memory).collectedCrests).toEqual([
       "platinum",
     ]);
+  });
+
+  it("forecasts through the same four duel lanes without changing campaign state", () => {
+    const state = createEstablishedScenarioState(26301);
+    const build = currentBuildSnapshot(state);
+    const memory = createInitialChampionshipMemory();
+    const forecast = championshipForecastPlan(
+      state,
+      memory,
+      ["current", "current", "current", "current"],
+      [build, build, build, build],
+    );
+    expect(forecast.stages).toHaveLength(4);
+    expect(forecast.stages.every((stage) => stage.attempt !== null)).toBe(true);
+    expect(forecast.stages.every((stage) => stage.outcome !== null)).toBe(true);
+    expect(forecast.changesUsed).toBe(0);
+    expect(forecast.feasible).toBe(true);
+    expect(state.resources.money).toBe(
+      createEstablishedScenarioState(26301).resources.money,
+    );
+    const seasonedDuels = createInitialDuelMemory();
+    seasonedDuels.rivalryPoints = 10;
+    const seasonedForecast = championshipForecastPlan(
+      state,
+      memory,
+      ["current", "current", "current", "current"],
+      [build, build, build, build],
+      seasonedDuels,
+    );
+    expect(seasonedForecast.stages[0]?.attempt?.playerPrepBonus).toBe(0.05);
+  });
+
+  it("exposes deterministic first-place paths without probability claims", () => {
+    const memory = createInitialChampionshipMemory();
+    const odds = championshipOdds(memory);
+    expect(odds.remaining).toBe(4);
+    expect(odds.sharedFirst).not.toBeNull();
+    expect(odds.outrightFirst).not.toBeNull();
+    expect(odds.sharedFirst).toHaveLength(4);
+    expect(odds.outrightFirst).toHaveLength(4);
+  });
+
+  it("finds a feasible debrief alternative or reports an honest fallback", () => {
+    const state = createEstablishedScenarioState(26302);
+    let memory = createInitialChampionshipMemory();
+    for (const [stage, rival] of CHAMPIONSHIP_ORDER.entries()) {
+      memory = beginChampionshipStage(memory, stage, "current", "same").memory;
+      memory = recordChampionshipStage(memory, {
+        stage,
+        rival,
+        level: 1,
+        outcome: "lost",
+        points: 0,
+        margin: -1,
+        buildId: "current",
+        buildSignature: "same",
+        changedBuild: false,
+        finishedAt: stage + 1,
+      });
+    }
+    const debrief = championshipDebrief(
+      state,
+      memory,
+      duelBuildCandidates(state),
+    );
+    expect(debrief.lostPoints).toBe(12);
+    expect(debrief.missedStages).toBe(4);
+    expect(debrief.alternative !== null || debrief.fallback !== null).toBe(
+      true,
+    );
   });
 });

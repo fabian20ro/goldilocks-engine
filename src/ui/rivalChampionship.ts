@@ -1,4 +1,18 @@
-import type { DuelLevel, DuelOutcome, DuelRivalId } from "./rivalDuels";
+import type { BuildSnapshot, SimulationState } from "../simulation/types";
+import {
+  DUEL_RACE_SECONDS,
+  createInitialDuelMemory,
+  duelDefinition,
+  duelMargin,
+  finishDuel,
+  startDuel,
+  type DuelAttempt,
+  type DuelBuildOption,
+  type DuelLevel,
+  type DuelMemory,
+  type DuelOutcome,
+  type DuelRivalId,
+} from "./rivalDuels";
 
 export const CHAMPIONSHIP_STORAGE_KEY = "goldilocks-rival-championship-v1";
 export const CHAMPIONSHIP_VERSION = 1 as const;
@@ -597,4 +611,521 @@ export function championshipStandings(
     }
     return { ...standing, rank: lastRank };
   });
+}
+
+export const CHAMPIONSHIP_PLANNER_STORAGE_KEY =
+  "goldilocks-rival-championship-planner-v1";
+
+export type ChampionshipPlannerSlot = "A" | "B";
+
+export interface ChampionshipPlannerMemory {
+  version: 1;
+  activePlan: ChampionshipPlannerSlot;
+  planA: string[];
+  planB: string[];
+}
+
+function validPlannerPlan(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.length === CHAMPIONSHIP_ORDER.length &&
+    value.every((item) => typeof item === "string" && item.length > 0)
+  );
+}
+
+export function createInitialChampionshipPlannerMemory(
+  buildId = "current",
+): ChampionshipPlannerMemory {
+  return {
+    version: 1,
+    activePlan: "A",
+    planA: Array(CHAMPIONSHIP_ORDER.length).fill(buildId),
+    planB: Array(CHAMPIONSHIP_ORDER.length).fill(buildId),
+  };
+}
+
+export function loadChampionshipPlannerMemory(
+  fallbackBuildId = "current",
+): ChampionshipPlannerMemory {
+  const fallback = createInitialChampionshipPlannerMemory(fallbackBuildId);
+  if (typeof window === "undefined") return fallback;
+  try {
+    const raw = window.localStorage.getItem(CHAMPIONSHIP_PLANNER_STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null) return fallback;
+    const value = parsed as Partial<ChampionshipPlannerMemory>;
+    if (
+      value.version !== 1 ||
+      (value.activePlan !== "A" && value.activePlan !== "B") ||
+      !validPlannerPlan(value.planA) ||
+      !validPlannerPlan(value.planB)
+    )
+      return fallback;
+    return {
+      version: 1,
+      activePlan: value.activePlan,
+      planA: [...value.planA],
+      planB: [...value.planB],
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+export function persistChampionshipPlannerMemory(
+  memory: ChampionshipPlannerMemory,
+): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      CHAMPIONSHIP_PLANNER_STORAGE_KEY,
+      JSON.stringify(memory),
+    );
+  } catch {
+    // Planning is a read-only aid. A storage failure cannot affect the season.
+  }
+}
+
+export interface ChampionshipForecastStage {
+  stage: number;
+  rival: DuelRivalId;
+  level: DuelLevel;
+  buildId: string;
+  buildSignature: string;
+  settled: boolean;
+  eligible: boolean;
+  changedBuild: boolean;
+  changeCost: number;
+  outcome: DuelOutcome | null;
+  points: number;
+  margin: number | null;
+  playerMetric: number | null;
+  rivalMetric: number | null;
+  error: string | null;
+  attempt: DuelAttempt | null;
+}
+
+export interface ChampionshipForecast {
+  stages: ChampionshipForecastStage[];
+  score: number;
+  rank: number;
+  standings: ChampionshipStanding[];
+  changesUsed: number;
+  feasible: boolean;
+  error: string | null;
+}
+
+function buildSignatureForPlanner(build: BuildSnapshot): string {
+  return JSON.stringify(build);
+}
+
+function settledForecastStage(
+  result: ChampionshipStageResult,
+): ChampionshipForecastStage {
+  return {
+    stage: result.stage,
+    rival: result.rival,
+    level: result.level,
+    buildId: result.buildId,
+    buildSignature: result.buildSignature,
+    settled: true,
+    eligible: true,
+    changedBuild: result.changedBuild,
+    changeCost: result.changedBuild ? 1 : 0,
+    outcome: result.outcome,
+    points: result.points,
+    margin: result.margin,
+    playerMetric: null,
+    rivalMetric: null,
+    error: null,
+    attempt: null,
+  };
+}
+
+function forecastStage(
+  state: SimulationState,
+  duelMemory: DuelMemory,
+  stage: number,
+  level: DuelLevel,
+  buildId: string,
+  build: BuildSnapshot,
+): ChampionshipForecastStage {
+  const rival = CHAMPIONSHIP_ORDER[stage]!;
+  const started = startDuel(
+    state,
+    { ...duelMemory, active: null },
+    rival,
+    level,
+    0,
+    build,
+    { championship: true },
+  );
+  if (started.error || !started.memory.active) {
+    return {
+      stage,
+      rival,
+      level,
+      buildId,
+      buildSignature: buildSignatureForPlanner(build),
+      settled: false,
+      eligible: false,
+      changedBuild: false,
+      changeCost: 0,
+      outcome: null,
+      points: 0,
+      margin: null,
+      playerMetric: null,
+      rivalMetric: null,
+      error: started.error ?? "The forecast lane is unavailable.",
+      attempt: null,
+    };
+  }
+  const finished = finishDuel(started.memory, DUEL_RACE_SECONDS * 1000 + 1);
+  const attempt = finished.active;
+  if (!attempt || attempt.outcome === null) {
+    return {
+      stage,
+      rival,
+      level,
+      buildId,
+      buildSignature: buildSignatureForPlanner(build),
+      settled: false,
+      eligible: false,
+      changedBuild: false,
+      changeCost: 0,
+      outcome: null,
+      points: 0,
+      margin: null,
+      playerMetric: null,
+      rivalMetric: null,
+      error: "The forecast did not settle inside the duel window.",
+      attempt: null,
+    };
+  }
+  return {
+    stage,
+    rival,
+    level,
+    buildId,
+    buildSignature: buildSignatureForPlanner(build),
+    settled: false,
+    eligible: true,
+    changedBuild: false,
+    changeCost: 0,
+    outcome: attempt.outcome,
+    points: championshipScoreForOutcome(attempt.outcome),
+    margin: duelMargin(attempt),
+    playerMetric: attempt.playerMetric,
+    rivalMetric: attempt.rivalMetric,
+    error: null,
+    attempt,
+  };
+}
+
+export function championshipForecastPlan(
+  state: SimulationState,
+  memory: ChampionshipMemory,
+  buildIds: readonly string[],
+  builds: readonly (BuildSnapshot | null)[],
+  duelMemory: DuelMemory = createInitialDuelMemory(),
+): ChampionshipForecast {
+  const stages: ChampionshipForecastStage[] = [];
+  const projectedResults: ChampionshipStageResult[] = [...memory.stageResults];
+  let changesUsed = memory.configChangesUsed;
+  let previousSignature = memory.stageResults.at(-1)?.buildSignature;
+  let feasible = memory.activeStage === null;
+  let error =
+    memory.activeStage === null ? null : "Finish the active stage first.";
+
+  for (let stage = 0; stage < CHAMPIONSHIP_ORDER.length; stage += 1) {
+    const settled = memory.stageResults[stage];
+    if (settled) {
+      stages.push(settledForecastStage(settled));
+      previousSignature = settled.buildSignature;
+      continue;
+    }
+    const build = builds[stage] ?? null;
+    const buildId = buildIds[stage] ?? "current";
+    if (!build) {
+      feasible = false;
+      error ??= `Choose a build for ${duelDefinition(CHAMPIONSHIP_ORDER[stage]!).name}.`;
+      stages.push({
+        stage,
+        rival: CHAMPIONSHIP_ORDER[stage]!,
+        level: championshipStageLevel(memory.season),
+        buildId,
+        buildSignature: "",
+        settled: false,
+        eligible: false,
+        changedBuild: false,
+        changeCost: 0,
+        outcome: null,
+        points: 0,
+        margin: null,
+        playerMetric: null,
+        rivalMetric: null,
+        error: error,
+        attempt: null,
+      });
+      continue;
+    }
+    const signature = buildSignatureForPlanner(build);
+    const changedBuild =
+      previousSignature !== undefined && previousSignature !== signature;
+    const changeCost = changedBuild ? 1 : 0;
+    if (changesUsed + changeCost > CHAMPIONSHIP_CONFIG_CHANGES) {
+      feasible = false;
+      error ??= "This plan needs more than two configuration changes.";
+      stages.push({
+        stage,
+        rival: CHAMPIONSHIP_ORDER[stage]!,
+        level: championshipStageLevel(memory.season),
+        buildId,
+        buildSignature: signature,
+        settled: false,
+        eligible: false,
+        changedBuild,
+        changeCost,
+        outcome: null,
+        points: 0,
+        margin: null,
+        playerMetric: null,
+        rivalMetric: null,
+        error: "Two rig changes are already spent.",
+        attempt: null,
+      });
+      continue;
+    }
+    const projected = forecastStage(
+      state,
+      duelMemory,
+      stage,
+      championshipStageLevel(memory.season),
+      buildId,
+      build,
+    );
+    projected.changedBuild = changedBuild;
+    projected.changeCost = changeCost;
+    stages.push(projected);
+    if (!projected.eligible || projected.outcome === null) {
+      feasible = false;
+      error ??= projected.error ?? "The forecast lane is unavailable.";
+      continue;
+    }
+    changesUsed += changeCost;
+    previousSignature = signature;
+    projectedResults.push({
+      season: memory.season,
+      stage,
+      rival: projected.rival,
+      level: projected.level,
+      outcome: projected.outcome,
+      points: projected.points,
+      margin: projected.margin ?? 0,
+      buildId,
+      buildSignature: signature,
+      changedBuild,
+      finishedAt: 0,
+    });
+  }
+  const standings = championshipStandings({
+    ...memory,
+    stageResults: projectedResults,
+  });
+  const player = standings.find((standing) => standing.id === "player");
+  return {
+    stages,
+    score: stages.reduce((total, stage) => total + stage.points, 0),
+    rank: player?.rank ?? standings.length,
+    standings,
+    changesUsed,
+    feasible,
+    error,
+  };
+}
+
+export interface ChampionshipOdds {
+  remaining: number;
+  currentScore: number;
+  currentRank: number;
+  sharedFirst: readonly DuelOutcome[] | null;
+  outrightFirst: readonly DuelOutcome[] | null;
+  sharedPoints: number | null;
+  outrightPoints: number | null;
+}
+
+function outcomeSequences(length: number): DuelOutcome[][] {
+  if (length <= 0) return [[]];
+  const previous = outcomeSequences(length - 1);
+  return previous.flatMap((sequence) =>
+    (["won", "tied", "lost"] as const).map((outcome) => [...sequence, outcome]),
+  );
+}
+
+function projectedResultForOutcome(
+  memory: ChampionshipMemory,
+  stage: number,
+  outcome: DuelOutcome,
+): ChampionshipStageResult {
+  return {
+    season: memory.season,
+    stage,
+    rival: CHAMPIONSHIP_ORDER[stage]!,
+    level: championshipStageLevel(memory.season),
+    outcome,
+    points: championshipScoreForOutcome(outcome),
+    margin: 0,
+    buildId: "odds",
+    buildSignature: `odds-${stage}`,
+    changedBuild: false,
+    finishedAt: 0,
+  };
+}
+
+function sequencePoints(sequence: readonly DuelOutcome[]): number {
+  return sequence.reduce(
+    (total, outcome) => total + championshipScoreForOutcome(outcome),
+    0,
+  );
+}
+
+function betterSequence(
+  left: readonly DuelOutcome[],
+  right: readonly DuelOutcome[],
+): boolean {
+  const leftPoints = sequencePoints(left);
+  const rightPoints = sequencePoints(right);
+  if (leftPoints !== rightPoints) return leftPoints < rightPoints;
+  const leftWins = left.filter((outcome) => outcome === "won").length;
+  const rightWins = right.filter((outcome) => outcome === "won").length;
+  return leftWins < rightWins;
+}
+
+export function championshipOdds(memory: ChampionshipMemory): ChampionshipOdds {
+  const currentStandings = championshipStandings(memory);
+  const currentPlayer = currentStandings.find(
+    (standing) => standing.id === "player",
+  );
+  const remaining = Math.max(
+    0,
+    CHAMPIONSHIP_ORDER.length - memory.stageResults.length,
+  );
+  let sharedFirst: readonly DuelOutcome[] | null = null;
+  let outrightFirst: readonly DuelOutcome[] | null = null;
+  for (const sequence of outcomeSequences(remaining)) {
+    const projected = {
+      ...memory,
+      stageResults: [
+        ...memory.stageResults,
+        ...sequence.map((outcome, index) =>
+          projectedResultForOutcome(
+            memory,
+            memory.stageResults.length + index,
+            outcome,
+          ),
+        ),
+      ],
+    };
+    const standings = championshipStandings(projected);
+    const player = standings.find((standing) => standing.id === "player");
+    if (!player || player.rank !== 1) continue;
+    const outright = standings.every(
+      (standing) => standing.id === "player" || standing.points < player.points,
+    );
+    if (sharedFirst === null || betterSequence(sequence, sharedFirst))
+      sharedFirst = sequence;
+    if (
+      outright &&
+      (outrightFirst === null || betterSequence(sequence, outrightFirst))
+    )
+      outrightFirst = sequence;
+  }
+  return {
+    remaining,
+    currentScore: memory.stageResults.reduce(
+      (total, result) => total + result.points,
+      0,
+    ),
+    currentRank: currentPlayer?.rank ?? 1,
+    sharedFirst,
+    outrightFirst,
+    sharedPoints: sharedFirst
+      ? sequencePoints(sharedFirst) + (currentPlayer?.points ?? 0)
+      : null,
+    outrightPoints: outrightFirst
+      ? sequencePoints(outrightFirst) + (currentPlayer?.points ?? 0)
+      : null,
+  };
+}
+
+export interface ChampionshipDebrief {
+  lostPoints: number;
+  missedStages: number;
+  alternative: {
+    stage: number;
+    rival: DuelRivalId;
+    buildId: string;
+    outcome: DuelOutcome;
+    gain: number;
+  } | null;
+  fallback: string | null;
+}
+
+export function championshipDebrief(
+  state: SimulationState,
+  memory: ChampionshipMemory,
+  candidates: readonly DuelBuildOption[],
+  duelMemory: DuelMemory = createInitialDuelMemory(),
+): ChampionshipDebrief {
+  const missed = memory.stageResults.filter((result) => result.points < 3);
+  let alternative: ChampionshipDebrief["alternative"] = null;
+  for (const result of missed) {
+    const previousSignature =
+      result.stage === 0
+        ? undefined
+        : memory.stageResults[result.stage - 1]?.buildSignature;
+    const usedBefore = memory.stageResults
+      .slice(0, result.stage)
+      .filter((item) => item.changedBuild).length;
+    for (const candidate of candidates) {
+      const signature = buildSignatureForPlanner(candidate.build);
+      const changeCost =
+        previousSignature !== undefined && previousSignature !== signature
+          ? 1
+          : 0;
+      if (usedBefore + changeCost > CHAMPIONSHIP_CONFIG_CHANGES) continue;
+      const forecast = forecastStage(
+        state,
+        duelMemory,
+        result.stage,
+        result.level,
+        candidate.id,
+        candidate.build,
+      );
+      if (!forecast.eligible || forecast.outcome === null) continue;
+      const gain = forecast.points - result.points;
+      if (gain > 0 && (alternative === null || gain > alternative.gain)) {
+        alternative = {
+          stage: result.stage,
+          rival: result.rival,
+          buildId: candidate.id,
+          outcome: forecast.outcome,
+          gain,
+        };
+      }
+    }
+  }
+  return {
+    lostPoints: missed.reduce(
+      (total, result) => total + (3 - result.points),
+      0,
+    ),
+    missedStages: missed.length,
+    alternative,
+    fallback:
+      alternative === null
+        ? "No current rig clears a missed stage in the same locked lane. Revisit Build Lab before the next season."
+        : null,
+  };
 }

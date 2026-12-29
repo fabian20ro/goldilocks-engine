@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   hardware,
   modules,
@@ -70,16 +70,23 @@ import {
   beginChampionshipStage,
   championshipCanChangeBuild,
   championshipCurrentStage,
+  championshipDebrief,
+  championshipForecastPlan,
+  championshipOdds,
   championshipPressureLabel,
   championshipSeasonLabel,
   championshipScoreForOutcome,
   championshipStandings,
   championshipStageLevel,
+  loadChampionshipPlannerMemory,
   loadChampionshipMemory,
+  persistChampionshipPlannerMemory,
   persistChampionshipMemory,
   recordChampionshipStage,
   startNextChampionshipSeason,
   type ChampionshipMemory,
+  type ChampionshipPlannerMemory,
+  type ChampionshipPlannerSlot,
 } from "./rivalChampionship";
 
 const rivalRelationshipId: Record<
@@ -784,6 +791,8 @@ function IvoBudgetEditor({
 }
 
 function RivalChampionshipBoard({
+  state,
+  duelMemory,
   memory,
   buildCandidates,
   selectedBuildId,
@@ -791,7 +800,10 @@ function RivalChampionshipBoard({
   onBuildChange,
   onStartStage,
   onNextSeason,
+  onUsePlan,
 }: {
+  state: SimulationState;
+  duelMemory: DuelMemory;
   memory: ChampionshipMemory;
   buildCandidates: readonly DuelBuildOption[];
   selectedBuildId: string;
@@ -799,6 +811,7 @@ function RivalChampionshipBoard({
   onBuildChange: (id: string) => void;
   onStartStage: () => void;
   onNextSeason: () => void;
+  onUsePlan: (buildId: string) => void;
 }) {
   const stage = championshipCurrentStage(memory);
   const level = championshipStageLevel(memory.season);
@@ -992,7 +1005,349 @@ function RivalChampionshipBoard({
           Silver 6 · Gold 9 · Platinum 12. Crests stay collected forever.
         </p>
       </details>
+      <RivalChampionshipPlanner
+        state={state}
+        duelMemory={duelMemory}
+        memory={memory}
+        buildCandidates={buildCandidates}
+        defaultBuildId={selectedBuildId}
+        onUsePlan={onUsePlan}
+      />
     </section>
+  );
+}
+
+function plannerOutcomeMark(outcome: "won" | "lost" | "tied" | null): string {
+  if (outcome === "won") return "W";
+  if (outcome === "tied") return "T";
+  if (outcome === "lost") return "L";
+  return "—";
+}
+
+function plannerSequenceCopy(
+  sequence: readonly ("won" | "lost" | "tied")[] | null,
+): string {
+  return sequence?.map(plannerOutcomeMark).join(" · ") ?? "No path yet";
+}
+
+function RivalChampionshipPlanner({
+  state,
+  duelMemory,
+  memory,
+  buildCandidates,
+  defaultBuildId,
+  onUsePlan,
+}: {
+  state: SimulationState;
+  duelMemory: DuelMemory;
+  memory: ChampionshipMemory;
+  buildCandidates: readonly DuelBuildOption[];
+  defaultBuildId: string;
+  onUsePlan: (buildId: string) => void;
+}) {
+  const fallbackBuildId = buildCandidates.some(
+    (candidate) => candidate.id === defaultBuildId,
+  )
+    ? defaultBuildId
+    : (buildCandidates[0]?.id ?? "current");
+  const [planner, setPlanner] = useState<ChampionshipPlannerMemory>(() =>
+    loadChampionshipPlannerMemory(fallbackBuildId),
+  );
+  const [view, setView] = useState<"preview" | "compare" | "odds" | "debrief">(
+    "preview",
+  );
+  const [plannerOpen, setPlannerOpen] = useState(false);
+  const candidateMap = useMemo(
+    () =>
+      new Map(buildCandidates.map((candidate) => [candidate.id, candidate])),
+    [buildCandidates],
+  );
+  const normalizePlan = useCallback(
+    (plan: readonly string[]) =>
+      Array.from({ length: CHAMPIONSHIP_ORDER.length }, (_, index) => {
+        const id = plan[index] ?? fallbackBuildId;
+        return candidateMap.has(id) ? id : fallbackBuildId;
+      }),
+    [candidateMap, fallbackBuildId],
+  );
+  const planA = normalizePlan(planner.planA);
+  const planB = normalizePlan(planner.planB);
+  const planBuilds = useCallback(
+    (plan: readonly string[]) =>
+      plan.map((id) => candidateMap.get(id)?.build ?? null),
+    [candidateMap],
+  );
+  const forecastA = useMemo(
+    () =>
+      championshipForecastPlan(
+        state,
+        memory,
+        planA,
+        planBuilds(planA),
+        duelMemory,
+      ),
+    [duelMemory, memory, planA, planBuilds, state],
+  );
+  const forecastB = useMemo(
+    () =>
+      championshipForecastPlan(
+        state,
+        memory,
+        planB,
+        planBuilds(planB),
+        duelMemory,
+      ),
+    [duelMemory, memory, planB, planBuilds, state],
+  );
+  const odds = useMemo(() => championshipOdds(memory), [memory]);
+  const debrief = useMemo(
+    () => championshipDebrief(state, memory, buildCandidates, duelMemory),
+    [buildCandidates, duelMemory, memory, state],
+  );
+
+  useEffect(() => {
+    persistChampionshipPlannerMemory(planner);
+  }, [planner]);
+
+  useEffect(() => {
+    const nextA = normalizePlan(planner.planA);
+    const nextB = normalizePlan(planner.planB);
+    if (
+      JSON.stringify(nextA) !== JSON.stringify(planner.planA) ||
+      JSON.stringify(nextB) !== JSON.stringify(planner.planB)
+    ) {
+      setPlanner((current) => ({ ...current, planA: nextA, planB: nextB }));
+    }
+  }, [
+    buildCandidates,
+    fallbackBuildId,
+    normalizePlan,
+    planner.planA,
+    planner.planB,
+  ]);
+
+  const updatePlan = (
+    slot: ChampionshipPlannerSlot,
+    stage: number,
+    buildId: string,
+  ) => {
+    setPlanner((current) => {
+      const next = [...(slot === "A" ? current.planA : current.planB)];
+      next[stage] = buildId;
+      return {
+        ...current,
+        activePlan: slot,
+        ...(slot === "A" ? { planA: next } : { planB: next }),
+      };
+    });
+  };
+  const activePlan = planner.activePlan === "A" ? planA : planB;
+  const activeForecast = planner.activePlan === "A" ? forecastA : forecastB;
+  const nextStage = championshipCurrentStage(memory);
+  const applyPlan = () => {
+    onUsePlan(activePlan[Math.min(nextStage, CHAMPIONSHIP_ORDER.length - 1)]!);
+  };
+
+  return (
+    <details
+      className="rival-championship-planner"
+      data-testid="championship-planner"
+      open={plannerOpen}
+      onToggle={(event) => setPlannerOpen(event.currentTarget.open)}
+    >
+      <summary data-testid="championship-planner-toggle">
+        <span>Strategy planner</span>
+        <small>
+          {forecastA.score} / {forecastB.score} pts forecast
+        </small>
+      </summary>
+      {plannerOpen ? (
+        <div className="rival-planner-body">
+          <div
+            className="rival-planner-tabs"
+            role="tablist"
+            aria-label="Planner views"
+          >
+            {(["preview", "compare", "odds", "debrief"] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={view === tab}
+                className={view === tab ? "selected" : undefined}
+                onClick={() => setView(tab)}
+                data-testid={`championship-planner-${tab}`}
+              >
+                {tab === "preview"
+                  ? "Preview"
+                  : tab === "compare"
+                    ? "Compare"
+                    : tab === "odds"
+                      ? "Odds"
+                      : "Debrief"}
+              </button>
+            ))}
+          </div>
+          <div
+            className="rival-planner-plan-grid"
+            data-testid="championship-plan-grid"
+          >
+            <div className="rival-planner-plan-heading">
+              <span>Stage</span>
+              <button
+                type="button"
+                className={planner.activePlan === "A" ? "selected" : undefined}
+                onClick={() =>
+                  setPlanner((current) => ({ ...current, activePlan: "A" }))
+                }
+                data-testid="championship-plan-a"
+              >
+                Plan A
+              </button>
+              <button
+                type="button"
+                className={planner.activePlan === "B" ? "selected" : undefined}
+                onClick={() =>
+                  setPlanner((current) => ({ ...current, activePlan: "B" }))
+                }
+                data-testid="championship-plan-b"
+              >
+                Plan B
+              </button>
+            </div>
+            {CHAMPIONSHIP_ORDER.map((rival, stage) => (
+              <div className="rival-planner-plan-row" key={rival}>
+                <span>
+                  {stage + 1} · {duelDefinition(rival).name}
+                </span>
+                {(["A", "B"] as const).map((slot) => {
+                  const values = slot === "A" ? planA : planB;
+                  return (
+                    <select
+                      key={slot}
+                      value={values[stage]}
+                      aria-label={`Plan ${slot} ${duelDefinition(rival).name} rig`}
+                      data-testid={`championship-plan-${slot.toLowerCase()}-stage-${stage}`}
+                      onChange={(event) =>
+                        updatePlan(slot, stage, event.target.value)
+                      }
+                    >
+                      {buildCandidates.map((candidate) => (
+                        <option key={candidate.id} value={candidate.id}>
+                          {candidate.name}
+                        </option>
+                      ))}
+                    </select>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+          <div
+            className="rival-planner-summary"
+            data-testid="championship-planner-summary"
+          >
+            {view === "preview" ? (
+              <div data-testid="championship-season-preview">
+                <strong>Season preview</strong>
+                <span>
+                  {championshipSeasonLabel(memory.season)} ·{" "}
+                  {championshipPressureLabel(memory.season)}
+                </span>
+                <small>
+                  {CHAMPIONSHIP_ORDER.map(
+                    (rival) => duelDefinition(rival).objective,
+                  ).join(" · ")}
+                </small>
+              </div>
+            ) : null}
+            {view === "compare" ? (
+              <div data-testid="championship-forecast-comparison">
+                <strong>Live engine forecast</strong>
+                <span>
+                  A {forecastA.score} pts · rank {forecastA.rank} ·{" "}
+                  {forecastA.changesUsed}/{CHAMPIONSHIP_CONFIG_CHANGES} changes
+                </span>
+                <span>
+                  B {forecastB.score} pts · rank {forecastB.rank} ·{" "}
+                  {forecastB.changesUsed}/{CHAMPIONSHIP_CONFIG_CHANGES} changes
+                </span>
+                <small>
+                  A{" "}
+                  {forecastA.stages
+                    .map((stage) => plannerOutcomeMark(stage.outcome))
+                    .join(" ")}{" "}
+                  · B{" "}
+                  {forecastB.stages
+                    .map((stage) => plannerOutcomeMark(stage.outcome))
+                    .join(" ")}
+                </small>
+                {!activeForecast.feasible ? (
+                  <small>{activeForecast.error}</small>
+                ) : null}
+                <button
+                  type="button"
+                  className="secondary-action"
+                  onClick={applyPlan}
+                  data-testid="championship-plan-use"
+                >
+                  Use {planner.activePlan} for next stage
+                </button>
+              </div>
+            ) : null}
+            {view === "odds" ? (
+              <div data-testid="championship-odds">
+                <strong>Live odds · deterministic paths</strong>
+                <span>
+                  You {odds.currentScore} pts · rank {odds.currentRank} ·{" "}
+                  {odds.remaining} stages left
+                </span>
+                <small>
+                  Shared first · {plannerSequenceCopy(odds.sharedFirst)}
+                  {odds.sharedPoints === null
+                    ? ""
+                    : ` · ${odds.sharedPoints} pts`}
+                </small>
+                <small>
+                  Outright first · {plannerSequenceCopy(odds.outrightFirst)}
+                  {odds.outrightPoints === null
+                    ? ""
+                    : ` · ${odds.outrightPoints} pts`}
+                </small>
+              </div>
+            ) : null}
+            {view === "debrief" ? (
+              <div data-testid="championship-debrief">
+                {memory.status === "complete" ? (
+                  <>
+                    <strong>
+                      Debrief · {debrief.lostPoints} points left on the table
+                    </strong>
+                    <span>
+                      {debrief.missedStages} stage
+                      {debrief.missedStages === 1 ? "" : "s"} below a win
+                    </span>
+                    <small>
+                      {debrief.alternative
+                        ? `Try ${debrief.alternative.buildId} against ${duelDefinition(debrief.alternative.rival).name} · ${plannerOutcomeMark(debrief.alternative.outcome)} · +${debrief.alternative.gain} pts`
+                        : debrief.fallback}
+                    </small>
+                  </>
+                ) : (
+                  <>
+                    <strong>Debrief unlocks after the final</strong>
+                    <small>
+                      Finish all four stages to see exact lost points and a
+                      feasible alternative.
+                    </small>
+                  </>
+                )}
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+    </details>
   );
 }
 
@@ -1679,6 +2034,8 @@ export function RivalDuelsPanel({
       </div>
       {championshipOpen ? (
         <RivalChampionshipBoard
+          state={state}
+          duelMemory={memory}
           memory={championship}
           buildCandidates={championshipBuildCandidates}
           selectedBuildId={selectedBuildId}
@@ -1689,6 +2046,10 @@ export function RivalDuelsPanel({
           }}
           onStartStage={startChampionshipStage}
           onNextSeason={startNextSeason}
+          onUsePlan={(id) => {
+            setSelectedBuildId(id);
+            setError(null);
+          }}
         />
       ) : null}
       {!analysisOpen && !activeRace ? (
