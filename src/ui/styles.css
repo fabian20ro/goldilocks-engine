@@ -10848,11 +10848,11 @@ html[style*="font-size"] .build-benchmark-footnote {
 }
 
 .rival-planner-body {
-  position: absolute;
-  z-index: 8;
-  right: 0;
-  bottom: 44px;
-  left: 0;
+  position: fixed;
+  z-index: 100;
+  right: max(0.5rem, calc((100vw - 31rem) / 2 + 0.5rem));
+  bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  left: max(0.5rem, calc((100vw - 31rem) / 2 + 0.5rem));
   display: grid;
   gap: 0.3rem;
   min-width: 0;
@@ -10962,6 +10962,18 @@ html[style*="font-size"] .build-benchmark-footnote {
 
 .rival-championship:has(.rival-championship-planner[open]) {
   overflow: visible;
+}
+
+.rival-duels-panel.championship-open:has(.rival-championship-planner[open]) {
+  position: relative;
+  z-index: 80;
+  overflow: visible !important;
+}
+
+.rival-duels-disclosure:has(.rival-championship-planner[open]) {
+  position: relative;
+  z-index: 80;
+  overflow: visible !important;
 }
 
 .rival-duels-panel.championship-open > .rival-duel-rivals,
@@ -11342,12 +11354,12 @@ html[style*="font-size"] .build-benchmark-footnote {
   > .rival-championship
   .rival-championship-planner[open]
   .rival-planner-body {
-  position: absolute;
-  z-index: 8;
+  position: fixed;
+  z-index: 100;
   top: auto;
-  right: 0;
-  bottom: 44px;
-  left: 0;
+  right: max(0.5rem, calc((100vw - 31rem) / 2 + 0.5rem));
+  bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  left: max(0.5rem, calc((100vw - 31rem) / 2 + 0.5rem));
   box-sizing: border-box;
   padding: 4px;
   border: 1px solid var(--line-bright);

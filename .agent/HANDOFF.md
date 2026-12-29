@@ -1,6 +1,6 @@
-# Candidate handoff — Round 263 Championship Strategy Planner
+# Candidate handoff — Round 265 Championship Strategy Planner interaction repair
 
-Implementation base: `e99c9b9695d74dc315ef6a036549b6c4d111eef5`.
+Implementation base: `07b549297217cbc07fe5e8102b18f708772922a3`.
 Candidate SHA: assigned by the final semantic commit and returned separately.
 Independent Verifier review and publication remain pending.
 
@@ -27,6 +27,14 @@ Independent Verifier review and publication remain pending.
 - Added normal, malformed/recovery, lifecycle, parity, persistence, portrait,
   and 200% root-text browser evidence. Planner controls are 44px and use no
   nested scroll owner.
+- Repaired the open planner as a fixed overlay above the Career rail. The
+  overlay establishes its own stacking context so real pointer activation works
+  at 320/393px with normal and 200% text.
+- Season Preview names concrete lane conditions, including Ivo's budget label
+  and Mara's rule name.
+- `balance:upgrades` retains all 20,001 seeds and assertions and emits a
+  lightweight stderr checkpoint every 1,000 seeds, keeping the canonical lane
+  observable without changing its JSON result.
 
 ## Plan requirements covered
 
@@ -54,6 +62,8 @@ npx prettier --check src/ui/RivalDuelsPanel.tsx src/ui/rivalChampionship.ts src/
 npx vitest run --coverage=false src/ui/rivalChampionship.test.ts src/ui/rivalDuels.test.ts src/ui/maraDuels.test.ts
 E2E_PORT=5865 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-261-rival-championship.spec.ts tests/e2e/round-263-championship-planner.spec.ts --workers=1 --reporter=line
 E2E_PORT=5877 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/verifier-round-263-championship-planner.spec.ts --workers=1 --reporter=line
+E2E_PORT=5889 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/verifier-round-264-planner.spec.ts --workers=1 --reporter=line
+npm run balance:upgrades
 ./scripts/verify --profile=development
 git diff --check
 ```
@@ -76,13 +86,19 @@ launcher may require the scoped escalation documented by the verifier.
 - Independent Round-263 planner probe — 6/6 passed after the repair, including
   every visible control above the fixed rail at 320/393px normal and large text
   and concrete Ivo/Mara stage conditions in Preview.
+- Independent Round-264 pointer probe — 5/5 passed across all planner tabs,
+  apply/select controls, close behavior, malformed fallback, and both widths at
+  normal and 200% text.
+- `balance:upgrades` — progress checkpoint observed at 1,000/20,001 seeds.
+  The full lane is intentionally long-running and retains every seed and
+  assertion.
 - Production build — passed with the existing Vite large-chunk advisory.
 - Canonical development verification — catalog, setup, format, lint, typecheck,
   and 1,162/1,162 canonical unit tests passed. The balance lane was started
-  with scoped escalation and stopped while `balance:upgrades` evaluated 20,001
-  seeds without output. This is expected to be a silent long-running lane, not
-  a planner failure. The independent Verifier should let it finish before
-  judging the canonical development gate.
+  with scoped escalation. The lane now emits stderr checkpoints every 1,000
+  seeds while retaining its final JSON output and all assertions. The
+  independent Verifier should let the lane finish before judging the canonical
+  development gate.
 
 ## Important architectural decisions
 
