@@ -50,6 +50,8 @@ export interface ChampionshipStageResult {
   buildSignature: string;
   changedBuild: boolean;
   finishedAt: number;
+  /** Present on newly settled stages; absent means a legacy 3/1/0 record. */
+  modifierIds?: readonly ChampionshipModifierId[];
 }
 
 export interface ChampionshipSeasonRecord {
@@ -255,6 +257,10 @@ function validStageResult(value: unknown): value is ChampionshipStageResult {
     (result.points ===
       championshipScoreForStage(result.season, result.stage, result.outcome) ||
       result.points === championshipLegacyStageScore(result.outcome)) &&
+    (result.modifierIds === undefined ||
+      (validModifierIds(result.modifierIds) &&
+        JSON.stringify(result.modifierIds) ===
+          JSON.stringify(championshipModifierIds(result.season)))) &&
     finite(result.margin) &&
     typeof result.buildId === "string" &&
     result.buildId.length > 0 &&
@@ -290,7 +296,9 @@ function validSeasonRecord(value: unknown): value is ChampionshipSeasonRecord {
     ) &&
     record.medal === championshipMedalForScore(record.score) &&
     (record.modifierIds === undefined ||
-      validModifierIds(record.modifierIds)) &&
+      (validModifierIds(record.modifierIds) &&
+        JSON.stringify(record.modifierIds) ===
+          JSON.stringify(championshipModifierIds(record.season)))) &&
     (record.score ===
       record.stages.reduce(
         (total, stage) =>
@@ -321,7 +329,9 @@ function sameStageResult(
     left.buildId === right.buildId &&
     left.buildSignature === right.buildSignature &&
     left.changedBuild === right.changedBuild &&
-    left.finishedAt === right.finishedAt
+    left.finishedAt === right.finishedAt &&
+    JSON.stringify(left.modifierIds ?? null) ===
+      JSON.stringify(right.modifierIds ?? null)
   );
 }
 
@@ -580,6 +590,62 @@ export function championshipScoreForStage(
     : base;
 }
 
+function championshipStageUsesSeasonalScore(
+  memory: ChampionshipMemory,
+  result: Pick<
+    ChampionshipStageResult,
+    "season" | "stage" | "outcome" | "points" | "modifierIds"
+  >,
+): boolean {
+  if (result.modifierIds !== undefined) return true;
+  const archived = memory.seasons.find(
+    (record) => record.season === result.season,
+  );
+  if (archived?.modifierIds !== undefined) return true;
+  const knownStages = [
+    ...memory.stageResults,
+    ...(archived?.stages ?? []),
+  ].filter((stage) => stage.season === result.season);
+  if (
+    knownStages.some(
+      (stage) => stage.points !== championshipLegacyStageScore(stage.outcome),
+    )
+  ) {
+    return true;
+  }
+  // A pre-marker save can still be mid-season. There is no completed archive
+  // to identify it as a legacy 3/1/0 record, so keep the active high-stakes
+  // season on its original seasonal contract.
+  if (
+    archived === undefined &&
+    memory.status !== "complete" &&
+    championshipModifierIds(result.season).includes("high-stakes")
+  ) {
+    return true;
+  }
+  // Before seasonal scoring shipped, persisted stages had no marker and used
+  // the classic 3/1/0 table. High Stakes losses are numerically identical
+  // (both award zero), so classify an unmarked zero as legacy unless a
+  // non-zero persisted value proves that the seasonal finale was applied.
+  const seasonalWon = championshipScoreForStage(
+    result.season,
+    result.stage,
+    "won",
+  );
+  if (seasonalWon === championshipScoreForOutcome("won")) return true;
+  return result.points !== championshipLegacyStageScore(result.outcome);
+}
+
+function championshipStageScoreForOutcome(
+  memory: ChampionshipMemory,
+  result: ChampionshipStageResult,
+  outcome: DuelOutcome,
+): number {
+  return championshipStageUsesSeasonalScore(memory, result)
+    ? championshipScoreForStage(memory.season, result.stage, outcome)
+    : championshipScoreForOutcome(outcome);
+}
+
 export function championshipStageLevel(season: number): DuelLevel {
   return Math.max(1, Math.min(5, Math.floor(season))) as DuelLevel;
 }
@@ -632,10 +698,20 @@ export function championshipRivalStagePoints(
   stage: number,
   rival: DuelRivalId,
 ): number {
+  return championshipRivalStagePointsAt(season, stage, rival, true);
+}
+
+function championshipRivalStagePointsAt(
+  season: number,
+  stage: number,
+  rival: DuelRivalId,
+  seasonal: boolean,
+): number {
   const safeSeason = Math.max(1, Math.floor(season));
   const safeStage = Math.max(0, Math.floor(stage));
   const rivalOffset = CHAMPIONSHIP_ORDER.indexOf(rival);
   const multiplier =
+    seasonal &&
     championshipModifierIds(safeSeason).includes("high-stakes") &&
     safeStage === CHAMPIONSHIP_ORDER.length - 1
       ? 2
@@ -739,6 +815,7 @@ export function recordChampionshipStage(
   const stageResult: ChampionshipStageResult = {
     ...result,
     season: memory.season,
+    modifierIds: championshipModifierIds(memory.season),
     points: championshipScoreForStage(
       memory.season,
       result.stage,
@@ -845,19 +922,27 @@ export function championshipStandings(
     mara: 0,
   };
   for (const result of memory.stageResults) {
-    points.player =
-      (points.player ?? 0) +
-      championshipScoreForStage(memory.season, result.stage, result.outcome);
+    // Persisted points are authoritative for legacy records. Newly settled
+    // stages carry modifierIds and already contain their seasonal score.
+    points.player = (points.player ?? 0) + result.points;
+    const seasonal = championshipStageUsesSeasonalScore(memory, result);
     for (const rival of CHAMPIONSHIP_ORDER) {
       points[rival] =
         (points[rival] ?? 0) +
         (rival === result.rival
-          ? championshipRivalScoreForStage(
+          ? seasonal
+            ? championshipRivalScoreForStage(
+                memory.season,
+                result.stage,
+                result.outcome,
+              )
+            : championshipRivalScoreForOutcome(result.outcome)
+          : championshipRivalStagePointsAt(
               memory.season,
               result.stage,
-              result.outcome,
-            )
-          : championshipRivalStagePoints(memory.season, result.stage, rival));
+              rival,
+              seasonal,
+            ));
     }
   }
   const names: Record<string, string> = {
@@ -1216,6 +1301,7 @@ export function championshipForecastPlan(
       buildSignature: signature,
       changedBuild,
       finishedAt: 0,
+      modifierIds: championshipModifierIds(memory.season),
     });
   }
   const standings = championshipStandings({
@@ -1269,6 +1355,7 @@ function projectedResultForOutcome(
     buildSignature: `odds-${stage}`,
     changedBuild: false,
     finishedAt: 0,
+    modifierIds: championshipModifierIds(memory.season),
   };
 }
 
@@ -1393,7 +1480,10 @@ export function championshipDebrief(
   candidates: readonly DuelBuildOption[],
   duelMemory: DuelMemory = createInitialDuelMemory(),
 ): ChampionshipDebrief {
-  const missed = memory.stageResults.filter((result) => result.points < 3);
+  const missed = memory.stageResults.filter(
+    (result) =>
+      result.points < championshipStageScoreForOutcome(memory, result, "won"),
+  );
   let alternative: ChampionshipDebrief["alternative"] = null;
   for (const result of missed) {
     const previousSignature =
@@ -1436,7 +1526,10 @@ export function championshipDebrief(
   }
   return {
     lostPoints: missed.reduce(
-      (total, result) => total + (3 - result.points),
+      (total, result) =>
+        total +
+        (championshipStageScoreForOutcome(memory, result, "won") -
+          result.points),
       0,
     ),
     missedStages: missed.length,

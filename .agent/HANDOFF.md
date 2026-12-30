@@ -165,3 +165,70 @@ launcher may require the scoped escalation documented by the verifier.
   and touch-close coverage; the final gate above reran from clean setup after
   those edits.
 - Full-release commercial verification and publication — not run.
+
+## Round 267 candidate handoff — Dynamic Seasons lifecycle repair
+
+Implemented behavior summary:
+
+- Persisted championship stage results now carry the season modifier marker;
+  legacy unmarked records retain their stored 3/1/0 score semantics.
+- Standings and debrief use persisted points for legacy archives and seasonal
+  finale scoring for newly stamped/high-stakes records.
+- What If, Revenge, and normal rematch carry the championship context and
+  season effects through reload-safe duel snapshots.
+- Planner forecasts and odds stamp their projected seasonal scoring contract.
+
+Plan requirements covered:
+
+- Dynamic Seasons in Rival Championship: active rule effects remain attached
+  to every real, projected, and rematched contest.
+- Existing saves: completed legacy Season 10 normal scores remain 12/3/1/0;
+  current-season unmarked high-stakes saves without an archive retain seasonal
+  behavior; malformed modifier markers fail closed through existing loaders.
+- Planner parity: forecast lanes, odds, standings, debrief, What If, Revenge,
+  and reload/resume use the same contest context.
+
+Verifier findings resolved:
+
+- V-266-001: What If/Revenge now pass `championship` and `seasonEffects`.
+- V-266-002: legacy High Stakes standings use persisted stage points and
+  classic rival scoring where no seasonal marker exists.
+- V-266-003: debrief loss accounting uses the applicable 3/1/0 or doubled
+  finale maximum.
+
+Setup, startup, and verification commands:
+
+- `npm install`
+- `./scripts/run`
+- `npm run typecheck`
+- `./node_modules/.bin/prettier --check src/ui/rivalChampionship.ts src/ui/rivalDuels.ts src/ui/RivalDuelsPanel.tsx src/ui/rivalChampionship.test.ts tests/e2e/round-267-dynamic-season-repairs.spec.ts`
+- `./node_modules/.bin/vitest run --coverage=false --maxWorkers=1 src/ui/rivalChampionship.test.ts src/ui/rivalChampionship.round266.verifier.test.ts src/ui/rivalDuels.test.ts`
+- `npm run test:e2e -- tests/e2e/verifier-round-266-dynamic-seasons.spec.ts`
+- `npm run test:e2e -- tests/e2e/round-267-dynamic-season-repairs.spec.ts`
+- Final canonical gate: `./scripts/verify` — intentionally deferred to the
+  independent verifier after candidate freeze, per the parent handoff.
+
+Important architectural decisions:
+
+- New stage records are self-describing via `modifierIds`; this avoids
+  recomputing a changed season rule against an old result.
+- Unmarked completed archives remain compatible with the legacy score table.
+  An unmarked active high-stakes season with no archive is treated as the
+  pre-marker seasonal contract so an interrupted dynamic run can resume.
+- Duel attempts retain an explicit `championship` flag; season effects alone
+  remain sufficient for older dynamic attempts.
+
+Known limitations and risks:
+
+- A pre-marker completed high-stakes archive whose only seasonal difference
+  would have been a lost finale is inherently indistinguishable from a legacy
+  3/1/0 archive; the compatibility rule chooses the explicit legacy behavior.
+- No publication or deployment performed in this implementer turn.
+
+Checks not run, with reasons:
+
+- A preliminary `./scripts/verify` stopped at the format gate because the
+  seasonal-score helper was unformatted; the helper was repaired and focused
+  format/type/unit/E2E checks passed afterward.
+- The post-repair canonical `./scripts/verify` is not run in this turn because
+  the parent explicitly reserves the full gate for independent verification.

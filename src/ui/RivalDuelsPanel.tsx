@@ -1498,6 +1498,10 @@ export function RivalDuelsPanel({
             quotes: memory.active.quotes,
             maraPolicy: memory.active.maraPolicy,
             maraRuleId: memory.active.maraRuleId,
+            championship:
+              memory.active.championship === true ||
+              memory.active.seasonEffects !== undefined,
+            seasonEffects: memory.active.seasonEffects,
           }
         : null,
   );
@@ -1838,6 +1842,9 @@ export function RivalDuelsPanel({
         quotes: memory.active.quotes,
         maraPolicy: memory.active.maraPolicy,
         maraRuleId: memory.active.maraRuleId,
+        championship:
+          memory.active.championship === true ||
+          memory.active.seasonEffects !== undefined,
         seasonEffects: memory.active.seasonEffects,
       });
     setMemory({ ...memory, active: null });
@@ -2073,6 +2080,10 @@ export function RivalDuelsPanel({
         quotes: analysisTarget.quotes,
         maraPolicy: whatIfMaraPolicy,
         maraRuleId: analysisTarget.maraRuleId,
+        championship:
+          analysisTarget.championship === true ||
+          analysisTarget.seasonEffects !== undefined,
+        seasonEffects: analysisTarget.seasonEffects,
       },
     );
     if (result.error) {

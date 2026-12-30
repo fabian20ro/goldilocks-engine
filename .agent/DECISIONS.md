@@ -4781,3 +4781,13 @@ false`, and hit-tests the 44px Info target; screenshots live under
   existing Rival Championship disclosure. All controls retain 44px targets at
   320/393px and 200% text. Escape and a visible 44px Close button both close
   the fixed Strategy Planner overlay before a stage is started.
+
+## Round 267 — Dynamic Seasons persistence compatibility
+
+- New championship stage results persist `modifierIds`; analysis/revenge
+  persists an explicit `championship` flag alongside immutable season effects.
+- Legacy unmarked completed archives are authoritative for their stored 3/1/0
+  points. An unmarked active high-stakes season with no archive is resumed as
+  seasonal, protecting interrupted pre-marker dynamic runs.
+- Planner synthetic results are stamped with the active modifier set so
+  standings/odds cannot silently fall back to legacy rival scoring.

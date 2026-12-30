@@ -415,6 +415,112 @@ describe("rival championship", () => {
     expect(memory.mastery?.[0]?.reward).toContain("permanent mastery");
   });
 
+  it("keeps legacy high-stakes standings and debrief on the classic score table", () => {
+    const state = createEstablishedScenarioState(26711);
+    const outcomes = ["won", "won", "won", "lost"] as const;
+    const stages = outcomes.map((outcome, stage) => ({
+      season: 10,
+      stage,
+      rival: CHAMPIONSHIP_ORDER[stage]!,
+      level: 5 as const,
+      outcome,
+      points: championshipScoreForOutcome(outcome),
+      margin: outcome === "lost" ? -1 : 1,
+      buildId: "legacy",
+      buildSignature: "legacy",
+      changedBuild: false,
+      finishedAt: stage + 1,
+    }));
+    const memory = {
+      ...createInitialChampionshipMemory(),
+      season: 10,
+      status: "complete" as const,
+      stageResults: stages,
+      seasons: [
+        {
+          season: 10,
+          score: 9,
+          medal: "gold" as const,
+          reward: "Gold crest · champion archive",
+          completedAt: 4,
+          stages,
+        },
+      ],
+      bestScore: 9,
+    };
+
+    expect(
+      championshipStandings(memory).find((standing) => standing.id === "player")
+        ?.points,
+    ).toBe(9);
+    expect(
+      championshipDebrief(state, memory, [], createInitialDuelMemory()),
+    ).toMatchObject({ lostPoints: 3, missedStages: 1 });
+
+    let seasonal = {
+      ...createInitialChampionshipMemory(),
+      season: 10,
+    };
+    for (const [stage, rival] of CHAMPIONSHIP_ORDER.entries()) {
+      seasonal = beginChampionshipStage(
+        seasonal,
+        stage,
+        "current",
+        "current",
+      ).memory;
+      seasonal = recordChampionshipStage(seasonal, {
+        stage,
+        rival,
+        level: 5,
+        outcome: outcomes[stage]!,
+        points: championshipScoreForOutcome(outcomes[stage]!),
+        margin: outcomes[stage] === "lost" ? -1 : 1,
+        buildId: "current",
+        buildSignature: "current",
+        changedBuild: false,
+        finishedAt: stage + 10,
+      });
+    }
+    expect(seasonal.stageResults.at(-1)?.modifierIds).toEqual(["high-stakes"]);
+    expect(
+      championshipDebrief(state, seasonal, [], createInitialDuelMemory()),
+    ).toMatchObject({ lostPoints: 6, missedStages: 1 });
+
+    const interrupted = {
+      ...createInitialChampionshipMemory(),
+      season: 10,
+      stageResults: [stages[3]!],
+    };
+    expect(
+      championshipStandings(interrupted).find(
+        (standing) => standing.id === "mara",
+      )?.points,
+    ).toBe(6);
+  });
+
+  it("keeps every planner projection on the active season-effects contract", () => {
+    const state = createEstablishedScenarioState(26712);
+    const build = currentBuildSnapshot(state);
+    const memory = { ...createInitialChampionshipMemory(), season: 6 };
+    const forecast = championshipForecastPlan(
+      state,
+      memory,
+      ["current", "current", "current", "current"],
+      [build, build, build, build],
+    );
+    expect(
+      forecast.stages
+        .filter((stage) => stage.attempt !== null)
+        .map((stage) => stage.attempt?.seasonEffects?.ids),
+    ).toEqual([["energy-crisis"], ["energy-crisis"]]);
+    expect(
+      championshipOdds({ ...memory, season: 10, stageResults: [] }),
+    ).toMatchObject({
+      sharedPoints: 12,
+      outrightPoints: 13,
+    });
+  });
+
   it("keeps planner forecasts on the same season effect contract", () => {
     const state = createEstablishedScenarioState(26304);
     const build = currentBuildSnapshot(state);

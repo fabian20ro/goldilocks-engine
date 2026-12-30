@@ -366,6 +366,7 @@ export interface DuelAttempt {
   maraRivalFailures?: readonly MaraFailureEvent[];
   maraPlayerMetrics?: readonly MaraWorkloadMetric[];
   maraRivalMetrics?: readonly MaraWorkloadMetric[];
+  championship?: boolean;
   seasonEffects?: DuelSeasonEffects;
 }
 
@@ -1168,6 +1169,8 @@ function validAttempt(value: unknown): value is DuelAttempt {
     attempt.playerPrepBonus <= DUEL_REWARD_CAP &&
     (attempt.seasonEffects === undefined ||
       validSeasonEffects(attempt.seasonEffects)) &&
+    (attempt.championship === undefined ||
+      typeof attempt.championship === "boolean") &&
     finite(attempt.quote) &&
     attempt.quote >= 0 &&
     validConditions(attempt.conditions) &&
@@ -2146,6 +2149,7 @@ function startMaraDuel(
     maraRivalFailures: rivalLane.failures,
     maraPlayerMetrics: playerMetrics,
     maraRivalMetrics: rivalMetrics,
+    championship: contest?.championship,
     seasonEffects: contest?.seasonEffects,
   };
   if (!validAttempt(active)) {
@@ -2254,6 +2258,7 @@ function startIvoDuel(
     rivalSpend: rivalProjection.spend,
     rivalBuild,
     quotes,
+    championship: contest?.championship,
     seasonEffects: contest?.seasonEffects,
   };
   if (!validAttempt(active))
@@ -2388,6 +2393,7 @@ export function startDuel(
     startedAt: now,
     finishedAt: null,
     outcome: null,
+    championship: contest?.championship,
     seasonEffects: contest?.seasonEffects,
   };
   // Keep impossible races out of memory and the UI. In particular, Oren's
@@ -2890,6 +2896,8 @@ export function duelWhatIf(
       quotes: attempt.quotes,
       maraPolicy,
       maraRuleId: attempt.maraRuleId,
+      championship:
+        attempt.championship === true || attempt.seasonEffects !== undefined,
       seasonEffects: attempt.seasonEffects,
     },
   );
