@@ -5,7 +5,7 @@ const pagesUrl = `http://127.0.0.1:${port}/goldilocks-engine/`;
 
 export default defineConfig({
   testDir: "./tests/e2e",
-  testMatch: "pages.spec.ts",
+  testMatch: /(?:pages|ux-foundation)\.spec\.ts/,
   fullyParallel: false,
   forbidOnly: true,
   retries: 0,

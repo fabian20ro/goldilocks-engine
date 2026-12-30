@@ -54,6 +54,10 @@ jobs:
         run: npm ci
       - name: Build repository-path package
         run: npm run build:pages
+      - name: Install pinned Chromium for Pages smoke checks
+        run: npx playwright install chromium
+      - name: Verify the built Pages artifact
+        run: npm run test:e2e:pages
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:

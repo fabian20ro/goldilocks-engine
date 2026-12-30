@@ -2,7 +2,12 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useRef, useState } from "react";
 import { describe, expect, it } from "vitest";
-import { ComparisonDelta, DetailsSurface, StatusGauge } from "./commandDeck";
+import {
+  ComparisonDelta,
+  DetailsSurface,
+  OverlayBoundary,
+  StatusGauge,
+} from "./commandDeck";
 import {
   glyphs,
   navigationItems,
@@ -40,6 +45,23 @@ function DetailsHarness() {
 }
 
 describe("semantic command-deck primitives", () => {
+  it("reuses the overlay boundary for every fixed contextual surface", () => {
+    render(
+      <OverlayBoundary className="test-overlay" aria-label="Context">
+        <span>Details live here</span>
+      </OverlayBoundary>,
+    );
+    expect(screen.getByLabelText("Context")).toHaveAttribute(
+      "data-ux-overlay",
+      "true",
+    );
+    expect(screen.getByLabelText("Context")).toHaveClass(
+      "ux-overlay-boundary",
+      "test-overlay",
+    );
+    expect(screen.getByText("Details live here")).toBeVisible();
+  });
+
   it("reuses central visual tokens across navigation, pipeline, and workloads", () => {
     expect(navigationItems.map((item) => item[1])).toEqual([
       glyphs.navigation.build,

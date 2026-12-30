@@ -4825,3 +4825,29 @@ false`, and hit-tests the 44px Info target; screenshots live under
   Safe freelance-only disclosure. This keeps the Career deck non-scrolling and
   avoids nested summary semantics. Profile choices, comparison duration, Apply,
   Info, and Close retain 44px targets at 320/393px and 200% text.
+
+## D-202 — UX Foundation centralizes deck guardrails without changing game state
+
+- **Layout boundary:** Repeated touch, focus, safe-area, and overscroll rules
+  live in one final CSS contract (`--ux-target-min: 44px`). The contract applies
+  to both inline and block dimensions; text and details may wrap, but action
+  targets do not shrink. Browser text scaling may use bounded internal fallback
+  scroll while the app shell and primary nav remain fixed.
+- **Overlay boundary:** Quick Start is a true dialog layer. Its backdrop owns
+  pointer input, the shell stacking context sits above the bottom nav, Escape
+  dismisses, and focus returns to the opener. It does not mutate simulation
+  state or alter navigation commands.
+- **Career boundary:** Four route cards remain visible as compact inline rows at
+  narrow portrait widths. Each row keeps a concise unique route name and
+  editable hours; one dedicated Info/details row opens the existing surface.
+  Benefit, tradeoff, and exact cost remain reachable there, so density
+  reduction does not remove decision data or duplicate route selectors.
+- **Automation review boundary:** Forecast and Policy/Custom are explicit
+  visible views. 1h/4h/8h controls remain persistent; a compact spend/risk /
+  reserve preview appears before Apply, including for Custom editing. At 200%
+  text duration buttons use short visual labels with full accessible names.
+- **Evidence boundary:** `uxGuardrails.ts` contains pure geometry contracts;
+  `tests/e2e/ux-foundation.spec.ts` covers input barrier, focus return,
+  persistence-neutral route layout, 320/393/430 portrait, and 200% text. The
+  audit report and screenshot summaries are retained under `docs/ux/` and
+  ignored `output/playwright/`.

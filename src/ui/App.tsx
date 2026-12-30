@@ -83,6 +83,7 @@ import {
   DecisionSummary,
   DetailsSurface,
   ItemDetailsDisclosure,
+  OverlayBoundary,
   StatusGauge,
   SurfacePager,
 } from "./commandDeck";
@@ -1027,13 +1028,42 @@ function TimeSpeedControl({
   );
 }
 
-function QuickStart({ onDismiss }: { onDismiss: () => void }) {
+function QuickStart({
+  onDismiss,
+  open,
+}: {
+  onDismiss: () => void;
+  open: boolean;
+}) {
   const [step, setStep] = useState(0);
   const stepCount = 4;
+  const dismissRef = useRef<HTMLButtonElement>(null);
+  const focusedOnOpenRef = useRef(false);
+
+  useEffect(() => {
+    if (!open) {
+      focusedOnOpenRef.current = false;
+      return;
+    }
+    if (!focusedOnOpenRef.current) {
+      focusedOnOpenRef.current = true;
+      requestAnimationFrame(() => dismissRef.current?.focus());
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      onDismiss();
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [onDismiss, open]);
 
   return (
     <section
       className="quick-start"
+      role={open ? "dialog" : undefined}
+      aria-modal={open ? "true" : undefined}
+      aria-hidden={open ? undefined : true}
       aria-labelledby="quick-start-title"
       data-testid="quick-start"
       data-editorial-surface="quick-start"
@@ -1047,7 +1077,12 @@ function QuickStart({ onDismiss }: { onDismiss: () => void }) {
           <span className="eyebrow">First run / always reopenable</span>
           <h2 id="quick-start-title">Quick start: earn, diagnose, improve</h2>
         </div>
-        <button type="button" className="text-action" onClick={onDismiss}>
+        <button
+          ref={dismissRef}
+          type="button"
+          className="text-action"
+          onClick={onDismiss}
+        >
           Dismiss tutorial
         </button>
       </div>
@@ -1515,7 +1550,7 @@ function ScreenInfo({
   }
 
   return (
-    <div
+    <OverlayBoundary
       className="screen-info-overlay"
       role="dialog"
       aria-modal="true"
@@ -1545,7 +1580,7 @@ function ScreenInfo({
           <strong>Next:</strong> {nextAction}
         </p>
       </DetailsSurface>
-    </div>
+    </OverlayBoundary>
   );
 }
 
@@ -7111,7 +7146,7 @@ export function JobsView({
     </section>
   );
   const comparisonOverlay = comparisonOpen ? (
-    <div className="jobs-comparison-overlay">
+    <OverlayBoundary className="jobs-comparison-overlay">
       <DetailsSurface
         title="Workload comparison"
         glyph={glyphs.navigation.jobs}
@@ -7140,7 +7175,7 @@ export function JobsView({
           </section>
         </SurfacePager>
       </DetailsSurface>
-    </div>
+    </OverlayBoundary>
   ) : null;
   const primaryDeck = (
     <>
@@ -7868,6 +7903,19 @@ function careerRouteRequirement(route: CareerRoute): string {
       return "Available from the first evening. Product revenue remains locked until Deskflow reaches 8.00 build progress and is released.";
     case "maintenance":
       return "Available from the first evening. Its repair benefit is unavailable until released product work creates service debt.";
+  }
+}
+
+function careerRouteShortName(route: CareerRoute): string {
+  switch (route) {
+    case "freelance":
+      return "Free";
+    case "competition":
+      return "Cup";
+    case "product":
+      return "Desk";
+    case "maintenance":
+      return "Maint";
   }
 }
 
@@ -9216,6 +9264,9 @@ function AutomationProfilesPanel({
     "idle" | "pending" | "applied"
   >("idle");
   const [forecastHours, setForecastHours] = useState<1 | 4 | 8>(4);
+  const [profileView, setProfileView] = useState<"forecast" | "policy">(
+    "forecast",
+  );
   const [infoOpen, setInfoOpen] = useState(false);
   const plan = useMemo(
     () => automationProfilePlan(state, selection),
@@ -9260,6 +9311,7 @@ function AutomationProfilesPanel({
     setSelection(next);
     persistAutomationProfile(next);
     setApplyStatus("idle");
+    setProfileView(id === "custom" ? "policy" : "forecast");
   };
   const setCustom = (changes: Partial<AutomationProfileOverrides>) => {
     const next = {
@@ -9288,6 +9340,7 @@ function AutomationProfilesPanel({
       className="automation-profiles-panel panel"
       aria-labelledby="automation-profiles-title"
       data-testid="automation-profiles-panel"
+      data-profile-view={profileView}
     >
       <div className="section-heading compact">
         <div>
@@ -9314,6 +9367,7 @@ function AutomationProfilesPanel({
             type="button"
             role="radio"
             aria-checked={selection.id === profile.id}
+            aria-label={profile.label}
             className={
               selection.id === profile.id
                 ? "automation-profile-choice selected"
@@ -9322,12 +9376,103 @@ function AutomationProfilesPanel({
             data-testid={`automation-profile-${profile.id}`}
             onClick={() => setProfile(profile.id)}
           >
-            <strong>{profile.label}</strong>
+            <strong>
+              <span className="automation-profile-label-full">
+                {profile.label}
+              </span>
+              <span className="automation-profile-label-short">
+                {profile.id === "cash-flow"
+                  ? "Cash"
+                  : profile.id === "reputation"
+                    ? "Rep"
+                    : profile.label}
+              </span>
+            </strong>
             <small>
               {profile.id === "research" ? "fund manually" : profile.summary}
             </small>
           </button>
         ))}
+      </div>
+      <div
+        className="automation-profile-view-tabs"
+        role="tablist"
+        aria-label="Automation profile views"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={profileView === "forecast"}
+          onClick={() => setProfileView("forecast")}
+        >
+          Forecast
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={profileView === "policy"}
+          onClick={() => setProfileView("policy")}
+        >
+          Policy / Custom
+        </button>
+      </div>
+      <div
+        className="automation-profile-forecast-controls"
+        role="radiogroup"
+        aria-label="Forecast duration"
+      >
+        {[1, 4, 8].map((hours) => (
+          <button
+            key={hours}
+            type="button"
+            role="radio"
+            aria-checked={forecastHours === hours}
+            aria-label={`Compare ${hours}-hour offline forecast`}
+            data-testid={"automation-forecast-duration-" + hours}
+            onClick={() => setForecastHours(hours as 1 | 4 | 8)}
+          >
+            <span className="automation-forecast-duration-full">
+              Compare {hours}h
+            </span>
+            <span className="automation-forecast-duration-short">{hours}h</span>
+          </button>
+        ))}
+      </div>
+      <div
+        className="automation-profile-review"
+        data-testid="automation-profile-review"
+        aria-label="Review automation policy before applying"
+      >
+        <strong>Review before Apply</strong>
+        <span>
+          Offline ≤8h · spend ≤${plan.spendingCap.toFixed(2)} · risk ≤
+          {(plan.maxRisk * 100).toFixed(0)}% · reserve ≥$
+          {plan.reserveCash.toFixed(2)}
+        </span>
+        {loosened.length ? (
+          <small className="automation-profile-warning" role="alert">
+            Loosens {loosened.join(", ")}; review before Apply.
+          </small>
+        ) : null}
+      </div>
+      <div className="career-actions automation-profile-actions">
+        <button
+          type="button"
+          className="primary-action"
+          data-testid="automation-profile-apply"
+          onClick={apply}
+        >
+          Apply {preset.label} + arm offline
+        </button>
+        {applyStatus === "pending" ? (
+          <span className="automation-profile-applied" role="status">
+            Applying · waiting for the durable Worker save
+          </span>
+        ) : applyStatus === "applied" ? (
+          <span className="automation-profile-applied" role="status">
+            Applied · offline policy armed
+          </span>
+        ) : null}
       </div>
       {selection.id === "custom" ? (
         <div
@@ -9468,24 +9613,6 @@ function AutomationProfilesPanel({
           <span>Offline forecast</span>
           <small>{plan.researchProgress}</small>
         </div>
-        <div
-          className="automation-forecast-duration"
-          role="radiogroup"
-          aria-label="Forecast duration"
-        >
-          {[1, 4, 8].map((hours) => (
-            <button
-              key={hours}
-              type="button"
-              role="radio"
-              aria-checked={forecastHours === hours}
-              data-testid={"automation-forecast-duration-" + hours}
-              onClick={() => setForecastHours(hours as 1 | 4 | 8)}
-            >
-              Compare {hours}h
-            </button>
-          ))}
-        </div>
         <div className="automation-profile-forecast-grid">
           {forecasts.map((forecast) => (
             <article
@@ -9544,25 +9671,6 @@ function AutomationProfilesPanel({
             ))}
           </div>
         </div>
-      </div>
-      <div className="career-actions automation-profile-actions">
-        <button
-          type="button"
-          className="primary-action"
-          data-testid="automation-profile-apply"
-          onClick={apply}
-        >
-          Apply {preset.label} + arm offline
-        </button>
-        {applyStatus === "pending" ? (
-          <span className="automation-profile-applied" role="status">
-            Applying · waiting for the durable Worker save
-          </span>
-        ) : applyStatus === "applied" ? (
-          <span className="automation-profile-applied" role="status">
-            Applied · offline policy armed
-          </span>
-        ) : null}
       </div>
       <div className="automation-profile-info">
         <button
@@ -9836,7 +9944,7 @@ export function CareerView({
             )}
           />
           {specializationOverlayOpen ? (
-            <div className="career-strategy-overlay">
+            <OverlayBoundary className="career-strategy-overlay">
               <DetailsSurface
                 title="Choose your Career path"
                 glyph={careerGlyph("product")}
@@ -9854,7 +9962,7 @@ export function CareerView({
                   onClose={() => setSpecializationOverlayOpen(false)}
                 />
               </DetailsSurface>
-            </div>
+            </OverlayBoundary>
           ) : null}
         </section>
 
@@ -9876,14 +9984,15 @@ export function CareerView({
             {bedroomCareerRoutes.map((route, index) => {
               const projection = routeProjections[index]!;
               return (
-                <div className="career-route" key={route.id}>
+                <div
+                  className="career-route is-inactive"
+                  id={`career-route-${route.id}`}
+                  key={route.id}
+                >
                   <div className="career-route-summary">
                     <span>
-                      <strong>
-                        <DecorativeGlyph>
-                          {careerGlyph(route.id)}
-                        </DecorativeGlyph>{" "}
-                        {route.name}
+                      <strong title={route.name}>
+                        {careerRouteShortName(route.id)}
                       </strong>
                       <span className="career-allocation">
                         {scheduleDraft[route.id].toFixed(2)}h allocated
@@ -9895,17 +10004,6 @@ export function CareerView({
                     <p>
                       <strong>Tradeoff:</strong> {route.opportunityCost}
                     </p>
-                    <button
-                      type="button"
-                      className="secondary-action career-details-action"
-                      aria-expanded={detailRoute?.id === route.id}
-                      onClick={(event) => {
-                        routeDetailsOriginRef.current = event.currentTarget;
-                        setRouteDetails(route.id);
-                      }}
-                    >
-                      {route.name} details
-                    </button>
                   </div>
                   <p
                     className="career-route-projection"
@@ -9963,6 +10061,28 @@ export function CareerView({
                     />
                   </span>
                 </div>
+              );
+            })}
+          </div>
+          <div
+            className="career-route-details-grid"
+            aria-label="Career route details"
+          >
+            {bedroomCareerRoutes.map((route) => {
+              return (
+                <button
+                  key={route.id}
+                  type="button"
+                  className="secondary-action"
+                  aria-label={`${detailRoute ? "Switch to" : ""}${detailRoute ? " " : ""}${route.name} details`}
+                  aria-expanded={detailRoute?.id === route.id}
+                  onClick={(event) => {
+                    routeDetailsOriginRef.current = event.currentTarget;
+                    setRouteDetails(route.id);
+                  }}
+                >
+                  {careerRouteShortName(route.id)} ⓘ
+                </button>
               );
             })}
           </div>
@@ -10150,7 +10270,7 @@ export function CareerView({
               </button>
             </div>
             {strategyOverlayOpen ? (
-              <div className="career-strategy-overlay">
+              <OverlayBoundary className="career-strategy-overlay">
                 <DetailsSurface
                   title="Three-night Career strategy"
                   glyph={careerGlyph("product")}
@@ -10171,7 +10291,7 @@ export function CareerView({
                     personalGoalId={personalGoalId}
                   />
                 </DetailsSurface>
-              </div>
+              </OverlayBoundary>
             ) : null}
             <div className="career-project-grid">
               <article>
@@ -10485,7 +10605,7 @@ export function CareerView({
               </small>
             </div>
             {automationProfileOverlayOpen ? (
-              <div className="career-strategy-overlay automation-profile-overlay">
+              <OverlayBoundary className="career-strategy-overlay automation-profile-overlay">
                 <DetailsSurface
                   title="Automation profiles"
                   glyph={careerGlyph("freelance")}
@@ -10502,7 +10622,7 @@ export function CareerView({
                     commandBatch={applyCommandBatch}
                   />
                 </DetailsSurface>
-              </div>
+              </OverlayBoundary>
             ) : null}
             <div className="offline-policy-form">
               <label className="policy-toggle">
@@ -12608,6 +12728,7 @@ export function App() {
   );
   const [showTutorial, setShowTutorial] = useState(shouldShowTutorial);
   const [tutorialOpened, setTutorialOpened] = useState(shouldShowTutorial);
+  const [tutorialBarrier, setTutorialBarrier] = useState(false);
   const [screenInfoOpen, setScreenInfoOpen] = useState(false);
   const [usefulTarget, setUsefulTarget] = useState<string | null>(
     loadUsefulTarget,
@@ -13142,6 +13263,11 @@ export function App() {
   const switchTab = (next: TabId, preservePlacement = false) => {
     const region = scrollRegionRef.current;
     if (region) tabScrollPositions.current[tab] = region.scrollTop;
+    // The first-run guide is contextual to the opening Build deck. Moving to a
+    // different destination closes the visual veil so its disclosures cannot
+    // intercept that destination's primary actions. Explicit Help reopenings
+    // remain blocking until Dismiss/Escape is used.
+    if (tutorialOpened && !tutorialBarrier && next !== tab) dismissTutorial();
     closeDetails();
     setScreenInfoOpen(false);
     // A first-session handoff deliberately stays on Upgrades. Keep its
@@ -13205,6 +13331,7 @@ export function App() {
     setReturnBriefingDismissed(true);
     setShowTutorial(false);
     setTutorialOpened(false);
+    setTutorialBarrier(false);
     setCareerCompletionFeedback((current) =>
       current?.origin === "offline-return" ? null : current,
     );
@@ -13431,6 +13558,7 @@ export function App() {
     headerSettingsRef.current?.removeAttribute("open");
     setTutorialOpened(true);
     setShowTutorial(true);
+    setTutorialBarrier(true);
   };
 
   const requestPresetDelete = (id: string) => {
@@ -13828,12 +13956,12 @@ export function App() {
           )}
           {showTutorial ? (
             <div
-              className={`quick-start-host ${tutorialOpened ? "quick-start-host-open" : "quick-start-host-deferred"}`}
+              className={`quick-start-host ${tutorialOpened ? "quick-start-host-open" : "quick-start-host-deferred"}${tutorialBarrier ? " quick-start-host-blocking" : ""}`}
             >
               {tutorialOpened ? (
                 <div className="quick-start-backdrop" aria-hidden="true" />
               ) : null}
-              <QuickStart onDismiss={dismissTutorial} />
+              <QuickStart onDismiss={dismissTutorial} open={tutorialOpened} />
             </div>
           ) : null}
         </main>

@@ -1,3 +1,145 @@
+# Candidate handoff — Round 269 UX Foundation
+
+# Implementation base: `4e3f15b07c575ac106c9ed057e41345d7ea6346d`.
+
+Candidate SHA: assigned by the final semantic commit and returned separately.
+Independent Verifier review and publication remain pending.
+
+## Implemented behavior summary
+
+- Added `src/ui/uxGuardrails.ts` pure contracts and unit tests for the six
+  viewport audit matrix, 44px targets, and horizontal-overflow tolerance.
+- Added shared final CSS tokens and guardrails for 44px inline/block targets,
+  focus ring, safe-area padding, overscroll containment, and text-scale fallback.
+- Converted Quick Start into a real dialog when opened from Help: backdrop input
+  barrier, shell stacking above bottom navigation, focus on Dismiss, Escape
+  close, and trigger focus restoration. The initial onboarding veil keeps the
+  legacy first-load flow intact; the explicit Help trigger is blocking.
+- Reworked narrow Career route cards from a horizontal rail to four compact
+  inline rows. Every route keeps an editable hours field; a dedicated details
+  row opens the existing surface with benefit, tradeoff, availability, exact
+  cost, rig/model, and evidence qualification data.
+- Simplified Automation Profiles inside the existing overlay: duplicated inner
+  heading/essay is removed at narrow widths; visual choices, Forecast vs
+  Policy/Custom tabs, persistent 1h/4h/8h comparison controls, a spend/risk /
+  reserve review before Apply, Custom inputs, and Info remain reachable
+  without scroll. Large text uses abbreviated duration labels with full ARIA
+  names.
+- Added a reusable Playwright `scripts/audit-ux.mjs` matrix. It captures fresh
+  and progressed states across all six viewports at normal/200% text and opens
+  Rival Duels, Championship Planner Preview/Compare, Three-night Strategy, and
+  Automation Profiles with visible-control assertions.
+- Added `tests/e2e/ux-foundation.spec.ts` covering 320/393/430px portraits,
+  overflow, target sizing, overlay interception, contextual-info focus return,
+  Quick Start focus return, and 200% text.
+- Added Romanian audit report `docs/ux/round-269-ux-audit.md` and retained
+  reproducible screenshots under ignored `output/playwright/round-269-ux-*`.
+- Repaired shared large-text navigation sizing (64px CSS rail inside the 72px
+  deck), replaced the duplicate Rival Duels heading while analysis is open, and
+  budgeted Near-term Goals for the shared 44px goal buttons. Focused legacy
+  duel, goals, and PWA fixture regressions now pass.
+
+## Plan requirements covered
+
+- UX Foundation shared design system/layout primitives: actions, overlays,
+  navigation, safe spacing, focus, touch targets, and progressive Details/Info.
+- No-scroll gameplay at normal narrow portrait widths; bounded internal fallback
+  only for browser text scaling.
+- Existing simulation commands, persistence, route economics, and exact
+  decision data unchanged.
+- Mobile UX Audit, Responsive UI Guardrails, and UX Simplify skill guidance
+  informed the target-size, no-overflow, disclosure, focus, and screenshot
+  coverage decisions.
+
+## Verifier findings resolved
+
+- No unresolved verifier findings existed at supplied Round-268 PASS state.
+- New audit findings (Quick Start pointer pass-through, Career card clipping,
+  and non-uniform subflow target sizes) are resolved in this candidate.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run typecheck
+npm run lint
+npx prettier --check src/ui/App.tsx src/ui/styles.css src/ui/uxGuardrails.ts src/ui/uxGuardrails.test.ts src/ui/commandDeck.test.tsx tests/e2e/ux-foundation.spec.ts scripts/audit-ux.mjs docs/ux/round-269-ux-audit.md .agent/DECISIONS.md .agent/HANDOFF.md
+npx vitest run --coverage=false src/ui/uxGuardrails.test.ts src/ui/commandDeck.test.tsx
+E2E_PORT=4195 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/ux-foundation.spec.ts --workers=1
+UX_AUDIT_BASE_URL=http://127.0.0.1:4173/ UX_AUDIT_OUTPUT=output/playwright/round-269-ux-after-final11 npm run audit:ux
+./scripts/verify --profile=development
+git diff --check
+```
+
+The pinned Playwright browser uses ignored repository-local
+`.cache/ms-playwright`; the canonical E2E command uses Playwright's deterministic
+loopback server and cleans it up. Screenshot audit uses the same local browser
+and loopback setup. The unprivileged loopback launcher may require scoped
+escalation in this environment.
+
+## Focused evidence before final gate
+
+- `npm run typecheck` — passed after final responsive rules.
+- `npm run lint -- --no-warn-ignored` — passed.
+- Focused Vitest (`careerView`, `uxGuardrails`, `commandDeck`) — 17 tests passed.
+- UX/Career/compact E2E — 20 tests passed.
+- Round 257 Budget Duels + Round 259 Reliability Duels — 16 tests passed;
+  includes What If/Revenge, Replay, reload, 320px, and 200% text.
+- Round 234 simultaneous goals — 1 focused 200% text test passed after the
+  target-compatible vertical budget.
+- verifier-round-027 malformed PWA deployment metadata — 1 focused test passed.
+- `audit:ux` final11 — 312 screenshots across six viewports/states/scales;
+  zero horizontal overflow and zero visible target violations.
+- Pages artifact suite — 8 tests passed, including offline reload/cache scope
+  and the UX Foundation suite against the `/goldilocks-engine/` prefix.
+- `./scripts/verify --profile=development` — the first final gate reached the
+  root browser lane with 735/740 passed; five legacy tests failed before the
+  final focused repairs: Quick Start tab/mechanics hit-testing at 320/393px,
+  and one 320px/200% Laboratory specialization action boundary. The exact
+  failure evidence is in `.cache/verification/local/root-browser-pwa.log`.
+  Focused rerun after those repairs passed all five tests. Because executable
+  CSS/App edits followed that canonical run, the full gate is intentionally
+  stale and must be rerun by the independent verifier/new role turn.
+
+Final canonical development verification is run after these edits; its exact
+result and any clean skip are recorded below before commit.
+
+## Important architectural decisions
+
+- CSS guardrails are centralized at the end of the cascade so legacy dense
+  selectors cannot silently shrink an interactive target. Checkboxes/radios
+  remain native controls inside their existing labelled targets.
+- Quick Start uses the existing `dismissTutorial` state and help origin; Escape
+  and the visible Dismiss action share that path and do not touch simulation
+  state.
+- Career route compaction keeps all four editable choices visible without a
+  swipe; the dedicated details row remains the source for exact cost/risk data.
+- Automation Profiles use the existing DetailsSurface and shared
+  `OverlayBoundary`; narrow CSS keeps visual choices and the explicit Apply
+  command above the rail while Info retains the long policy explanation.
+- Audit progressed state is a deterministic engine seed (12 completed jobs,
+  four completed Career evenings), not an invented gameplay result.
+
+## Known limitations and risks
+
+- WebKit, native VoiceOver/TalkBack, physical device performance, and the
+  parked full-release M7B lanes remain outside this development candidate.
+- Progressed screenshots use a deterministic fixture rather than a human-paced
+  session; existing persistence/reload suites remain authoritative for state.
+- Narrow Career uses four numeric hours rows and an Info/details row. Long
+  benefit/tradeoff prose remains in Details instead of competing with editing.
+- The screenshot audit records geometry and representative visual states;
+  perceptual art/contrast review still benefits from an independent verifier.
+
+## Checks not run
+
+- `./scripts/verify --profile=commercial` — not run by design; this candidate
+  targets the development profile and does not publish.
+
+---
+
 # Candidate handoff — Round 266 Dynamic Championship Seasons
 
 # Implementation base: `e6e3497d98f74f50b052a20018b951baab2fc647`.

@@ -7,10 +7,28 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type HTMLAttributes,
   type ReactNode,
   type RefObject,
 } from "react";
 import { DecorativeGlyph, type Glyph } from "./glyphs";
+
+/** Shared boundary for fixed contextual surfaces and modal overlays. */
+export function OverlayBoundary({
+  className,
+  children,
+  ...props
+}: HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      {...props}
+      className={`ux-overlay-boundary${className ? ` ${className}` : ""}`}
+      data-ux-overlay="true"
+    >
+      {children}
+    </div>
+  );
+}
 
 export function DetailsSurface({
   title,

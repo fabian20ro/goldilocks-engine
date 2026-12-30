@@ -20,6 +20,7 @@
     "test:canonical-unit": "vitest run --coverage --maxWorkers=1",
     "test:watch": "vitest",
     "test:e2e": "PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright playwright test",
+    "audit:ux": "PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright node --import tsx scripts/audit-ux.mjs",
     "test:e2e:webkit": "PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright node scripts/run-webkit-e2e.mjs --config=playwright.webkit.config.ts",
     "test:e2e:pages": "PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright playwright test --config=playwright.pages.config.ts",
     "test:native-a11y": "node scripts/native-accessibility.mjs",
