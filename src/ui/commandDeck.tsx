@@ -3,7 +3,6 @@ import {
   Fragment,
   isValidElement,
   useCallback,
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -11,6 +10,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { useDialogFocusScope } from "./dialogFocus";
 import { DecorativeGlyph, type Glyph } from "./glyphs";
 
 /** Shared boundary for fixed contextual surfaces and modal overlays. */
@@ -22,6 +22,8 @@ export function OverlayBoundary({
   return (
     <div
       {...props}
+      role={props.role ?? "dialog"}
+      aria-modal={props["aria-modal"] ?? "true"}
       className={`ux-overlay-boundary${className ? ` ${className}` : ""}`}
       data-ux-overlay="true"
     >
@@ -46,28 +48,19 @@ export function DetailsSurface({
   children: ReactNode;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
-  const originRef = useRef<HTMLElement | null>(null);
-  useLayoutEffect(() => {
-    if (document.activeElement instanceof HTMLElement)
-      originRef.current = document.activeElement;
-  }, [title]);
-  useEffect(() => {
-    if (autoFocusClose) closeRef.current?.focus();
-  }, [autoFocusClose, title]);
-  useEffect(() => {
-    const escape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      onClose();
-      requestAnimationFrame(() =>
-        (returnFocus?.current ?? originRef.current)?.focus(),
-      );
-    };
-    document.addEventListener("keydown", escape);
-    return () => document.removeEventListener("keydown", escape);
-  }, [onClose, returnFocus]);
+  const surfaceRef = useRef<HTMLElement>(null);
+  useDialogFocusScope({
+    rootRef: surfaceRef,
+    onClose,
+    returnFocus,
+    initialFocus: autoFocusClose ? closeRef : undefined,
+  });
   return (
-    <section className="details-surface" aria-label={`${title} details`}>
+    <section
+      ref={surfaceRef}
+      className="details-surface"
+      aria-label={`${title} details`}
+    >
       <div className="details-heading">
         <strong>
           <DecorativeGlyph>{glyph}</DecorativeGlyph> {title}
@@ -77,9 +70,6 @@ export function DetailsSurface({
           type="button"
           onClick={() => {
             onClose();
-            requestAnimationFrame(() =>
-              (returnFocus?.current ?? originRef.current)?.focus(),
-            );
           }}
           aria-label={`Close ${title} details`}
         >

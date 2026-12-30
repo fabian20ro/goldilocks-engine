@@ -106,3 +106,26 @@ Screenshot-uri reprezentative:
   testele rundei curente.
 - `summary.json` este măsurătoare geometrică; contrastul perceptual și calitatea
   ilustrațiilor necesită review uman suplimentar.
+
+## Runda 270 — repararea V-269-001 și refresh vizual
+
+- `useDialogFocusScope` este primitivul comun pentru Quick Start, Info,
+  Profiles, Details și scena World: Tab și Shift+Tab rămân în suprafață,
+  Escape închide, iar focusul revine la opener. `OverlayBoundary` expune
+  aceeași graniță dialog pentru suprafețele fixed.
+- La `320x693` cu text 200%, statusul Career (inclusiv blocking reason) stă
+  integral în acțiuni, iar glyph-ul Info pentru Maint rămâne în buton. La
+  `393x742` Profiles, Info este integral în panoul vizibil, înaintea rail-ului.
+- `tests/e2e/ux-foundation.spec.ts` include Tab, Shift+Tab, Escape,
+  reopen/restore pentru Info și Profiles, plus verificări de intersecție cu
+  ancestori la cele două stări exacte. Configurația Pages rulează aceeași
+  acoperire.
+- Artefactele din
+  [`round-269-ux-after-final11`](../../output/playwright/round-269-ux-after-final11/)
+  au fost regenerate după reparație: 312 screenshot-uri, zero overflow și zero
+  ținte vizibile sub 44px.
+
+Artefacte afectate:
+
+- [`Career 320px / 200%`](../../output/playwright/round-269-ux-after-final11/fresh-320x693-large-career.png)
+- [`Profiles 393px`](../../output/playwright/round-269-ux-after-final11/fresh-393x742-normal-profiles.png)

@@ -7,6 +7,7 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 import {
   bedroomCareerRoutes,
@@ -87,6 +88,7 @@ import {
   StatusGauge,
   SurfacePager,
 } from "./commandDeck";
+import { useDialogFocusScope } from "./dialogFocus";
 import {
   presentBuildDecision,
   presentCareerDecision,
@@ -645,20 +647,16 @@ function WorkshopArtViewer({
 }) {
   const stage = selectWorkshopStage(state);
   const closeRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    closeRef.current?.focus();
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      onClose();
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+  const viewerRef = useRef<HTMLDivElement>(null);
+  useDialogFocusScope({
+    rootRef: viewerRef,
+    onClose,
+    initialFocus: closeRef,
+  });
 
   return (
     <div
+      ref={viewerRef}
       className={`workshop-art-viewer viewer-stage-${stage.id}`}
       role="dialog"
       aria-modal="true"
@@ -1031,35 +1029,27 @@ function TimeSpeedControl({
 function QuickStart({
   onDismiss,
   open,
+  returnFocus,
 }: {
   onDismiss: () => void;
   open: boolean;
+  returnFocus?: RefObject<HTMLElement | null>;
 }) {
   const [step, setStep] = useState(0);
   const stepCount = 4;
   const dismissRef = useRef<HTMLButtonElement>(null);
-  const focusedOnOpenRef = useRef(false);
-
-  useEffect(() => {
-    if (!open) {
-      focusedOnOpenRef.current = false;
-      return;
-    }
-    if (!focusedOnOpenRef.current) {
-      focusedOnOpenRef.current = true;
-      requestAnimationFrame(() => dismissRef.current?.focus());
-    }
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      onDismiss();
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [onDismiss, open]);
+  const quickStartRef = useRef<HTMLElement>(null);
+  useDialogFocusScope({
+    rootRef: quickStartRef,
+    active: open,
+    onClose: onDismiss,
+    returnFocus,
+    initialFocus: dismissRef,
+  });
 
   return (
     <section
+      ref={quickStartRef}
       className="quick-start"
       role={open ? "dialog" : undefined}
       aria-modal={open ? "true" : undefined}
@@ -10081,7 +10071,13 @@ export function CareerView({
                     setRouteDetails(route.id);
                   }}
                 >
-                  {careerRouteShortName(route.id)} ⓘ
+                  {careerRouteShortName(route.id)}{" "}
+                  <span
+                    className="career-route-details-glyph"
+                    aria-hidden="true"
+                  >
+                    ⓘ
+                  </span>
                 </button>
               );
             })}
@@ -10605,7 +10601,10 @@ export function CareerView({
               </small>
             </div>
             {automationProfileOverlayOpen ? (
-              <OverlayBoundary className="career-strategy-overlay automation-profile-overlay">
+              <OverlayBoundary
+                className="career-strategy-overlay automation-profile-overlay"
+                aria-label="Automation profiles"
+              >
                 <DetailsSurface
                   title="Automation profiles"
                   glyph={careerGlyph("freelance")}
@@ -13961,7 +13960,11 @@ export function App() {
               {tutorialOpened ? (
                 <div className="quick-start-backdrop" aria-hidden="true" />
               ) : null}
-              <QuickStart onDismiss={dismissTutorial} open={tutorialOpened} />
+              <QuickStart
+                onDismiss={dismissTutorial}
+                open={tutorialOpened}
+                returnFocus={helpOriginRef}
+              />
             </div>
           ) : null}
         </main>

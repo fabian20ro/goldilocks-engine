@@ -182,6 +182,68 @@ test("UX foundation restores focus for contextual info and quick start", async (
   await expect(settings.locator(":scope > summary")).toBeFocused();
 });
 
+test("UX foundation isolates modal focus through reverse Tab and Profiles reopen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 393, height: 742 });
+  await page.goto("/");
+  await dismissQuickStart(page);
+
+  const infoTrigger = page.getByRole("button", {
+    name: "Open contextual info",
+  });
+  await infoTrigger.click();
+  const infoDialog = page.getByRole("dialog", { name: /Build info/i });
+  await expect(infoDialog).toBeVisible();
+  const assertFocusInside = async (dialog: typeof infoDialog) => {
+    await expect
+      .poll(() =>
+        dialog.evaluate((element) => element.contains(document.activeElement)),
+      )
+      .toBe(true);
+  };
+  for (let index = 0; index < 5; index += 1) {
+    await page.keyboard.press("Tab");
+    await assertFocusInside(infoDialog);
+  }
+  for (let index = 0; index < 3; index += 1) {
+    await page.keyboard.press("Shift+Tab");
+    await assertFocusInside(infoDialog);
+  }
+  await page.keyboard.press("Escape");
+  await expect(infoDialog).toBeHidden();
+  await expect(infoTrigger).toBeFocused();
+
+  await page.getByRole("button", { name: "Career", exact: true }).click();
+  await page.getByRole("tab", { name: "Career section 7" }).click();
+  await page
+    .locator('summary[aria-label="Show Safe freelance-only automation"]')
+    .click();
+  const profileTrigger = page.getByTestId("automation-profile-open");
+  await profileTrigger.click();
+  const profileDialog = page.getByRole("dialog", {
+    name: "Automation profiles",
+  });
+  await expect(profileDialog).toBeVisible();
+  for (let index = 0; index < 5; index += 1) {
+    await page.keyboard.press("Tab");
+    await assertFocusInside(profileDialog);
+  }
+  await page.keyboard.press("Shift+Tab");
+  await assertFocusInside(profileDialog);
+  await page.keyboard.press("Escape");
+  await expect(profileDialog).toBeHidden();
+  await expect(profileTrigger).toBeFocused();
+
+  await profileTrigger.click();
+  await expect(profileDialog).toBeVisible();
+  await expect(
+    profileDialog.getByRole("button", { name: /Close/i }),
+  ).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(profileTrigger).toBeFocused();
+});
+
 test("UX foundation keeps 200% text inside the fixed deck", async ({
   page,
 }) => {
@@ -247,4 +309,101 @@ test("UX foundation keeps Profiles and Championship Planner actions visible", as
     page.getByTestId("championship-forecast-comparison"),
   ).toBeVisible();
   await expect(page.getByTestId("championship-planner-close")).toBeVisible();
+});
+
+test("UX foundation keeps narrow Career blockers and Profile Info within visible ancestors", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 693 });
+  await page.goto("/");
+  await dismissQuickStart(page);
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  await page.waitForTimeout(100);
+  await page.getByRole("button", { name: "Career", exact: true }).click();
+  const careerGeometry = await page.evaluate(() => {
+    const status = document.querySelector<HTMLElement>(".career-run-status");
+    const nav = document.querySelector<HTMLElement>(".bottom-nav");
+    const maint = document.querySelector<HTMLElement>(
+      '.career-route-details-grid button[aria-label="Product maintenance details"]',
+    );
+    const maintGlyph = maint?.querySelector<HTMLElement>(
+      ".career-route-details-glyph",
+    );
+    const statusRect = status?.getBoundingClientRect();
+    const navRect = nav?.getBoundingClientRect();
+    const glyphRect = maintGlyph?.getBoundingClientRect();
+    const actionsRect = status?.parentElement?.getBoundingClientRect();
+    const maintRect = maint?.getBoundingClientRect();
+    return {
+      statusBottom: statusRect?.bottom ?? Infinity,
+      navTop: navRect?.top ?? -Infinity,
+      statusInsideActions:
+        !!statusRect &&
+        !!actionsRect &&
+        statusRect.bottom <= actionsRect.bottom,
+      glyphRight: glyphRect?.right ?? -Infinity,
+      glyphLeft: glyphRect?.left ?? Infinity,
+      viewportRight: innerWidth,
+      glyphInsideButton:
+        !!glyphRect &&
+        !!maintRect &&
+        glyphRect.left >= maintRect.left &&
+        glyphRect.right <= maintRect.right,
+    };
+  });
+  expect(careerGeometry.statusBottom).toBeLessThanOrEqual(
+    careerGeometry.navTop + 1,
+  );
+  expect(careerGeometry.statusInsideActions).toBe(true);
+  expect(careerGeometry.glyphLeft).toBeGreaterThanOrEqual(0);
+  expect(careerGeometry.glyphRight).toBeLessThanOrEqual(
+    careerGeometry.viewportRight + 1,
+  );
+  expect(careerGeometry.glyphInsideButton).toBe(true);
+
+  await page.setViewportSize({ width: 393, height: 742 });
+  await page.goto("/");
+  await dismissQuickStart(page);
+  await page.getByRole("button", { name: "Career", exact: true }).click();
+  await page.getByRole("tab", { name: "Career section 7" }).click();
+  await page
+    .locator('summary[aria-label="Show Safe freelance-only automation"]')
+    .click();
+  await page.getByTestId("automation-profile-open").click();
+  const profileInfoGeometry = await page.evaluate(() => {
+    const target = document.querySelector<HTMLElement>(
+      ".automation-profile-info-toggle",
+    );
+    const panel = document.querySelector<HTMLElement>(
+      ".automation-profiles-panel",
+    );
+    const nav = document.querySelector<HTMLElement>(".bottom-nav");
+    if (!target || !panel || !nav) return null;
+    const targetRect = target.getBoundingClientRect();
+    const panelRect = panel.getBoundingClientRect();
+    const navRect = nav.getBoundingClientRect();
+    const style = getComputedStyle(target);
+    return {
+      target: {
+        top: targetRect.top,
+        bottom: targetRect.bottom,
+        left: targetRect.left,
+        right: targetRect.right,
+      },
+      panel: { top: panelRect.top, bottom: panelRect.bottom },
+      navTop: navRect.top,
+      visible: style.display !== "none" && style.visibility !== "hidden",
+      ancestorIntersection:
+        targetRect.top >= panelRect.top &&
+        targetRect.bottom <= panelRect.bottom,
+    };
+  });
+  expect(profileInfoGeometry).not.toBeNull();
+  expect(profileInfoGeometry!.visible).toBe(true);
+  expect(profileInfoGeometry!.ancestorIntersection).toBe(true);
+  expect(profileInfoGeometry!.target.bottom).toBeLessThanOrEqual(
+    profileInfoGeometry!.navTop + 1,
+  );
 });

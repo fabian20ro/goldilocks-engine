@@ -499,3 +499,104 @@ launcher may require the scoped escalation documented by the verifier.
   this role turn because the protocol permits one final gate; independent
   verification should run `./scripts/verify --profile=development` on the
   committed candidate.
+
+# Candidate handoff — Round 270 UX modal focus and narrow-edge repair
+
+# Implementation base: `9504902df7a4ab87f88df7414a7cd15599975829`.
+
+Candidate SHA: assigned by the final semantic commit and returned separately.
+Independent Verifier review and publication remain pending.
+
+## Implemented behavior summary
+
+- Added reusable `useDialogFocusScope` in `src/ui/dialogFocus.ts`; it
+  isolates normal and reverse Tab, redirects escaped focus, handles Escape,
+  and restores the opener for Quick Start, contextual Info, Details,
+  Automation Profiles, and the World scene viewer.
+- Made every `OverlayBoundary` a named modal boundary by default; Profiles
+  supplies its explicit accessible dialog name. Existing pointer/backdrop and
+  close behavior remains unchanged.
+- Kept Career's 320px/200% blocking status inside its action ancestor and made
+  the fourth route's Info glyph fit within its 44px button.
+- Kept Automation Profiles Info fully inside the 393px normal panel, above the
+  fixed navigation rail.
+- Added Pages-included E2E coverage for Tab, Shift+Tab, Escape, reopen/restore,
+  Profiles sibling focus, and exact ancestor-intersection geometry at the
+  affected viewports.
+- Refreshed the existing final11 screenshot set and its audit report links.
+
+## Plan requirements covered
+
+- Plan §20.5 item-details accessibility and keyboard equivalence.
+- D-202 Overlay boundary: true modal keyboard isolation, Escape, and opener
+  restoration, with no simulation-state changes.
+- D-202 Career and Automation review boundaries: no clipped required status,
+  Info affordance, or review action at the affected portrait states.
+
+## Verifier findings resolved
+
+- `V-269-001` — Quick Start and contextual Info no longer allow Tab or
+  Shift+Tab to reach fixed navigation/background controls; Profiles uses the
+  same shared scope and survives close/reopen focus restoration.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run typecheck
+npm run lint -- --no-warn-ignored
+npx prettier --check src/ui/App.tsx src/ui/styles.css src/ui/commandDeck.tsx src/ui/dialogFocus.ts tests/e2e/ux-foundation.spec.ts docs/ux/round-269-ux-audit.md .agent/HANDOFF.md
+npx vitest run --coverage=false src/ui/commandDeck.test.tsx src/ui/careerView.test.tsx src/ui/uxGuardrails.test.ts
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/verifier-round-269-ux.spec.ts --workers=1 --reporter=line
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e:pages
+UX_AUDIT_BASE_URL=http://127.0.0.1:4173/ UX_AUDIT_OUTPUT=output/playwright/round-269-ux-after-final11 npm run audit:ux
+git diff --check
+```
+
+The pinned Playwright browser uses ignored repository-local
+`.cache/ms-playwright`; E2E and Pages commands start deterministic loopback
+servers and clean them up. The unprivileged loopback launcher may require
+scoped escalation in this environment.
+
+## Focused evidence
+
+- `npm run typecheck` — passed.
+- `npm run lint -- --no-warn-ignored` — passed.
+- Prettier check on all changed source, test, audit, and handoff files — passed.
+- Focused Vitest (`commandDeck`, `careerView`, `uxGuardrails`) — 17 tests
+  passed.
+- Retained `verifier-round-269-ux.spec.ts` — 6 tests passed; Quick Start and
+  contextual Info stay inside their dialogs under repeated Tab.
+- `npm run test:e2e:pages` — 10 tests passed, including the new reverse-Tab,
+  Profiles reopen, and exact ancestor-intersection checks under the Pages
+  prefix.
+- `audit:ux` final11 refresh — 312 screenshots across six viewports, fresh /
+  progressed, normal / 200%, and reduced motion; zero horizontal overflow and
+  zero visible target violations.
+
+## Important architectural decisions
+
+- Focus isolation is a hook in the shared UI primitive, rather than
+  per-overlay key handlers. The hook uses the rendered surface as its scope,
+  so dynamic Forecast/Policy and Profile controls remain reachable without a
+  hard-coded focus list.
+- Escape and close restoration are idempotent with existing caller-owned
+  return refs; no simulation command or persistence record is touched.
+- Career geometry uses a compact status row and a separate glyph span; long
+  route names and blocking text retain full accessible names in the DOM.
+
+## Known limitations and risks
+
+- WebKit, native VoiceOver/TalkBack, physical devices, and parked full-release
+  M7B lanes remain outside this development candidate.
+- The audit remains a deterministic Chromium screenshot matrix; visual review
+  of illustration/contrast still benefits from an independent verifier.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` — intentionally deferred to the
+  independent verifier per Round-270 handoff; focused suites and Pages ran.
+- `./scripts/verify --profile=commercial` — not run; this candidate does not
+  publish.

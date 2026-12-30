@@ -40492,6 +40492,35 @@ html .rival-duel-history {
   }
 }
 
+/* Round 270: retain the fourth route's Info glyph at 320px/200% text. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .career-content .career-route-details-grid button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.12rem;
+    box-sizing: border-box;
+    font-size: clamp(9px, 0.32rem, 11px);
+    line-height: 1;
+  }
+
+  .career-content .career-route-details-glyph {
+    flex: 0 0 auto;
+  }
+}
+
+/* The narrow Profiles drawer is a bounded action surface. Keep its Info
+ * affordance in the visible panel edge instead of letting the grid's
+ * min-content rows put the 44px target under the fixed navigation. */
+@media (min-width: 352px) and (max-width: 34rem) {
+  .automation-profile-overlay .automation-profile-info {
+    transform: translateY(-10px);
+    min-height: 44px;
+    max-height: 44px;
+    overflow: hidden;
+  }
+}
+
 @media (max-width: 31rem) and (max-height: 48rem) {
   :is(html[data-text-scale="large"], html[style*="font-size"])
     .career-content
@@ -41145,5 +41174,33 @@ html .rival-duel-history {
     top: 0;
     right: auto;
     left: 0;
+  }
+}
+
+/* Round 270 final cascade: the action/status row must fit inside the fixed
+ * Career composer before the bottom rail begins. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-composer
+    .career-actions {
+    grid-template-rows: 44px 12px !important;
+    height: 57px !important;
+    max-height: 57px !important;
+    gap: 1px !important;
+    padding: 0 4px 0 !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-composer
+    .career-actions
+    > .career-run-status {
+    min-width: 0;
+    min-height: 0 !important;
+    box-sizing: border-box;
+    height: 12px !important;
+    max-height: 12px !important;
+    line-height: 1;
   }
 }
