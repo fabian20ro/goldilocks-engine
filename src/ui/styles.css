@@ -14587,6 +14587,418 @@ html[style*="font-size"] .offline-automation-body {
   accent-color: var(--acid);
 }
 
+.automation-profiles-panel {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  background: #101a2a;
+}
+
+.automation-profile-launcher {
+  position: absolute;
+  z-index: 2;
+  top: 3.65rem;
+  right: 0.5rem;
+  display: block;
+  padding: 0;
+  pointer-events: none;
+}
+
+.automation-profile-launcher button {
+  min-height: 2.75rem;
+  pointer-events: auto;
+}
+
+.automation-profile-launcher small {
+  display: none;
+}
+
+.career-automation-disclosure {
+  position: relative;
+}
+
+.automation-profile-overlay .details-body {
+  min-height: 0;
+  overflow: hidden;
+  padding: 0.35rem;
+}
+
+.automation-profile-overlay .details-heading button {
+  min-height: 44px;
+}
+
+.automation-profile-overlay .automation-profiles-panel {
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  gap: 0.35rem;
+  overflow: hidden;
+  border: 0;
+  box-shadow: none;
+}
+
+.automation-profiles-summary {
+  margin: 0;
+}
+
+.automation-profile-choices {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+
+.automation-profile-choice {
+  display: grid;
+  min-width: 0;
+  min-height: 3rem;
+  gap: 0.18rem;
+  padding: 0.35rem 0.25rem;
+  border: 1px solid var(--line-bright);
+  border-radius: 0.4rem;
+  background: #142033;
+  color: var(--muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.55rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.automation-profile-choice strong {
+  color: #f5efe5;
+  font-size: 0.62rem;
+}
+
+.automation-profile-choice small {
+  overflow: hidden;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+}
+
+.automation-profile-choice.selected {
+  border-color: var(--acid);
+  background: #493920;
+  color: #f5efe5;
+}
+
+.automation-profile-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.55rem;
+  padding: 0.55rem;
+  border: 1px solid #8a6743;
+  border-radius: 0.4rem;
+  background: #142033;
+}
+
+.automation-profile-detail > div {
+  display: grid;
+  gap: 0.18rem;
+}
+
+.automation-profile-detail strong {
+  color: var(--acid);
+  font-size: 0.7rem;
+}
+
+.automation-profile-detail small,
+.automation-profile-detail > span {
+  color: var(--muted);
+  font-size: 0.58rem;
+  line-height: 1.35;
+}
+
+.automation-profile-policy {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.45rem;
+  border: 1px solid #35516b;
+  border-radius: 0.35rem;
+  background: #0c1523;
+  color: var(--muted);
+  font-size: 0.54rem;
+  line-height: 1.25;
+}
+
+.automation-profile-policy strong {
+  color: var(--cyan);
+  font-size: 0.58rem;
+}
+
+.automation-profile-policy small {
+  line-height: 1.3;
+}
+
+.automation-profile-warning {
+  color: #ffcf75;
+}
+
+.automation-forecast-duration {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.automation-forecast-duration button {
+  min-height: 44px;
+  padding: 0.25rem;
+  border: 1px solid var(--line-bright);
+  border-radius: 0.35rem;
+  background: #142033;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.54rem;
+  cursor: pointer;
+}
+
+.automation-forecast-duration button[aria-checked="true"] {
+  border-color: var(--acid);
+  color: #f5efe5;
+}
+
+.automation-profile-custom {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.automation-profile-custom label {
+  display: grid;
+  min-width: 0;
+  gap: 0.2rem;
+  color: var(--muted);
+  font-size: 0.56rem;
+}
+
+.automation-profile-custom input {
+  width: 100%;
+  min-height: 2.75rem;
+  box-sizing: border-box;
+  padding: 0.3rem;
+  border: 1px solid var(--line-bright);
+  border-radius: 0.35rem;
+  background: #0c1523;
+  color: #f5efe5;
+  font: inherit;
+}
+
+.automation-profile-forecast {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.automation-profile-forecast-heading {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+  color: var(--cyan);
+  font-size: 0.62rem;
+}
+
+.automation-profile-forecast-heading small {
+  color: var(--muted);
+  font-size: 0.53rem;
+  text-align: right;
+}
+
+.automation-profile-forecast-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.automation-profile-forecast-grid article {
+  display: grid;
+  min-width: 0;
+  gap: 0.18rem;
+  padding: 0.45rem;
+  border: 1px solid #35516b;
+  border-radius: 0.35rem;
+  background: #0c1523;
+}
+
+.automation-profile-forecast-grid strong {
+  color: var(--acid);
+  font-size: 0.68rem;
+}
+
+.automation-profile-forecast-grid span,
+.automation-profile-forecast-grid small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.52rem;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+}
+
+.automation-profile-forecast-grid span:first-of-type {
+  color: #f5efe5;
+  font-size: 0.6rem;
+}
+
+.automation-profile-comparison {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.automation-profile-comparison-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+  color: var(--cyan);
+  font-size: 0.58rem;
+}
+
+.automation-profile-comparison-heading small {
+  color: var(--muted);
+  font-size: 0.5rem;
+}
+
+.automation-profile-comparison-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.automation-profile-comparison-grid article {
+  display: grid;
+  min-width: 0;
+  gap: 0.12rem;
+  padding: 0.35rem;
+  border: 1px solid #35516b;
+  border-radius: 0.35rem;
+  background: #0c1523;
+}
+
+.automation-profile-comparison-grid strong {
+  color: var(--acid);
+  font-size: 0.56rem;
+}
+
+.automation-profile-comparison-grid span,
+.automation-profile-comparison-grid small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.48rem;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+}
+
+.automation-profile-comparison-grid span:first-of-type {
+  color: #f5efe5;
+}
+
+.automation-profile-actions {
+  align-items: center;
+  padding: 0;
+}
+
+.automation-profile-actions button {
+  min-height: 2.75rem;
+}
+
+.automation-profile-applied {
+  color: var(--acid);
+  font-size: 0.58rem;
+}
+
+.automation-profile-info {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--muted);
+  font-size: 0.58rem;
+}
+
+.automation-profile-info-toggle {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: fit-content;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--line-bright);
+  border-radius: 0.35rem;
+  background: transparent;
+  color: var(--cyan);
+  font: inherit;
+  font-size: 0.58rem;
+  cursor: pointer;
+}
+
+.automation-profile-info p {
+  margin: 0;
+  line-height: 1.4;
+}
+
+@media (max-width: 34rem) {
+  .automation-profile-choices {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .automation-profile-choice:nth-child(4),
+  .automation-profile-choice:nth-child(5) {
+    grid-column: span 1;
+  }
+
+  .automation-profile-custom {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .automation-profile-launcher {
+    grid-template-columns: 1fr;
+  }
+
+  .automation-profile-comparison-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .automation-profile-choice,
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .automation-profile-custom
+  input,
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .automation-profile-actions
+  button,
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .automation-profile-info-toggle,
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .automation-profile-launcher
+  button,
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .automation-forecast-duration
+  button {
+  min-height: 44px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .automation-profile-choices {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .automation-profile-custom {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .automation-profile-overlay
+  .automation-profile-detail,
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .automation-profile-overlay
+  .automation-profile-forecast-grid {
+  display: none;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .automation-profile-overlay
+  .automation-profiles-panel {
+  gap: 0.25rem;
+  padding: 0.25rem;
+}
+
 .bottom-nav {
   position: relative;
   z-index: 20;

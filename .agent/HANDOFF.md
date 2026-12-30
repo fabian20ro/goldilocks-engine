@@ -232,3 +232,128 @@ Checks not run, with reasons:
   format/type/unit/E2E checks passed afterward.
 - The post-repair canonical `./scripts/verify` is not run in this turn because
   the parent explicitly reserves the full gate for independent verification.
+
+## Round 268 candidate handoff — Automation Profiles + Offline Strategy Forecast
+
+Implementation base: `08c4f5f656160121068c47d9bf07846f90dda149`.
+
+Candidate SHA: assigned by the final semantic commit and returned separately.
+Independent Verifier review and publication remain pending.
+
+### Implemented behavior summary
+
+- Added five explicit Automation Profiles: Cash Flow, Growth, Reputation,
+  Research, and configurable Custom. Profiles reuse the existing Auto Jobs,
+  Auto Routing, Auto Upgrades, and Offline Automation rails; no new hidden
+  execution path or automatic project purchase was added.
+- Added isolated 1h / 4h / 8h forecasts using cloned full simulation state and
+  the real `APPLY_OFFLINE_AUTOMATION` path. Forecasts report applied hours,
+  gross, net, all spend components, jobs, reputation, stop/deferred reasons,
+  and active Research progress without mutating the source save.
+- Added a direct all-five comparison grid at a selected 1h, 4h, or 8h window.
+  Every card uses the same source snapshot and selected duration.
+- Reputation selects the highest-reputation unlocked workload as the preferred
+  Auto Jobs route and reports reputation per completed contract.
+- Research keeps project start, recruitment, funding, and outcome
+  interpretation manual. On explicit Apply it uses the real research compute
+  allocation rail at 100%, with the opportunity-cost tradeoff shown before
+  Apply; eligible active projects therefore progress faster through the real
+  tick. Forecast copy names the active project and manual boundary, or the
+  concrete no-active-project limitation.
+- Apply is opt-in and policy-only. The draft lists every prospective rail,
+  cap, max 8h offline run, reserve, evidence minimum, retry/risk boundary, and
+  Research compute allocation. Relaxations, including retry-limit increases,
+  are warned. A pending status waits for durable Worker state before claiming
+  Applied, so partial/stale batches do not present false success.
+- Forecasts clear any prior isolated `lastReport` before simulation, preventing
+  a malformed/failed preview from reusing an old offline result.
+- Profiles are in a fixed Career overlay launched from the existing disclosure;
+  the Career rail remains non-scrolling. Choices, duration controls, Apply,
+  Info, and Close retain 44px targets at 320/393px and 200% text.
+- Added unit and browser coverage for policy differences, all-five parity,
+  real Research progress/compute-rate behavior, stale-report protection,
+  malformed advisory preferences, explicit apply, persistence/reload,
+  portrait widths, large text, pointer targets, and read-only previews.
+
+### Plan requirements covered
+
+- User-approved Automation Profiles + Offline Strategy Forecast.
+- Existing Auto Jobs, Auto Routing, Auto Upgrades, Offline Automation, and
+  Research rails remain authoritative; no plan or schema changes.
+- D-201 records policy, forecast isolation, safety, Research compute, and UI
+  boundaries.
+
+### Verifier findings resolved
+
+- No unresolved verifier findings existed at the supplied Round-267 PASS base.
+
+### Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run typecheck
+npm run lint
+npx prettier --check src/ui/automationProfiles.ts src/ui/automationProfiles.test.ts src/ui/App.tsx src/ui/styles.css tests/e2e/round-268-automation-profiles.spec.ts .agent/DECISIONS.md .agent/HANDOFF.md
+npx vitest run --coverage=false src/ui/automationProfiles.test.ts src/ui/careerView.test.ts src/simulation/offlineAutomation.test.ts
+E2E_PORT=5901 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-268-automation-profiles.spec.ts --workers=1 --reporter=line
+./scripts/verify --profile=development
+git diff --check
+```
+
+The pinned Playwright browser uses the ignored repository-local
+`.cache/ms-playwright` path. `./scripts/run` and Playwright use deterministic
+loopback ports and clean up preview processes. The unprivileged loopback
+launcher may require the scoped escalation documented by the verifier.
+
+### Important architectural decisions
+
+- Profile selection and Custom values persist only as versioned advisory
+  localStorage under `goldilocks-automation-profile-v1`; durable simulation
+  policy changes require the explicit command batch.
+- Forecasts clone the complete save, clear only the clone's previous offline
+  report, configure the selected rails, and call the canonical offline apply.
+  Source resources, tick, reports, projects, and policy remain unchanged.
+- Research's 100% compute allocation is a visible, reversible opportunity-cost
+  policy. It never starts a project, recruits a researcher, buys research, or
+  interprets an outcome.
+
+### Known limitations and risks
+
+- Research progress is real only when an eligible project and team are already
+  active and the existing coverage, reliability, reserve, and stop rules allow
+  the offline run. Otherwise the forecast states the exact manual or safety
+  limitation.
+- Forecasts are live projections of the current campaign state; later manual
+  work, unlocks, research decisions, or evidence can change a future result.
+- WebKit, native VoiceOver/TalkBack, physical performance, publication, and
+  parked full-release commercial M7B remain outside this development candidate.
+
+### Checks and exact results
+
+- `npm run typecheck` — passed after the Research compute update.
+- Focused Vitest with `--coverage=false` — 26 tests passed across 3 files.
+- Focused Automation Profiles Playwright suite — 6 tests passed at 320/393px,
+  normal/200% text, persistence, compare, Apply, and recovery paths.
+- Canonical `./scripts/verify --profile=development` on the pre-repair
+  candidate — reached production audit and then ran 722/730 root-browser tests;
+  8 historical fixed-deck checks failed because the new launcher added a row
+  to the Safe freelance-only disclosure. The launcher was then moved to an
+  absolute, non-flow position. The canonical result is therefore stale to the
+  final CSS repair and is not claimed as a final gate.
+- Focused post-repair compact-surfaces check — 2 tests passed.
+- Focused post-repair Round-123 surface sweep + Round-122 adversarial checks —
+  17 tests passed, including Career page 7 at 320/393px and 32px root text.
+- Post-repair typecheck and focused Automation Profiles browser suite — passed;
+  6 tests passed at 320/393px, normal/200% text, persistence, compare, Apply,
+  and recovery paths.
+
+### Checks not run
+
+- Full-release commercial verification and publication — not run; outside the
+  Implementer candidate handoff.
+- Fresh full canonical gate after the CSS-only launcher repair — not rerun in
+  this role turn because the protocol permits one final gate; independent
+  verification should run `./scripts/verify --profile=development` on the
+  committed candidate.

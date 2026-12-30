@@ -198,6 +198,19 @@ import {
   type CareerStrategyId,
 } from "./careerStrategies";
 import {
+  AUTOMATION_PROFILES,
+  automationProfileCommands,
+  automationProfileMatchesState,
+  automationProfilePlan,
+  forecastOfflineStrategy,
+  forecastOfflineStrategies,
+  loadAutomationProfile,
+  persistAutomationProfile,
+  type AutomationProfileId,
+  type AutomationProfileOverrides,
+  type AutomationProfileSelection,
+} from "./automationProfiles";
+import {
   CAREER_SPECIALIZATION_UNLOCK_EVENINGS,
   CAREER_SPECIALIZATIONS,
   careerSpecializationAvailable,
@@ -9189,9 +9202,399 @@ function CareerStrategyPanel({
   );
 }
 
+function AutomationProfilesPanel({
+  state,
+  commandBatch,
+}: {
+  state: SimulationState;
+  commandBatch: (commands: readonly SimulationCommand[]) => void;
+}) {
+  const [selection, setSelection] = useState<AutomationProfileSelection>(() =>
+    loadAutomationProfile(),
+  );
+  const [applyStatus, setApplyStatus] = useState<
+    "idle" | "pending" | "applied"
+  >("idle");
+  const [forecastHours, setForecastHours] = useState<1 | 4 | 8>(4);
+  const [infoOpen, setInfoOpen] = useState(false);
+  const plan = useMemo(
+    () => automationProfilePlan(state, selection),
+    [state, selection],
+  );
+  const forecasts = useMemo(
+    () => forecastOfflineStrategies(state, selection),
+    [state, selection],
+  );
+  const comparisonForecasts = useMemo(
+    () =>
+      AUTOMATION_PROFILES.map((profile) => ({
+        profile,
+        forecast: forecastOfflineStrategy(
+          state,
+          { id: profile.id, custom: selection.custom },
+          forecastHours,
+        ),
+      })),
+    [forecastHours, selection.custom, state],
+  );
+  const preset = AUTOMATION_PROFILES.find((item) => item.id === selection.id)!;
+  const activeOffline = state.career.offlineAutomation;
+  const loosened = [
+    activeOffline && plan.spendingCap > activeOffline.spendingCap
+      ? "spending cap"
+      : null,
+    activeOffline && plan.maxRisk > activeOffline.maxRisk ? "risk bound" : null,
+    activeOffline && plan.maxRetries > activeOffline.maxRetries
+      ? "retry limit"
+      : null,
+    activeOffline && plan.reserveCash < activeOffline.reserveCash
+      ? "cash reserve"
+      : null,
+    activeOffline &&
+    plan.minEvaluationCoverage < activeOffline.minEvaluationCoverage
+      ? "evidence minimum"
+      : null,
+  ].filter((item): item is string => item !== null);
+  const setProfile = (id: AutomationProfileId) => {
+    const next = { ...selection, id };
+    setSelection(next);
+    persistAutomationProfile(next);
+    setApplyStatus("idle");
+  };
+  const setCustom = (changes: Partial<AutomationProfileOverrides>) => {
+    const next = {
+      ...selection,
+      id: "custom" as const,
+      custom: { ...selection.custom, ...changes },
+    };
+    setSelection(next);
+    persistAutomationProfile(next);
+    setApplyStatus("idle");
+  };
+  const apply = () => {
+    commandBatch(automationProfileCommands(state, selection));
+    persistAutomationProfile(selection);
+    setApplyStatus("pending");
+  };
+  useEffect(() => {
+    if (
+      applyStatus === "pending" &&
+      automationProfileMatchesState(state, selection)
+    )
+      setApplyStatus("applied");
+  }, [applyStatus, selection, state]);
+  return (
+    <section
+      className="automation-profiles-panel panel"
+      aria-labelledby="automation-profiles-title"
+      data-testid="automation-profiles-panel"
+    >
+      <div className="section-heading compact">
+        <div>
+          <span className="eyebrow">Offline control room</span>
+          <h2 id="automation-profiles-title">Automation profiles</h2>
+        </div>
+        <span className="counter" data-testid="automation-profile-active">
+          {preset.label}
+        </span>
+      </div>
+      <p className="concept-note automation-profiles-summary">
+        Choose a policy, compare the same 1h / 4h / 8h offline window, then
+        apply it explicitly. Forecasts never spend cash, advance time, or alter
+        this save.
+      </p>
+      <div
+        className="automation-profile-choices"
+        role="radiogroup"
+        aria-label="Automation profiles"
+      >
+        {AUTOMATION_PROFILES.map((profile) => (
+          <button
+            key={profile.id}
+            type="button"
+            role="radio"
+            aria-checked={selection.id === profile.id}
+            className={
+              selection.id === profile.id
+                ? "automation-profile-choice selected"
+                : "automation-profile-choice"
+            }
+            data-testid={`automation-profile-${profile.id}`}
+            onClick={() => setProfile(profile.id)}
+          >
+            <strong>{profile.label}</strong>
+            <small>
+              {profile.id === "research" ? "fund manually" : profile.summary}
+            </small>
+          </button>
+        ))}
+      </div>
+      {selection.id === "custom" ? (
+        <div
+          className="automation-profile-custom"
+          data-testid="automation-profile-custom"
+        >
+          <label>
+            Margin
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="5"
+              value={selection.custom.minMarginPercent}
+              aria-label="Custom automation margin"
+              onChange={(event) =>
+                setCustom({
+                  minMarginPercent: event.currentTarget.valueAsNumber,
+                })
+              }
+            />
+          </label>
+          <label>
+            Reserve
+            <input
+              type="number"
+              min="0"
+              max="1000"
+              step="0.25"
+              value={selection.custom.reserveCash}
+              aria-label="Custom automation reserve"
+              onChange={(event) =>
+                setCustom({ reserveCash: event.currentTarget.valueAsNumber })
+              }
+            />
+          </label>
+          <label>
+            Reinvest
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="5"
+              value={selection.custom.investmentPercent}
+              aria-label="Custom automation reinvestment"
+              onChange={(event) =>
+                setCustom({
+                  investmentPercent: event.currentTarget.valueAsNumber,
+                })
+              }
+            />
+          </label>
+          <label>
+            Spend cap
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="0.25"
+              value={selection.custom.spendingCap}
+              aria-label="Custom automation spending cap"
+              onChange={(event) =>
+                setCustom({ spendingCap: event.currentTarget.valueAsNumber })
+              }
+            />
+          </label>
+          <label>
+            Max risk
+            <input
+              type="number"
+              min="0"
+              max="1"
+              step="0.01"
+              value={selection.custom.maxRisk}
+              aria-label="Custom automation maximum risk"
+              onChange={(event) =>
+                setCustom({ maxRisk: event.currentTarget.valueAsNumber })
+              }
+            />
+          </label>
+        </div>
+      ) : null}
+      <div className="automation-profile-detail">
+        <div>
+          <strong>{preset.title}</strong>
+          <small>
+            {preset.summary} Priority: {plan.priorityMetric}.
+          </small>
+        </div>
+        <span>{preset.tradeoff}</span>
+      </div>
+      <div
+        className="automation-profile-policy"
+        data-testid="automation-profile-policy"
+      >
+        <strong>Draft applied policy</strong>
+        <span>
+          Jobs {plan.autoJobsEnabled ? "on" : "off"} · ≥{plan.minMarginPercent}%
+          margin · reserve ${plan.reserveCash.toFixed(2)}
+        </span>
+        <span>
+          Routing {plan.routingEnabled ? plan.routingStrategy : "off"} ·
+          Upgrades{" "}
+          {plan.autoUpgradesEnabled
+            ? plan.investmentPercent + "% " + plan.upgradeStrategy
+            : "off"}
+        </span>
+        <span>
+          Offline will arm: ≤8h · spend ≤$
+          {plan.spendingCap.toFixed(2)} · risk ≤
+          {(plan.maxRisk * 100).toFixed(0)}% · reserve ≥$
+          {plan.reserveCash.toFixed(2)} · retries ≤{plan.maxRetries}
+        </span>
+        {plan.researchComputeAllocation !== null ? (
+          <span>
+            Research compute {plan.researchComputeAllocation}% · faster active
+            projects, less general compute headroom
+          </span>
+        ) : null}
+        <small>
+          Apply is opt-in and changes policy only; it spends no cash and
+          advances no time. Manual work keeps priority; unlocks, reserves,
+          evidence, and the existing offline stop rules still gate execution.
+        </small>
+        {loosened.length ? (
+          <small className="automation-profile-warning" role="alert">
+            This draft loosens your current {loosened.join(", ")} after Apply;
+            review the caps above first.
+          </small>
+        ) : null}
+      </div>
+      <div
+        className="automation-profile-forecast"
+        aria-label="Offline strategy forecast"
+        data-testid="automation-profile-forecast"
+      >
+        <div className="automation-profile-forecast-heading">
+          <span>Offline forecast</span>
+          <small>{plan.researchProgress}</small>
+        </div>
+        <div
+          className="automation-forecast-duration"
+          role="radiogroup"
+          aria-label="Forecast duration"
+        >
+          {[1, 4, 8].map((hours) => (
+            <button
+              key={hours}
+              type="button"
+              role="radio"
+              aria-checked={forecastHours === hours}
+              data-testid={"automation-forecast-duration-" + hours}
+              onClick={() => setForecastHours(hours as 1 | 4 | 8)}
+            >
+              Compare {hours}h
+            </button>
+          ))}
+        </div>
+        <div className="automation-profile-forecast-grid">
+          {forecasts.map((forecast) => (
+            <article
+              key={forecast.hours}
+              data-testid={`automation-forecast-${forecast.hours}`}
+            >
+              <strong>{forecast.hours}h</strong>
+              <span>Net {formatCompactCurrency(forecast.net)}</span>
+              <span>
+                {forecast.completedJobs} jobs ·{" "}
+                {formatCompactCurrency(forecast.totalSpend)} spend
+              </span>
+              <span>
+                {forecast.reputationChange >= 0 ? "+" : ""}
+                {forecast.reputationChange.toFixed(2)} rep
+              </span>
+              <small>
+                {forecast.error ??
+                  `${forecast.appliedHours.toFixed(2)}h applied · ${forecast.stoppedReason}`}
+              </small>
+              {selection.id === "research" ? (
+                <small>{forecast.researchProgress}</small>
+              ) : null}
+            </article>
+          ))}
+        </div>
+        <div
+          className="automation-profile-comparison"
+          data-testid="automation-profile-comparison"
+          aria-label={"All profile forecasts at " + forecastHours + " hours"}
+        >
+          <div className="automation-profile-comparison-heading">
+            <span>All profiles · {forecastHours}h</span>
+            <small>same start, same cap rules</small>
+          </div>
+          <div className="automation-profile-comparison-grid">
+            {comparisonForecasts.map(({ profile, forecast }) => (
+              <article
+                key={profile.id}
+                data-testid={"automation-comparison-" + profile.id}
+              >
+                <strong>{profile.label}</strong>
+                <span>Net {formatCompactCurrency(forecast.net)}</span>
+                <span>
+                  {forecast.completedJobs} jobs ·{" "}
+                  {forecast.reputationChange >= 0 ? "+" : ""}
+                  {forecast.reputationChange.toFixed(2)} rep
+                </span>
+                <small>
+                  {forecast.error ??
+                    formatCompactCurrency(forecast.totalSpend) +
+                      " spend · " +
+                      forecast.stoppedReason}
+                </small>
+              </article>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="career-actions automation-profile-actions">
+        <button
+          type="button"
+          className="primary-action"
+          data-testid="automation-profile-apply"
+          onClick={apply}
+        >
+          Apply {preset.label} + arm offline
+        </button>
+        {applyStatus === "pending" ? (
+          <span className="automation-profile-applied" role="status">
+            Applying · waiting for the durable Worker save
+          </span>
+        ) : applyStatus === "applied" ? (
+          <span className="automation-profile-applied" role="status">
+            Applied · offline policy armed
+          </span>
+        ) : null}
+      </div>
+      <div className="automation-profile-info">
+        <button
+          type="button"
+          className="automation-profile-info-toggle"
+          aria-expanded={infoOpen}
+          onClick={() => setInfoOpen((current) => !current)}
+        >
+          Info
+        </button>
+        {infoOpen ? (
+          <p>
+            Profiles configure the existing Auto Jobs, Auto Routing, Auto
+            Upgrades, and Offline Automation rails. Research does not start a
+            project or spend research cash automatically. The Research profile
+            explicitly allocates 100% research compute on Apply: active projects
+            finish sooner, with less general compute headroom. If a team is
+            already running an active project, the forecast and a real offline
+            return advance that project through the same simulation tick;
+            interpreting the result stays manual. Every preview is a cloned
+            state and has no durable side effects.
+          </p>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
 export function CareerView({
   state,
   command,
+  commandBatch,
   scheduleDraft,
   scheduledDraftHours,
   onScheduleDraftChange,
@@ -9206,6 +9609,7 @@ export function CareerView({
 }: {
   state: SimulationState;
   command: (command: SimulationCommand) => void;
+  commandBatch?: (commands: readonly SimulationCommand[]) => void;
   scheduleDraft: CareerScheduleDraft;
   scheduledDraftHours: number;
   onScheduleDraftChange: (route: CareerRoute, value: number) => void;
@@ -9219,10 +9623,18 @@ export function CareerView({
   onOpenDuelBuildLab?: () => void;
 }) {
   const career = state.career;
+  const applyCommandBatch =
+    commandBatch ??
+    ((commands: readonly SimulationCommand[]) => {
+      commands.forEach((next) => command(next));
+    });
   const [routeDetails, setRouteDetails] = useState<CareerRoute | null>(null);
   const routeDetailsOriginRef = useRef<HTMLElement | null>(null);
   const [strategyOverlayOpen, setStrategyOverlayOpen] = useState(false);
   const strategyTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const [automationProfileOverlayOpen, setAutomationProfileOverlayOpen] =
+    useState(false);
+  const automationProfileTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [specializationOverlayOpen, setSpecializationOverlayOpen] =
     useState(false);
   const specializationTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -10037,6 +10449,7 @@ export function CareerView({
         </CareerDisclosure>
 
         <CareerDisclosure
+          className="career-disclosure career-automation-disclosure"
           eyebrow="Bounded offline policy"
           title="Safe freelance-only automation"
         >
@@ -10055,6 +10468,42 @@ export function CareerView({
               product/competition work, or create unpaid cost. A pending player
               schedule always wins.
             </p>
+            <div className="automation-profile-launcher">
+              <button
+                ref={automationProfileTriggerRef}
+                type="button"
+                className="secondary-action"
+                data-testid="automation-profile-open"
+                aria-expanded={automationProfileOverlayOpen}
+                onClick={() => setAutomationProfileOverlayOpen(true)}
+              >
+                Compare Automation Profiles
+              </button>
+              <small>
+                Preview Cash Flow, Growth, Reputation, Research, or Custom
+                before changing any rail.
+              </small>
+            </div>
+            {automationProfileOverlayOpen ? (
+              <div className="career-strategy-overlay automation-profile-overlay">
+                <DetailsSurface
+                  title="Automation profiles"
+                  glyph={careerGlyph("freelance")}
+                  onClose={() => {
+                    setAutomationProfileOverlayOpen(false);
+                    requestAnimationFrame(() =>
+                      automationProfileTriggerRef.current?.focus(),
+                    );
+                  }}
+                  returnFocus={automationProfileTriggerRef}
+                >
+                  <AutomationProfilesPanel
+                    state={state}
+                    commandBatch={applyCommandBatch}
+                  />
+                </DetailsSurface>
+              </div>
+            ) : null}
             <div className="offline-policy-form">
               <label className="policy-toggle">
                 <input
@@ -13305,6 +13754,7 @@ export function App() {
             <CareerView
               state={state}
               command={command}
+              commandBatch={commandBatch}
               scheduleDraft={careerScheduleDraft.draft}
               scheduledDraftHours={careerScheduleDraft.scheduledHours}
               onScheduleDraftChange={careerScheduleDraft.setRouteHours}

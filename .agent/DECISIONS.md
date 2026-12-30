@@ -4791,3 +4791,37 @@ false`, and hit-tests the 44px Info target; screenshots live under
   seasonal, protecting interrupted pre-marker dynamic runs.
 - Planner synthetic results are stamped with the active modifier set so
   standings/odds cannot silently fall back to legacy rival scoring.
+
+## D-201 — Automation Profiles reuse safe rails and forecast on isolated snapshots
+
+- **Policy boundary:** Cash Flow, Growth, Reputation, Research, and Custom
+  configure the existing Auto Jobs, Auto Routing, Auto Upgrades, and Offline
+  Automation commands only. Selecting or editing a profile persists advisory
+  local UI state; only the explicit Apply action submits a durable command
+  batch.
+- **Safety boundary:** Apply states every prospective margin, routing strategy,
+  reinvestment, spend cap, retry limit, risk bound, evidence minimum, reserve,
+  and the fact that Offline Automation will be armed. It spends no cash and
+  advances no time. A warning names any cap or reserve relaxation against the
+  current policy. Existing unlock, manual-priority, reserve, evidence, and
+  offline stop rules remain authoritative.
+- **Forecast boundary:** 1h, 4h, and 8h forecasts clone the complete
+  SimulationState, configure the selected profile, then call the same
+  APPLY_OFFLINE_AUTOMATION path. They report applied hours, gross, operating /
+  switching / upgrade spend, net cash, jobs, reputation, stopped reason, and
+  deferred decisions without mutating the source save. The comparison grid
+  runs all five profiles at one explicitly selected duration on separate
+  snapshots.
+- **Strategy boundary:** Reputation sets the highest-reputation unlocked
+  workload as Auto Jobs' preferred route and surfaces reputation per forecast
+  contract. Research never starts or buys a project automatically. On explicit
+  Apply it sets the existing research compute allocation to 100%, a disclosed
+  opportunity-cost tradeoff that makes an eligible active project progress
+  faster through the real tick. If an eligible project and team are already
+  active, the forecast names the project, hours, compute tradeoff, and manual
+  interpretation boundary; otherwise it reports the concrete manual start
+  limitation.
+- **UI boundary:** Profiles live in a fixed overlay launched from the existing
+  Safe freelance-only disclosure. This keeps the Career deck non-scrolling and
+  avoids nested summary semantics. Profile choices, comparison duration, Apply,
+  Info, and Close retain 44px targets at 320/393px and 200% text.
