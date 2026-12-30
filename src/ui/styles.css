@@ -10623,6 +10623,47 @@ html[style*="font-size"] .build-benchmark-footnote {
   font-size: 0.5rem;
 }
 
+.rival-championship-season-strip,
+.rival-championship-mastery {
+  display: flex;
+  align-items: center;
+  gap: 0.22rem;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.48rem;
+  line-height: 1.2;
+}
+
+.rival-championship-season-strip > span:first-child,
+.rival-championship-mastery > span:first-child {
+  flex: 0 0 auto;
+  color: #e8b44e;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  text-transform: uppercase;
+}
+
+.rival-championship-season-strip > span:not(:first-child),
+.rival-championship-mastery > span:not(:first-child) {
+  min-width: 0;
+  overflow: hidden;
+  padding: 0.16rem 0.22rem;
+  border: 1px solid var(--line);
+  border-radius: 0.2rem;
+  background: #111d2d;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rival-championship-mastery {
+  flex-wrap: wrap;
+}
+
+.rival-championship-mastery small {
+  color: var(--muted);
+  font-size: 0.48rem;
+}
+
 .rival-championship-scoreline {
   justify-content: flex-start;
   font-family: "SFMono-Regular", Consolas, monospace;
@@ -10860,6 +10901,30 @@ html[style*="font-size"] .build-benchmark-footnote {
   border-top: 1px solid var(--line);
   background: #10202a;
   box-shadow: 0 -0.8rem 1.8rem #000b;
+}
+
+.rival-planner-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  color: #e8b44e;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.54rem;
+  text-transform: uppercase;
+}
+
+.rival-planner-close {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.2rem 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  background: #152b36;
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.54rem;
 }
 
 .rival-planner-tabs {

@@ -6,6 +6,11 @@ import {
   beginChampionshipStage,
   championshipCanChangeBuild,
   championshipCurrentStage,
+  championshipConfigChangeLimit,
+  championshipModifierIds,
+  championshipSeasonCalendar,
+  championshipSeasonEffects,
+  championshipScoreForStage,
   championshipMedalForScore,
   championshipDebrief,
   championshipForecastPlan,
@@ -18,7 +23,12 @@ import {
   recordChampionshipStage,
   startNextChampionshipSeason,
 } from "./rivalChampionship";
-import { createInitialDuelMemory, duelBuildCandidates } from "./rivalDuels";
+import {
+  createInitialDuelMemory,
+  duelBuildCandidates,
+  finishDuel,
+  startDuel,
+} from "./rivalDuels";
 
 describe("rival championship", () => {
   it("keeps four stages in order and spends only two build changes", () => {
@@ -312,5 +322,112 @@ describe("rival championship", () => {
     expect(debrief.alternative !== null || debrief.fallback !== null).toBe(
       true,
     );
+  });
+
+  it("rotates dynamic seasons after the five readable intro seasons", () => {
+    expect(championshipModifierIds(5)).toEqual([]);
+    expect(championshipModifierIds(6)).toEqual(["energy-crisis"]);
+    expect(championshipModifierIds(7)).toEqual(["hardware-shortage"]);
+    expect(championshipModifierIds(8)).toEqual(["overclock-festival"]);
+    expect(championshipModifierIds(9)).toEqual(["ironman"]);
+    expect(championshipModifierIds(10)).toEqual(["high-stakes"]);
+    expect(championshipModifierIds(11)).toEqual(["unstable-network"]);
+    expect(championshipModifierIds(12)).toHaveLength(2);
+    expect(championshipConfigChangeLimit(9)).toBe(1);
+    expect(championshipConfigChangeLimit(10)).toBe(2);
+    const calendar = championshipSeasonCalendar(5);
+    expect(calendar.map((entry) => entry.season)).toEqual([5, 6, 7, 8]);
+    expect(calendar[1]?.modifiers[0]?.name).toBe("Energy Crisis");
+  });
+
+  it("applies energy and overclock effects to the real duel lane", () => {
+    const state = createEstablishedScenarioState(26303);
+    const build = currentBuildSnapshot(state);
+    const base = startDuel(
+      state,
+      createInitialDuelMemory(),
+      "oren",
+      1,
+      0,
+      build,
+      { championship: true },
+    );
+    const energy = startDuel(
+      state,
+      createInitialDuelMemory(),
+      "oren",
+      1,
+      0,
+      build,
+      { championship: true, seasonEffects: championshipSeasonEffects(6) },
+    );
+    const overclock = startDuel(
+      state,
+      createInitialDuelMemory(),
+      "oren",
+      1,
+      0,
+      build,
+      { championship: true, seasonEffects: championshipSeasonEffects(8) },
+    );
+    expect(base.error).toBeNull();
+    expect(energy.error).toBeNull();
+    expect(overclock.error).toBeNull();
+    expect(energy.memory.active!.playerCost).toBeGreaterThan(
+      base.memory.active!.playerCost,
+    );
+    expect(overclock.memory.active!.playerRate).toBeGreaterThan(
+      base.memory.active!.playerRate,
+    );
+    expect(overclock.memory.active!.seasonEffects?.ids).toEqual([
+      "overclock-festival",
+    ]);
+    expect(finishDuel(energy.memory, 7001).active?.outcome).not.toBeNull();
+  });
+
+  it("keeps high stakes scoring and dynamic mastery permanent", () => {
+    expect(championshipScoreForStage(10, 3, "won")).toBe(6);
+    expect(championshipScoreForStage(10, 2, "won")).toBe(3);
+    let memory = { ...createInitialChampionshipMemory(), season: 10 };
+    for (const [stage, rival] of CHAMPIONSHIP_ORDER.entries()) {
+      memory = beginChampionshipStage(memory, stage, "same", "same").memory;
+      memory = recordChampionshipStage(memory, {
+        stage,
+        rival,
+        level: 5,
+        outcome: "won",
+        points: 3,
+        margin: 1,
+        buildId: "same",
+        buildSignature: "same",
+        changedBuild: false,
+        finishedAt: stage + 1,
+      });
+    }
+    expect(memory.status).toBe("complete");
+    expect(memory.seasons.at(-1)?.score).toBe(15);
+    expect(memory.seasons.at(-1)?.modifierIds).toEqual(["high-stakes"]);
+    expect(memory.mastery?.[0]).toMatchObject({
+      id: "high-stakes",
+      clears: 1,
+      lastSeason: 10,
+    });
+    expect(memory.mastery?.[0]?.reward).toContain("permanent mastery");
+  });
+
+  it("keeps planner forecasts on the same season effect contract", () => {
+    const state = createEstablishedScenarioState(26304);
+    const build = currentBuildSnapshot(state);
+    const memory = { ...createInitialChampionshipMemory(), season: 6 };
+    const forecast = championshipForecastPlan(
+      state,
+      memory,
+      ["current", "current", "current", "current"],
+      [build, build, build, build],
+    );
+    expect(forecast.stages[0]?.attempt?.seasonEffects?.ids).toEqual([
+      "energy-crisis",
+    ]);
+    expect(forecast.stages.every((stage) => stage.level === 5)).toBe(true);
   });
 });

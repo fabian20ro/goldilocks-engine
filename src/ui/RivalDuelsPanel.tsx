@@ -64,18 +64,23 @@ import {
 } from "./maraDuels";
 import { currentBuildSnapshot } from "../simulation/buildComparison";
 import {
-  CHAMPIONSHIP_CONFIG_CHANGES,
   CHAMPIONSHIP_MEDALS,
   CHAMPIONSHIP_ORDER,
   beginChampionshipStage,
   championshipCanChangeBuild,
+  championshipConfigChangeLimit,
   championshipCurrentStage,
   championshipDebrief,
   championshipForecastPlan,
   championshipOdds,
   championshipPressureLabel,
+  championshipModifierDefinition,
+  championshipModifierIds,
+  championshipSeasonCalendar,
+  championshipSeasonEffects,
+  championshipSeasonModifierDefinitions,
   championshipSeasonLabel,
-  championshipScoreForOutcome,
+  championshipScoreForStage,
   championshipStandings,
   championshipStageLevel,
   loadChampionshipPlannerMemory,
@@ -124,9 +129,14 @@ function ivoConstraintShortLabel(
 function championshipConditionCopy(
   rival: DuelRivalId,
   level: DuelLevel,
+  season = 1,
 ): string {
   if (rival === "ivo") {
     const rule = ivoBudgetRule(level);
+    if (championshipModifierIds(season).includes("hardware-shortage")) {
+      const reducedBudget = (rule.budget * 0.7).toFixed(2);
+      return `${rule.label.replace(`$${rule.budget}`, `$${reducedBudget}`)} · shortage`;
+    }
     return rule.label;
   }
   if (rival === "mara") {
@@ -831,6 +841,9 @@ function RivalChampionshipBoard({
 }) {
   const stage = championshipCurrentStage(memory);
   const level = championshipStageLevel(memory.season);
+  const modifiers = championshipSeasonModifierDefinitions(memory.season);
+  const changeLimit = championshipConfigChangeLimit(memory.season);
+  const changesLeft = Math.max(0, changeLimit - memory.configChangesUsed);
   const standings = championshipStandings(memory);
   const change = selectedBuild
     ? championshipCanChangeBuild(memory, JSON.stringify(selectedBuild.build))
@@ -852,6 +865,11 @@ function RivalChampionshipBoard({
             {championshipSeasonLabel(memory.season)} ·{" "}
             {championshipPressureLabel(memory.season)}
           </small>
+          {modifiers.length > 0 ? (
+            <small data-testid="championship-season-modifiers">
+              {modifiers.map((modifier) => modifier.short).join(" · ")}
+            </small>
+          ) : null}
         </div>
         <span className={`rival-championship-status ${memory.status}`}>
           {memory.status === "complete"
@@ -894,6 +912,40 @@ function RivalChampionshipBoard({
           );
         })}
       </div>
+      <div
+        className="rival-championship-season-strip"
+        data-testid="championship-season-calendar"
+        aria-label="Season calendar"
+      >
+        <span>Calendar</span>
+        {championshipSeasonCalendar(memory.season).map((entry) => (
+          <span
+            key={entry.season}
+            title={entry.modifiers.map((item) => item.description).join(" ")}
+          >
+            S{entry.season} ·{" "}
+            {entry.modifiers.length > 0
+              ? entry.modifiers.map((item) => item.short).join(" + ")
+              : "standard"}
+          </span>
+        ))}
+      </div>
+      <div
+        className="rival-championship-mastery"
+        data-testid="championship-mastery"
+        aria-label="Season mastery"
+      >
+        <span>Mastery</span>
+        {(memory.mastery ?? []).length > 0 ? (
+          (memory.mastery ?? []).map((record) => (
+            <span key={record.id} title={record.reward}>
+              {championshipModifierDefinition(record.id).name} ×{record.clears}
+            </span>
+          ))
+        ) : (
+          <small>Clear a dynamic season to unlock badges</small>
+        )}
+      </div>
       <div className="rival-championship-scoreline">
         <strong>
           {memory.stageResults.reduce(
@@ -903,9 +955,7 @@ function RivalChampionshipBoard({
           pts
         </strong>
         <span>
-          · level {level} ·{" "}
-          {CHAMPIONSHIP_CONFIG_CHANGES - memory.configChangesUsed} rig changes
-          left
+          · level {level} · {changesLeft} rig changes left
         </span>
       </div>
       <div
@@ -1016,8 +1066,8 @@ function RivalChampionshipBoard({
         <summary aria-label="Rival Championship info">i</summary>
         <p>
           Four rivals, one score. Parallel form gives every rival a live table
-          total; the featured rival gets the real result. Spend two rig changes
-          across the season, so one sacrificed stage can still win. Bronze 3 ·
+          total; the featured rival gets the real result. This season allows{" "}
+          {changeLimit} rig change{changeLimit === 1 ? "" : "s"}. Bronze 3 ·
           Silver 6 · Gold 9 · Platinum 12. Crests stay collected forever.
         </p>
       </details>
@@ -1126,6 +1176,15 @@ function RivalChampionshipPlanner({
   }, [planner]);
 
   useEffect(() => {
+    if (!plannerOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPlannerOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [plannerOpen]);
+
+  useEffect(() => {
     const nextA = normalizePlan(planner.planA);
     const nextB = normalizePlan(planner.planB);
     if (
@@ -1160,6 +1219,7 @@ function RivalChampionshipPlanner({
   const activePlan = planner.activePlan === "A" ? planA : planB;
   const activeForecast = planner.activePlan === "A" ? forecastA : forecastB;
   const nextStage = championshipCurrentStage(memory);
+  const seasonModifiers = championshipSeasonModifierDefinitions(memory.season);
   const applyPlan = () => {
     onUsePlan(activePlan[Math.min(nextStage, CHAMPIONSHIP_ORDER.length - 1)]!);
   };
@@ -1179,6 +1239,21 @@ function RivalChampionshipPlanner({
       </summary>
       {plannerOpen ? (
         <div className="rival-planner-body">
+          <div className="rival-planner-header">
+            <span>Strategy planner</span>
+            <button
+              type="button"
+              className="rival-planner-close"
+              aria-label="Close strategy planner"
+              data-testid="championship-planner-close"
+              onClick={(event) => {
+                event.preventDefault();
+                setPlannerOpen(false);
+              }}
+            >
+              Close
+            </button>
+          </div>
           <div
             className="rival-planner-tabs"
             role="tablist"
@@ -1270,10 +1345,20 @@ function RivalChampionshipPlanner({
                   {championshipSeasonLabel(memory.season)} ·{" "}
                   {championshipPressureLabel(memory.season)}
                 </span>
+                {seasonModifiers.length > 0 ? (
+                  <small data-testid="championship-preview-modifiers">
+                    {seasonModifiers
+                      .map(
+                        (modifier) =>
+                          `${modifier.name}: ${modifier.description}`,
+                      )
+                      .join(" · ")}
+                  </small>
+                ) : null}
                 <small>
                   {CHAMPIONSHIP_ORDER.map(
                     (rival) =>
-                      `${duelDefinition(rival).name}: ${championshipConditionCopy(rival, championshipStageLevel(memory.season))}`,
+                      `${duelDefinition(rival).name}: ${championshipConditionCopy(rival, championshipStageLevel(memory.season), memory.season)}`,
                   ).join(" · ")}
                 </small>
               </div>
@@ -1283,11 +1368,13 @@ function RivalChampionshipPlanner({
                 <strong>Live engine forecast</strong>
                 <span>
                   A {forecastA.score} pts · rank {forecastA.rank} ·{" "}
-                  {forecastA.changesUsed}/{CHAMPIONSHIP_CONFIG_CHANGES} changes
+                  {forecastA.changesUsed}/
+                  {championshipConfigChangeLimit(memory.season)} changes
                 </span>
                 <span>
                   B {forecastB.score} pts · rank {forecastB.rank} ·{" "}
-                  {forecastB.changesUsed}/{CHAMPIONSHIP_CONFIG_CHANGES} changes
+                  {forecastB.changesUsed}/
+                  {championshipConfigChangeLimit(memory.season)} changes
                 </span>
                 <small>
                   A{" "}
@@ -1575,7 +1662,11 @@ export function RivalDuelsPanel({
             rival: settled.rival,
             level: settled.level,
             outcome: settled.outcome,
-            points: championshipScoreForOutcome(settled.outcome),
+            points: championshipScoreForStage(
+              championship.season,
+              stage,
+              settled.outcome,
+            ),
             margin: duelMargin(settled),
             buildId: championship.activeBuildId ?? "current",
             buildSignature:
@@ -1608,7 +1699,11 @@ export function RivalDuelsPanel({
         rival: memory.active.rival,
         level: memory.active.level,
         outcome: memory.active.outcome,
-        points: championshipScoreForOutcome(memory.active.outcome),
+        points: championshipScoreForStage(
+          championship.season,
+          stage,
+          memory.active.outcome,
+        ),
         margin: duelMargin(memory.active),
         buildId: championship.activeBuildId ?? "current",
         buildSignature:
@@ -1693,7 +1788,10 @@ export function RivalDuelsPanel({
       level,
       Date.now(),
       candidate.build,
-      { championship: true },
+      {
+        championship: true,
+        seasonEffects: championshipSeasonEffects(championship.season),
+      },
     );
     if (started.error) {
       setError(started.error);
@@ -1740,6 +1838,7 @@ export function RivalDuelsPanel({
         quotes: memory.active.quotes,
         maraPolicy: memory.active.maraPolicy,
         maraRuleId: memory.active.maraRuleId,
+        seasonEffects: memory.active.seasonEffects,
       });
     setMemory({ ...memory, active: null });
     setError(null);

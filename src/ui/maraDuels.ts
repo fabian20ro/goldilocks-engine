@@ -1,4 +1,8 @@
-import type { DuelJobCondition, DuelTimelinePoint } from "./rivalDuels";
+import type {
+  DuelJobCondition,
+  DuelSeasonEffects,
+  DuelTimelinePoint,
+} from "./rivalDuels";
 
 export type MaraVerification = "off" | "standard" | "strict";
 export type MaraRuleId =
@@ -257,12 +261,14 @@ export function simulateMaraLane({
   metrics,
   policy,
   rival = false,
+  seasonEffects,
 }: {
   rule: MaraRule;
   conditions: readonly DuelJobCondition[];
   metrics: readonly MaraWorkloadMetric[];
   policy: MaraPolicy;
   rival?: boolean;
+  seasonEffects?: DuelSeasonEffects;
 }): MaraLaneResult {
   const timeline: DuelTimelinePoint[] = [];
   const failures: MaraFailureEvent[] = [];
@@ -284,15 +290,34 @@ export function simulateMaraLane({
       metrics,
       condition.workloadId ?? "interactive-chat",
     );
+    const energyMultiplier = seasonEffects?.ids.includes("energy-crisis")
+      ? 1.5
+      : 1;
+    const overclock =
+      seasonEffects?.ids.includes("overclock-festival") ?? false;
+    const networkLatency =
+      seasonEffects?.ids.includes("unstable-network") &&
+      (condition.workloadId === "batch-classification" ||
+        condition.workloadId === "long-document")
+        ? 2.2
+        : 0;
+    const adjustedWorkload = {
+      rate: Math.max(0.05, workload.rate * (overclock ? 1.15 : 1)),
+      reliability: Math.max(0, workload.reliability + (overclock ? -0.06 : 0)),
+      cost: Math.max(0, workload.cost * energyMultiplier),
+    };
     const temporaryPenalty = rule.penaltyIndexes.includes(index)
       ? rule.penaltySeconds
       : 0;
     const baseDuration =
-      (60 / Math.max(workload.rate, 0.05)) * (1 + condition.difficulty * 0.1) +
-      temporaryPenalty;
+      (60 / adjustedWorkload.rate) * (1 + condition.difficulty * 0.1) +
+      temporaryPenalty +
+      networkLatency;
     const quality = Math.min(
       0.999,
-      workload.reliability + verification.reliability + (rival ? 0.005 : 0),
+      adjustedWorkload.reliability +
+        verification.reliability +
+        (rival ? 0.005 : 0),
     );
     const rawSuccess = quality >= condition.difficulty;
     let retries = 0;
@@ -309,7 +334,7 @@ export function simulateMaraLane({
     }
     attempts += 1;
     const retryDelaySeconds = round(
-      retries * (60 / Math.max(workload.rate, 0.05)) * 0.22,
+      retries * (60 / adjustedWorkload.rate) * 0.22,
     );
     duration += baseDuration + retryDelaySeconds + verification.seconds;
     const deadlineHit = duration > rule.deadlineSeconds;
@@ -345,7 +370,7 @@ export function simulateMaraLane({
       gross += rule.quote;
       risk = Math.max(0, risk - 0.035);
     }
-    totalCost += Math.max(0, workload.cost) * (1 + retries * 0.15);
+    totalCost += adjustedWorkload.cost * (1 + retries * 0.15);
     const roundedGross = round(gross);
     const roundedCost = round(totalCost);
     timeline.push({

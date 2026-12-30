@@ -1,6 +1,7 @@
-# Candidate handoff — Round 265 Championship Strategy Planner interaction repair
+# Candidate handoff — Round 266 Dynamic Championship Seasons
 
-Implementation base: `07b549297217cbc07fe5e8102b18f708772922a3`.
+# Implementation base: `e6e3497d98f74f50b052a20018b951baab2fc647`.
+
 Candidate SHA: assigned by the final semantic commit and returned separately.
 Independent Verifier review and publication remain pending.
 
@@ -32,6 +33,28 @@ Independent Verifier review and publication remain pending.
   at 320/393px with normal and 200% text.
 - Season Preview names concrete lane conditions, including Ivo's budget label
   and Mara's rule name.
+- Added deterministic Dynamic Seasons after the five intro seasons. The six
+  named rules rotate first, then combine in fixed two-rule seasons.
+- Energy Crisis changes actual lane costs, Hardware Shortage changes Ivo's
+  real budget, Overclock Festival changes speed and reliability, Ironman
+  changes the configuration limit, High Stakes doubles the final stage score,
+  and Unstable Network adds latency to mixed workloads.
+- The current season and next three future seasons appear in a compact
+  calendar.
+  Completed dynamic rules create permanent mastery records and visible badge
+  rewards that survive season rollover and bounded history trimming.
+- Legacy high-season records with the original 3/1/0 points, including a
+  normal Mara finale, remain loadable. Old Ironman saves that already spent two
+  changes clamp the visible remaining budget at zero instead of resetting or
+  showing a negative count.
+- Seasonal effects are persisted on active attempts and reused by reload,
+  replay, What If, and Strategy Planner forecasts. A full real dynamic race,
+  high-stakes archive load, legacy archive/partial recovery, permanent mastery,
+  and 320/393px normal/200% planner interaction are covered by the new browser
+  suite.
+- Added Escape and a visible touch-sized Close action for the fixed planner
+  overlay so mouse, touch, or keyboard users can close planning before
+  starting the next stage.
 - `balance:upgrades` retains all 20,001 seeds and assertions and emits a
   lightweight stderr checkpoint every 1,000 seeds, keeping the canonical lane
   observable without changing its JSON result.
@@ -43,6 +66,8 @@ Independent Verifier review and publication remain pending.
 - Existing championship stage order, rig-change budget, medals, persistence,
   campaign isolation, and real rival lane behavior remain authoritative.
 - D-199 records planner boundaries and deterministic forecast assumptions.
+- D-200 records dynamic rule effects, progression, mastery, isolation, and
+  compact disclosure boundaries.
 
 ## Verifier findings resolved
 
@@ -58,8 +83,9 @@ PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
 ./scripts/run
 npm run typecheck
 npm run lint
-npx prettier --check src/ui/RivalDuelsPanel.tsx src/ui/rivalChampionship.ts src/ui/rivalChampionship.test.ts src/ui/styles.css tests/e2e/round-261-rival-championship.spec.ts tests/e2e/round-263-championship-planner.spec.ts .agent/DECISIONS.md .agent/HANDOFF.md
+npx prettier --check src/ui/RivalDuelsPanel.tsx src/ui/rivalChampionship.ts src/ui/rivalChampionship.test.ts src/ui/rivalDuels.ts src/ui/maraDuels.ts src/ui/styles.css tests/e2e/round-261-rival-championship.spec.ts tests/e2e/round-263-championship-planner.spec.ts tests/e2e/round-266-dynamic-seasons.spec.ts .agent/DECISIONS.md .agent/HANDOFF.md
 npx vitest run --coverage=false src/ui/rivalChampionship.test.ts src/ui/rivalDuels.test.ts src/ui/maraDuels.test.ts
+E2E_PORT=5898 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-266-dynamic-seasons.spec.ts --workers=1 --reporter=line
 E2E_PORT=5865 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/round-261-rival-championship.spec.ts tests/e2e/round-263-championship-planner.spec.ts --workers=1 --reporter=line
 E2E_PORT=5877 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/verifier-round-263-championship-planner.spec.ts --workers=1 --reporter=line
 E2E_PORT=5889 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/verifier-round-264-planner.spec.ts --workers=1 --reporter=line
@@ -78,8 +104,13 @@ launcher may require the scoped escalation documented by the verifier.
 - `npm run typecheck` — passed.
 - `npm run lint` — passed.
 - `npm run format:check` — passed.
-- Focused Vitest — 36 tests passed, including forecast parity with a seasoned
+- Focused Vitest — 40 tests passed, including forecast parity with a seasoned
   duel memory, deterministic odds, debrief fallback, and campaign isolation.
+- Dynamic season browser suite — 12 tests passed. It covers real Energy Crisis
+  racing, calendar horizon, Ironman and High Stakes copy, High Stakes score-15
+  archive loading, legacy high-season partial/completed recovery, old Ironman
+  budget recovery, mastery reward visibility, touch close, reload, and
+  320/393px normal/200% interaction.
 - Championship and planner browser suites — 12 tests passed together. Planner
   persistence, the full existing championship flow, 320/393px layouts, and
   200% text targets passed.
@@ -89,16 +120,14 @@ launcher may require the scoped escalation documented by the verifier.
 - Independent Round-264 pointer probe — 5/5 passed across all planner tabs,
   apply/select controls, close behavior, malformed fallback, and both widths at
   normal and 200% text.
-- `balance:upgrades` — progress checkpoint observed at 1,000/20,001 seeds.
-  The full lane is intentionally long-running and retains every seed and
-  assertion.
+- `balance` — all balance modules passed; `balance:upgrades` checked 20,001 /
+  20,001 seeds with `failures: 0`.
 - Production build — passed with the existing Vite large-chunk advisory.
-- Canonical development verification — catalog, setup, format, lint, typecheck,
-  and 1,162/1,162 canonical unit tests passed. The balance lane was started
-  with scoped escalation. The lane now emits stderr checkpoints every 1,000
-  seeds while retaining its final JSON output and all assertions. The
-  independent Verifier should let the lane finish before judging the canonical
-  development gate.
+- `./scripts/verify --profile=development` — passed catalog, setup, format,
+  lint, typecheck, 1,169/1,169 canonical unit tests, all balance lanes,
+  production audit, build, 720/720 root-browser PWA tests, and 2/2 Pages
+  offline tests. The development profile explicitly records the parked M7B
+  commercial gate as blocked under D-044.
 
 ## Important architectural decisions
 
@@ -123,12 +152,16 @@ launcher may require the scoped escalation documented by the verifier.
 - Forecasts use the current campaign state for all candidate builds. A later
   campaign upgrade may change a future forecast, so the planner labels the
   result as a live forecast and actual stage start remains authoritative.
+- Seasons 6–11 are single-rule introductions. Later seasons repeat a bounded
+  deterministic combination rotation after the supported six-rule set.
 - Rival targets and parallel form remain deterministic design values.
 - WebKit, native VoiceOver/TalkBack, physical performance, and parked full
   release M7B remain outside this development candidate.
 
 ## Checks not run
 
-- `./scripts/verify --profile=development` — deferred to the independent
-  Verifier under the sequential protocol after focused and browser checks.
+- An earlier pre-update development gate was intentionally interrupted at
+  18,000/20,001 balance seeds after the parent requested calendar, legacy-save,
+  and touch-close coverage; the final gate above reran from clean setup after
+  those edits.
 - Full-release commercial verification and publication — not run.

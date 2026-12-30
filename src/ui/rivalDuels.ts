@@ -37,6 +37,19 @@ import {
 export type DuelRivalId = "oren" | "sana" | "ivo" | "mara";
 export type DuelLevel = 1 | 2 | 3 | 4 | 5;
 export type DuelOutcome = "won" | "lost" | "tied";
+/** Seasonal modifiers are owned by the championship, but applied by the
+ * deterministic duel lanes so a live race and its planner use one engine. */
+export type DuelSeasonModifierId =
+  | "energy-crisis"
+  | "hardware-shortage"
+  | "overclock-festival"
+  | "ironman"
+  | "high-stakes"
+  | "unstable-network";
+
+export interface DuelSeasonEffects {
+  ids: readonly DuelSeasonModifierId[];
+}
 export type IvoBudgetConstraintKind =
   | "max-profit"
   | "reliability"
@@ -199,6 +212,58 @@ const levels: readonly DuelLevel[] = [1, 2, 3, 4, 5];
 const DUEL_MAX_ATTEMPTS = 200;
 const DUEL_TIE_EPSILON = 0.005;
 
+const SEASON_MODIFIER_IDS: readonly DuelSeasonModifierId[] = [
+  "energy-crisis",
+  "hardware-shortage",
+  "overclock-festival",
+  "ironman",
+  "high-stakes",
+  "unstable-network",
+] as const;
+
+function validSeasonEffects(value: unknown): value is DuelSeasonEffects {
+  if (typeof value !== "object" || value === null) return false;
+  const ids = (value as DuelSeasonEffects).ids;
+  return (
+    Array.isArray(ids) &&
+    ids.length > 0 &&
+    ids.length <= SEASON_MODIFIER_IDS.length &&
+    new Set(ids).size === ids.length &&
+    ids.every((id) => SEASON_MODIFIER_IDS.includes(id))
+  );
+}
+
+function hasSeasonEffect(
+  effects: DuelSeasonEffects | undefined,
+  id: DuelSeasonModifierId,
+): boolean {
+  return effects?.ids.includes(id) ?? false;
+}
+
+function seasonCostMultiplier(effects: DuelSeasonEffects | undefined): number {
+  return hasSeasonEffect(effects, "energy-crisis") ? 1.5 : 1;
+}
+
+function seasonRateMultiplier(effects: DuelSeasonEffects | undefined): number {
+  return hasSeasonEffect(effects, "overclock-festival") ? 1.15 : 1;
+}
+
+function seasonReliabilityDelta(
+  effects: DuelSeasonEffects | undefined,
+): number {
+  return hasSeasonEffect(effects, "overclock-festival") ? -0.06 : 0;
+}
+
+function seasonLatencySeconds(
+  effects: DuelSeasonEffects | undefined,
+  workloadId: string | undefined,
+): number {
+  if (!hasSeasonEffect(effects, "unstable-network")) return 0;
+  return workloadId === "batch-classification" || workloadId === "long-document"
+    ? 2.2
+    : 0;
+}
+
 /** A locked condition is shared by both lanes and persisted for resume/fairness. */
 export interface DuelJobCondition {
   index: number;
@@ -239,6 +304,8 @@ export interface DuelContestLock {
   maraRuleId?: MaraRuleId;
   /** Championship entries may use the season's locked level before its solo trophy is cleared. */
   championship?: boolean;
+  /** Dynamic championship rules are immutable once a stage starts. */
+  seasonEffects?: DuelSeasonEffects;
 }
 
 export interface DuelAttempt {
@@ -299,6 +366,7 @@ export interface DuelAttempt {
   maraRivalFailures?: readonly MaraFailureEvent[];
   maraPlayerMetrics?: readonly MaraWorkloadMetric[];
   maraRivalMetrics?: readonly MaraWorkloadMetric[];
+  seasonEffects?: DuelSeasonEffects;
 }
 
 export interface DuelResult {
@@ -458,8 +526,16 @@ export function ivoBudgetProjection(
   state: SimulationState,
   level: DuelLevel,
   build: BuildSnapshot,
+  seasonEffects?: DuelSeasonEffects,
 ): IvoBudgetProjection {
-  const rule = ivoBudgetRule(level);
+  const baseRule = ivoBudgetRule(level);
+  const rule = hasSeasonEffect(seasonEffects, "hardware-shortage")
+    ? {
+        ...baseRule,
+        budget: Number((baseRule.budget * 0.7).toFixed(2)),
+        label: `${baseRule.label.replace(`$${baseRule.budget}`, `$${(baseRule.budget * 0.7).toFixed(2)}`)} · shortage`,
+      }
+    : baseRule;
   const loaner = ivoLoanerState(state);
   const eligibility = buildEligibility(loaner, build, { requireOwned: false });
   const spend = ivoBuildCost(build);
@@ -857,6 +933,7 @@ function canonicalMaraAttempt(attempt: DuelAttempt): boolean {
     conditions,
     metrics: attempt.maraPlayerMetrics,
     policy: attempt.maraPolicy,
+    seasonEffects: attempt.seasonEffects,
   });
   const rivalLane = simulateMaraLane({
     rule,
@@ -864,6 +941,7 @@ function canonicalMaraAttempt(attempt: DuelAttempt): boolean {
     metrics: attempt.maraRivalMetrics,
     policy: maraRivalPolicy(attempt.level),
     rival: true,
+    seasonEffects: attempt.seasonEffects,
   });
   const expectedOutcome: DuelOutcome = maraOutcome(playerLane, rivalLane);
   return (
@@ -946,11 +1024,13 @@ function canonicalIvoAttempt(attempt: DuelAttempt): boolean {
     state,
     attempt.level,
     attempt.build,
+    attempt.seasonEffects,
   );
   const rivalProjection = ivoBudgetProjection(
     state,
     attempt.level,
     attempt.rivalBuild,
+    attempt.seasonEffects,
   );
   if (!playerProjection.eligible || !rivalProjection.eligible) return false;
 
@@ -961,6 +1041,7 @@ function canonicalIvoAttempt(attempt: DuelAttempt): boolean {
     quotes,
     prepBonus: 0,
     rival: false,
+    seasonEffects: attempt.seasonEffects,
   });
   const rivalLane = simulateIvoLane({
     state,
@@ -969,6 +1050,7 @@ function canonicalIvoAttempt(attempt: DuelAttempt): boolean {
     quotes,
     prepBonus: 0,
     rival: true,
+    seasonEffects: attempt.seasonEffects,
   });
   if (
     attempt.budget !== playerProjection.rule.budget ||
@@ -1001,7 +1083,14 @@ function validAttempt(value: unknown): value is DuelAttempt {
   if (cached?.fingerprint === fingerprint) return cached.valid;
   const attempt = value as DuelAttempt;
   const safeLevel = levels.includes(attempt.level) ? attempt.level : 1;
-  const ivoRule = ivoBudgetRule(safeLevel);
+  const ivoRule = validBuild(attempt.build)
+    ? ivoBudgetProjection(
+        canonicalIvoState(),
+        safeLevel,
+        attempt.build,
+        attempt.seasonEffects,
+      ).rule
+    : ivoBudgetRule(safeLevel);
   const playerBuildCost = validBuild(attempt.build)
     ? ivoBuildCost(attempt.build)
     : Number.POSITIVE_INFINITY;
@@ -1077,6 +1166,8 @@ function validAttempt(value: unknown): value is DuelAttempt {
     finite(attempt.playerPrepBonus) &&
     attempt.playerPrepBonus >= 0 &&
     attempt.playerPrepBonus <= DUEL_REWARD_CAP &&
+    (attempt.seasonEffects === undefined ||
+      validSeasonEffects(attempt.seasonEffects)) &&
     finite(attempt.quote) &&
     attempt.quote >= 0 &&
     validConditions(attempt.conditions) &&
@@ -1761,6 +1852,7 @@ function simulateLane({
   quote,
   conditions,
   failureDelaySeconds,
+  seasonEffects,
 }: {
   rival: DuelRivalId;
   jobs: number;
@@ -1770,6 +1862,7 @@ function simulateLane({
   quote: number;
   conditions: readonly DuelJobCondition[];
   failureDelaySeconds: number;
+  seasonEffects?: DuelSeasonEffects;
 }): {
   timeline: readonly DuelTimelinePoint[];
   duration: number;
@@ -1791,13 +1884,21 @@ function simulateLane({
   ) {
     const condition = conditions[attempts % conditions.length]!;
     attempts += 1;
-    const success = reliability >= condition.difficulty;
+    const adjustedReliability = Math.min(
+      0.999,
+      Math.max(0, reliability + seasonReliabilityDelta(seasonEffects)),
+    );
+    const success = adjustedReliability >= condition.difficulty;
     const baseDuration =
-      (60 / Math.max(rate, 0.05)) * (1 + condition.difficulty * 0.12);
-    duration += baseDuration + (success ? 0 : failureDelaySeconds);
+      (60 / Math.max(rate * seasonRateMultiplier(seasonEffects), 0.05)) *
+      (1 + condition.difficulty * 0.12);
+    duration +=
+      baseDuration +
+      seasonLatencySeconds(seasonEffects, condition.workloadId) +
+      (success ? 0 : failureDelaySeconds);
     if (success) successes += 1;
     const earned = success ? quote : 0;
-    const attemptCost = cost;
+    const attemptCost = cost * seasonCostMultiplier(seasonEffects);
     gross += earned;
     totalCost += attemptCost;
     timeline.push({
@@ -1828,6 +1929,7 @@ function simulateIvoLane({
   quotes,
   prepBonus,
   rival,
+  seasonEffects,
 }: {
   state: SimulationState;
   build: BuildSnapshot;
@@ -1835,6 +1937,7 @@ function simulateIvoLane({
   quotes: readonly number[];
   prepBonus: number;
   rival: boolean;
+  seasonEffects?: DuelSeasonEffects;
 }): {
   timeline: readonly DuelTimelinePoint[];
   duration: number;
@@ -1874,10 +1977,21 @@ function simulateIvoLane({
     const metrics = benchmark?.metrics;
     const reliability = Math.min(
       0.999,
-      (metrics?.reliability ?? 0) + (rival ? 0 : prepBonus),
+      Math.max(
+        0,
+        (metrics?.reliability ?? 0) +
+          (rival ? 0 : prepBonus) +
+          seasonReliabilityDelta(seasonEffects),
+      ),
     );
-    const rate = Math.max(0.05, metrics?.throughputPerMinute ?? 0.05);
-    const cost = Math.max(0, metrics?.operatingCost ?? 0);
+    const rate = Math.max(
+      0.05,
+      (metrics?.throughputPerMinute ?? 0.05) *
+        seasonRateMultiplier(seasonEffects),
+    );
+    const cost =
+      Math.max(0, metrics?.operatingCost ?? 0) *
+      seasonCostMultiplier(seasonEffects);
     const quote =
       quotes[index] ??
       IVO_MIXED_QUOTES[
@@ -1890,7 +2004,9 @@ function simulateIvoLane({
       !benchmark?.capacityFailure &&
       reliability >= condition.difficulty;
     const baseDuration =
-      (60 / rate) * (1 + condition.difficulty * 0.12) + (success ? 0 : 2.4);
+      (60 / rate) * (1 + condition.difficulty * 0.12) +
+      seasonLatencySeconds(seasonEffects, condition.workloadId) +
+      (success ? 0 : 2.4);
     duration += baseDuration;
     if (success) successes += 1;
     gross += success ? quote : 0;
@@ -1916,8 +2032,17 @@ function simulateIvoLane({
     gross: round(gross),
     totalCost: round(totalCost),
     net: round(gross - totalCost),
-    rate: round(lastBenchmark?.metrics?.throughputPerMinute ?? 0.05),
-    reliability: round(lastBenchmark?.metrics?.reliability ?? 0),
+    rate: round(
+      (lastBenchmark?.metrics?.throughputPerMinute ?? 0.05) *
+        seasonRateMultiplier(seasonEffects),
+    ),
+    reliability: round(
+      Math.max(
+        0,
+        (lastBenchmark?.metrics?.reliability ?? 0) +
+          seasonReliabilityDelta(seasonEffects),
+      ),
+    ),
     bottleneck:
       lastBenchmark?.metrics?.dominantBottleneck ?? "balanced pipeline",
   };
@@ -1935,6 +2060,11 @@ function startMaraDuel(
   const conditions = contest?.conditions ?? maraConditions(level);
   if (contest?.maraPolicy !== undefined && !validMaraPolicy(contest.maraPolicy))
     return { memory, error: "The rematch conditions are unavailable." };
+  if (
+    contest?.seasonEffects !== undefined &&
+    !validSeasonEffects(contest.seasonEffects)
+  )
+    return { memory, error: "The seasonal conditions are unavailable." };
   const policy = normalizeMaraPolicy(contest?.maraPolicy ?? MARA_POLICIES[1]);
   if (
     JSON.stringify(conditions) !== JSON.stringify(maraConditions(level)) ||
@@ -1952,6 +2082,7 @@ function startMaraDuel(
     conditions,
     metrics: playerMetrics,
     policy,
+    seasonEffects: contest?.seasonEffects,
   });
   const rivalLane = simulateMaraLane({
     rule,
@@ -1959,6 +2090,7 @@ function startMaraDuel(
     metrics: rivalMetrics,
     policy: maraRivalPolicy(level),
     rival: true,
+    seasonEffects: contest?.seasonEffects,
   });
   const playerPrimary = playerMetrics[0]!;
   const rivalPrimary = rivalMetrics[0]!;
@@ -2014,6 +2146,7 @@ function startMaraDuel(
     maraRivalFailures: rivalLane.failures,
     maraPlayerMetrics: playerMetrics,
     maraRivalMetrics: rivalMetrics,
+    seasonEffects: contest?.seasonEffects,
   };
   if (!validAttempt(active)) {
     return {
@@ -2032,7 +2165,12 @@ function startIvoDuel(
   selectedBuild: BuildSnapshot,
   contest?: DuelContestLock,
 ): { memory: DuelMemory; error: string | null } {
-  const projection = ivoBudgetProjection(state, level, selectedBuild);
+  const projection = ivoBudgetProjection(
+    state,
+    level,
+    selectedBuild,
+    contest?.seasonEffects,
+  );
   if (!projection.eligible) return { memory, error: projection.reason };
   if (
     contest &&
@@ -2053,7 +2191,12 @@ function startIvoDuel(
   )
     return { memory, error: "The budget conditions are unavailable." };
   const rivalBuild = contest?.rivalBuild ?? ivoRivalBuild(selectedBuild, level);
-  const rivalProjection = ivoBudgetProjection(state, level, rivalBuild);
+  const rivalProjection = ivoBudgetProjection(
+    state,
+    level,
+    rivalBuild,
+    contest?.seasonEffects,
+  );
   if (!rivalProjection.eligible)
     return { memory, error: "Ivo's locked build is unavailable." };
   const playerPrepBonus = 0;
@@ -2064,6 +2207,7 @@ function startIvoDuel(
     quotes,
     prepBonus: playerPrepBonus,
     rival: false,
+    seasonEffects: contest?.seasonEffects,
   });
   const rivalLane = simulateIvoLane({
     state,
@@ -2072,6 +2216,7 @@ function startIvoDuel(
     quotes,
     prepBonus: 0,
     rival: true,
+    seasonEffects: contest?.seasonEffects,
   });
   const active: DuelAttempt = {
     rival: "ivo",
@@ -2080,10 +2225,10 @@ function startIvoDuel(
     workloadId: duelDefinition("ivo").workloadId,
     playerMetric: playerLane.net,
     rivalMetric: rivalLane.net,
-    playerRate: playerLane.rate,
-    rivalRate: rivalLane.rate,
-    playerReliability: playerLane.reliability,
-    rivalReliability: rivalLane.reliability,
+    playerRate: round(playerLane.rate),
+    rivalRate: round(rivalLane.rate),
+    playerReliability: round(playerLane.reliability),
+    rivalReliability: round(rivalLane.reliability),
     playerPrepBonus: round(playerPrepBonus),
     quote: round(quotes[0]!),
     conditions,
@@ -2109,6 +2254,7 @@ function startIvoDuel(
     rivalSpend: rivalProjection.spend,
     rivalBuild,
     quotes,
+    seasonEffects: contest?.seasonEffects,
   };
   if (!validAttempt(active))
     return {
@@ -2152,7 +2298,9 @@ export function startDuel(
       (contest.playerPrepBonus !== undefined &&
         (!finite(contest.playerPrepBonus) ||
           contest.playerPrepBonus < 0 ||
-          contest.playerPrepBonus > DUEL_REWARD_CAP)))
+          contest.playerPrepBonus > DUEL_REWARD_CAP)) ||
+      (contest.seasonEffects !== undefined &&
+        !validSeasonEffects(contest.seasonEffects)))
   )
     return { memory, error: "The rematch conditions are unavailable." };
   if (rival === "ivo")
@@ -2166,7 +2314,7 @@ export function startDuel(
     Math.min(DUEL_REWARD_CAP, memory.rivalryPoints * DUEL_REWARD_PER_CLEAR);
   const playerReliability = Math.min(
     0.999,
-    metrics.reliability + playerPrepBonus,
+    Math.max(0, metrics.reliability + playerPrepBonus),
   );
   const playerLane = simulateLane({
     rival,
@@ -2177,6 +2325,7 @@ export function startDuel(
     quote,
     conditions,
     failureDelaySeconds: definition.failureDelaySeconds[levelIndex]!,
+    seasonEffects: contest?.seasonEffects,
   });
   const rivalRate = definition.rivalRates[levelIndex]!;
   const rivalLane = simulateLane({
@@ -2188,6 +2337,7 @@ export function startDuel(
     quote,
     conditions,
     failureDelaySeconds: definition.failureDelaySeconds[levelIndex]!,
+    seasonEffects: contest?.seasonEffects,
   });
   const playerMetric = rival === "oren" ? playerLane.successes : playerLane.net;
   const rivalMetric = rival === "oren" ? rivalLane.successes : rivalLane.net;
@@ -2198,10 +2348,27 @@ export function startDuel(
     workloadId: definition.workloadId,
     playerMetric: round(playerMetric),
     rivalMetric: round(rivalMetric),
-    playerRate: round(metrics.throughputPerMinute),
-    rivalRate,
-    playerReliability: round(playerReliability),
-    rivalReliability: definition.rivalReliabilities[levelIndex]!,
+    playerRate: round(
+      metrics.throughputPerMinute *
+        seasonRateMultiplier(contest?.seasonEffects),
+    ),
+    playerReliability: round(
+      Math.min(
+        0.999,
+        Math.max(
+          0,
+          playerReliability + seasonReliabilityDelta(contest?.seasonEffects),
+        ),
+      ),
+    ),
+    rivalRate: round(rivalRate * seasonRateMultiplier(contest?.seasonEffects)),
+    rivalReliability: round(
+      Math.max(
+        0,
+        definition.rivalReliabilities[levelIndex]! +
+          seasonReliabilityDelta(contest?.seasonEffects),
+      ),
+    ),
     playerPrepBonus: round(playerPrepBonus),
     quote: round(quote),
     conditions,
@@ -2221,6 +2388,7 @@ export function startDuel(
     startedAt: now,
     finishedAt: null,
     outcome: null,
+    seasonEffects: contest?.seasonEffects,
   };
   // Keep impossible races out of memory and the UI. In particular, Oren's
   // success race must reach twenty successes on both lanes within the bounded
@@ -2722,6 +2890,7 @@ export function duelWhatIf(
       quotes: attempt.quotes,
       maraPolicy,
       maraRuleId: attempt.maraRuleId,
+      seasonEffects: attempt.seasonEffects,
     },
   );
   return { attempt: projected.memory.active, error: projected.error };

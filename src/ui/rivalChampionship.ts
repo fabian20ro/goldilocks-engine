@@ -12,11 +12,14 @@ import {
   type DuelMemory,
   type DuelOutcome,
   type DuelRivalId,
+  type DuelSeasonEffects,
+  type DuelSeasonModifierId,
 } from "./rivalDuels";
 
 export const CHAMPIONSHIP_STORAGE_KEY = "goldilocks-rival-championship-v1";
 export const CHAMPIONSHIP_VERSION = 1 as const;
 export const CHAMPIONSHIP_CONFIG_CHANGES = 2;
+export const CHAMPIONSHIP_INTRO_SEASONS = 5;
 
 export const CHAMPIONSHIP_ORDER: readonly DuelRivalId[] = [
   "oren",
@@ -56,6 +59,7 @@ export interface ChampionshipSeasonRecord {
   reward: string;
   completedAt: number;
   stages: readonly ChampionshipStageResult[];
+  modifierIds?: readonly ChampionshipModifierId[];
 }
 
 export interface ChampionshipMemory {
@@ -71,7 +75,83 @@ export interface ChampionshipMemory {
   /** Permanent collectible set; unlike season history it never ages out. */
   collectedCrests: ChampionshipMedal[];
   bestScore: number;
+  mastery?: ChampionshipMasteryRecord[];
 }
+
+export type ChampionshipModifierId = DuelSeasonModifierId;
+
+export interface ChampionshipModifierDefinition {
+  id: ChampionshipModifierId;
+  name: string;
+  short: string;
+  description: string;
+}
+
+export interface ChampionshipMasteryRecord {
+  id: ChampionshipModifierId;
+  clears: number;
+  bestScore: number;
+  reward: string;
+  lastSeason: number;
+}
+
+export const CHAMPIONSHIP_MODIFIERS: readonly ChampionshipModifierDefinition[] =
+  [
+    {
+      id: "energy-crisis",
+      name: "Energy Crisis",
+      short: "+50% energy cost",
+      description: "Operating cost is 50% higher across every lane.",
+    },
+    {
+      id: "hardware-shortage",
+      name: "Hardware Shortage",
+      short: "−30% Ivo budget",
+      description: "Ivo's temporary budget is reduced by 30%.",
+    },
+    {
+      id: "overclock-festival",
+      name: "Overclock Festival",
+      short: "+15% speed · −6% reliability",
+      description:
+        "Every lane runs 15% faster, with 6 points of reliability risk.",
+    },
+    {
+      id: "ironman",
+      name: "Ironman",
+      short: "1 rig change",
+      description: "The season allows one configuration change.",
+    },
+    {
+      id: "high-stakes",
+      name: "High Stakes",
+      short: "finale ×2 points",
+      description: "The Mara finale awards double points to every contender.",
+    },
+    {
+      id: "unstable-network",
+      name: "Unstable Network",
+      short: "+2.2s mixed latency",
+      description:
+        "Batch and long-document deliveries gain 2.2 seconds of latency.",
+    },
+  ] as const;
+
+const DYNAMIC_ROTATION: readonly ChampionshipModifierId[] = [
+  "energy-crisis",
+  "hardware-shortage",
+  "overclock-festival",
+  "ironman",
+  "high-stakes",
+  "unstable-network",
+] as const;
+
+const DYNAMIC_COMBINATIONS: readonly (readonly ChampionshipModifierId[])[] = [
+  ["energy-crisis", "overclock-festival"],
+  ["hardware-shortage", "unstable-network"],
+  ["ironman", "high-stakes"],
+  ["energy-crisis", "unstable-network"],
+] as const;
 
 const MEDAL_ORDER = CHAMPIONSHIP_MEDALS;
 
@@ -109,6 +189,53 @@ function validMedal(value: unknown): value is ChampionshipMedal {
   return MEDAL_ORDER.includes(value as ChampionshipMedal);
 }
 
+function validModifier(value: unknown): value is ChampionshipModifierId {
+  return CHAMPIONSHIP_MODIFIERS.some((modifier) => modifier.id === value);
+}
+
+function validModifierIds(value: unknown): value is ChampionshipModifierId[] {
+  return (
+    Array.isArray(value) &&
+    value.length <= DYNAMIC_COMBINATIONS[0]!.length &&
+    new Set(value).size === value.length &&
+    value.every(validModifier)
+  );
+}
+
+/**
+ * Pre-dynamic saves stored the original 3/1/0 stage score. Keep accepting
+ * that value so an ongoing season can be resumed after High Stakes appears;
+ * newly settled stages always write the current seasonal score.
+ */
+function championshipLegacyStageScore(outcome: DuelOutcome): number {
+  return championshipScoreForOutcome(outcome);
+}
+
+function validMastery(value: unknown): value is ChampionshipMasteryRecord[] {
+  return (
+    Array.isArray(value) &&
+    value.length <= CHAMPIONSHIP_MODIFIERS.length &&
+    new Set(value.map((item) => (item as ChampionshipMasteryRecord)?.id))
+      .size === value.length &&
+    value.every((item) => {
+      if (typeof item !== "object" || item === null) return false;
+      const record = item as ChampionshipMasteryRecord;
+      return (
+        validModifier(record.id) &&
+        Number.isInteger(record.clears) &&
+        record.clears >= 0 &&
+        finite(record.bestScore) &&
+        record.bestScore >= 0 &&
+        record.bestScore <= 15 &&
+        typeof record.reward === "string" &&
+        record.reward.length > 0 &&
+        Number.isInteger(record.lastSeason) &&
+        record.lastSeason >= 1
+      );
+    })
+  );
+}
+
 function validStageResult(value: unknown): value is ChampionshipStageResult {
   if (typeof value !== "object" || value === null) return false;
   const result = value as ChampionshipStageResult;
@@ -124,8 +251,10 @@ function validStageResult(value: unknown): value is ChampionshipStageResult {
     validOutcome(result.outcome) &&
     finite(result.points) &&
     result.points >= 0 &&
-    result.points <= 3 &&
-    result.points === championshipScoreForOutcome(result.outcome) &&
+    result.points <= 6 &&
+    (result.points ===
+      championshipScoreForStage(result.season, result.stage, result.outcome) ||
+      result.points === championshipLegacyStageScore(result.outcome)) &&
     finite(result.margin) &&
     typeof result.buildId === "string" &&
     result.buildId.length > 0 &&
@@ -145,7 +274,7 @@ function validSeasonRecord(value: unknown): value is ChampionshipSeasonRecord {
     record.season >= 1 &&
     finite(record.score) &&
     record.score >= 0 &&
-    record.score <= 12 &&
+    record.score <= 15 &&
     (record.medal === null || validMedal(record.medal)) &&
     typeof record.reward === "string" &&
     record.reward.length > 0 &&
@@ -160,11 +289,20 @@ function validSeasonRecord(value: unknown): value is ChampionshipSeasonRecord {
         stage.stage === index,
     ) &&
     record.medal === championshipMedalForScore(record.score) &&
-    record.score ===
+    (record.modifierIds === undefined ||
+      validModifierIds(record.modifierIds)) &&
+    (record.score ===
       record.stages.reduce(
-        (total, stage) => total + championshipScoreForOutcome(stage.outcome),
+        (total, stage) =>
+          total +
+          championshipScoreForStage(record.season, stage.stage, stage.outcome),
         0,
-      )
+      ) ||
+      record.score ===
+        record.stages.reduce(
+          (total, stage) => total + championshipLegacyStageScore(stage.outcome),
+          0,
+        ))
   );
 }
 
@@ -243,6 +381,7 @@ function validMemory(value: unknown): value is ChampionshipMemory {
     Array.isArray(memory.seasons) &&
     memory.seasons.length <= 100 &&
     memory.seasons.every(validSeasonRecord) &&
+    (memory.mastery === undefined || validMastery(memory.mastery)) &&
     validCompletedArchive(memory) &&
     (memory.collectedCrests === undefined ||
       (Array.isArray(memory.collectedCrests) &&
@@ -252,7 +391,7 @@ function validMemory(value: unknown): value is ChampionshipMemory {
         memory.collectedCrests.every(validMedal))) &&
     finite(memory.bestScore) &&
     memory.bestScore >= 0 &&
-    memory.bestScore <= 12
+    memory.bestScore <= 15
   );
 }
 
@@ -269,6 +408,7 @@ export function createInitialChampionshipMemory(): ChampionshipMemory {
     seasons: [],
     collectedCrests: [],
     bestScore: 0,
+    mastery: [],
   };
 }
 
@@ -326,6 +466,7 @@ function normalizeChampionshipMemory(
         .filter((medal): medal is ChampionshipMedal => medal !== null),
     ]),
   ];
+  const mastery = Array.isArray(memory.mastery) ? [...memory.mastery] : [];
   return {
     ...memory,
     status,
@@ -336,6 +477,7 @@ function normalizeChampionshipMemory(
       activeStage === null ? null : memory.activeBuildSignature,
     seasons,
     collectedCrests,
+    mastery,
     bestScore: Math.max(
       memory.bestScore,
       ...seasons.map((record) => record.score),
@@ -344,8 +486,41 @@ function normalizeChampionshipMemory(
   };
 }
 
-export function championshipStageLevel(season: number): DuelLevel {
-  return Math.max(1, Math.min(5, Math.floor(season))) as DuelLevel;
+export function championshipModifierDefinition(
+  id: ChampionshipModifierId,
+): ChampionshipModifierDefinition {
+  return CHAMPIONSHIP_MODIFIERS.find((modifier) => modifier.id === id)!;
+}
+
+export function championshipModifierIds(
+  season: number,
+): readonly ChampionshipModifierId[] {
+  const safeSeason = Math.max(1, Math.floor(season));
+  if (safeSeason <= CHAMPIONSHIP_INTRO_SEASONS) return [];
+  const offset = safeSeason - CHAMPIONSHIP_INTRO_SEASONS - 1;
+  if (offset < DYNAMIC_ROTATION.length) return [DYNAMIC_ROTATION[offset]!];
+  return DYNAMIC_COMBINATIONS[
+    (offset - DYNAMIC_ROTATION.length) % DYNAMIC_COMBINATIONS.length
+  ]!;
+}
+
+export function championshipSeasonEffects(
+  season: number,
+): DuelSeasonEffects | undefined {
+  const ids = championshipModifierIds(season);
+  return ids.length > 0 ? { ids } : undefined;
+}
+
+export function championshipSeasonModifierDefinitions(
+  season: number,
+): readonly ChampionshipModifierDefinition[] {
+  return championshipModifierIds(season).map(championshipModifierDefinition);
+}
+
+export function championshipConfigChangeLimit(season: number): number {
+  return championshipModifierIds(season).includes("ironman")
+    ? 1
+    : CHAMPIONSHIP_CONFIG_CHANGES;
 }
 
 export function championshipSeasonLabel(season: number): string {
@@ -356,9 +531,57 @@ export function championshipSeasonLabel(season: number): string {
     "Mixed pressure",
     "Final bracket",
   ];
-  return labels[
-    Math.min(labels.length - 1, Math.max(0, Math.floor(season) - 1))
-  ]!;
+  const safeSeason = Math.max(1, Math.floor(season));
+  if (safeSeason <= labels.length) return labels[safeSeason - 1]!;
+  return championshipModifierIds(safeSeason)
+    .map((id) => championshipModifierDefinition(id).name)
+    .join(" + ");
+}
+
+export interface ChampionshipCalendarEntry {
+  season: number;
+  label: string;
+  modifierIds: readonly ChampionshipModifierId[];
+  modifiers: readonly ChampionshipModifierDefinition[];
+  changes: number;
+}
+
+export function championshipSeasonCalendar(
+  season: number,
+  count = 4,
+): readonly ChampionshipCalendarEntry[] {
+  const safeCount = Math.max(1, Math.min(4, Math.floor(count)));
+  return Array.from({ length: safeCount }, (_, index) => {
+    const nextSeason = Math.max(1, Math.floor(season)) + index;
+    const modifierIds = championshipModifierIds(nextSeason);
+    return {
+      season: nextSeason,
+      label: championshipSeasonLabel(nextSeason),
+      modifierIds,
+      modifiers: modifierIds.map(championshipModifierDefinition),
+      changes: championshipConfigChangeLimit(nextSeason),
+    };
+  });
+}
+
+export function championshipMasteryReward(id: ChampionshipModifierId): string {
+  return `${championshipModifierDefinition(id).name} badge · permanent mastery`;
+}
+
+export function championshipScoreForStage(
+  season: number,
+  stage: number,
+  outcome: DuelOutcome,
+): number {
+  const base = championshipScoreForOutcome(outcome);
+  return championshipModifierIds(season).includes("high-stakes") &&
+    stage === CHAMPIONSHIP_ORDER.length - 1
+    ? base * 2
+    : base;
+}
+
+export function championshipStageLevel(season: number): DuelLevel {
+  return Math.max(1, Math.min(5, Math.floor(season))) as DuelLevel;
 }
 
 export function championshipPressureLabel(season: number): string {
@@ -380,6 +603,19 @@ function championshipRivalScoreForOutcome(outcome: DuelOutcome): number {
   return outcome === "won" ? 0 : outcome === "tied" ? 1 : 3;
 }
 
+function championshipRivalScoreForStage(
+  season: number,
+  stage: number,
+  outcome: DuelOutcome,
+): number {
+  const multiplier =
+    championshipModifierIds(season).includes("high-stakes") &&
+    stage === CHAMPIONSHIP_ORDER.length - 1
+      ? 2
+      : 1;
+  return championshipRivalScoreForOutcome(outcome) * multiplier;
+}
+
 export function championshipMedalForScore(
   score: number,
 ): ChampionshipMedal | null {
@@ -399,9 +635,17 @@ export function championshipRivalStagePoints(
   const safeSeason = Math.max(1, Math.floor(season));
   const safeStage = Math.max(0, Math.floor(stage));
   const rivalOffset = CHAMPIONSHIP_ORDER.indexOf(rival);
-  if ((safeSeason - 1) % CHAMPIONSHIP_ORDER.length === rivalOffset) return 3;
+  const multiplier =
+    championshipModifierIds(safeSeason).includes("high-stakes") &&
+    safeStage === CHAMPIONSHIP_ORDER.length - 1
+      ? 2
+      : 1;
+  if ((safeSeason - 1) % CHAMPIONSHIP_ORDER.length === rivalOffset)
+    return 3 * multiplier;
   const form = RIVAL_FORM[rival];
-  return form[(safeSeason - 1 + safeStage + rivalOffset) % form.length]!;
+  return (
+    form[(safeSeason - 1 + safeStage + rivalOffset) % form.length]! * multiplier
+  );
 }
 
 export function championshipRewardForMedal(medal: ChampionshipMedal): string {
@@ -431,11 +675,12 @@ export function championshipCanChangeBuild(
   const previous = memory.stageResults.at(-1)?.buildSignature;
   const changing = previous !== undefined && previous !== buildSignature;
   const cost = changing ? 1 : 0;
-  if (memory.configChangesUsed + cost > CHAMPIONSHIP_CONFIG_CHANGES) {
+  const changeLimit = championshipConfigChangeLimit(memory.season);
+  if (memory.configChangesUsed + cost > changeLimit) {
     return {
       allowed: false,
       cost,
-      reason: "No configuration changes left this season.",
+      reason: `No configuration changes left this season (${changeLimit}).`,
     };
   }
   return {
@@ -494,11 +739,21 @@ export function recordChampionshipStage(
   const stageResult: ChampionshipStageResult = {
     ...result,
     season: memory.season,
+    points: championshipScoreForStage(
+      memory.season,
+      result.stage,
+      result.outcome,
+    ),
   };
   const stageResults = [...memory.stageResults, stageResult].sort(
     (left, right) => left.stage - right.stage,
   );
-  const score = stageResults.reduce((total, item) => total + item.points, 0);
+  const score = stageResults.reduce(
+    (total, item) =>
+      total +
+      championshipScoreForStage(memory.season, item.stage, item.outcome),
+    0,
+  );
   if (stageResults.length < CHAMPIONSHIP_ORDER.length) {
     return {
       ...memory,
@@ -519,10 +774,26 @@ export function recordChampionshipStage(
       : "No medal · review the replay archive",
     completedAt: stageResult.finishedAt,
     stages: stageResults,
+    modifierIds: championshipModifierIds(memory.season),
   };
   const collectedCrests = medal
     ? [...new Set([...(memory.collectedCrests ?? []), medal])]
     : (memory.collectedCrests ?? []);
+  const activeModifiers = championshipModifierIds(memory.season);
+  const mastery = [...(memory.mastery ?? [])];
+  for (const id of activeModifiers) {
+    const previous = mastery.find((record) => record.id === id);
+    const next = {
+      id,
+      clears: (previous?.clears ?? 0) + 1,
+      bestScore: Math.max(previous?.bestScore ?? 0, score),
+      reward: championshipMasteryReward(id),
+      lastSeason: memory.season,
+    };
+    const index = mastery.findIndex((record) => record.id === id);
+    if (index >= 0) mastery[index] = next;
+    else mastery.push(next);
+  }
   return {
     ...memory,
     status: "complete",
@@ -531,6 +802,7 @@ export function recordChampionshipStage(
     activeBuildId: null,
     activeBuildSignature: null,
     collectedCrests,
+    mastery,
     seasons: [
       ...memory.seasons.filter((item) => item.season !== record.season),
       record,
@@ -573,12 +845,18 @@ export function championshipStandings(
     mara: 0,
   };
   for (const result of memory.stageResults) {
-    points.player = (points.player ?? 0) + result.points;
+    points.player =
+      (points.player ?? 0) +
+      championshipScoreForStage(memory.season, result.stage, result.outcome);
     for (const rival of CHAMPIONSHIP_ORDER) {
       points[rival] =
         (points[rival] ?? 0) +
         (rival === result.rival
-          ? championshipRivalScoreForOutcome(result.outcome)
+          ? championshipRivalScoreForStage(
+              memory.season,
+              result.stage,
+              result.outcome,
+            )
           : championshipRivalStagePoints(memory.season, result.stage, rival));
     }
   }
@@ -746,10 +1024,12 @@ function settledForecastStage(
 function forecastStage(
   state: SimulationState,
   duelMemory: DuelMemory,
+  season: number,
   stage: number,
   level: DuelLevel,
   buildId: string,
   build: BuildSnapshot,
+  seasonEffects?: DuelSeasonEffects,
 ): ChampionshipForecastStage {
   const rival = CHAMPIONSHIP_ORDER[stage]!;
   const started = startDuel(
@@ -759,7 +1039,7 @@ function forecastStage(
     level,
     0,
     build,
-    { championship: true },
+    { championship: true, seasonEffects },
   );
   if (started.error || !started.memory.active) {
     return {
@@ -814,7 +1094,7 @@ function forecastStage(
     changedBuild: false,
     changeCost: 0,
     outcome: attempt.outcome,
-    points: championshipScoreForOutcome(attempt.outcome),
+    points: championshipScoreForStage(season, stage, attempt.outcome),
     margin: duelMargin(attempt),
     playerMetric: attempt.playerMetric,
     rivalMetric: attempt.rivalMetric,
@@ -833,6 +1113,7 @@ export function championshipForecastPlan(
   const stages: ChampionshipForecastStage[] = [];
   const projectedResults: ChampionshipStageResult[] = [...memory.stageResults];
   let changesUsed = memory.configChangesUsed;
+  const changeLimit = championshipConfigChangeLimit(memory.season);
   let previousSignature = memory.stageResults.at(-1)?.buildSignature;
   let feasible = memory.activeStage === null;
   let error =
@@ -874,9 +1155,15 @@ export function championshipForecastPlan(
     const changedBuild =
       previousSignature !== undefined && previousSignature !== signature;
     const changeCost = changedBuild ? 1 : 0;
-    if (changesUsed + changeCost > CHAMPIONSHIP_CONFIG_CHANGES) {
+    if (changesUsed + changeCost > changeLimit) {
       feasible = false;
-      error ??= "This plan needs more than two configuration changes.";
+      const changeLimitLabel =
+        changeLimit === 1
+          ? "one"
+          : changeLimit === 2
+            ? "two"
+            : `${changeLimit}`;
+      error ??= `This plan needs more than ${changeLimitLabel} configuration change${changeLimit === 1 ? "" : "s"}.`;
       stages.push({
         stage,
         rival: CHAMPIONSHIP_ORDER[stage]!,
@@ -892,7 +1179,7 @@ export function championshipForecastPlan(
         margin: null,
         playerMetric: null,
         rivalMetric: null,
-        error: "Two rig changes are already spent.",
+        error: `Only ${changeLimit} rig change${changeLimit === 1 ? " is" : "s are"} available.`,
         attempt: null,
       });
       continue;
@@ -900,10 +1187,12 @@ export function championshipForecastPlan(
     const projected = forecastStage(
       state,
       duelMemory,
+      memory.season,
       stage,
       championshipStageLevel(memory.season),
       buildId,
       build,
+      championshipSeasonEffects(memory.season),
     );
     projected.changedBuild = changedBuild;
     projected.changeCost = changeCost;
@@ -974,7 +1263,7 @@ function projectedResultForOutcome(
     rival: CHAMPIONSHIP_ORDER[stage]!,
     level: championshipStageLevel(memory.season),
     outcome,
-    points: championshipScoreForOutcome(outcome),
+    points: championshipScoreForStage(memory.season, stage, outcome),
     margin: 0,
     buildId: "odds",
     buildSignature: `odds-${stage}`,
@@ -983,9 +1272,14 @@ function projectedResultForOutcome(
   };
 }
 
-function sequencePoints(sequence: readonly DuelOutcome[]): number {
+function sequencePoints(
+  sequence: readonly DuelOutcome[],
+  season = 1,
+  startStage = 0,
+): number {
   return sequence.reduce(
-    (total, outcome) => total + championshipScoreForOutcome(outcome),
+    (total, outcome, index) =>
+      total + championshipScoreForStage(season, startStage + index, outcome),
     0,
   );
 }
@@ -993,9 +1287,11 @@ function sequencePoints(sequence: readonly DuelOutcome[]): number {
 function betterSequence(
   left: readonly DuelOutcome[],
   right: readonly DuelOutcome[],
+  season = 1,
+  startStage = 0,
 ): boolean {
-  const leftPoints = sequencePoints(left);
-  const rightPoints = sequencePoints(right);
+  const leftPoints = sequencePoints(left, season, startStage);
+  const rightPoints = sequencePoints(right, season, startStage);
   if (leftPoints !== rightPoints) return leftPoints < rightPoints;
   const leftWins = left.filter((outcome) => outcome === "won").length;
   const rightWins = right.filter((outcome) => outcome === "won").length;
@@ -1033,11 +1329,25 @@ export function championshipOdds(memory: ChampionshipMemory): ChampionshipOdds {
     const outright = standings.every(
       (standing) => standing.id === "player" || standing.points < player.points,
     );
-    if (sharedFirst === null || betterSequence(sequence, sharedFirst))
+    if (
+      sharedFirst === null ||
+      betterSequence(
+        sequence,
+        sharedFirst,
+        memory.season,
+        memory.stageResults.length,
+      )
+    )
       sharedFirst = sequence;
     if (
       outright &&
-      (outrightFirst === null || betterSequence(sequence, outrightFirst))
+      (outrightFirst === null ||
+        betterSequence(
+          sequence,
+          outrightFirst,
+          memory.season,
+          memory.stageResults.length,
+        ))
     )
       outrightFirst = sequence;
   }
@@ -1051,10 +1361,15 @@ export function championshipOdds(memory: ChampionshipMemory): ChampionshipOdds {
     sharedFirst,
     outrightFirst,
     sharedPoints: sharedFirst
-      ? sequencePoints(sharedFirst) + (currentPlayer?.points ?? 0)
+      ? sequencePoints(sharedFirst, memory.season, memory.stageResults.length) +
+        (currentPlayer?.points ?? 0)
       : null,
     outrightPoints: outrightFirst
-      ? sequencePoints(outrightFirst) + (currentPlayer?.points ?? 0)
+      ? sequencePoints(
+          outrightFirst,
+          memory.season,
+          memory.stageResults.length,
+        ) + (currentPlayer?.points ?? 0)
       : null,
   };
 }
@@ -1088,20 +1403,23 @@ export function championshipDebrief(
     const usedBefore = memory.stageResults
       .slice(0, result.stage)
       .filter((item) => item.changedBuild).length;
+    const changeLimit = championshipConfigChangeLimit(memory.season);
     for (const candidate of candidates) {
       const signature = buildSignatureForPlanner(candidate.build);
       const changeCost =
         previousSignature !== undefined && previousSignature !== signature
           ? 1
           : 0;
-      if (usedBefore + changeCost > CHAMPIONSHIP_CONFIG_CHANGES) continue;
+      if (usedBefore + changeCost > changeLimit) continue;
       const forecast = forecastStage(
         state,
         duelMemory,
+        memory.season,
         result.stage,
         result.level,
         candidate.id,
         candidate.build,
+        championshipSeasonEffects(memory.season),
       );
       if (!forecast.eligible || forecast.outcome === null) continue;
       const gain = forecast.points - result.points;

@@ -4748,3 +4748,36 @@ false`, and hit-tests the 44px Info target; screenshots live under
   versioned local record and fail closed to current-build plans. Planner rows
   render lazily inside the existing Championship disclosure, retain the fixed
   mobile deck, and expose 44px controls at 320/393px and 200% text.
+
+## D-200 — Dynamic Championship Seasons are deterministic, player-paced, and isolated
+
+- **Progression boundary:** Seasons 1–5 keep the readable level ladder. Season
+  6 onward rotates six named rules in a fixed order, then uses deterministic
+  two-rule combinations. The season number is the only clock, so players can
+  enter the next season whenever they choose and old saves remain valid.
+- **Modifier boundary:** Energy Crisis raises both lanes' operating cost by 50%.
+  Hardware Shortage reduces Ivo's temporary budget by 30%. Overclock Festival
+  raises lane speed by 15% and reliability risk by 6 points. Ironman permits one
+  rig change. High Stakes doubles the final Mara-stage points for every table
+  entry. Unstable Network adds 2.2 seconds to batch and long-document delivery.
+  Combined seasons apply each listed effect once.
+- **Engine boundary:** Effects are stored on the immutable active duel attempt
+  and passed through `startDuel`, `finishDuel`, replay, What If, and planner
+  forecasts. The real race and read-only forecast therefore share costs,
+  timelines, eligibility, and outcomes. Effects never mutate campaign money,
+  queue, automation, relationships, or solo rival progression.
+- **Mastery boundary:** Completing a dynamic season records one permanent rule
+  mastery entry with clears, best score, last season, and a visible badge
+  reward. Season history remains bounded while mastery and collected crests do
+  not age out. High Stakes permits a truthful 15-point perfect score.
+- **Persistence boundary:** Legacy season records may still contain the old
+  3/1/0 stage points, including a normal 3-point Mara finale. Loader validation
+  accepts those records so an ongoing or completed high season resumes instead
+  of resetting; newly settled stages use the active modifier score. Legacy
+  Ironman memories that already used two changes remain loadable and expose a
+  zero remaining budget without granting a third change.
+- **Disclosure boundary:** The board shows the current rule plus the next three
+  future seasons in a compact calendar, and per-rule mastery inside the
+  existing Rival Championship disclosure. All controls retain 44px targets at
+  320/393px and 200% text. Escape and a visible 44px Close button both close
+  the fixed Strategy Planner overlay before a stage is started.
