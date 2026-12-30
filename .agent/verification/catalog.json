@@ -2657,6 +2657,17 @@
         ".agent/verification/round-267.md"
       ],
       "note": "Dynamic High Stakes debrief still subtracts every missed stage from a hard-coded 3-point cap, underreporting a lost or tied Mara finale by the doubled seasonal points."
+    },
+    {
+      "id": "V-269-001",
+      "match": { "exact": ["V-269-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/verifier-round-269-ux.spec.ts",
+        ".agent/verification/round-269.md"
+      ],
+      "note": "The Quick Start and contextual Info overlays declare aria-modal but allow Tab focus to escape into the fixed navigation and background controls."
     }
   ],
   "supersededProbes": [
