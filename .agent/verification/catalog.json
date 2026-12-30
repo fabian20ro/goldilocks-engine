@@ -2720,6 +2720,38 @@
         ".agent/verification/round-270.md"
       ],
       "note": "The cash-floor settlement boundary renders $0.025 configured actual costs instead of the expected $0.010 after the three starter modules are removed."
+    },
+    {
+      "id": "V-271-001",
+      "match": { "exact": ["V-271-001"] },
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-272.md",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/App.tsx",
+        "src/ui/dialogFocus.ts",
+        "tests/e2e/verifier-round-271-ux.spec.ts",
+        "tests/e2e/ux-modal-contract.spec.ts",
+        ".agent/verification/round-271.md",
+        ".agent/verification/round-272.md"
+      ],
+      "note": "The Build module drawer claimed modal semantics without trapping keyboard focus, closing on Escape, or restoring its opener."
+    },
+    {
+      "id": "V-271-002",
+      "match": { "exact": ["V-271-002"] },
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-272.md",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/App.tsx",
+        "src/ui/dialogFocus.ts",
+        "tests/e2e/verifier-round-271-ux.spec.ts",
+        "tests/e2e/ux-modal-contract.spec.ts",
+        ".agent/verification/round-271.md",
+        ".agent/verification/round-272.md"
+      ],
+      "note": "The Personal records modal leaked keyboard focus into the app shell despite aria-modal semantics."
     }
   ],
   "supersededProbes": [
