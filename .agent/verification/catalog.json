@@ -2668,6 +2668,58 @@
         ".agent/verification/round-269.md"
       ],
       "note": "The Quick Start and contextual Info overlays declare aria-modal but allow Tab focus to escape into the fixed navigation and background controls."
+    },
+    {
+      "id": "V-270-001",
+      "match": { "exact": ["V-270-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/dialogFocus.ts",
+        "src/ui/commandDeck.tsx",
+        "tests/e2e/command-deck.spec.ts",
+        "tests/e2e/verifier-round-270-ux.spec.ts",
+        ".agent/verification/round-270.md"
+      ],
+      "note": "The shared dialog focus hook is applied to non-modal Details surfaces, and stage Details replacement followed by Escape does not restore the originating stage control."
+    },
+    {
+      "id": "V-270-002",
+      "match": { "exact": ["V-270-002"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/dialogFocus.ts",
+        "src/ui/commandDeck.tsx",
+        "tests/e2e/first-session.spec.ts",
+        ".agent/verification/round-270.md"
+      ],
+      "note": "The explicit module Place handoff no longer exposes the pending-placement tray, so Escape/Cancel recovery cannot be exercised."
+    },
+    {
+      "id": "V-270-003",
+      "match": { "exact": ["V-270-003"] },
+      "status": "active",
+      "requirementId": "M7A-NAV-002",
+      "regressionEvidence": [
+        "src/ui/dialogFocus.ts",
+        "src/ui/App.tsx",
+        "tests/e2e/navigation-affordance.spec.ts",
+        ".agent/verification/round-270.md"
+      ],
+      "note": "The new Quick Start modal focus boundary blocks the retained 320px navigation reveal flow while the startup tutorial remains open."
+    },
+    {
+      "id": "V-270-004",
+      "match": { "exact": ["V-270-004"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/phase-4-currency.spec.ts",
+        "tests/e2e/verifier-round-069.spec.ts",
+        ".agent/verification/round-270.md"
+      ],
+      "note": "The cash-floor settlement boundary renders $0.025 configured actual costs instead of the expected $0.010 after the three starter modules are removed."
     }
   ],
   "supersededProbes": [
