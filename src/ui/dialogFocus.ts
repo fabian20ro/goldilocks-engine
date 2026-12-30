@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, type RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type RefObject,
+} from "react";
 
 const dialogFocusableSelector = [
   "button:not([disabled])",
@@ -128,4 +134,65 @@ export function useDialogFocusScope({
       restoreFocus();
     };
   }, [active, restoreFocus, rootRef]);
+}
+
+/**
+ * Details are inline disclosures, not dialogs. Keep their Escape affordance
+ * and opener return without moving focus or trapping the document while a
+ * player compares adjacent details.
+ */
+export function useDetailsFocusReturn({
+  rootRef,
+  active = true,
+  title,
+  onClose,
+  returnFocus,
+}: {
+  rootRef: RefObject<HTMLElement | null>;
+  active?: boolean;
+  title: string;
+  onClose: () => void;
+  returnFocus?: RefObject<HTMLElement | null>;
+}) {
+  const originRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  const returnFocusRef = useRef(returnFocus);
+  onCloseRef.current = onClose;
+  returnFocusRef.current = returnFocus;
+
+  useLayoutEffect(() => {
+    if (!active) return;
+    if (document.activeElement instanceof HTMLElement)
+      originRef.current = document.activeElement;
+  }, [active, title]);
+
+  const restoreFocus = useCallback(() => {
+    const target = returnFocusRef.current?.current ?? originRef.current;
+    if (!target || !target.isConnected || target.hasAttribute("disabled"))
+      return;
+    requestAnimationFrame(() => {
+      if (target.isConnected && !target.hasAttribute("disabled"))
+        target.focus();
+    });
+  }, []);
+
+  const closeAndRestore = useCallback(() => {
+    onCloseRef.current();
+    restoreFocus();
+  }, [restoreFocus]);
+
+  useEffect(() => {
+    if (!active) return;
+    const root = rootRef.current;
+    if (!root) return;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      closeAndRestore();
+    };
+    document.addEventListener("keydown", escape);
+    return () => document.removeEventListener("keydown", escape);
+  }, [active, closeAndRestore, rootRef]);
+
+  return closeAndRestore;
 }

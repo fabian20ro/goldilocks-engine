@@ -600,3 +600,88 @@ scoped escalation in this environment.
   independent verifier per Round-270 handoff; focused suites and Pages ran.
 - `./scripts/verify --profile=commercial` — not run; this candidate does not
   publish.
+
+## Candidate handoff — Round 271
+
+### Implemented behavior summary
+
+- Bound the shared focus trap to explicit modal ownership. `OverlayBoundary` is
+  now semantic-neutral; each real modal declares `role="dialog"` and
+  `aria-modal="true"` at its owning boundary.
+- Added a non-modal Details focus-return path: Escape and Close restore the
+  opener, while inline stage/module/route details keep native Tab behavior and
+  do not steal focus on mount. Replacing one detail with another preserves the
+  newly selected control as the restore target.
+- Quick Start uses the modal focus scope only for an explicit Help reopen.
+  Initial first-session guidance remains a non-blocking visual disclosure, so
+  320px navigation activation stays reachable.
+- Marked Screen Info, Jobs comparison, Career specialization, three-night
+  strategy, and Automation Profiles as owned modals with explicit semantics.
+
+### Plan requirements covered
+
+- Plan §20.5 item-details accessibility and keyboard equivalence.
+- D-013 explicit placement handoff and D-015 Escape/Cancel focus restoration.
+- D-041 narrow navigation visibility/reveal contract.
+- D-202 true-modal isolation, Escape, opener restore, and truthful semantics.
+- Existing settlement/cash-floor accounting remains unchanged and is covered by
+  the retained exact-mills browser checks.
+
+### Verifier findings resolved
+
+- `V-270-001` — inline stage Details no longer traps focus; replacement + Escape
+  restores the selected stage control.
+- `V-270-002` — explicit module placement again enters pending placement and
+  Escape/Cancel returns to the detail origin.
+- `V-270-003` — initial Quick Start guidance no longer blocks narrow navigation;
+  explicit Help remains a true modal.
+- `V-270-004` — module removal handoffs and settlement accounting again produce
+  the expected configured/paid/unpaid partition.
+
+### Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run build
+npm run typecheck
+npm run lint -- --no-warn-ignored
+npx prettier --check src/ui/App.tsx src/ui/commandDeck.tsx src/ui/dialogFocus.ts .agent/HANDOFF.md
+npx vitest run --coverage=false src/ui/commandDeck.test.tsx src/ui/careerView.test.tsx src/ui/uxGuardrails.test.ts
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/command-deck.spec.ts tests/e2e/first-session.spec.ts tests/e2e/navigation-affordance.spec.ts tests/e2e/phase-4-currency.spec.ts tests/e2e/verifier-round-069.spec.ts --grep "stage details replace|clears pending placement|320px overflow is announced|settlement cash floor|mill settlement equation" --workers=1 --reporter=line
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/verifier-round-270-ux.spec.ts tests/e2e/verifier-round-269-ux.spec.ts tests/e2e/ux-foundation.spec.ts tests/e2e/navigation-affordance.spec.ts --workers=1 --reporter=line
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e:pages
+git diff --check
+```
+
+The focused failed-flow run passed 6/6; retained UX/modal/navigation passed
+20/20; Pages-prefixed UX/offline suite passed 10/10; focused Vitest passed
+17/17; build, typecheck, lint, and formatting passed. Browser dependencies use
+the ignored repository-local `.cache/ms-playwright` path.
+
+### Important architectural decisions
+
+- `useDialogFocusScope` is reserved for an explicitly modal surface. The shared
+  `useDetailsFocusReturn` hook handles only inline disclosure Escape/restore and
+  never installs a Tab trap or autofocus.
+- Modal semantics live at the owning boundary rather than being inferred by a
+  generic wrapper. This prevents a contextual overlay from accidentally
+  claiming background inertness.
+- No simulation command, economy formula, persistence record, or placement
+  state shape changed.
+
+### Known limitations and risks
+
+- Full WebKit/native assistive-technology/device coverage remains outside this
+  candidate.
+- The canonical `./scripts/verify` gate was intentionally deferred to the
+  independent verifier per the Round-271 assignment; focused gates and the
+  Pages suite were run.
+
+### Checks not run, with reasons
+
+- `./scripts/verify` — deferred to the independent verifier; no publication is
+  requested for this candidate.
+- Commercial/release publication checks — out of scope for this implementer
+  round.

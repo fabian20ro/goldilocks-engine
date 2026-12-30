@@ -1029,10 +1029,12 @@ function TimeSpeedControl({
 function QuickStart({
   onDismiss,
   open,
+  modal = false,
   returnFocus,
 }: {
   onDismiss: () => void;
   open: boolean;
+  modal?: boolean;
   returnFocus?: RefObject<HTMLElement | null>;
 }) {
   const [step, setStep] = useState(0);
@@ -1041,7 +1043,7 @@ function QuickStart({
   const quickStartRef = useRef<HTMLElement>(null);
   useDialogFocusScope({
     rootRef: quickStartRef,
-    active: open,
+    active: open && modal,
     onClose: onDismiss,
     returnFocus,
     initialFocus: dismissRef,
@@ -1051,8 +1053,8 @@ function QuickStart({
     <section
       ref={quickStartRef}
       className="quick-start"
-      role={open ? "dialog" : undefined}
-      aria-modal={open ? "true" : undefined}
+      role={open && modal ? "dialog" : undefined}
+      aria-modal={open && modal ? "true" : undefined}
       aria-hidden={open ? undefined : true}
       aria-labelledby="quick-start-title"
       data-testid="quick-start"
@@ -1551,6 +1553,7 @@ function ScreenInfo({
         glyph={screenInfoGlyphs[tab]}
         onClose={onClose}
         autoFocusClose
+        modal
       >
         <p className="screen-info-lede">{screenInfoIntro[tab]}</p>
         <dl className="screen-info-facts">
@@ -7136,11 +7139,17 @@ export function JobsView({
     </section>
   );
   const comparisonOverlay = comparisonOpen ? (
-    <OverlayBoundary className="jobs-comparison-overlay">
+    <OverlayBoundary
+      className="jobs-comparison-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Workload comparison"
+    >
       <DetailsSurface
         title="Workload comparison"
         glyph={glyphs.navigation.jobs}
         onClose={() => setComparisonOpen(false)}
+        modal
       >
         <SurfacePager label="Jobs comparison" initialPage={comparisonPage}>
           <section
@@ -9934,7 +9943,12 @@ export function CareerView({
             )}
           />
           {specializationOverlayOpen ? (
-            <OverlayBoundary className="career-strategy-overlay">
+            <OverlayBoundary
+              className="career-strategy-overlay"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Choose your Career path"
+            >
               <DetailsSurface
                 title="Choose your Career path"
                 glyph={careerGlyph("product")}
@@ -9945,6 +9959,7 @@ export function CareerView({
                   );
                 }}
                 returnFocus={specializationTriggerRef}
+                modal
               >
                 <CareerSpecializationChooser
                   state={state}
@@ -10266,7 +10281,12 @@ export function CareerView({
               </button>
             </div>
             {strategyOverlayOpen ? (
-              <OverlayBoundary className="career-strategy-overlay">
+              <OverlayBoundary
+                className="career-strategy-overlay"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Three-night Career strategy"
+              >
                 <DetailsSurface
                   title="Three-night Career strategy"
                   glyph={careerGlyph("product")}
@@ -10277,6 +10297,7 @@ export function CareerView({
                     );
                   }}
                   returnFocus={strategyTriggerRef}
+                  modal
                 >
                   <CareerStrategyPanel
                     state={state}
@@ -10603,6 +10624,8 @@ export function CareerView({
             {automationProfileOverlayOpen ? (
               <OverlayBoundary
                 className="career-strategy-overlay automation-profile-overlay"
+                role="dialog"
+                aria-modal="true"
                 aria-label="Automation profiles"
               >
                 <DetailsSurface
@@ -10615,6 +10638,7 @@ export function CareerView({
                     );
                   }}
                   returnFocus={automationProfileTriggerRef}
+                  modal
                 >
                   <AutomationProfilesPanel
                     state={state}
@@ -13963,6 +13987,7 @@ export function App() {
               <QuickStart
                 onDismiss={dismissTutorial}
                 open={tutorialOpened}
+                modal={tutorialBarrier}
                 returnFocus={helpOriginRef}
               />
             </div>

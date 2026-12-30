@@ -10,7 +10,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { useDialogFocusScope } from "./dialogFocus";
+import { useDetailsFocusReturn, useDialogFocusScope } from "./dialogFocus";
 import { DecorativeGlyph, type Glyph } from "./glyphs";
 
 /** Shared boundary for fixed contextual surfaces and modal overlays. */
@@ -22,8 +22,6 @@ export function OverlayBoundary({
   return (
     <div
       {...props}
-      role={props.role ?? "dialog"}
-      aria-modal={props["aria-modal"] ?? "true"}
       className={`ux-overlay-boundary${className ? ` ${className}` : ""}`}
       data-ux-overlay="true"
     >
@@ -38,6 +36,7 @@ export function DetailsSurface({
   onClose,
   returnFocus,
   autoFocusClose = false,
+  modal = false,
   children,
 }: {
   title: string;
@@ -45,12 +44,21 @@ export function DetailsSurface({
   onClose: () => void;
   returnFocus?: RefObject<HTMLElement | null>;
   autoFocusClose?: boolean;
+  modal?: boolean;
   children: ReactNode;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const surfaceRef = useRef<HTMLElement>(null);
+  const closeInlineDetails = useDetailsFocusReturn({
+    rootRef: surfaceRef,
+    active: !modal,
+    title,
+    onClose,
+    returnFocus,
+  });
   useDialogFocusScope({
     rootRef: surfaceRef,
+    active: modal,
     onClose,
     returnFocus,
     initialFocus: autoFocusClose ? closeRef : undefined,
@@ -69,7 +77,8 @@ export function DetailsSurface({
           ref={closeRef}
           type="button"
           onClick={() => {
-            onClose();
+            if (modal) onClose();
+            else closeInlineDetails();
           }}
           aria-label={`Close ${title} details`}
         >
