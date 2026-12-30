@@ -129,3 +129,58 @@ Artefacte afectate:
 
 - [`Career 320px / 200%`](../../output/playwright/round-269-ux-after-final11/fresh-320x693-large-career.png)
 - [`Profiles 393px`](../../output/playwright/round-269-ux-after-final11/fresh-393x742-normal-profiles.png)
+
+## Runda 272 — contract modal complet și refresh audit
+
+Runda 271 a găsit două suprafețe care declarau `aria-modal="true"` fără
+izolare de focus: drawer-ul de module și Personal records. Runda 272 a făcut
+inventarul tuturor celor nouă modale din `App.tsx` și a dus toate cazurile prin
+același `useDialogFocusScope`:
+
+| Suprafață             | Contract                                                |
+| --------------------- | ------------------------------------------------------- |
+| Workshop art viewer   | modal, Escape, Tab/Shift+Tab, opener restore            |
+| Quick Start           | non-modal la primul boot; modal numai după Help         |
+| Screen Info           | modal, close/Escape, opener restore                     |
+| Build module drawer   | modal, nested Details, Escape, opener restore           |
+| Personal records      | modal, Escape, opener restore                           |
+| Jobs comparison       | modal, pager controls rămân în scope                    |
+| Career specialization | modal, Apply/Close rămân în scope                       |
+| Three-night strategy  | modal, forecast controls rămân în scope                 |
+| Automation Profiles   | modal, Forecast/Policy/Custom/Info/Apply rămân în scope |
+
+`simultaneousGoals` și guidance-ul Optimization Challenges folosesc în
+continuare dialoguri inline fără `aria-modal`; nu pretind inert background și
+nu intră în trap-ul modal. Un drawer poate conține un `DetailsSurface` inline:
+Escape închide întâi Details, apoi drawer-ul la următoarea apăsare. Handoff-ul
+Place din drawer dezactivează restaurarea către trigger, astfel încât placement
+mode rămâne proprietarul focusului.
+
+### Verificare audit R272
+
+Comandă:
+
+```text
+UX_AUDIT_BASE_URL=http://127.0.0.1:4173/ \
+UX_AUDIT_OUTPUT=output/playwright/round-272-ux-final \
+npm run audit:ux
+```
+
+Artefacte: [`round-272-ux-final`](../../output/playwright/round-272-ux-final/)
+— 312 screenshot-uri, fresh/progressed, toate cele opt destinații, șase
+viewport-uri (`320x693`, `393x742`, `430x932`, `768x1024`, `1366x768`,
+`1920x1080`), 100%/200%, reduced motion, Rival Duels, Championship Planner,
+Three-night Strategy și Automation Profiles. `summary.json` raportează zero
+overflow orizontal și zero ținte vizibile sub 44px.
+
+Acoperirea comportamentală suplimentară:
+
+- `ux-modal-contract.spec.ts`: 5/5 — Details nested → drawer, placement
+  handoff, guidance inițial non-modal și Help explicit modal;
+- `verifier-round-271-ux.spec.ts`: 8/8 — drawer și Personal records la 320/393;
+- `verifier-round-270-ux.spec.ts`: 3/3 — Info/Profiles/Quick Start modal;
+- `verifier-round-269-ux.spec.ts`: 6/6 — focus, 200%, Quick Start și Info;
+- `npm run test:e2e:pages`: includește același contract sub prefixul Pages.
+
+Limitarea rămâne aceeași: Chromium hermetic; WebKit și VoiceOver/TalkBack sunt
+gate-ul comercial parcat, nu sunt substituite de acest audit.

@@ -2568,6 +2568,9 @@ function BuildView({
     onTrackingPreferenceChange ?? (() => undefined);
   const [presentation, setPresentation] = useState<"build" | "run">("build");
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const libraryTriggerRef = useRef<HTMLButtonElement>(null);
+  const libraryRef = useRef<HTMLDivElement>(null);
+  const libraryRestoreFocusRef = useRef<boolean | null>(true);
   const [placementSource, setPlacementSource] = useState<"library" | null>(
     null,
   );
@@ -2633,24 +2636,47 @@ function BuildView({
     investmentFocus,
   );
   const beginPlacementFromLibrary = (moduleId: string, fromSlotId?: string) => {
+    // Placement is a deliberate handoff from the drawer to the persistent
+    // Build rail; do not steal focus back to the drawer opener on this close.
+    libraryRestoreFocusRef.current = false;
     setPlacementSource("library");
     setLibraryOpen(false);
     onBeginPlacement(moduleId, fromSlotId);
   };
+  const openLibrary = () => {
+    if (document.activeElement instanceof HTMLButtonElement)
+      libraryTriggerRef.current = document.activeElement;
+    libraryRestoreFocusRef.current = true;
+    setLibraryOpen(true);
+  };
+  const closeLibrary = () => {
+    libraryRestoreFocusRef.current = true;
+    setLibraryOpen(false);
+  };
+  useDialogFocusScope({
+    rootRef: libraryRef,
+    active: libraryOpen,
+    onClose: closeLibrary,
+    returnFocus: libraryTriggerRef,
+    restoreFocusRef: libraryRestoreFocusRef,
+  });
   const cancelPlacement = () => {
     const shouldReopenLibrary = placementSource === "library";
     const moduleId = selected?.moduleId;
     setPlacementSource(null);
     onCancelPlacement();
     if (shouldReopenLibrary) {
+      libraryRestoreFocusRef.current = true;
       setLibraryOpen(true);
       requestAnimationFrame(() => {
         if (!moduleId) return;
-        document
-          .querySelector<HTMLElement>(
-            `.build-library-drawer [data-module-id="${moduleId}"]`,
-          )
-          ?.focus();
+        requestAnimationFrame(() => {
+          document
+            .querySelector<HTMLElement>(
+              `.build-library-drawer [data-module-id="${moduleId}"]`,
+            )
+            ?.focus();
+        });
       });
     }
   };
@@ -2789,7 +2815,7 @@ function BuildView({
         onInstall={
           presentation === "build" ? installPlacement : () => undefined
         }
-        onOpenLibrary={() => setLibraryOpen(true)}
+        onOpenLibrary={openLibrary}
         reducedMotion={reducedMotion}
       />
       <DecisionSummary
@@ -2803,9 +2829,10 @@ function BuildView({
         <button
           type="button"
           className="secondary-action build-library-trigger"
+          ref={libraryTriggerRef}
           aria-haspopup="dialog"
           aria-expanded={libraryOpen}
-          onClick={() => setLibraryOpen(true)}
+          onClick={openLibrary}
         >
           <DecorativeGlyph>{glyphs.equipment.module}</DecorativeGlyph> Open
           module drawer
@@ -2825,6 +2852,7 @@ function BuildView({
           />
           {libraryOpen ? (
             <div
+              ref={libraryRef}
               className="build-library-drawer"
               role="dialog"
               aria-modal="true"
@@ -2838,7 +2866,7 @@ function BuildView({
                 <button
                   type="button"
                   className="secondary-action"
-                  onClick={() => setLibraryOpen(false)}
+                  onClick={closeLibrary}
                   aria-label="Close module drawer"
                 >
                   Close
@@ -5702,6 +5730,7 @@ function PerformancePopover({
   performanceValue,
   onClose,
   onSelectEntry,
+  returnFocus,
 }: {
   performanceOpen: boolean;
   performance: PerformanceHistory;
@@ -5719,21 +5748,20 @@ function PerformancePopover({
   ) => string;
   onClose: () => void;
   onSelectEntry: (eventId: string) => void;
+  returnFocus: RefObject<HTMLElement | null>;
 }) {
-  useEffect(() => {
-    if (!performanceOpen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose, performanceOpen]);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  useDialogFocusScope({
+    rootRef: popoverRef,
+    active: performanceOpen,
+    onClose,
+    returnFocus,
+  });
 
   if (!performanceOpen) return null;
   return (
     <div
+      ref={popoverRef}
       className="performance-popover"
       role="dialog"
       aria-modal="true"
@@ -5852,6 +5880,7 @@ function JobsMetricStrip({
   const [metric, setMetric] = useState<EconomyMetricId | "records">("net-rate");
   const [infoOpen, setInfoOpen] = useState(false);
   const [performanceOpen, setPerformanceOpen] = useState(false);
+  const performanceTriggerRef = useRef<HTMLButtonElement>(null);
   const [selectedPerformanceEntry, setSelectedPerformanceEntry] = useState<
     string | null
   >(null);
@@ -6031,6 +6060,7 @@ function JobsMetricStrip({
           <small>rate</small>
         </button>
         <button
+          ref={performanceTriggerRef}
           type="button"
           className={metric === "records" ? "is-selected" : undefined}
           aria-pressed={metric === "records"}
@@ -6039,6 +6069,7 @@ function JobsMetricStrip({
               ? `Personal records. Best net ${signedPerformanceNet(performance.best.net.value)}.`
               : "Personal records. No record yet."
           }
+          aria-haspopup="dialog"
           onClick={() => {
             setMetric("records");
             setInfoOpen(false);
@@ -6142,6 +6173,7 @@ function JobsMetricStrip({
             eventId === selectedPerformanceEntry ? null : eventId,
           )
         }
+        returnFocus={performanceTriggerRef}
       />
     </section>
   );

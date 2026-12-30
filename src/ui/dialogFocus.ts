@@ -40,23 +40,29 @@ export function useDialogFocusScope({
   onClose,
   returnFocus,
   initialFocus,
+  restoreFocusRef,
 }: {
   rootRef: RefObject<HTMLElement | null>;
   active?: boolean;
   onClose?: () => void;
   returnFocus?: RefObject<HTMLElement | null>;
   initialFocus?: RefObject<HTMLElement | null>;
+  /** Handoff seams can suppress opener restoration for one close lifecycle. */
+  restoreFocusRef?: RefObject<boolean | null>;
 }) {
   const activeRef = useRef(false);
   const originRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   const returnFocusRef = useRef(returnFocus);
   const initialFocusRef = useRef(initialFocus);
+  const restoreFocusRefRef = useRef(restoreFocusRef);
   onCloseRef.current = onClose;
   returnFocusRef.current = returnFocus;
   initialFocusRef.current = initialFocus;
+  restoreFocusRefRef.current = restoreFocusRef;
 
   const restoreFocus = useCallback(() => {
+    if (restoreFocusRefRef.current?.current === false) return;
     const target = returnFocusRef.current?.current ?? originRef.current;
     if (!target || !target.isConnected || target.hasAttribute("disabled"))
       return;
@@ -94,8 +100,18 @@ export function useDialogFocusScope({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (!activeRef.current) return;
       if (event.key === "Escape") {
+        // A drawer can host one inline DetailsSurface. Let that disclosure
+        // consume Escape when focus is inside it; the owning modal remains
+        // responsible for Escape everywhere else in its boundary.
+        const nestedDetails =
+          root.querySelector<HTMLElement>(".details-surface");
+        if (nestedDetails?.contains(document.activeElement)) return;
         event.preventDefault();
         onCloseRef.current?.();
+        // Schedule the opener immediately as well as from effect cleanup. This
+        // keeps Escape deterministic when a caller hides rather than unmounts
+        // the modal subtree in the same commit.
+        restoreFocus();
         return;
       }
       if (event.key !== "Tab") return;

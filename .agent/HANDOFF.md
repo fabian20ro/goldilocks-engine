@@ -685,3 +685,91 @@ the ignored repository-local `.cache/ms-playwright` path.
   requested for this candidate.
 - Commercial/release publication checks — out of scope for this implementer
   round.
+
+## Candidate handoff — Round 272
+
+### Implemented behavior summary
+
+- Applied `useDialogFocusScope` to the remaining true modal surfaces in
+  `App.tsx`: Build module drawer and Personal records. All nine `aria-modal`
+  surfaces in `App.tsx` now use the shared contract; `OverlayBoundary` remains
+  semantic-neutral and ownership stays explicit.
+- Captured the actual Build drawer opener (pipeline or secondary action), added
+  Escape/Tab/Shift+Tab isolation, and made Place a deliberate handoff that does
+  not restore focus into the closing drawer. Cancel/reopen waits for the modal
+  lifecycle before returning to the selected module card.
+- Added modal focus handling and opener restoration to Personal records, with
+  an explicit dialog trigger relationship.
+- Made Escape restoration deterministic for hidden-but-mounted modal subtrees;
+  a modal drawer containing inline Details closes Details first when focus is
+  inside that disclosure, then closes the drawer on the next Escape.
+- Added `tests/e2e/ux-modal-contract.spec.ts` covering nested Details, module
+  placement handoff, and startup guidance versus explicit Help semantics.
+- Refreshed `docs/ux/round-269-ux-audit.md` and generated
+  `output/playwright/round-272-ux-final/` with the six-viewport final matrix.
+
+### Plan requirements covered
+
+- Plan §20.5 modal/details keyboard contract: true modals isolate focus and
+  restore opener; inline Details retain native Tab semantics and Escape
+  lifecycle.
+- D-202 shared modal ownership and truthful ARIA semantics.
+- D-013/D-015 explicit placement handoff, cancellation, and focus recovery.
+- D-041 narrow navigation and startup first-session boundary.
+- M7C portrait density, 44px targets, 200% text, reduced motion, and Pages
+  regression remain unchanged.
+
+### Verifier findings resolved
+
+- `V-271-001` — Build module drawer now traps forward/reverse Tab, closes on
+  Escape, restores its actual opener, and preserves nested Details behavior.
+- `V-271-002` — Personal records now traps forward/reverse Tab, closes on
+  Escape, and restores the records trigger.
+
+### Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run build
+npm run typecheck
+npm run lint -- --no-warn-ignored
+npx prettier --check src/ui/App.tsx src/ui/commandDeck.tsx src/ui/dialogFocus.ts tests/e2e/ux-modal-contract.spec.ts docs/ux/round-269-ux-audit.md .agent/HANDOFF.md
+npx vitest run --coverage=false src/ui/commandDeck.test.tsx src/ui/careerView.test.tsx src/ui/uxGuardrails.test.ts
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/ux-modal-contract.spec.ts tests/e2e/verifier-round-271-ux.spec.ts tests/e2e/verifier-round-270-ux.spec.ts tests/e2e/verifier-round-269-ux.spec.ts tests/e2e/ux-foundation.spec.ts tests/e2e/command-deck.spec.ts tests/e2e/first-session.spec.ts tests/e2e/navigation-affordance.spec.ts tests/e2e/phase-4-currency.spec.ts tests/e2e/verifier-round-069.spec.ts --workers=1 --reporter=line
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e:pages
+UX_AUDIT_BASE_URL=http://127.0.0.1:4173/ UX_AUDIT_OUTPUT=output/playwright/round-272-ux-final npm run audit:ux
+git diff --check
+```
+
+Results: focused browser matrix 63/63; Pages 10/10; focused Vitest 17/17;
+build, typecheck, lint, and formatting passed; UX audit 312 screenshots with
+zero horizontal overflow and zero visible target violations. Pinned Chromium
+uses ignored repository-local `.cache/ms-playwright`.
+
+### Important architectural decisions
+
+- `useDialogFocusScope` is the only modal keyboard primitive. The optional
+  `restoreFocusRef` is a narrow, reversible handoff seam; it suppresses only
+  the drawer-to-placement close, not normal Close/Escape recovery.
+- Nested inline `.details-surface` owns Escape only while focus is inside that
+  disclosure. The enclosing modal owns Escape everywhere else.
+- Initial Quick Start is intentionally non-modal (`role`/`aria-modal` absent),
+  preserving first-session bottom-nav activation. Reopened Help is a true modal
+  with focus isolation and opener restore.
+- No simulation command, economy formula, persistence schema, or navigation
+  destination changed.
+
+### Known limitations and risks
+
+- WebKit, native VoiceOver/TalkBack, physical-device, battery, and thermal
+  evidence remain the parked D-044/M7B commercial gate.
+- The audit is deterministic Chromium evidence; visual contrast review still
+  benefits from independent human inspection.
+
+### Checks not run, with reasons
+
+- `./scripts/verify` — deferred to the independent verifier per Round-272
+  assignment; focused root and Pages lanes ran.
+- Full-release/commercial publication checks — no publication requested.
