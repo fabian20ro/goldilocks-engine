@@ -4947,3 +4947,25 @@ false`, and hit-tests the 44px Info target; screenshots live under
 - **Scope boundary:** No engine, Worker, accounting, quote, navigation, schema,
   or non-Build/Jobs product behavior changes are authorized. The Lab selector
   is a shared portrait guardrail repair required by the retained finding.
+
+## D-207 — Round 277 restores the Build rail interaction boundary
+
+- **Layout boundary:** Build's compact portrait rail is one horizontal grid at
+  every height, including 375×850 and 393×850. Its 100px normal / 120px large
+  stage rows and 4px vertical padding are box-sized; intrinsic module copy is
+  clipped inside the stage card so no nested vertical scroll is created.
+- **Details boundary:** The selected-module inspector is a compact fixed
+  contextual surface whose heading begins below the measured app header. Only
+  Close, Place, and Remove own pointer events; the explanatory body passes
+  input through to the rail. Existing commands, costs, risks, labels, and
+  focus semantics remain unchanged.
+- **Jobs boundary:** At 200% text the selected workload keeps the exact quote
+  in a dedicated price track and shows `Chat` as a visual room label. Full
+  `Interactive Chat` DOM text remains available to assistive technology; the
+  visual abbreviation does not alter workload identity or queue semantics.
+- **Evidence boundary:** Round 277 captures fresh/active/progressed/large and
+  desktop screenshots plus real 375/393 tall-portrait rail checks. Round 275
+  adversarial, Round 276 repair, and the retained 15-test reproduction remain
+  required regression lanes.
+- **Scope boundary:** No engine, Worker, accounting, quote, navigation, schema,
+  or non-Build/Jobs product behavior changes are authorized by this repair.

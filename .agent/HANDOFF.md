@@ -1,3 +1,128 @@
+# Candidate handoff — Round 277 Visual Simplification repair (Build + Jobs)
+
+Implementation base: `4001ac2b2be02edbc4262e0ac9ec22bbf8c59867`.
+Candidate SHA: assigned by the final semantic commit and returned separately.
+Independent Verifier review and publication remain pending.
+
+## Implemented behavior summary
+
+- Restored Build Details to the accepted direct button semantics: Place and
+  Remove/Bypass remain ordinary existing commands with unchanged accessible
+  names, without the removed wrapper intercepting stage interactions.
+- Kept the Build inspector compact and contextual on every portrait height:
+  the 44px close/action row starts below the real header, its explanatory body
+  is hit-test transparent, and the ordered rail remains usable underneath.
+- Made the portrait rail a single horizontal owner at 320/375/393px, including
+  tall 393×850, with fixed 100px (normal) / 120px (200%) stage budgets,
+  4px vertical rail padding, and clipped intrinsic module copy so no nested
+  vertical scroll is exposed.
+- Raised the 200% Jobs compact-card cascade over the historical empty-state
+  specificity: visible workload identity is `Chat`, the full `Interactive Chat`
+  text remains in the DOM for assistive technology, and the exact `$1.40`
+  quote keeps a dedicated price track beside the single Queue starter action.
+- Added `tests/e2e/round-277-build-jobs-evidence.spec.ts` with final fresh,
+  active, progressed, 200%, tall-portrait, and desktop screenshot evidence.
+
+## Plan requirements covered
+
+- Build + Jobs Visual Simplification Pass only; no new gameplay, accounting,
+  quote, unlock, navigation, or persistence behavior.
+- Build: one next objective/bottleneck, one ordered horizontal pipeline,
+  contextual Details actions, no vertical gameplay scroll trap, no clipped
+  close/place/remove controls, 320/375/393 and normal/200% coverage.
+- Jobs: exact selected workload price/cost and risk semantics, one primary
+  queue action, concise visual identity at 200%, full accessible workload name,
+  and 44px interaction targets.
+- Existing commands, quote/cost/risk semantics, reload, reduced motion,
+  accessibility, PWA, navigation, and clean anime-style art remain intact.
+
+## Verifier findings resolved
+
+- `V-276-001` — removed the action wrapper seam and proved stage selection,
+  Details close, Remove/Place/Snap, and reload paths in retained lanes.
+- `V-276-002` — bounded the horizontal rail at normal and root/data 200% modes;
+  added genuine tall 375/393 rail checks with `scrollHeight === clientHeight`.
+- `V-276-003` — positioned the Details close row below the measured header;
+  the retained Round 136 art flow now closes at both 320px and 393px.
+- Round 275 adversarial expectations and the exact Round 276 15-test
+  reproduction lane remain green after the final cascade changes.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run typecheck
+npm run lint
+npm run format:check
+git diff --check
+./scripts/verify --profile=development
+```
+
+Focused Round 277 lanes:
+
+```sh
+E2E_PORT=5995 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test \
+  tests/e2e/verifier-round-275-adversarial.spec.ts \
+  tests/e2e/round-276-build-jobs-repair.spec.ts \
+  tests/e2e/round-277-build-jobs-evidence.spec.ts \
+  --workers=1 --reporter=dot
+
+E2E_PORT=5996 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test \
+  tests/e2e/command-deck.spec.ts tests/e2e/first-session.spec.ts \
+  tests/e2e/phase-3-density.spec.ts tests/e2e/round-015-expansion.spec.ts \
+  tests/e2e/round-136-visual-art.spec.ts \
+  --grep 'stage details replace|first-session rail remains usable|Phase 3 density stays reachable|Phase 3 placement tray remains cancellable|Phase 3 explicit placement|round 015 task market and workstation expansion|Build uses the local workshop illustration' \
+  --workers=1 --reporter=dot
+```
+
+Playwright uses the pinned dependency and ignored repository-local
+`.cache/ms-playwright`; each E2E command starts a deterministic loopback server
+and cleans it up. Loopback may require scoped host permission in this managed
+environment.
+
+## Focused evidence and screenshot paths
+
+- `round-275-adversarial + round-276-repair + round-277-evidence`: **7/7
+  passed**.
+- Exact retained Round 276 reproduction command: **15/15 passed**.
+- Final atlas: `output/playwright/round-277-build-jobs/` contains
+  `fresh-build-320.png`, `fresh-jobs-320.png`, `active-jobs-320.png`,
+  `progressed-build-393x850.png`, `progressed-jobs-393x850.png`,
+  `large-build-320.png`, `large-jobs-320.png`, `jobs-200-chat-320.png`,
+  `rail-375x850.png`, `rail-393x850.png`, and desktop Build/Jobs captures.
+- `npm run format:check` reports only the pre-existing formatting warning for
+  `.agent/verification/catalog.json`; changed production/test files are
+  Prettier-clean. Typecheck, lint, and `git diff --check` passed.
+
+## Important architectural decisions
+
+- The rail fix constrains repeated stage children at the existing Build seam;
+  no new simulation state or navigation surface was introduced.
+- Details remains a contextual Build surface. Only its explicit heading and
+  action controls own pointer events; the body cannot steal stage/rail input.
+- The 200% Jobs label is a visual abbreviation only. Full `Interactive Chat`
+  DOM text and the selected-card accessible context remain unchanged.
+
+## Known limitations and risks
+
+- The independent Verifier still owns acceptance and publication; this handoff
+  does not issue PASS.
+- WebKit, native assistive technology, physical-device performance, and the
+  parked M7B commercial gate remain outside the development candidate.
+
+## Checks not run, with reasons
+
+- Canonical `./scripts/verify --profile=development` — run once on this final
+  candidate; it stopped at the repository's pre-existing format warning for
+  `.agent/verification/catalog.json` before build/unit/browser lanes. No
+  changed candidate file was reported. Evidence: `.cache/verification/local/`.
+  The focused affected lanes above remain the executable seam evidence.
+- Commercial/full-release verification and publication — not in scope.
+
+---
+
 # Candidate handoff — Round 276 Visual Simplification repair (Build + Jobs)
 
 Implementation base: `687e85ef941c7a7dbab304c46a0f9cddab88c465`.

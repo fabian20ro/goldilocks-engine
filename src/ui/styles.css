@@ -19,6 +19,386 @@
   --focus: #f6d58b;
 }
 
+/* Round 277 high-specificity interaction contract. This lives beside the
+ * tokens so older compact recipes cannot turn the in-panel inspector back
+ * into a full fixed overlay later in the cascade. */
+@media (max-width: 31rem) {
+  html
+    body
+    .main-content.build-content
+    > .build-pipeline-panel
+    > .details-surface {
+    position: fixed !important;
+    inset: 136px 0 auto !important;
+    z-index: 20 !important;
+    display: grid !important;
+    grid-template-rows: 44px minmax(0, 1fr) !important;
+    box-sizing: border-box !important;
+    height: 230px !important;
+    min-height: 230px !important;
+    max-height: 230px !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    pointer-events: none !important;
+  }
+
+  html
+    body
+    .main-content.build-content
+    > .build-pipeline-panel
+    > .details-surface
+    > .details-heading {
+    min-height: 44px !important;
+    pointer-events: auto !important;
+  }
+
+  html
+    body
+    .main-content.build-content
+    > .build-pipeline-panel
+    > .details-surface
+    > .details-body {
+    display: grid !important;
+    grid-template-rows: minmax(0, 1fr) auto auto auto auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: hidden !important;
+    padding: 6px !important;
+    font-size: 12px !important;
+    line-height: 1.15 !important;
+    pointer-events: none !important;
+  }
+
+  html
+    body
+    .main-content.build-content
+    > .build-pipeline-panel
+    > .details-surface
+    > .details-body
+    > p,
+  html
+    body
+    .main-content.build-content
+    > .build-pipeline-panel
+    > .details-surface
+    > .details-body
+    > dl {
+    min-height: 0;
+    margin: 0;
+    overflow: hidden;
+  }
+
+  html
+    body
+    .main-content.build-content
+    > .build-pipeline-panel
+    > .details-surface
+    > .details-body
+    > p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  html
+    body
+    .main-content.build-content
+    > .build-pipeline-panel
+    > .details-surface
+    > .details-body
+    > button {
+    box-sizing: border-box !important;
+    width: 100%;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    padding: 4px 8px !important;
+    overflow: hidden;
+    font-size: 12px !important;
+    line-height: 1 !important;
+    pointer-events: auto !important;
+  }
+
+  /* Portrait Build always uses one horizontal rail, including the taller
+   * 393×850 fixture where the older short-portrait media query does not run. */
+  html body .main-content.build-content > .build-pipeline-panel > .pipeline {
+    box-sizing: border-box !important;
+    display: grid !important;
+    grid-auto-flow: column !important;
+    grid-auto-columns: minmax(8.6rem, 78%) !important;
+    grid-template-rows: 100px !important;
+    height: 108px !important;
+    min-height: 108px !important;
+    max-height: 108px !important;
+    padding-block: 4px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+  }
+
+  html
+    body
+    .main-content.build-content
+    > .build-pipeline-panel
+    > .pipeline
+    > .pipeline-stage-group,
+  html
+    body
+    .main-content.build-content
+    > .build-pipeline-panel
+    > .pipeline
+    > .pipeline-stage-group
+    > .pipeline-slot {
+    box-sizing: border-box !important;
+    height: 100px !important;
+    min-height: 100px !important;
+    max-height: 100px !important;
+    overflow: hidden !important;
+  }
+
+  html
+    body
+    .main-content.build-content
+    > .build-pipeline-panel
+    > .pipeline
+    > .pipeline-stage-group
+    > .pipeline-slot {
+    grid-template-rows: 44px 44px !important;
+  }
+
+  html
+    body
+    .main-content.build-content
+    > .build-pipeline-panel
+    > .pipeline
+    > .pipeline-stage-group
+    > .pipeline-slot
+    > .slot-meta,
+  html
+    body
+    .main-content.build-content
+    > .build-pipeline-panel
+    > .pipeline
+    > .pipeline-stage-group
+    > .pipeline-slot
+    > .stage-select,
+  html
+    body
+    .main-content.build-content
+    > .build-pipeline-panel
+    > .pipeline
+    > .pipeline-stage-group
+    > .pipeline-slot
+    > .module-card,
+  html
+    body
+    .main-content.build-content
+    > .build-pipeline-panel
+    > .pipeline
+    > .pipeline-stage-group
+    > .pipeline-slot
+    > .stage-empty-action {
+    box-sizing: border-box !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    overflow: hidden !important;
+  }
+
+  html
+    body
+    .main-content.build-content
+    > .build-pipeline-panel
+    > .pipeline
+    > .pipeline-stage-group
+    > .pipeline-slot
+    > .module-card
+    .module-copy {
+    min-width: 0 !important;
+    max-height: 36px !important;
+    overflow: hidden !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    body
+    .main-content.build-content
+    > .build-pipeline-panel
+    > .pipeline {
+    grid-template-rows: 120px !important;
+    height: 128px !important;
+    min-height: 128px !important;
+    max-height: 128px !important;
+    padding-block: 4px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    body
+    .main-content.build-content
+    > .build-pipeline-panel
+    > .pipeline
+    > .pipeline-stage-group,
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    body
+    .main-content.build-content
+    > .build-pipeline-panel
+    > .pipeline
+    > .pipeline-stage-group
+    > .pipeline-slot {
+    height: 120px !important;
+    min-height: 120px !important;
+    max-height: 120px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    body
+    .main-content.build-content
+    > .build-pipeline-panel
+    > .pipeline
+    > .pipeline-stage-group
+    > .pipeline-slot {
+    grid-template-rows: 44px 68px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    body
+    .main-content.build-content
+    > .build-pipeline-panel
+    > .pipeline
+    > .pipeline-stage-group
+    > .pipeline-slot
+    > .module-card {
+    height: 68px !important;
+    min-height: 68px !important;
+    max-height: 68px !important;
+  }
+}
+
+/* The empty-state selector carries a :has() specificity boost in the
+ * historical Jobs deck. Repeat the compact 200% contract with the same state
+ * boundary plus the shell anchor so the visible label really becomes Chat. */
+@media (max-width: 31rem) {
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    body
+    main.main-content.jobs-content
+    .jobs-selected-workload
+    > div:first-child {
+    box-sizing: border-box !important;
+    grid-template-columns: 44px minmax(0, 1fr) 56px !important;
+    grid-template-areas: "glyph summary price" !important;
+    grid-template-rows: 56px !important;
+    height: 56px !important;
+    min-height: 56px !important;
+    max-height: 56px !important;
+    align-items: center !important;
+    gap: 4px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    body
+    main.main-content.jobs-content
+    .jobs-selected-workload
+    > div:first-child
+    > .workload-art {
+    grid-area: glyph !important;
+    width: 44px !important;
+    height: 44px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    body
+    main.main-content.jobs-content
+    .jobs-selected-workload
+    > div:first-child
+    > span:not(.workload-art) {
+    grid-area: summary !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    body
+    main.main-content.jobs-content
+    .jobs-selected-workload
+    > div:first-child
+    > span:not(.workload-art)
+    > small {
+    display: block !important;
+    overflow: hidden !important;
+    font-size: 10px !important;
+    line-height: 1 !important;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    body
+    main.main-content.jobs-content
+    .jobs-selected-workload:has(+ .jobs-signal-strip .jobs-empty-signal)
+    > div:first-child
+    > span:not(.workload-art)
+    > strong,
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    body
+    main.main-content.jobs-content
+    .jobs-selected-workload
+    > div:first-child
+    > span:not(.workload-art)
+    > strong {
+    display: block !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    color: #fff6e8 !important;
+    font-size: 0 !important;
+    line-height: 1 !important;
+    text-overflow: clip;
+    white-space: nowrap;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    body
+    main.main-content.jobs-content
+    .jobs-selected-workload
+    > div:first-child
+    > span:not(.workload-art)
+    > strong::after {
+    content: "Chat" !important;
+    display: inline-block !important;
+    color: #fff6e8 !important;
+    font-size: 16px !important;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    body
+    main.main-content.jobs-content
+    .jobs-selected-workload
+    > div:first-child
+    > span:not(.workload-art)
+    > em {
+    display: none !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    body
+    main.main-content.jobs-content
+    .jobs-selected-workload
+    > div:first-child
+    > b {
+    grid-area: price !important;
+    box-sizing: border-box !important;
+    width: 56px !important;
+    min-width: 56px !important;
+    max-width: 56px !important;
+    overflow: hidden !important;
+    padding: 4px 2px !important;
+    font-size: 16px !important;
+    line-height: 1 !important;
+    text-align: right;
+    text-overflow: clip;
+    white-space: nowrap;
+  }
+}
+
 /* Personal-record compact lane: keep dashboard values readable when the root
  * font is enlarged without expanding the fixed Jobs deck. */
 html[data-text-scale="large"]
@@ -512,6 +892,507 @@ html[style*="font-size"] .performance-history-heading small {
     .jobs-selected-workload:has(+ .jobs-signal-strip .jobs-empty-signal)
     > .selected-workload-actions {
     grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* A selected module is a contextual inspector, not a second fixed viewport.
+ * Anchor it to the Build panel below the app header. Only its close/action
+ * controls own pointer events; the ordered rail remains hit-testable beneath
+ * the explanatory surface when the player chooses another stage. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .build-content > .build-pipeline-panel {
+    position: relative !important;
+  }
+
+  .build-content .build-pipeline-panel > .details-surface {
+    position: absolute !important;
+    top: 0 !important;
+    right: 0 !important;
+    bottom: auto !important;
+    left: 0 !important;
+    z-index: 20 !important;
+    display: grid !important;
+    grid-template-rows: 44px minmax(0, 1fr) !important;
+    box-sizing: border-box !important;
+    height: 230px !important;
+    min-height: 230px !important;
+    max-height: 230px !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    pointer-events: none !important;
+  }
+
+  .build-content .build-pipeline-panel > .details-surface .details-heading {
+    min-height: 44px !important;
+    pointer-events: auto !important;
+  }
+
+  .build-content .build-pipeline-panel > .details-surface .details-body {
+    display: grid !important;
+    grid-template-rows: minmax(0, 1fr) auto auto auto auto !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    padding: 6px !important;
+    font-size: 12px !important;
+    line-height: 1.15 !important;
+    pointer-events: none !important;
+  }
+
+  .build-content .build-pipeline-panel > .details-surface .details-body > p,
+  .build-content .build-pipeline-panel > .details-surface .details-body > dl {
+    min-height: 0;
+    margin: 0;
+    overflow: hidden;
+  }
+
+  .build-content .build-pipeline-panel > .details-surface .details-body > p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .build-content
+    .build-pipeline-panel
+    > .details-surface
+    .details-body
+    > button {
+    box-sizing: border-box !important;
+    width: 100%;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    padding: 4px 8px !important;
+    overflow: hidden;
+    font-size: 12px !important;
+    line-height: 1 !important;
+    pointer-events: auto !important;
+  }
+
+  .build-content
+    .build-pipeline-panel
+    > .details-surface
+    .build-detail-actions {
+    pointer-events: none !important;
+  }
+
+  .build-content
+    .build-pipeline-panel
+    > .details-surface
+    .build-detail-actions
+    button {
+    pointer-events: auto !important;
+  }
+}
+
+/* Round 277 repair: restore the accepted in-flow Build surface and the
+ * original fixed-width rail budgets. Details is part of the panel flow, so it
+ * cannot sit above another stage or the global header while the player is
+ * selecting a replacement. The rail itself is box-sized and horizontal-only;
+ * its branch is already collapsed on portrait screens. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .build-content > .build-pipeline-panel {
+    box-sizing: border-box !important;
+    height: 202px !important;
+    min-height: 202px !important;
+    max-height: 202px !important;
+    overflow: visible !important;
+  }
+
+  html:not([data-text-scale="large"])
+    .build-content:has(
+      > .mission-card:not(.onboarding-mission):not([data-goal-count="0"])
+    )
+    > .build-pipeline-panel {
+    height: 173px !important;
+    min-height: 173px !important;
+    max-height: 173px !important;
+  }
+
+  .build-content > .build-pipeline-panel > .pipeline {
+    box-sizing: border-box !important;
+    height: 108px !important;
+    min-height: 108px !important;
+    max-height: 108px !important;
+    grid-template-rows: 100px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+  }
+
+  .build-content > .build-pipeline-panel .pipeline-stage-group,
+  .build-content > .build-pipeline-panel .pipeline-slot {
+    box-sizing: border-box !important;
+    height: 100px !important;
+    min-height: 100px !important;
+    max-height: 100px !important;
+    overflow: hidden !important;
+  }
+
+  .build-content > .build-pipeline-panel .pipeline-slot {
+    grid-template-rows: 44px 44px !important;
+  }
+
+  .build-content > .build-pipeline-panel .slot-meta,
+  .build-content > .build-pipeline-panel .stage-select,
+  .build-content > .build-pipeline-panel .module-card,
+  .build-content > .build-pipeline-panel .stage-empty-action {
+    box-sizing: border-box !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+  }
+
+  .build-content .build-pipeline-panel > .details-surface {
+    position: static !important;
+    inset: auto !important;
+    z-index: auto !important;
+    display: block !important;
+    box-sizing: border-box !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0.5rem !important;
+    overflow: visible !important;
+    pointer-events: auto !important;
+  }
+
+  .build-content .build-pipeline-panel > .details-surface .details-body {
+    position: static !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding-bottom: 0.65rem !important;
+  }
+
+  .build-content .build-pipeline-panel > .details-surface .details-heading,
+  .build-content .build-pipeline-panel > .details-surface button {
+    min-height: 44px !important;
+  }
+
+  /* The previous round's footer wrapper is no longer produced, but keep this
+   * neutral if a cached chunk or a future refactor briefly reintroduces it. */
+  .build-content
+    .build-pipeline-panel
+    > .details-surface
+    .build-detail-actions {
+    position: static !important;
+    display: grid !important;
+    gap: 0.4rem !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+}
+
+/* The explicit root-style probe intentionally bypasses the app's derived
+ * data-text-scale attribute. Keep the same accepted 200% rail geometry in
+ * either form, without changing ordinary text-size inheritance elsewhere. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .build-content
+    > .build-pipeline-panel {
+    box-sizing: border-box !important;
+    height: 188px !important;
+    min-height: 188px !important;
+    max-height: 188px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .build-content
+    > .build-pipeline-panel
+    > .pipeline {
+    box-sizing: border-box !important;
+    height: 128px !important;
+    min-height: 128px !important;
+    max-height: 128px !important;
+    grid-template-rows: 120px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .build-content
+    > .build-pipeline-panel
+    .pipeline-stage-group,
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .build-content
+    > .build-pipeline-panel
+    .pipeline-slot {
+    box-sizing: border-box !important;
+    height: 120px !important;
+    min-height: 120px !important;
+    max-height: 120px !important;
+    overflow: hidden !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .build-content
+    > .build-pipeline-panel
+    .pipeline-slot {
+    grid-template-rows: 44px 68px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .build-content
+    > .build-pipeline-panel
+    .slot-meta,
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .build-content
+    > .build-pipeline-panel
+    .stage-select {
+    box-sizing: border-box !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .build-content
+    > .build-pipeline-panel
+    .module-card {
+    box-sizing: border-box !important;
+    height: 68px !important;
+    min-height: 68px !important;
+    max-height: 68px !important;
+  }
+}
+
+/* Keep the selected workload's price in its own track at 200% text. The
+ * complete Interactive Chat name remains the accessible label and DOM text;
+ * the visible title becomes the compact room label so Queue 1 and Rates never
+ * compete for the same pixels. */
+@media (max-width: 31rem) {
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .jobs-content
+    .jobs-selected-workload
+    > div:first-child {
+    box-sizing: border-box;
+    grid-template-columns: 44px minmax(0, 1fr) 56px !important;
+    grid-template-areas: "glyph summary price" !important;
+    grid-template-rows: 56px !important;
+    height: 56px !important;
+    min-height: 56px !important;
+    max-height: 56px !important;
+    align-items: center;
+    gap: 4px;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .jobs-content
+    .jobs-selected-workload
+    > div:first-child
+    > .workload-art {
+    grid-area: glyph;
+    width: 44px !important;
+    height: 44px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .jobs-content
+    .jobs-selected-workload
+    > div:first-child
+    > span:not(.workload-art) {
+    grid-area: summary;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .jobs-content
+    .jobs-selected-workload
+    > div:first-child
+    > span:not(.workload-art)
+    > small {
+    display: block;
+    overflow: hidden;
+    font-size: 10px !important;
+    line-height: 1 !important;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .jobs-content
+    .jobs-selected-workload
+    > div:first-child
+    > span:not(.workload-art)
+    > strong {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    color: #fff6e8;
+    font-size: 0 !important;
+    line-height: 1 !important;
+    text-overflow: clip;
+    white-space: nowrap;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .jobs-content
+    .jobs-selected-workload
+    > div:first-child
+    > span:not(.workload-art)
+    > strong::after {
+    content: "Chat";
+    display: inline-block;
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .jobs-content
+    .jobs-selected-workload
+    > div:first-child
+    > span:not(.workload-art)
+    > em {
+    display: none;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .jobs-content
+    .jobs-selected-workload
+    > div:first-child
+    > b {
+    grid-area: price;
+    box-sizing: border-box;
+    width: 56px;
+    min-width: 56px;
+    max-width: 56px;
+    overflow: hidden;
+    padding: 4px 2px !important;
+    font-size: 16px !important;
+    line-height: 1 !important;
+    text-align: right;
+    text-overflow: clip;
+    white-space: nowrap;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .jobs-content
+    .jobs-selected-workload
+    + .jobs-signal-strip
+    .jobs-empty-signal {
+    grid-template-columns: minmax(0, 1fr) 44px;
+    gap: 4px;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .jobs-content
+    .jobs-selected-workload
+    + .jobs-signal-strip
+    .jobs-empty-signal
+    > div:first-child {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .jobs-content
+    .jobs-selected-workload
+    + .jobs-signal-strip
+    .jobs-empty-signal
+    strong {
+    font-size: 13px !important;
+    line-height: 1 !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .jobs-content
+    .jobs-selected-workload
+    + .jobs-signal-strip
+    .jobs-empty-signal
+    small {
+    font-size: 9px !important;
+    line-height: 1 !important;
+  }
+}
+
+/* Round 277 pointer seam: an in-panel contextual inspector keeps the stage
+ * rail available while its explicit controls remain above the fixed nav. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .build-content > .build-pipeline-panel {
+    position: relative !important;
+  }
+
+  .build-content .build-pipeline-panel > .details-surface {
+    position: absolute !important;
+    top: 0 !important;
+    right: 0 !important;
+    bottom: auto !important;
+    left: 0 !important;
+    z-index: 20 !important;
+    display: grid !important;
+    grid-template-rows: 44px minmax(0, 1fr) !important;
+    box-sizing: border-box !important;
+    height: 230px !important;
+    min-height: 230px !important;
+    max-height: 230px !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    pointer-events: none !important;
+  }
+
+  .build-content .build-pipeline-panel > .details-surface .details-heading {
+    min-height: 44px !important;
+    pointer-events: auto !important;
+  }
+
+  .build-content .build-pipeline-panel > .details-surface .details-body {
+    display: grid !important;
+    grid-template-rows: minmax(0, 1fr) auto auto auto auto !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    padding: 6px !important;
+    font-size: 12px !important;
+    line-height: 1.15 !important;
+    pointer-events: none !important;
+  }
+
+  .build-content .build-pipeline-panel > .details-surface .details-body > p,
+  .build-content .build-pipeline-panel > .details-surface .details-body > dl {
+    min-height: 0;
+    margin: 0;
+    overflow: hidden;
+  }
+
+  .build-content .build-pipeline-panel > .details-surface .details-body > p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .build-content
+    .build-pipeline-panel
+    > .details-surface
+    .details-body
+    > button {
+    box-sizing: border-box !important;
+    width: 100%;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    padding: 4px 8px !important;
+    overflow: hidden;
+    font-size: 12px !important;
+    line-height: 1 !important;
+    pointer-events: auto !important;
+  }
+
+  .build-content
+    .build-pipeline-panel
+    > .details-surface
+    .build-detail-actions {
+    pointer-events: none !important;
+  }
+
+  .build-content
+    .build-pipeline-panel
+    > .details-surface
+    .build-detail-actions
+    button {
+    pointer-events: auto !important;
   }
 }
 
@@ -43049,5 +43930,395 @@ html .rival-duel-history {
     white-space: normal !important;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
+  }
+}
+
+/* Round 277 final cascade. Keep this repair after the historical compact
+ * recipes: the accepted Build rail is in flow and box-sized, while text-only
+ * root zoom receives the same 200% contract as the derived data attribute. */
+
+/* Round 277 pointer seam: an in-panel contextual inspector keeps the stage
+ * rail available while its explicit controls remain above the fixed nav. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .build-content > .build-pipeline-panel {
+    position: relative !important;
+  }
+
+  .build-content .build-pipeline-panel > .details-surface {
+    position: absolute !important;
+    top: 0 !important;
+    right: 0 !important;
+    bottom: auto !important;
+    left: 0 !important;
+    z-index: 20 !important;
+    display: grid !important;
+    grid-template-rows: 44px minmax(0, 1fr) !important;
+    box-sizing: border-box !important;
+    height: 230px !important;
+    min-height: 230px !important;
+    max-height: 230px !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    pointer-events: none !important;
+  }
+
+  .build-content .build-pipeline-panel > .details-surface .details-heading {
+    min-height: 44px !important;
+    pointer-events: auto !important;
+  }
+
+  .build-content .build-pipeline-panel > .details-surface .details-body {
+    display: grid !important;
+    grid-template-rows: minmax(0, 1fr) auto auto auto auto !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    padding: 6px !important;
+    font-size: 12px !important;
+    line-height: 1.15 !important;
+    pointer-events: none !important;
+  }
+
+  .build-content .build-pipeline-panel > .details-surface .details-body > p,
+  .build-content .build-pipeline-panel > .details-surface .details-body > dl {
+    min-height: 0;
+    margin: 0;
+    overflow: hidden;
+  }
+
+  .build-content .build-pipeline-panel > .details-surface .details-body > p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .build-content
+    .build-pipeline-panel
+    > .details-surface
+    .details-body
+    > button {
+    box-sizing: border-box !important;
+    width: 100%;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    padding: 4px 8px !important;
+    overflow: hidden;
+    font-size: 12px !important;
+    line-height: 1 !important;
+    pointer-events: auto !important;
+  }
+
+  .build-content
+    .build-pipeline-panel
+    > .details-surface
+    .build-detail-actions {
+    pointer-events: none !important;
+  }
+
+  .build-content
+    .build-pipeline-panel
+    > .details-surface
+    .build-detail-actions
+    button {
+    pointer-events: auto !important;
+  }
+}
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .build-content > .build-pipeline-panel {
+    box-sizing: border-box !important;
+    height: 202px !important;
+    min-height: 202px !important;
+    max-height: 202px !important;
+    overflow: visible !important;
+  }
+
+  html:not([data-text-scale="large"])
+    .build-content:has(
+      > .mission-card:not(.onboarding-mission):not([data-goal-count="0"])
+    )
+    > .build-pipeline-panel {
+    height: 173px !important;
+    min-height: 173px !important;
+    max-height: 173px !important;
+  }
+
+  .build-content > .build-pipeline-panel > .pipeline {
+    box-sizing: border-box !important;
+    height: 108px !important;
+    min-height: 108px !important;
+    max-height: 108px !important;
+    grid-template-rows: 100px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+  }
+
+  .build-content > .build-pipeline-panel .pipeline-stage-group,
+  .build-content > .build-pipeline-panel .pipeline-slot {
+    box-sizing: border-box !important;
+    height: 100px !important;
+    min-height: 100px !important;
+    max-height: 100px !important;
+    overflow: hidden !important;
+  }
+
+  .build-content > .build-pipeline-panel .pipeline-slot {
+    grid-template-rows: 44px 44px !important;
+  }
+
+  .build-content > .build-pipeline-panel .slot-meta,
+  .build-content > .build-pipeline-panel .stage-select,
+  .build-content > .build-pipeline-panel .module-card,
+  .build-content > .build-pipeline-panel .stage-empty-action {
+    box-sizing: border-box !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+  }
+
+  .build-content .build-pipeline-panel > .details-surface {
+    position: static !important;
+    inset: auto !important;
+    z-index: auto !important;
+    display: block !important;
+    box-sizing: border-box !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0.5rem !important;
+    overflow: visible !important;
+    pointer-events: auto !important;
+  }
+
+  .build-content .build-pipeline-panel > .details-surface .details-body {
+    position: static !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding-bottom: 0.65rem !important;
+  }
+
+  .build-content .build-pipeline-panel > .details-surface .details-heading,
+  .build-content .build-pipeline-panel > .details-surface button {
+    min-height: 44px !important;
+  }
+
+  .build-content
+    .build-pipeline-panel
+    > .details-surface
+    .build-detail-actions {
+    position: static !important;
+    display: grid !important;
+    gap: 0.4rem !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) {
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .build-content
+    > .build-pipeline-panel {
+    height: 188px !important;
+    min-height: 188px !important;
+    max-height: 188px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .build-content
+    > .build-pipeline-panel
+    > .pipeline {
+    height: 128px !important;
+    min-height: 128px !important;
+    max-height: 128px !important;
+    grid-template-rows: 120px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .build-content
+    > .build-pipeline-panel
+    .pipeline-stage-group,
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .build-content
+    > .build-pipeline-panel
+    .pipeline-slot {
+    box-sizing: border-box !important;
+    height: 120px !important;
+    min-height: 120px !important;
+    max-height: 120px !important;
+    overflow: hidden !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .build-content
+    > .build-pipeline-panel
+    .pipeline-slot {
+    grid-template-rows: 44px 68px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .build-content
+    > .build-pipeline-panel
+    .slot-meta,
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .build-content
+    > .build-pipeline-panel
+    .stage-select {
+    box-sizing: border-box !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .build-content
+    > .build-pipeline-panel
+    .module-card {
+    box-sizing: border-box !important;
+    height: 68px !important;
+    min-height: 68px !important;
+    max-height: 68px !important;
+  }
+}
+
+@media (max-width: 31rem) {
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .jobs-content
+    .jobs-selected-workload
+    > div:first-child {
+    box-sizing: border-box;
+    grid-template-columns: 44px minmax(0, 1fr) 56px !important;
+    grid-template-areas: "glyph summary price" !important;
+    grid-template-rows: 56px !important;
+    height: 56px !important;
+    min-height: 56px !important;
+    max-height: 56px !important;
+    align-items: center;
+    gap: 4px;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .jobs-content
+    .jobs-selected-workload
+    > div:first-child
+    > .workload-art {
+    grid-area: glyph;
+    width: 44px !important;
+    height: 44px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .jobs-content
+    .jobs-selected-workload
+    > div:first-child
+    > span:not(.workload-art) {
+    grid-area: summary;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .jobs-content
+    .jobs-selected-workload
+    > div:first-child
+    > span:not(.workload-art)
+    > small {
+    display: block;
+    overflow: hidden;
+    font-size: 10px !important;
+    line-height: 1 !important;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .jobs-content
+    .jobs-selected-workload
+    > div:first-child
+    > span:not(.workload-art)
+    > strong {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0 !important;
+    line-height: 1 !important;
+    text-overflow: clip;
+    white-space: nowrap;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .jobs-content
+    .jobs-selected-workload
+    > div:first-child
+    > span:not(.workload-art)
+    > strong::after {
+    content: "Chat";
+    display: inline-block;
+    color: #fff6e8;
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .jobs-content
+    .jobs-selected-workload
+    > div:first-child
+    > span:not(.workload-art)
+    > em {
+    display: none;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .jobs-content
+    .jobs-selected-workload
+    > div:first-child
+    > b {
+    grid-area: price;
+    box-sizing: border-box;
+    width: 56px;
+    min-width: 56px;
+    max-width: 56px;
+    overflow: hidden;
+    padding: 4px 2px !important;
+    font-size: 16px !important;
+    line-height: 1 !important;
+    text-align: right;
+    text-overflow: clip;
+    white-space: nowrap;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .jobs-content
+    .jobs-selected-workload
+    + .jobs-signal-strip
+    .jobs-empty-signal
+    > div:first-child {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .jobs-content
+    .jobs-selected-workload
+    + .jobs-signal-strip
+    .jobs-empty-signal
+    strong {
+    font-size: 13px !important;
+    line-height: 1 !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .jobs-content
+    .jobs-selected-workload
+    + .jobs-signal-strip
+    .jobs-empty-signal
+    small {
+    font-size: 9px !important;
+    line-height: 1 !important;
   }
 }

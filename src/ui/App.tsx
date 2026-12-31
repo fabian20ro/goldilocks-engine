@@ -2271,28 +2271,24 @@ function Pipeline({
             Details do not change the pipeline. Start placement explicitly to
             highlight compatible positions and inspect the resulting deltas.
           </p>
-          <div className="build-detail-actions">
-            <button
-              type="button"
-              className="equip-action"
-              onClick={() =>
-                onBeginPlacement(detail.moduleId, detail.fromSlotId)
-              }
-            >
-              Place {getModule(detail.moduleId).name} in Build
-            </button>
-            <button
-              type="button"
-              className="danger-action"
-              aria-label={`Remove ${getModule(detail.moduleId).name} from ${getSlot(detail.fromSlotId).name} and bypass position`}
-              onClick={() => {
-                command({ type: "REMOVE_MODULE", slotId: detail.fromSlotId! });
-                onCloseDetails();
-              }}
-            >
-              Remove / bypass {getSlot(detail.fromSlotId).name}
-            </button>
-          </div>
+          <button
+            type="button"
+            className="equip-action"
+            onClick={() => onBeginPlacement(detail.moduleId, detail.fromSlotId)}
+          >
+            Place {getModule(detail.moduleId).name} in Build
+          </button>
+          <button
+            type="button"
+            className="danger-action"
+            aria-label={`Remove ${getModule(detail.moduleId).name} from ${getSlot(detail.fromSlotId).name} and bypass position`}
+            onClick={() => {
+              command({ type: "REMOVE_MODULE", slotId: detail.fromSlotId! });
+              onCloseDetails();
+            }}
+          >
+            Remove / bypass {getSlot(detail.fromSlotId).name}
+          </button>
         </DetailsSurface>
       ) : null}
     </section>
