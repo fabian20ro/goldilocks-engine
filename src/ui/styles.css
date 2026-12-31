@@ -41204,3 +41204,610 @@ html .rival-duel-history {
     line-height: 1;
   }
 }
+
+/* Round 273 — Visual Simplification Pass (Build + Jobs only).
+ * One visual job per surface: Build names the next constraint, the rail shows
+ * the live hand-off, and Jobs gives the selected workload a clear dispatch
+ * action. Values and interaction contracts stay unchanged. */
+.build-content > .build-mission-card {
+  border-color: #536a84;
+  background: linear-gradient(112deg, #16263a 0%, #101a2a 64%, #152436 100%),
+    #101a2a;
+  box-shadow:
+    inset 3px 0 #e7b45b,
+    0 4px 0 #101a2a,
+    0 9px 22px #0004;
+}
+
+.build-content > .build-mission-card > div:first-child {
+  min-width: 0;
+  padding: 0.18rem 0.4rem 0.22rem 0.55rem;
+  border-left: 2px solid #e7b45b;
+}
+
+.build-content > .build-mission-card > div:first-child > .eyebrow {
+  color: #e8c77d;
+  letter-spacing: 0.12em;
+}
+
+.build-content > .build-mission-card > div:first-child > strong {
+  max-width: 24rem;
+  color: #fff6e8;
+  font-size: clamp(0.82rem, 2.4vw, 1rem);
+  letter-spacing: 0.01em;
+}
+
+.build-content > .build-mission-card > div:nth-child(2) {
+  min-width: 0;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid #8e6a3b;
+  border-radius: 0.4rem;
+  background: #171f2b;
+}
+
+.build-content > .build-mission-card > div:nth-child(2) .eyebrow {
+  color: #b7c8d7;
+}
+
+.build-content > .build-mission-card > div:nth-child(2) .bottleneck {
+  overflow: hidden;
+  color: #f0c77b;
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.build-content > .build-mission-card .presentation-toggle {
+  border-color: #40536d;
+  background: #0e1828;
+}
+
+.build-content > .build-mission-card .presentation-toggle button {
+  min-height: 44px;
+  border-color: transparent;
+  color: #b6d2de;
+}
+
+.build-content
+  > .build-mission-card
+  .presentation-toggle
+  button[aria-pressed="true"] {
+  border-color: #e7b45b;
+  background: #252b31;
+  color: #fff6e8;
+}
+
+.build-content > .build-pipeline-panel {
+  border-color: #536a84;
+  background: #101a2a;
+}
+
+.build-content > .build-pipeline-panel > .section-heading {
+  border-bottom-color: #40536d;
+  background: linear-gradient(90deg, #182a40, #101a2a 72%);
+}
+
+.build-content > .build-pipeline-panel > .section-heading h2 {
+  color: #f4ead7;
+  letter-spacing: 0.02em;
+}
+
+.build-content > .build-pipeline-panel > .dispatch-strip {
+  grid-template-columns: minmax(0, 1.45fr) auto auto minmax(0, 0.82fr);
+  gap: 0.42rem;
+  border-bottom-color: #40536d;
+  background: #0d1726;
+  font-size: 0.58rem;
+}
+
+.build-content > .build-pipeline-panel > .dispatch-strip > span {
+  min-height: 1.4rem;
+  align-content: center;
+  padding: 0.15rem 0.32rem;
+  border: 1px solid #30445e;
+  border-radius: 0.28rem;
+  background: #152337;
+}
+
+.build-content
+  > .build-pipeline-panel
+  > .dispatch-strip
+  > .pipeline-dispatch-name {
+  border-color: #49657d;
+  color: #f4ead7;
+  font-weight: 700;
+}
+
+.build-content
+  > .build-pipeline-panel
+  > .dispatch-strip
+  > .pipeline-dispatch-progress {
+  border-color: #8e6a3b;
+  color: #f0c77b;
+  font-weight: 800;
+}
+
+.build-content
+  > .build-pipeline-panel
+  > .dispatch-strip
+  > .pipeline-dispatch-queue {
+  color: #b6dce4;
+}
+
+.build-content
+  > .build-pipeline-panel
+  > .dispatch-strip
+  > .pipeline-dispatch-bottleneck {
+  color: #d3b983;
+  text-align: right;
+}
+
+.build-content > .build-pipeline-panel .pipeline-slot.selected-stage {
+  border-color: #8bc9d9;
+  background: #142735;
+  box-shadow: inset 0 0 0 1px #8bc9d955;
+}
+
+.build-content > .build-pipeline-panel .module-card {
+  border-color: #3d536c;
+  background: #152338;
+}
+
+.build-content > .build-pipeline-panel .module-card.selected,
+.build-content > .build-pipeline-panel .module-card:focus-visible {
+  border-color: #e7b45b;
+  background: #252b31;
+  box-shadow: 0 0 0 2px #e7b45b2b;
+}
+
+.build-content > .build-pipeline-panel .module-status {
+  color: #b6dce4;
+  letter-spacing: 0.04em;
+}
+
+.jobs-content .jobs-primary-workload-panel {
+  border-color: #536a84;
+  background: #101a2a;
+}
+
+.jobs-content .jobs-primary-workload-panel > .section-heading {
+  border-bottom-color: #40536d;
+  background: linear-gradient(90deg, #182a40, #101a2a 72%);
+}
+
+.jobs-content .jobs-primary-workload-panel > .section-heading h2 {
+  color: #f4ead7;
+  letter-spacing: 0.02em;
+}
+
+.jobs-content .jobs-selected-workload {
+  border-color: #536a84;
+  background: linear-gradient(116deg, #172b42 0%, #101b2c 68%, #142238 100%),
+    #101b2c;
+  box-shadow: inset 3px 0 #e7b45b;
+}
+
+.jobs-content .jobs-selected-workload > div:first-child {
+  padding-left: 0.45rem;
+}
+
+.jobs-content
+  .jobs-selected-workload
+  > div:first-child
+  > span:not(.workload-art) {
+  min-width: 0;
+  gap: 0.1rem;
+}
+
+.jobs-content
+  .jobs-selected-workload
+  > div:first-child
+  > span:not(.workload-art)
+  > small {
+  color: #e8c77d;
+  font-size: 0.52rem;
+  letter-spacing: 0.08em;
+}
+
+.jobs-content
+  .jobs-selected-workload
+  > div:first-child
+  > span:not(.workload-art)
+  > strong {
+  color: #fff6e8;
+  font-size: 0.86rem;
+}
+
+.jobs-content
+  .jobs-selected-workload
+  > div:first-child
+  > span:not(.workload-art)
+  > em {
+  color: #9fb3c7;
+}
+
+.jobs-content .jobs-selected-workload > div:first-child > b {
+  padding: 0.22rem 0.38rem;
+  border: 1px solid #8e6a3b;
+  border-radius: 0.28rem;
+  background: #242a2d;
+  color: #f0c77b;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.jobs-content .jobs-selected-workload .jobs-outcome-line {
+  margin: 0.25rem 0 0;
+  color: #d5e0e8;
+  font-size: 0.62rem;
+  line-height: 1.25;
+}
+
+.jobs-content .jobs-selected-workload .jobs-demand-line {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0.18rem 0 0;
+  padding: 0.14rem 0.32rem;
+  border: 1px solid #3d536c;
+  border-radius: 0.22rem;
+  background: #0d1726;
+  color: #b6dce4;
+  font-size: 0.56rem;
+}
+
+.jobs-content .jobs-signal-strip {
+  border-color: #536a84;
+  background: #0d1726;
+}
+
+.jobs-content .jobs-signal-strip .economy-dashboard-tabs > button {
+  border-color: #30445e;
+  background: #152337;
+}
+
+.jobs-content .jobs-signal-strip .economy-dashboard-tabs > button.is-selected {
+  border-color: #e7b45b;
+  background: #252b31;
+  box-shadow: inset 0 -2px #e7b45b;
+}
+
+.jobs-content
+  .jobs-signal-strip
+  .economy-dashboard-tabs
+  > button[data-metric-empty="true"]
+  strong {
+  color: #aab9c7;
+  font-size: 0.56rem;
+  letter-spacing: 0.02em;
+}
+
+.jobs-content
+  .jobs-signal-strip
+  .economy-dashboard-tabs
+  > button[data-metric-empty="true"]
+  small {
+  color: #b8c5d0;
+}
+
+.jobs-content .jobs-queue-actions {
+  gap: 0.28rem;
+}
+
+.jobs-content .jobs-queue-actions > button {
+  min-width: 44px;
+  min-height: 44px;
+  border-color: #40536d;
+  background: #152337;
+  color: #d5e0e8;
+}
+
+.jobs-content .jobs-queue-actions > button.queue-one {
+  border-color: #e7b45b;
+  background: #8e6a3b;
+  color: #fff6e8;
+  box-shadow: inset 0 -2px #f6d58b;
+  font-weight: 800;
+}
+
+.jobs-content .jobs-queue-actions > button:not(.queue-one) {
+  background: #152337;
+  color: #c9d6df;
+}
+
+@media (min-width: 32rem) {
+  .build-content > .build-mission-card > div:first-child > strong {
+    font-size: 1rem;
+  }
+
+  .jobs-content .jobs-selected-workload .jobs-outcome-line {
+    font-size: 0.68rem;
+  }
+}
+
+@media (max-width: 31rem) {
+  .build-content > .build-pipeline-panel > .dispatch-strip {
+    grid-template-columns: minmax(0, 1.25fr) auto auto;
+  }
+
+  .build-content
+    > .build-pipeline-panel
+    > .dispatch-strip
+    > .pipeline-dispatch-bottleneck {
+    display: none;
+  }
+
+  .jobs-content .jobs-selected-workload > div:first-child > b {
+    font-size: 0.72rem;
+  }
+}
+
+/* At 200% text the selected workload has only one primary action in the
+ * normal route. Do not leave an empty second grid track beside it; the
+ * funding shortcut is the only intentional two-column composition. */
+@media (max-width: 31rem) {
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-selected-workload
+    > .selected-workload-actions:not(.has-opening-funding-shortcut) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Empty economy is a cue, not four disabled-looking tiles. The records
+ * trigger remains a real 44px control; the other metric tabs return once a
+ * settlement exists. */
+.jobs-content .jobs-signal-strip:has(.jobs-empty-signal) {
+  grid-template-columns: minmax(0, 1fr) 44px !important;
+  height: 48px !important;
+  min-height: 48px !important;
+  max-height: 48px !important;
+  padding: 2px 3px !important;
+}
+
+.jobs-content .jobs-empty-signal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  min-width: 0;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.3rem;
+}
+
+.jobs-content .jobs-empty-signal > div:first-child {
+  display: grid;
+  min-width: 0;
+  gap: 0.04rem;
+}
+
+.jobs-content .jobs-empty-signal .eyebrow {
+  color: #e8c77d;
+  font-size: 0.5rem;
+  letter-spacing: 0.1em;
+}
+
+.jobs-content .jobs-empty-signal strong {
+  overflow: hidden;
+  color: #f4ead7;
+  font-size: 0.68rem;
+  line-height: 1.05;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jobs-content .jobs-empty-signal small {
+  overflow: hidden;
+  color: #b6c8d6;
+  font-size: 0.48rem;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jobs-content .jobs-empty-record-trigger {
+  display: grid;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  align-content: center;
+  justify-items: center;
+  gap: 0;
+  padding: 2px;
+  border: 1px solid #40536d;
+  border-radius: 0.28rem;
+  background: #152337;
+  color: #c9d6df;
+}
+
+.jobs-content .jobs-empty-record-trigger .eyebrow {
+  font-size: 0.44rem;
+}
+
+.jobs-content .jobs-empty-record-trigger strong {
+  color: #e8c77d;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.68rem;
+}
+
+.jobs-content .jobs-empty-record-trigger small {
+  font-size: 0.4rem;
+}
+
+/* The route label is retained for assistive text; the visible title carries
+ * the destination name once, with enough air for the selected card. */
+.jobs-content
+  .jobs-primary-workload-panel
+  > .section-heading
+  > div
+  > .visually-hidden {
+  position: absolute;
+}
+
+/* Compact, legible pager labels. Full names remain in aria-label/title and
+ * the described-by node; the rail only needs a quick destination cue. */
+.jobs-content
+  > .surface-pager
+  .surface-pager-tabs
+  button
+  .surface-pager-tab-label {
+  font-size: 0;
+}
+
+.jobs-content
+  > .surface-pager
+  .surface-pager-tabs
+  button
+  .surface-pager-tab-label::after {
+  font-size: 0.56rem;
+}
+
+.jobs-content
+  > .surface-pager
+  .surface-pager-tabs
+  button:nth-child(1)
+  .surface-pager-tab-label::after {
+  content: "Workload";
+}
+
+.jobs-content
+  > .surface-pager
+  .surface-pager-tabs
+  button:nth-child(2)
+  .surface-pager-tab-label::after {
+  content: "Settlement";
+}
+
+.jobs-content
+  > .surface-pager
+  .surface-pager-tabs
+  button:nth-child(3)
+  .surface-pager-tab-label::after {
+  content: "Dispatch";
+}
+
+.jobs-content
+  > .surface-pager
+  .surface-pager-tabs
+  button:nth-child(4)
+  .surface-pager-tab-label::after {
+  content: "Market";
+}
+
+.jobs-content
+  > .surface-pager
+  .surface-pager-tabs
+  button:nth-child(5)
+  .surface-pager-tab-label::after {
+  content: "Queue";
+}
+
+.jobs-content
+  > .surface-pager
+  .surface-pager-tabs
+  button:nth-child(6)
+  .surface-pager-tab-label::after {
+  content: "Policy";
+}
+
+/* Keep the active pipeline readable without four competing outlined pills. */
+.build-content > .build-pipeline-panel > .section-heading .eyebrow {
+  display: none;
+}
+
+.build-content > .build-pipeline-panel > .dispatch-strip > span {
+  border-color: transparent;
+  background: transparent;
+}
+
+.build-content
+  > .build-pipeline-panel
+  > .dispatch-strip
+  > .pipeline-dispatch-progress,
+.build-content
+  > .build-pipeline-panel
+  > .dispatch-strip
+  > .pipeline-dispatch-bottleneck {
+  border-color: #40536d;
+  background: #152337;
+}
+
+/* Onboarding already names the action in the guide. Give the bottleneck its
+ * own readable value row instead of spending the 320px card on a wrapped
+ * duplicate label. */
+.build-content > .build-mission-card.onboarding-mission > div:nth-child(2) {
+  display: grid;
+  align-content: center;
+  padding-block: 0.18rem;
+}
+
+.build-content
+  > .build-mission-card.onboarding-mission
+  > div:nth-child(2)
+  > .eyebrow {
+  display: none;
+}
+
+.build-content
+  > .build-mission-card.onboarding-mission
+  > div:nth-child(2)
+  > .bottleneck {
+  font-size: 0.74rem;
+  line-height: 1.1;
+}
+
+@media (max-width: 31rem) {
+  .build-content > .build-mission-card.onboarding-mission {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .build-content
+    > .build-mission-card.onboarding-mission
+    > div:nth-child(2)
+    > .bottleneck {
+    font-size: 0.68rem;
+    letter-spacing: -0.02em;
+  }
+
+  html[data-text-scale="large"] .jobs-content .jobs-empty-signal .eyebrow {
+    font-size: 0.3rem !important;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-metric-strip
+    .jobs-empty-signal
+    strong {
+    font-size: 0.56rem !important;
+    line-height: 1 !important;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content:has(> .workload-panel)
+    > .workload-panel
+    > .jobs-metric-strip
+    .jobs-empty-signal
+    small {
+    font-size: 0.3rem !important;
+    line-height: 1 !important;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-metric-strip.jobs-signal-strip
+    .jobs-empty-signal
+    small {
+    font-size: 0.3rem !important;
+    line-height: 1 !important;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-metric-strip.jobs-signal-strip
+    .jobs-empty-signal
+    > div:first-child {
+    gap: 0;
+    transform: translateY(-1px);
+  }
+}
