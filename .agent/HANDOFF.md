@@ -1,3 +1,163 @@
+# Candidate handoff — Round 279 Visual Simplification (Career + Upgrades)
+
+Implementation base: `7bb15b25bf5ce9c539d89beb3f9deacf56146da`.
+Candidate SHA: assigned by the final semantic commit and returned separately.
+Independent Verifier review and publication remain pending.
+
+## Implemented behavior summary
+
+- Added four recognizable original glyph treatments to the Career routes and a
+  visible `scheduled / 4.00h` evening budget meter. The existing allocation
+  inputs, Details controls, Run command, blocker text, and career economics are
+  unchanged.
+- Added a reusable Upgrade decision strip to rigs, modules, and expansion
+  cards. It shows exact price, current cash, funded/owned/deficit state, impact
+  delta, and ROI/payback status before purchase; existing commands, accessible
+  names, costs, risks, and placement hand-offs remain unchanged.
+- Simplified Career and Upgrades pager labels visually while retaining full
+  labels in ARIA/data attributes and existing Info/Details disclosures.
+- Added compact desktop and portrait/200% card budgets. Upgrades keeps Details
+  and Buy together; at 200% the item, price, cash, deficit, and delta remain
+  readable without a gameplay scroll trap.
+- Preserved the exact accessible name `Career loop` while showing the compact
+  mobile heading `Tonight's run`; the mobile run status keeps a concise dynamic
+  `scheduled · open` readout while the full status remains in the DOM.
+- At 320px/200%, route glyphs are fixed 16px art inside a 22px tile with a
+  stacked short route name; at 393px the visual names expand to Freelance, Cup,
+  Deskflow, and Maintain without touching hour controls.
+- Upgrade funding now shows `Need` once as the field label and the exact deficit
+  as its value; decision numbers use the recovered card space for a readable
+  price/cash/delta hierarchy.
+- Narrow closed Career Details now remove their descendant controls from the
+  hit-test geometry while keeping the summary as the entry point; Rig Store
+  hides only duplicate delta/breakpoint previews in the bounded card and keeps
+  the full comparison behind Details, so every purchase action clears the
+  bottom rail at 393px.
+- Compact module/rig previews now allocate only the primary impact + ROI rows;
+  caption/help and the repeated purchase-reason line move out of the bounded
+  card layout, while exact context remains in the existing heading, decision
+  strip, ARIA, and Compare Details.
+- At 320px the Rig Store keeps one compact threshold-glance row visible (with
+  the 200% copy at readable size); at 393px the duplicate breakpoint preview
+  remains in Compare Details as intended.
+- Added `tests/e2e/round-279-career-upgrades-visual.spec.ts` with fresh and
+  progressed screenshots, 320/393 normal and 200% portrait checks, keyboard
+  focus, pointer input, reduced motion, overflow, action clearance, and reload
+  boot through hermetic seeded saves.
+- Added Romanian visual report at `docs/ux/round-279-career-upgrades.md`.
+
+## Plan requirements covered
+
+- Visual Simplification — Career + Upgrades only; no simulation/economy,
+  Worker, quote, navigation, schema, or cross-feature behavior changes.
+- Career: distinguish all four paths, show the finite hour budget/progress, one
+  clear Run action, concise visual blockers, and retain deeper details.
+- Upgrades: show item identity, exact price, real funding/deficit, decision
+  delta/ROI, compact pager labels, 44px controls, and no clipped 320/393/200%
+  primary action.
+- Responsive and accessible behavior: portrait widths, root text scaling,
+  desktop layout, reduced motion, keyboard focus, pointer input, reload seed,
+  and fallback-font-safe dimensions are covered by focused evidence.
+
+## Verifier findings resolved
+
+- No unresolved verifier findings were listed for Round 279's starting scope;
+  Round 278 was an accepted PASS candidate. This round adds the scoped visual
+  regression lane rather than rewriting immutable reports.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run typecheck
+npm run lint
+npm run format:check
+git diff --check
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/round-279-career-upgrades-visual.spec.ts
+npm run test:e2e:pages -- tests/e2e/round-279-career-upgrades-visual.spec.ts
+./scripts/verify --profile=development
+```
+
+Playwright uses the pinned package and ignored repository-local
+`.cache/ms-playwright`; the E2E command starts its deterministic loopback
+preview via `scripts/run-e2e`, waits for readiness, and cleans the server.
+`./scripts/run` is the interactive local startup. The canonical gate and Pages
+lane are recorded below after execution on this final candidate.
+
+## Focused evidence and screenshot paths
+
+- Focused Round 279 lane: 2 tests / 2 passed after final executable edits.
+- Historical + Round 279 regression matrix: 109 tests / 109 passed, including
+  Round 123/226/232/233/239/248/257/259, verifier 122/128/131/132/217/233,
+  Career, compact surfaces, and the new visual lane.
+- Threshold/lifecycle repair lane: Round 238 3/3 and verifier Round 050 4/4
+  passed after the final 320px Rig Store rule.
+- Career regression + Round 279 lane: 21 tests / 21 passed after the accessible
+  heading repair.
+- Compact destination rail lane: 2 tests / 2 passed after the closed-Details
+  and Rig Store overflow repair.
+- Pages lane: 11 tests / 11 passed, including fallback-font UX foundation and
+  worker-backed offline checks.
+- Before references: `output/playwright/round-272-ux-final/`.
+- After atlas: `output/playwright/round-279-career-upgrades/`.
+- Romanian report: `docs/ux/round-279-career-upgrades.md`.
+
+## Important architectural decisions
+
+- The decision strip is presentation-only and derives displayed values from
+  existing item costs, resources, impact projections, and ROI helpers. It does
+  not introduce state or duplicate economic formulas.
+- Existing full text remains in DOM/ARIA while the pager and compact labels are
+  visually shortened. Complete impact explanations remain behind the existing
+  Details disclosure at large text.
+- On narrow portrait Career, closed native Details panels are explicitly
+  `display:none` below their summaries because Chromium still reports their
+  descendant control rects when the host clips them; opening the summary
+  restores the complete panel without introducing a scroll surface.
+- On 393px Rig Store, the decision strip and impact remain primary; duplicate
+  delta and breakpoint previews are hidden only in the bounded card and remain
+  reachable via the existing Details body.
+- The mobile 200% upgrade card intentionally promotes the decision strip and
+  item identity, hiding only the duplicate figure from the bounded card; the
+  exact full projection remains available through Details.
+- Compact module/rig card tracks are explicit and box-sized: two preview rows
+  end before the 44px Compare/Buy row at normal and 200% text, with the
+  purchase-reason prose omitted from the bounded card because its exact
+  actionable state is already the decision-strip funding field.
+
+## Known limitations and risks
+
+- Independent Verifier owns acceptance and publication; this handoff does not
+  issue PASS.
+- WebKit, native assistive technology, physical-device performance, and the
+  parked M7B commercial lane remain outside the development candidate.
+- The existing Vite chunk-size warning remains informational and is unrelated
+  to this visual pass.
+
+## Checks not run, with reasons
+
+- `npm run typecheck`, `npm run lint`, `npm run format:check`, `git diff --check`,
+  focused Round 279 E2E, the 109-test Career/Upgrades regression matrix,
+  compact destination rail, and the configured Pages lane have passed after
+  the final executable edits.
+- Earlier canonical attempts reached root-browser-pwa but were intentionally
+  stopped after 14 legacy Career heading failures: the compact pseudo-heading
+- had changed the accessible name; a later balance run reached 15,000/20,001
+  seeds before parent feedback requested the final glyph/name/delta pass. The
+  heading was repaired with an explicit `aria-label`, and the targeted 21-test
+  regression plus Pages lane passed after all current visual edits.
+- Canonical development verification passed on the final executable candidate:
+  setup, format, lint, typecheck, 168 unit files / 1,187 unit tests, all
+  balance lanes, build, production audit (0 vulnerabilities), root-browser-PWA
+  787/787, and Pages 11/11. The expected M7B commercial gate remains parked
+  under D-044 by the development profile.
+- Full-release verification/publication are outside this Implementer turn.
+
+---
+
 # Candidate handoff — Round 277 Visual Simplification repair (Build + Jobs)
 
 Implementation base: `4001ac2b2be02edbc4262e0ac9ec22bbf8c59867`.

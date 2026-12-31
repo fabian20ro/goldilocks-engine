@@ -281,6 +281,143 @@
   }
 }
 
+/* Final 320px Rig Store threshold contract. Keep this after the legacy
+ * portrait recipes so the visible breakpoint row and 200% sizing win the
+ * cascade; 393px continues to use Compare for the duplicate preview. */
+@media (max-width: 350px) and (max-height: 48rem) {
+  .upgrades-content .rig-store-panel .upgrade-list > .upgrade-card {
+    grid-template-rows: 72px 44px 31px 31px 44px !important;
+    height: 240px !important;
+    min-height: 240px !important;
+    max-height: 240px !important;
+  }
+
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-breakpoint-list {
+    display: grid !important;
+    grid-column: 1 / -1;
+    grid-row: 4 !important;
+    width: 100%;
+    height: 31px;
+    min-height: 31px;
+    max-height: 31px;
+    margin: 0;
+    gap: 0;
+    overflow: hidden;
+  }
+
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-breakpoint-list
+    .upgrade-breakpoint {
+    box-sizing: border-box;
+    height: 31px;
+    min-height: 31px;
+    max-height: 31px;
+    gap: 0;
+    padding: 2px 3px;
+    overflow: hidden;
+    font-size: 9px;
+    line-height: 1;
+  }
+
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-breakpoint-list
+    .upgrade-breakpoint-heading {
+    height: 10px;
+    min-height: 10px;
+    max-height: 10px;
+  }
+
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-breakpoint-list
+    .upgrade-breakpoint-heading
+    .eyebrow {
+    font-size: 7px;
+    line-height: 1;
+  }
+
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-breakpoint-list
+    .upgrade-breakpoint-copy {
+    display: block;
+    overflow: hidden;
+    font-size: 9px;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-details,
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > button.purchase-action,
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > button.equip-action,
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > button.owned-action {
+    grid-row: 5 !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card {
+    grid-template-rows: 54px 44px 31px 31px 44px !important;
+    height: 220px !important;
+    min-height: 220px !important;
+    max-height: 220px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-card-heading {
+    height: 54px;
+    max-height: 54px;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-breakpoint-list
+    .upgrade-breakpoint-copy {
+    font-size: 12px;
+    line-height: 1;
+  }
+}
+
 /* At 393px the wider card has one extra row of shell chrome. Spend that
  * width on a slightly shorter rail and let the full two-target card stack fit
  * inside the existing panel without creating a document scroll owner. */
@@ -1546,6 +1683,422 @@ html[style*="font-size"] .performance-history-heading small {
     width: 44px !important;
     height: 44px !important;
   }
+}
+
+/* Round 279 — Career + Upgrades visual simplification. These rules keep the
+ * existing deck budgets and controls, but let the decision read as an object:
+ * route identity, finite time, cash, and one visible comparison delta. */
+.career-content .career-hour-budget {
+  display: grid;
+  min-width: 7.1rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.18rem;
+  align-content: center;
+  justify-items: end;
+}
+
+.career-content .career-hour-budget-used {
+  color: #fff6e8;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: clamp(0.7rem, 2.8vw, 0.9rem);
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.career-content .career-hour-budget-track {
+  display: block;
+  width: 100%;
+  height: 0.32rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #27394f;
+  box-shadow: inset 0 0 0 1px #526b87;
+}
+
+.career-content .career-hour-budget-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #c58b42, #f3cf83);
+  transition: width 180ms ease-out;
+}
+
+.career-content .career-hour-budget .store-money {
+  color: #d6e0e9;
+  font-size: clamp(0.5rem, 2vw, 0.62rem);
+  line-height: 1;
+}
+
+.career-content .career-route {
+  --route-accent: #d8b15f;
+  border-color: color-mix(in srgb, var(--route-accent) 48%, #30445e);
+  border-left: 3px solid var(--route-accent);
+  background: linear-gradient(110deg, #17263b, #101a2a 76%);
+  box-shadow: 0 3px 0 #0b1320;
+}
+
+.career-content .career-route[data-route-id="freelance"] {
+  --route-accent: #f0c77b;
+}
+
+.career-content .career-route[data-route-id="competition"] {
+  --route-accent: #8bc9d9;
+}
+
+.career-content .career-route[data-route-id="product"] {
+  --route-accent: #e4a47f;
+}
+
+.career-content .career-route[data-route-id="maintenance"] {
+  --route-accent: #a7d6c6;
+}
+
+.career-content .career-route-identity {
+  align-items: center;
+  gap: 0.38rem;
+}
+
+.career-run-status-compact {
+  display: none;
+}
+
+.career-heading-compact {
+  display: none;
+}
+
+.career-content .career-route-art {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 2rem;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--route-accent) 70%, #30445e);
+  border-radius: 0.42rem;
+  background: color-mix(in srgb, var(--route-accent) 14%, #101a2a);
+  color: var(--route-accent);
+}
+
+.career-content .career-route-art .semantic-glyph {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.career-content .career-route-summary p {
+  display: none;
+}
+
+.career-content .career-route-projection {
+  border-color: color-mix(in srgb, var(--route-accent) 46%, #30445e);
+  background: #132339;
+}
+
+.career-content .career-route-projection strong {
+  color: var(--route-accent);
+}
+
+.career-content .career-route-constraint {
+  color: #c7d4df;
+}
+
+.upgrades-content .upgrade-card {
+  --upgrade-accent: #d8b15f;
+  border-color: color-mix(in srgb, var(--upgrade-accent) 45%, #30445e);
+  border-left: 3px solid var(--upgrade-accent);
+  background: linear-gradient(120deg, #17263b, #101a2a 78%);
+  box-shadow: 0 3px 0 #0b1320;
+}
+
+.upgrades-content .upgrade-card.equipped {
+  --upgrade-accent: #f0c77b;
+}
+
+.upgrades-content .upgrade-card.locked {
+  --upgrade-accent: #8e6a3b;
+}
+
+.upgrades-content .upgrade-card .upgrade-decision-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.28rem;
+  min-width: 0;
+  padding: 0.34rem 0;
+  border-top: 1px solid #30445e;
+  border-bottom: 1px solid #30445e;
+}
+
+.upgrades-content .upgrade-decision-strip > div {
+  display: grid;
+  min-width: 0;
+  gap: 0.1rem;
+  align-content: center;
+}
+
+.upgrades-content .upgrade-decision-strip span {
+  overflow: hidden;
+  color: #9fb3c7;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: clamp(0.45rem, 1.7vw, 0.55rem);
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.upgrades-content .upgrade-decision-strip strong {
+  overflow: hidden;
+  color: #fff6e8;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: clamp(0.72rem, 2.1vw, 0.82rem);
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upgrades-content
+  .upgrade-decision-strip.is-blocked
+  .upgrade-decision-funding
+  strong {
+  color: #f0c77b;
+}
+
+.upgrades-content .upgrade-decision-delta strong {
+  color: #8bc9d9;
+}
+
+.upgrades-content .upgrade-decision-delta small {
+  overflow: hidden;
+  color: #c4ccd7;
+  font-size: clamp(0.46rem, 1.7vw, 0.56rem);
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upgrades-content .upgrade-card > .upgrade-decision-strip + p {
+  margin-top: -0.1rem;
+}
+
+.career-content
+  > .surface-pager
+  .surface-pager-tabs
+  button
+  .surface-pager-tab-label,
+.upgrades-content
+  > .surface-pager
+  .surface-pager-tabs
+  button
+  .surface-pager-tab-label {
+  font-size: 0;
+}
+
+.career-content
+  > .surface-pager
+  .surface-pager-tabs
+  button
+  .surface-pager-tab-label::after,
+.upgrades-content
+  > .surface-pager
+  .surface-pager-tabs
+  button
+  .surface-pager-tab-label::after {
+  display: inline-block;
+  font-size: 0.56rem;
+}
+
+.career-content
+  > .surface-pager
+  .surface-pager-tabs
+  button[data-surface-label="Career"]
+  .surface-pager-tab-label::after {
+  content: "Overview";
+}
+
+.career-content
+  > .surface-pager
+  .surface-pager-tabs
+  button[data-surface-label="Evening"]
+  .surface-pager-tab-label::after {
+  content: "Tonight";
+}
+
+.career-content
+  > .surface-pager
+  .surface-pager-tabs
+  button[data-surface-label="Career progress and route actions"]
+  .surface-pager-tab-label::after {
+  content: "Progress";
+}
+
+.career-content
+  > .surface-pager
+  .surface-pager-tabs
+  button[data-surface-label="Evaluation discipline"]
+  .surface-pager-tab-label::after {
+  content: "Evidence";
+}
+
+.career-content
+  > .surface-pager
+  .surface-pager-tabs
+  button[data-surface-label="Savings and costs"]
+  .surface-pager-tab-label::after {
+  content: "Savings";
+}
+
+.career-content
+  > .surface-pager
+  .surface-pager-tabs
+  button[data-surface-label="Model tiers and quantization"]
+  .surface-pager-tab-label::after {
+  content: "Model";
+}
+
+.career-content
+  > .surface-pager
+  .surface-pager-tabs
+  button[data-surface-label="Safe freelance-only automation"]
+  .surface-pager-tab-label::after {
+  content: "Auto";
+}
+
+.career-content
+  > .surface-pager
+  .surface-pager-tabs
+  button[data-surface-label="Independent conclusion"]
+  .surface-pager-tab-label::after {
+  content: "Exit";
+}
+
+.career-content
+  > .surface-pager
+  .surface-pager-tabs
+  button[data-surface-label="Diagnostics"]
+  .surface-pager-tab-label::after {
+  content: "Memory";
+}
+
+.career-content
+  > .surface-pager
+  .surface-pager-tabs
+  button[data-surface-label="Rival duels"]
+  .surface-pager-tab-label::after {
+  content: "Rivals";
+}
+
+.upgrades-content
+  > .surface-pager
+  .surface-pager-tabs
+  button[data-surface-label="Upgrades"]
+  .surface-pager-tab-label::after {
+  content: "Bench";
+}
+
+.upgrades-content
+  > .surface-pager
+  .surface-pager-tabs
+  button:is(
+    [data-surface-label="Investment Focus"],
+    [data-surface-label="Upgrades section 2"]
+  )
+  .surface-pager-tab-label::after {
+  content: "Goal";
+}
+
+.upgrades-content
+  > .surface-pager
+  .surface-pager-tabs
+  button[data-surface-label="Onboarding Recommendation"]
+  .surface-pager-tab-label::after {
+  content: "Next buy";
+}
+
+.upgrades-content
+  > .surface-pager
+  .surface-pager-tabs
+  button[data-surface-label="Pipeline Store"]
+  .surface-pager-tab-label::after {
+  content: "Capacity";
+}
+
+.upgrades-content
+  > .surface-pager
+  .surface-pager-tabs
+  button[data-surface-label="Rig Store"]
+  .surface-pager-tab-label::after {
+  content: "Rigs";
+}
+
+.upgrades-content
+  > .surface-pager
+  .surface-pager-tabs
+  button[data-surface-label="Module Store"]
+  .surface-pager-tab-label::after {
+  content: "Modules";
+}
+
+@media (max-width: 31rem) {
+  .career-content .career-hour-budget {
+    min-width: 6.3rem;
+  }
+
+  .career-content .career-route-identity {
+    display: flex !important;
+    min-width: 0;
+  }
+
+  .career-content .career-route-art {
+    width: 1.65rem;
+    height: 1.65rem;
+    flex-basis: 1.65rem;
+  }
+
+  .career-content .career-route-art .semantic-glyph {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+
+  .upgrades-content .upgrade-decision-strip {
+    gap: 0.22rem;
+  }
+
+  .upgrades-content .upgrade-decision-strip span {
+    letter-spacing: 0.04em;
+  }
+}
+
+@media (max-width: 21.875rem) {
+  .upgrades-content .upgrade-decision-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .upgrades-content .upgrade-decision-strip .upgrade-decision-delta {
+    grid-column: 1 / -1;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.4fr);
+    align-items: center;
+    gap: 0.3rem;
+  }
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .career-content
+  .career-hour-budget-used {
+  font-size: 12px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .upgrades-content
+  .upgrade-decision-strip {
+  gap: 0.2rem;
+  padding-block: 4px;
+}
+
+:is(html[data-text-scale="large"], html[style*="font-size"])
+  .upgrades-content
+  .upgrade-decision-strip
+  strong {
+  font-size: 11px;
 }
 
 @media (min-width: 50rem) and (min-width: 0px) {
@@ -3424,6 +3977,160 @@ html[data-text-scale="large"] .relationship-rail-copy small {
   .build-content > .pipeline-panel {
     height: 13.5rem;
     max-height: 13.5rem;
+  }
+}
+
+/* Round 279 card contract: the added decision strip is a first-class row in
+ * narrow module/rig cards. Keep projection + ROI before the 44px action; full
+ * descriptions, deltas, and breakpoint prose remain in Details/ARIA. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .upgrades-content .upgrade-inventory-section .upgrade-card,
+  .upgrades-content .rig-store-panel .upgrade-card {
+    box-sizing: border-box;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: 72px 44px minmax(0, 31px) 44px !important;
+    width: 100%;
+    height: 207px !important;
+    min-height: 207px !important;
+    max-height: 207px !important;
+    gap: 2px !important;
+    padding: 5px !important;
+  }
+
+  .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-card
+    > .upgrade-card-heading,
+  .upgrades-content .rig-store-panel .upgrade-card > .upgrade-card-heading {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    min-width: 0;
+    width: 100%;
+    height: 72px;
+    overflow: hidden;
+  }
+
+  .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-card
+    > .upgrade-decision-strip,
+  .upgrades-content .rig-store-panel .upgrade-card > .upgrade-decision-strip {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    overflow: hidden;
+  }
+
+  .upgrades-content .upgrade-inventory-section .upgrade-card > .upgrade-impact,
+  .upgrades-content .rig-store-panel .upgrade-card > .upgrade-impact {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    width: 100%;
+    height: 31px;
+    min-height: 31px;
+    max-height: 31px;
+    margin: 0;
+    overflow: hidden;
+  }
+
+  .upgrades-content .upgrade-inventory-section .upgrade-card > .upgrade-details,
+  .upgrades-content .rig-store-panel .upgrade-card > .upgrade-details {
+    grid-column: 1;
+    grid-row: 4 !important;
+    width: 100%;
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+  }
+
+  .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-card
+    > button.purchase-action,
+  .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-card
+    > button.equip-action,
+  .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-card
+    > button.owned-action,
+  .upgrades-content .rig-store-panel .upgrade-card > button.purchase-action,
+  .upgrades-content .rig-store-panel .upgrade-card > button.equip-action,
+  .upgrades-content .rig-store-panel .upgrade-card > button.owned-action {
+    grid-column: 2;
+    grid-row: 4 !important;
+    width: 100%;
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    overflow: hidden;
+    padding: 0.2rem;
+    font-size: 0.52rem;
+    line-height: 1.05;
+    text-overflow: ellipsis;
+  }
+
+  .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-card
+    > p:not(.purchase-reason),
+  .upgrades-content .rig-store-panel .upgrade-card > p:not(.purchase-reason),
+  .upgrades-content .upgrade-inventory-section .upgrade-card > .decision-deltas,
+  .upgrades-content .rig-store-panel .upgrade-card > .decision-deltas,
+  .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-card
+    > .upgrade-breakpoint-list,
+  .upgrades-content .rig-store-panel .upgrade-card > .upgrade-breakpoint-list,
+  .upgrades-content .rig-store-panel .upgrade-card > .upgrade-roi-locked {
+    display: none !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-card,
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card {
+    grid-template-rows: 36px 44px minmax(0, 31px) 44px !important;
+    height: 171px !important;
+    min-height: 171px !important;
+    max-height: 171px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-card
+    > .upgrade-card-heading,
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > .upgrade-card-heading {
+    height: 36px;
+    max-height: 36px;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-card
+    > .upgrade-impact,
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > .upgrade-impact {
+    height: 31px;
+    min-height: 31px;
+    max-height: 31px;
   }
 }
 
@@ -10987,6 +11694,229 @@ html[style*="font-size"]
     height: 143px !important;
     min-height: 143px !important;
     max-height: 143px !important;
+  }
+}
+
+/* Final compact upgrade card repair: the preview keeps only the two useful
+ * decision lines (primary impact + ROI) in its bounded row. The caption and
+ * disclosure hint remain available through the card heading/Compare details;
+ * removing their layout height prevents the second line from falling under
+ * the 44px action at normal and 200% text. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .upgrades-content .upgrade-inventory-section .upgrade-card > .upgrade-impact,
+  .upgrades-content .rig-store-panel .upgrade-card > .upgrade-impact {
+    box-sizing: border-box !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    align-content: center;
+    gap: 0 !important;
+    padding: 0 !important;
+  }
+
+  .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-card
+    > .upgrade-impact
+    > figcaption,
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > .upgrade-impact
+    > figcaption,
+  .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-card
+    > .upgrade-impact
+    > small,
+  .upgrades-content .rig-store-panel .upgrade-card > .upgrade-impact > small {
+    display: none !important;
+  }
+
+  .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-card
+    > .upgrade-impact
+    .upgrade-impact-summary,
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > .upgrade-impact
+    .upgrade-impact-summary {
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 0;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-card
+    > .upgrade-impact
+    .upgrade-impact-summary
+    .upgrade-impact-row,
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-card
+    > .upgrade-impact
+    .upgrade-impact-summary
+    .upgrade-impact-row {
+    min-height: 0;
+    line-height: 1;
+  }
+
+  .upgrades-content .upgrade-inventory-section .upgrade-card > .purchase-reason,
+  .upgrades-content .rig-store-panel .upgrade-card > .purchase-reason {
+    display: none !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .upgrade-inventory-section
+    .upgrade-card
+    > .upgrade-card-heading
+    h3 {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal;
+    word-break: break-word;
+  }
+
+  html:not([data-text-scale="large"])
+    .upgrades-content
+    .upgrade-impact-summary
+    .upgrade-roi-compact-line {
+    position: relative;
+    top: -2px;
+  }
+}
+
+/* 320px keeps one concise threshold glance in the Rig Store. The 393px card
+ * has enough width to move that duplicate into Compare; at 320px the retained
+ * breakpoint copy is still the fastest way to understand the memory gate. */
+@media (max-width: 350px) and (max-height: 48rem) {
+  .upgrades-content .rig-store-panel .upgrade-list > .upgrade-card {
+    grid-template-rows: 72px 44px 31px 31px 44px !important;
+    height: 240px !important;
+    min-height: 240px !important;
+    max-height: 240px !important;
+  }
+
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-breakpoint-list {
+    display: grid !important;
+    grid-column: 1 / -1;
+    grid-row: 4 !important;
+    width: 100%;
+    height: 31px;
+    min-height: 31px;
+    max-height: 31px;
+    margin: 0;
+    gap: 0;
+    overflow: hidden;
+  }
+
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-breakpoint-list
+    .upgrade-breakpoint {
+    box-sizing: border-box;
+    height: 31px;
+    min-height: 31px;
+    max-height: 31px;
+    gap: 0;
+    padding: 2px 3px;
+    overflow: hidden;
+    font-size: 9px;
+    line-height: 1;
+  }
+
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-breakpoint-list
+    .upgrade-breakpoint-heading {
+    min-height: 10px;
+    height: 10px;
+    max-height: 10px;
+  }
+
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-breakpoint-list
+    .upgrade-breakpoint-heading
+    .eyebrow {
+    font-size: 7px;
+    line-height: 1;
+  }
+
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-breakpoint-list
+    .upgrade-breakpoint-copy {
+    display: block;
+    overflow: hidden;
+    font-size: 9px;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-details,
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > button.purchase-action,
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > button.equip-action,
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > button.owned-action {
+    grid-row: 5 !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card {
+    grid-template-rows: 54px 44px 31px 31px 44px !important;
+    height: 220px !important;
+    min-height: 220px !important;
+    max-height: 220px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-card-heading {
+    height: 54px;
+    max-height: 54px;
   }
 }
 
@@ -37013,6 +37943,13 @@ html[style*="font-size"]
     display: none;
   }
 
+  .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card
+    > p:not(.decision-deltas):not(.purchase-reason):not(.placement-handoff) {
+    display: none;
+  }
+
   .upgrades-content .onboarding-recommendation .upgrade-card > .upgrade-impact {
     width: auto;
     max-width: 100%;
@@ -44376,6 +45313,7 @@ html .rival-duel-history {
     content: "Chat";
     display: inline-block;
     color: #fff6e8;
+    color: #fff6e8;
     font-size: 16px;
     font-weight: 800;
     line-height: 1;
@@ -44437,5 +45375,1202 @@ html .rival-duel-history {
     small {
     font-size: 9px !important;
     line-height: 1 !important;
+  }
+}
+
+/* Round 279 responsive comparison: keep the three funding facts together and
+ * give the delta/ROI a full readable line on compact cards. */
+@media (min-width: 50rem) {
+  .career-content .career-route-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    max-height: 11rem;
+    overflow: hidden;
+  }
+
+  .career-content .career-route {
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    grid-template-rows: auto;
+    min-height: 0;
+    gap: 0.3rem 0.65rem;
+    padding: 0.35rem;
+  }
+
+  .career-content .career-route-summary {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .career-content .career-route-projection {
+    display: none;
+  }
+
+  .career-content .career-route-constraint {
+    display: none;
+  }
+
+  .career-content .career-hours-control {
+    grid-column: 2;
+    grid-row: 1;
+    grid-template-columns: minmax(0, 1fr) 5rem;
+    align-self: center;
+    gap: 0.3rem;
+  }
+
+  .career-content .career-hours-control .hour-tokens {
+    display: grid;
+    grid-template-columns: repeat(4, 44px);
+    gap: 0.08rem;
+  }
+
+  .career-content .career-hours-control input {
+    min-height: 44px;
+  }
+
+  .career-content .career-route-details-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.35rem;
+  }
+
+  .upgrades-content .onboarding-recommendation .upgrade-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(0, 1fr) 44px;
+    gap: 0.45rem 0.6rem;
+    max-height: 20rem;
+    padding: 0.55rem;
+  }
+
+  .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card
+    > .upgrade-card-heading,
+  .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card
+    > .upgrade-decision-strip,
+  .upgrades-content .onboarding-recommendation .upgrade-card > .upgrade-impact {
+    grid-column: 1 / -1;
+  }
+
+  .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card
+    > .upgrade-decision-strip {
+    grid-row: 2;
+  }
+
+  .upgrades-content .onboarding-recommendation .upgrade-card > .decision-deltas,
+  .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card
+    > .purchase-reason {
+    display: none;
+  }
+
+  .upgrades-content .onboarding-recommendation .upgrade-card > .upgrade-impact {
+    grid-row: 3;
+    min-height: 0;
+    margin: 0;
+  }
+
+  .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card
+    > .upgrade-details {
+    grid-column: 1;
+    grid-row: 4;
+    min-width: 0;
+  }
+
+  .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card
+    > button.purchase-action,
+  .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card
+    > button.equip-action,
+  .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card
+    > button.owned-action {
+    grid-column: 2;
+    grid-row: 4;
+    min-width: 11rem;
+  }
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card
+    > .upgrade-decision-strip {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .upgrades-content .onboarding-recommendation .upgrade-card > .upgrade-impact {
+    grid-column: 1 / -1 !important;
+    grid-row: 3 !important;
+  }
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .upgrades-content .onboarding-recommendation > .upgrade-list {
+    height: 267px !important;
+    max-height: 267px !important;
+  }
+
+  .upgrades-content .onboarding-recommendation .upgrade-card {
+    grid-template-rows: 72px 60px minmax(0, 1fr) 44px !important;
+    height: 257px !important;
+    max-height: 257px !important;
+  }
+
+  .upgrades-content .onboarding-recommendation .upgrade-card > .decision-deltas,
+  .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card
+    > .purchase-reason {
+    display: none !important;
+  }
+
+  .upgrades-content .upgrade-decision-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .upgrades-content .upgrade-decision-strip .upgrade-decision-delta {
+    grid-column: 1 / -1;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.4fr);
+    align-items: center;
+    gap: 0.3rem;
+  }
+
+  .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card
+    > .upgrade-decision-strip {
+    height: 60px !important;
+    min-height: 60px !important;
+    max-height: 60px !important;
+  }
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) {
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .onboarding-recommendation
+    > .upgrade-list {
+    height: 217px !important;
+    max-height: 217px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card {
+    grid-template-rows: 42px 60px minmax(0, 1fr) 44px !important;
+    height: 207px !important;
+    max-height: 207px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card
+    > .upgrade-decision-strip {
+    height: 60px !important;
+    min-height: 60px !important;
+    max-height: 60px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card
+    > .upgrade-impact {
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+  }
+}
+
+/* At 200% text the comparison strip becomes the single visible ROI readout.
+ * Give the item name real room and keep the duplicate figure in Details, where
+ * its complete rows remain available without colliding with the action. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .upgrade-card
+    .upgrade-decision-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .upgrade-decision-strip
+    span {
+    font-size: 10px !important;
+    letter-spacing: 0.02em;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .upgrade-decision-strip
+    strong {
+    font-size: 12px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .upgrade-decision-strip
+    small {
+    font-size: 10px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .onboarding-recommendation
+    > .upgrade-list {
+    height: 194px !important;
+    max-height: 194px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card {
+    grid-template-rows: 56px 60px 0 44px !important;
+    height: 184px !important;
+    max-height: 184px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card
+    > .upgrade-card-heading {
+    height: 56px !important;
+    overflow: hidden;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card-heading
+    > div:first-child {
+    min-height: 44px !important;
+    gap: 2px;
+    padding-left: 52px !important;
+    overflow: hidden;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card-heading
+    .upgrade-art {
+    width: 44px !important;
+    height: 44px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card-heading
+    .upgrade-art
+    > .semantic-glyph {
+    width: 28px !important;
+    height: 28px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .upgrade-card-heading
+    .onboarding-recommendation-label,
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .upgrade-card-heading
+    .equipment-state {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 10px !important;
+    line-height: 1.05 !important;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    box-sizing: border-box;
+    height: 14px;
+    padding-block: 1px;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .upgrade-card-heading
+    h3 {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 13px !important;
+    line-height: 1.1 !important;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card
+    > .upgrade-impact {
+    display: none;
+  }
+}
+
+/* Round 279 final compact hierarchy: route identity owns the left column,
+ * while the four 44px allocation tokens stay isolated on the right. */
+@media (max-width: 34rem) {
+  .career-content .career-route.is-inactive,
+  .career-content .career-route.is-active {
+    padding-right: 220px;
+  }
+
+  .career-content .career-route-identity {
+    display: flex !important;
+    min-width: 0;
+    align-items: center;
+    justify-content: flex-start !important;
+    gap: 0.3rem;
+  }
+
+  .career-content .career-run-status-full {
+    display: none;
+  }
+
+  .career-content .career-run-status-compact {
+    display: inline;
+  }
+
+  .career-content .career-run-status {
+    position: relative;
+    top: -2px;
+  }
+
+  .career-content .career-route-identity > strong {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0 !important;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .career-content .career-route-identity > strong::after {
+    display: block;
+    overflow: hidden;
+    color: #fff6e8;
+    font-size: 0.72rem;
+    font-weight: 800;
+    line-height: 1.1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .career-content
+    .career-route[data-route-id="freelance"]
+    .career-route-identity
+    > strong::after {
+    content: "FRE";
+  }
+
+  .career-content
+    .career-route[data-route-id="competition"]
+    .career-route-identity
+    > strong::after {
+    content: "CUP";
+  }
+
+  .career-content
+    .career-route[data-route-id="product"]
+    .career-route-identity
+    > strong::after {
+    content: "DSK";
+  }
+
+  .career-content
+    .career-route[data-route-id="maintenance"]
+    .career-route-identity
+    > strong::after {
+    content: "MNT";
+  }
+
+  .career-content .career-route .career-allocation {
+    display: none;
+  }
+
+  .career-content .career-route.is-inactive .career-hours-control,
+  .career-content .career-route.is-active .career-hours-control {
+    grid-template-columns: 176px 44px;
+    width: 220px;
+  }
+
+  .career-content .career-route-art {
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+  }
+
+  .career-content .career-route-art .semantic-glyph {
+    width: 21px;
+    height: 21px;
+  }
+
+  .career-content .career-composer > .section-heading h2 {
+    font-size: 1rem;
+    line-height: 1;
+  }
+
+  .career-content .career-composer > .section-heading h2::after {
+    content: none;
+    display: none;
+  }
+
+  .career-content .career-heading-full {
+    display: none;
+  }
+
+  .career-content .career-heading-compact {
+    display: inline;
+    color: #f0efe8;
+    font-size: 1rem;
+    line-height: 1.1;
+  }
+
+  .career-content .career-composer > .section-heading .eyebrow {
+    font-size: 0;
+    line-height: 1;
+  }
+
+  .career-content .career-composer > .section-heading .eyebrow::after {
+    content: "TONIGHT · 4H";
+    display: inline-block;
+    color: #8bc9d9;
+    font-size: 0.48rem;
+    line-height: 1;
+  }
+}
+
+@media (max-width: 350px) {
+  .career-content .career-disclosure:not([open]) > :not(summary) {
+    display: none !important;
+  }
+
+  .career-content .career-route.is-inactive,
+  .career-content .career-route.is-active {
+    padding-right: 220px;
+  }
+
+  .career-content .career-route.is-inactive .career-hours-control,
+  .career-content .career-route.is-active .career-hours-control {
+    grid-template-columns: 176px 44px;
+    width: 220px;
+  }
+
+  .career-content .career-route-art {
+    width: 28px;
+    height: 28px;
+    flex-basis: 28px;
+  }
+
+  .career-content .career-route-art .semantic-glyph {
+    width: 19px;
+    height: 19px;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .upgrade-decision-delta
+    strong {
+    font-size: 10px !important;
+    letter-spacing: 0;
+  }
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) {
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-hour-budget {
+    width: 88px;
+    min-width: 88px;
+    max-width: 88px;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-hour-budget-used {
+    font-size: 12px;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-route.is-inactive,
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-route.is-active {
+    padding-right: 224px;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-route.is-inactive
+    .career-hours-control,
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-route.is-active
+    .career-hours-control {
+    grid-template-columns: 176px 48px;
+    width: 224px;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-route-art {
+    width: 28px;
+    height: 28px;
+    flex-basis: 28px;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-route-art
+    .semantic-glyph {
+    width: 19px;
+    height: 19px;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-composer
+    .career-run-status {
+    overflow: hidden;
+    font-size: 9px !important;
+    line-height: 1 !important;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* Recommendation title and decision strip carry the repeated value once;
+ * keep complete text in the DOM/ARIA while removing visual duplicate chrome. */
+.upgrades-content .onboarding-recommendation .upgrade-price {
+  visibility: hidden;
+}
+
+.upgrades-content
+  .onboarding-recommendation
+  .upgrade-card-heading
+  .onboarding-recommendation-label {
+  border: 0;
+  padding: 0;
+  font-size: 0;
+}
+
+.upgrades-content
+  .onboarding-recommendation
+  .upgrade-card-heading
+  .onboarding-recommendation-label::after {
+  content: "NEXT BUY";
+  font-size: 0.55rem;
+}
+
+.upgrades-content
+  .onboarding-recommendation
+  .upgrade-card-heading
+  .equipment-state {
+  font-size: 0;
+}
+
+.upgrades-content
+  .onboarding-recommendation
+  .upgrade-card-heading
+  .equipment-state::after {
+  content: "LOCKED";
+  font-size: 0.55rem;
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) {
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-composer
+    > .section-heading {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 88px;
+    align-items: center;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-composer
+    > .section-heading
+    h2 {
+    font-size: 16px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-composer
+    > .section-heading
+    h2::after {
+    content: none !important;
+    display: none !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-heading-compact {
+    display: inline;
+    font-size: 16px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-composer
+    > .section-heading
+    .eyebrow {
+    font-size: 0 !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-composer
+    > .section-heading
+    .eyebrow::after {
+    font-size: 8px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-composer
+    > .section-heading
+    > .career-hour-budget {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-route.is-inactive,
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-route.is-active {
+    padding-right: 220px;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-route.is-inactive
+    .career-hours-control,
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-route.is-active
+    .career-hours-control {
+    grid-template-columns: 176px 44px;
+    width: 220px;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-route-art {
+    width: 22px;
+    height: 22px;
+    flex-basis: 22px;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-route-art
+    .semantic-glyph {
+    width: 16px;
+    height: 16px;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-route-identity
+    > strong::after {
+    font-size: 14px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card-heading
+    .onboarding-recommendation-label,
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card-heading
+    .equipment-state {
+    font-size: 0 !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card-heading
+    .onboarding-recommendation-label::after,
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card-heading
+    .equipment-state::after {
+    font-size: 10px !important;
+  }
+
+  .upgrades-content .onboarding-recommendation > .upgrade-list {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    height: 212px !important;
+    max-height: 212px !important;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .upgrades-content .onboarding-recommendation > .upgrade-list > .upgrade-card {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .upgrades-content .onboarding-recommendation .upgrade-card {
+    grid-template-rows: 64px 60px 0 44px !important;
+    height: 202px !important;
+    max-height: 202px !important;
+  }
+
+  .upgrades-content .onboarding-recommendation .upgrade-card > .upgrade-details,
+  .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card
+    > button.purchase-action,
+  .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card
+    > button.equip-action,
+  .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card
+    > button.owned-action {
+    grid-row: 4 !important;
+  }
+
+  .upgrades-content .onboarding-recommendation .upgrade-card > .upgrade-impact {
+    display: none !important;
+  }
+
+  .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card
+    > button.purchase-action,
+  .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card
+    > button.equip-action,
+  .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card
+    > button.owned-action {
+    font-size: 0;
+  }
+
+  .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card
+    > button.purchase-action::after,
+  .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card
+    > button.equip-action::after,
+  .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card
+    > button.owned-action::after {
+    content: "BUY";
+    font-size: 10px;
+  }
+}
+
+/* The 393px rail has enough room for names; reserve the ultra-compact labels
+ * for 320px where the four hour tokens own most of the row. */
+@media (min-width: 351px) and (max-width: 34rem) {
+  /* Closed Details must not leave descendant controls in the deck's hit-test
+   * geometry. The browser clips them visually, but compact action audits still
+   * measure their boxes below the fixed rail. Summary remains the sole entry. */
+  .career-content .career-disclosure:not([open]) > :not(summary) {
+    display: none !important;
+  }
+
+  /* Keep the expansion's complete decision/action sequence inside the 393px
+   * command deck without shrinking any 44px target. */
+  .upgrades-content .surface-pager-page > .panel > .expansion-card {
+    gap: 7px;
+  }
+
+  /* Rig cards repeat the same delta in the strip, impact panel, breakpoint
+   * preview, and Details. Keep the primary strip + impact visible; move the
+   * full previews to Details so every purchase target clears the bottom rail. */
+  .upgrades-content .rig-store-panel .upgrade-card > .decision-deltas,
+  .upgrades-content .rig-store-panel .upgrade-card > .upgrade-breakpoint-list {
+    display: none;
+  }
+
+  .career-content
+    .career-route[data-route-id="freelance"]
+    .career-route-identity
+    > strong::after {
+    content: "Freelance";
+  }
+
+  .career-content
+    .career-route[data-route-id="competition"]
+    .career-route-identity
+    > strong::after {
+    content: "Cup";
+  }
+
+  .career-content
+    .career-route[data-route-id="product"]
+    .career-route-identity
+    > strong::after {
+    content: "Deskflow";
+  }
+
+  .career-content
+    .career-route[data-route-id="maintenance"]
+    .career-route-identity
+    > strong::after {
+    content: "Maintain";
+  }
+}
+
+/* At 320px/200% the glyph and short route name share a fixed identity tile;
+ * the SVG-sized glyph cannot spill into the first hour token. */
+@media (max-width: 350px) and (max-height: 48rem) {
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-route-identity {
+    box-sizing: border-box;
+    width: 44px;
+    height: 40px !important;
+    min-height: 40px !important;
+    max-height: 40px !important;
+    flex: 0 0 44px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center !important;
+    gap: 0;
+    overflow: hidden;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-route-art {
+    box-sizing: border-box;
+    width: 22px !important;
+    height: 22px !important;
+    flex: 0 0 22px;
+    overflow: hidden;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-route-art
+    .semantic-glyph {
+    display: inline-grid;
+    width: 16px !important;
+    height: 16px !important;
+    min-width: 16px !important;
+    min-height: 16px !important;
+    max-width: 100%;
+    max-height: 100%;
+    font-size: 16px !important;
+    line-height: 16px !important;
+    overflow: hidden;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-route-identity
+    > strong {
+    width: 100%;
+    height: 12px !important;
+    min-height: 12px !important;
+    max-height: 12px !important;
+    min-width: 0;
+    line-height: 1 !important;
+    text-align: center;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-route-identity
+    > strong::after {
+    width: 100%;
+    font-size: 10px !important;
+    line-height: 1;
+    text-align: center;
+  }
+}
+
+/* Keep the 393px/200% Capacity card as a bounded decision object. Breakpoint
+ * prose remains in Compare; the visible sequence is identity, funding, room,
+ * Compare, Buy. */
+@media (min-width: 351px) and (max-width: 31rem) and (max-height: 48rem) {
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .surface-pager-page
+    > .panel
+    > .expansion-card {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: 56px 60px 42px 24px 44px !important;
+    height: 254px !important;
+    min-height: 254px !important;
+    max-height: 254px !important;
+    gap: 4px !important;
+    padding: 6px !important;
+    overflow: hidden;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .surface-pager-page
+    > .panel
+    > .expansion-card
+    > .upgrade-card-heading {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    height: 56px;
+    min-height: 56px;
+    max-height: 56px;
+    overflow: hidden;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .surface-pager-page
+    > .panel
+    > .expansion-card
+    > .upgrade-decision-strip {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    height: 60px;
+    min-height: 60px;
+    max-height: 60px;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .surface-pager-page
+    > .panel
+    > .expansion-card
+    > .capacity-route {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    height: 42px;
+    min-height: 42px;
+    max-height: 42px;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .surface-pager-page
+    > .panel
+    > .expansion-card
+    > .empty-position-symbols {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    height: 24px;
+    min-height: 24px;
+    max-height: 24px;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .surface-pager-page
+    > .panel
+    > .expansion-card
+    > .upgrade-breakpoint-list {
+    display: none !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .surface-pager-page
+    > .panel
+    > .expansion-card
+    > .upgrade-details {
+    grid-column: 1;
+    grid-row: 5;
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .surface-pager-page
+    > .panel
+    > .expansion-card
+    > button.purchase-action,
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .surface-pager-page
+    > .panel
+    > .expansion-card
+    > button.equip-action,
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .surface-pager-page
+    > .panel
+    > .expansion-card
+    > button.owned-action {
+    grid-column: 2;
+    grid-row: 5;
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+  }
+}
+
+/* Final cascade guard for 320px Rig Store threshold copy. */
+@media (max-width: 350px) and (max-height: 48rem) {
+  .upgrades-content .rig-store-panel .upgrade-list > .upgrade-card {
+    grid-template-rows: 72px 44px 31px 31px 44px !important;
+    height: 240px !important;
+    min-height: 240px !important;
+    max-height: 240px !important;
+  }
+
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-breakpoint-list {
+    display: grid !important;
+    grid-column: 1 / -1;
+    grid-row: 4 !important;
+    width: 100%;
+    height: 31px;
+    min-height: 31px;
+    max-height: 31px;
+    margin: 0;
+    gap: 0;
+    overflow: hidden;
+  }
+
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-breakpoint-list
+    .upgrade-breakpoint {
+    box-sizing: border-box;
+    height: 31px;
+    min-height: 31px;
+    max-height: 31px;
+    gap: 0;
+    padding: 2px 3px;
+    overflow: hidden;
+    font-size: 9px;
+    line-height: 1;
+  }
+
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-breakpoint-list
+    .upgrade-breakpoint-heading {
+    height: 10px;
+    min-height: 10px;
+    max-height: 10px;
+  }
+
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-breakpoint-list
+    .upgrade-breakpoint-heading
+    .eyebrow {
+    font-size: 7px;
+    line-height: 1;
+  }
+
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-breakpoint-list
+    .upgrade-breakpoint-copy {
+    display: block;
+    overflow: hidden;
+    font-size: 9px;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-details,
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > button.purchase-action,
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > button.equip-action,
+  .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > button.owned-action {
+    grid-row: 5 !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card {
+    grid-template-rows: 54px 44px 31px 31px 44px !important;
+    height: 220px !important;
+    min-height: 220px !important;
+    max-height: 220px !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-card-heading {
+    height: 54px;
+    max-height: 54px;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .upgrades-content
+    .rig-store-panel
+    .upgrade-list
+    > .upgrade-card
+    > .upgrade-breakpoint-list
+    .upgrade-breakpoint-copy {
+    font-size: 12px;
+    line-height: 1;
   }
 }

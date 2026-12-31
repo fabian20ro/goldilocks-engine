@@ -4990,3 +4990,35 @@ false`, and hit-tests the 44px Info target; screenshots live under
   session and the 393px atlas state is produced by a real Queue 1 + 10s tick,
   asserted with `jobs.completed > 0`. Fresh 200% empty-state screenshots cover
   the compact Jobs cue independently.
+
+## D-209 — Round 279 simplifies Career and Upgrades without changing decisions
+
+- **Visual boundary:** Career routes use four distinct navy/amber/cyan/lilac/
+  mint original glyph accents; the visible Evening header shows scheduled
+  hours, a finite 4.00h meter, and the existing single Run command. Route
+  descriptions remain available through existing Details controls.
+- **Decision boundary:** Every Upgrade card adds one compact decision strip with
+  exact price, current cash, funded/owned/deficit state, and the primary impact
+  delta plus ROI status. Existing purchase costs, risks, accessible labels,
+  commands, and placement hand-offs remain unchanged.
+- **Disclosure boundary:** Pager names are shortened visually only; full
+  accessible surface labels and existing Info/Details disclosures stay intact.
+  At 200% text the comparison strip becomes the first read, while complete
+  impact rows remain behind Details so no gameplay scroll is needed.
+- **Responsive boundary:** Mobile keeps the upgrade comparison in one bounded
+  card at 320/393px, with 44px action targets and no horizontal document
+  overflow. Desktop uses a compact two-column Details + action footer. Reduced
+  motion, reload, and Pages fallback behavior remain inherited and untouched.
+- **Compact closure:** On narrow portrait Career, a closed native Details
+  disclosure renders only its summary; its complete panel returns when opened.
+  This avoids Chromium descendant hit-test rectangles below the fixed rail
+  while preserving keyboard/pointer access through the summary.
+- **Rig Store budget:** At 393px, the primary decision strip and impact remain
+  in each Rig card; duplicate delta and breakpoint previews move to existing
+  Details so Buy/Equip controls remain above the bottom rail.
+- **320px threshold glance:** At 320px, retain one compact breakpoint row in
+  the Rig Store card (including the 200% copy) because the narrower rail needs
+  the memory-gate cue at a glance; the full threshold explanation remains in
+  Details.
+- **Scope boundary:** No engine, Worker, accounting, quote, navigation, schema,
+  or non-Career/Upgrades product behavior changes are authorized by this pass.

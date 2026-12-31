@@ -4092,6 +4092,87 @@ function UpgradeImpactPreview({
   );
 }
 
+function upgradeDecisionDelta(projection: PipelineImpactProjection | null) {
+  if (!projection) return "Compare details";
+  const primary =
+    getImpactRows(projection).find(
+      (row) => Math.abs(row.after - row.before) >= 0.0001,
+    ) ?? getImpactRows(projection)[0]!;
+  const delta = impactDelta(
+    primary.before,
+    primary.after,
+    primary.digits,
+    primary.suffix,
+    primary.inverse ?? false,
+  );
+  const label = primary.id === "reliability" ? "Reliab." : primary.label;
+  return `${label} ${delta.text}`;
+}
+
+function UpgradeDecisionStrip({
+  itemName,
+  price,
+  funds,
+  status,
+  delta,
+  roi,
+}: {
+  itemName: string;
+  price: number;
+  funds: number;
+  status: string;
+  delta: string;
+  roi?: UpgradeRoiProjection | null;
+}) {
+  const deficit = Math.max(0, price - funds);
+  const statusTone =
+    status === "Ready" || status === "Owned" || status === "Active";
+  return (
+    <div
+      className={`upgrade-decision-strip ${statusTone ? "is-ready" : "is-blocked"}`}
+      aria-label={`${itemName} decision: price ${formatExactCurrency(price)}, cash ${formatExactCurrency(funds)}, ${status}, ${delta}`}
+      data-testid="upgrade-decision-strip"
+    >
+      <div>
+        <span>Price</span>
+        <strong>
+          {price === 0 ? "Starter" : formatCompactCurrency(price)}
+        </strong>
+      </div>
+      <div>
+        <span>Cash</span>
+        <strong>{formatCompactCurrency(funds)}</strong>
+      </div>
+      <div className="upgrade-decision-funding">
+        <span>
+          {status === "Ready"
+            ? "Funded"
+            : status === "Owned" || status === "Active"
+              ? "State"
+              : "Need"}
+        </span>
+        <strong>
+          {status === "Ready" || status === "Owned" || status === "Active"
+            ? status
+            : deficit > 0
+              ? formatCompactCurrency(deficit)
+              : status}
+        </strong>
+      </div>
+      <div className="upgrade-decision-delta">
+        <span>Delta</span>
+        <strong>{delta}</strong>
+        {roi ? (
+          <small>
+            {roiCompactStatusLabel(roi)} ·{" "}
+            {formatCompactSignedRate(roi.upliftPerHour)}
+          </small>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 function BreakpointPreviewList({
   previews,
 }: {
@@ -4282,6 +4363,24 @@ function RigUpgradeCard({
             : formatCompactCurrency(item.purchaseCost)}
         </strong>
       </div>
+      <UpgradeDecisionStrip
+        itemName={item.name}
+        price={item.purchaseCost}
+        funds={state.resources.money}
+        status={
+          equipped
+            ? "Active"
+            : owned
+              ? "Owned"
+              : affordable
+                ? "Ready"
+                : !timeReady
+                  ? `Opens at ${item.availableAfterHour}h`
+                  : `Need ${formatCompactCurrency(Math.max(0, item.purchaseCost - state.resources.money))}`
+        }
+        delta={equipped ? "Active now" : upgradeDecisionDelta(impact)}
+        roi={roi}
+      />
       <p>{item.description}</p>
       <p
         className="decision-deltas"
@@ -4537,6 +4636,28 @@ function ModuleUpgradeCard({
           {formatCompactCurrency(item.purchaseCost)}
         </strong>
       </div>
+      <UpgradeDecisionStrip
+        itemName={item.name}
+        price={item.purchaseCost}
+        funds={state.resources.money}
+        status={
+          equipped
+            ? "Active"
+            : owned
+              ? "Owned"
+              : affordable
+                ? "Ready"
+                : `Need ${formatCompactCurrency(Math.max(0, item.purchaseCost - state.resources.money))}`
+        }
+        delta={
+          equipped
+            ? "Active now"
+            : item.projectRewardOnly && !owned
+              ? "Career reward"
+              : upgradeDecisionDelta(impact)
+        }
+        roi={roi}
+      />
       <p>{item.description}</p>
       {comparison ? (
         <p
@@ -4792,6 +4913,15 @@ function PipelineExpansionCard({
           {formatCompactCurrency(spec.purchaseCost)}
         </strong>
       </div>
+      <UpgradeDecisionStrip
+        itemName={spec.name}
+        price={spec.purchaseCost}
+        funds={state.resources.money}
+        status={
+          active ? "Active" : owned ? "Owned" : affordable ? "Ready" : "Locked"
+        }
+        delta="3 → 6 positions"
+      />
       <div className="capacity-route" aria-label="Pipeline capacity change">
         <span>3 process positions</span>
         <span aria-hidden="true">→</span>
@@ -10074,13 +10204,33 @@ export function CareerView({
         >
           <div className="section-heading">
             <div>
-              <span className="eyebrow">Player-authored schedule</span>
-              <h2 id="evening-title">Career loop</h2>
+              <span className="eyebrow">Tonight · four-hour budget</span>
+              <h2 id="evening-title" aria-label="Career loop">
+                <span className="career-heading-full">Career loop</span>
+                <span className="career-heading-compact" aria-hidden="true">
+                  Tonight's run
+                </span>
+              </h2>
               <p className="section-note">Tonight's four hours</p>
             </div>
-            <strong className="store-money" data-testid="career-unallocated">
-              {Math.max(0, 4 - scheduledDraftHours).toFixed(2)}h open
-            </strong>
+            <div
+              className="career-hour-budget"
+              aria-label={`Tonight ${scheduledDraftHours.toFixed(2)} of 4.00 hours scheduled`}
+            >
+              <span className="career-hour-budget-used">
+                {scheduledDraftHours.toFixed(2)} / 4.00h
+              </span>
+              <span className="career-hour-budget-track" aria-hidden="true">
+                <span
+                  style={{
+                    width: `${Math.min(100, (scheduledDraftHours / 4) * 100)}%`,
+                  }}
+                />
+              </span>
+              <strong className="store-money" data-testid="career-unallocated">
+                {Math.max(0, 4 - scheduledDraftHours).toFixed(2)}h open
+              </strong>
+            </div>
           </div>
           <div className="career-route-list">
             {bedroomCareerRoutes.map((route, index) => {
@@ -10089,10 +10239,19 @@ export function CareerView({
                 <div
                   className="career-route is-inactive"
                   id={`career-route-${route.id}`}
+                  data-route-id={route.id}
                   key={route.id}
                 >
                   <div className="career-route-summary">
-                    <span>
+                    <span className="career-route-identity">
+                      <span
+                        className={`career-route-art career-route-art-${route.id}`}
+                        aria-hidden="true"
+                      >
+                        <DecorativeGlyph>
+                          {careerGlyph(route.id)}
+                        </DecorativeGlyph>
+                      </span>
                       <strong title={route.name}>
                         {careerRouteShortName(route.id)}
                       </strong>
@@ -10273,11 +10432,17 @@ export function CareerView({
               Apply safe offline policy now
             </button>
             <p className="career-run-status" data-testid="career-run-status">
-              <strong>
-                Scheduled: {scheduledDraftHours.toFixed(2)}h / 4.00h.
-              </strong>{" "}
-              {Math.max(0, 4 - scheduledDraftHours).toFixed(2)}h unallocated.{" "}
-              {runStatus}
+              <span className="career-run-status-full">
+                <strong>
+                  Scheduled: {scheduledDraftHours.toFixed(2)}h / 4.00h.
+                </strong>{" "}
+                {Math.max(0, 4 - scheduledDraftHours).toFixed(2)}h unallocated.{" "}
+                {runStatus}
+              </span>
+              <span className="career-run-status-compact" aria-hidden="true">
+                {scheduledDraftHours.toFixed(2)}h scheduled ·{" "}
+                {Math.max(0, 4 - scheduledDraftHours).toFixed(2)}h open
+              </span>
             </p>
           </div>
           {hasDurablePersistenceFailure ? (
