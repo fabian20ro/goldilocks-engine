@@ -5022,3 +5022,27 @@ false`, and hit-tests the 44px Info target; screenshots live under
   Details.
 - **Scope boundary:** No engine, Worker, accounting, quote, navigation, schema,
   or non-Career/Upgrades product behavior changes are authorized by this pass.
+
+## D-210 — Round 280 closes the final portrait Career/Next Buy seams
+
+- **Career header boundary:** At normal 320/393px the existing CAST trigger owns
+  a 44px pager-header band, so the section-tab hit targets begin below its
+  bottom. At 200% text the page count gets a bounded 52px track and 14px read,
+  preserving the complete `2 / 10` value beside CAST.
+- **Career art boundary:** At 200% text every route glyph and its SVG are fixed
+  to 16px inside a 22px tile with clipping containment. This is scoped to the
+  four Career route tiles; original glyphs, route names, hour controls, and
+  commands remain unchanged.
+- **Next Buy boundary:** Normal portrait onboarding recommendation cards use a
+  210px card / 220px list budget, 6px internal spacing, and 52px art-label
+  separation. Compare and Buy remain 44px controls with a measured 2px card
+  clearance; price, funding, delta, ROI, accessible names, and purchase command
+  semantics remain unchanged.
+- **Evidence boundary:** Round 280's pinned Playwright lane asserts CAST/tab
+  non-intersection, route tile + SVG containment, complete large-text page
+  count, visible Career status above the fixed rail, and Next Buy art/action
+  clearance at 320/393 normal + 200% where applicable. It captures fresh and
+  progressed screenshots. No canonical gate or publication is part of this
+  narrow implementer turn.
+- **Scope boundary:** No engine, Worker, accounting, quote, navigation, schema,
+  or non-Career/Upgrades product behavior changes are authorized.

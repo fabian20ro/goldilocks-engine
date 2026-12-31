@@ -418,6 +418,97 @@
   }
 }
 
+/* Round 280 — close the last Career/Next Buy portrait seams. The cast trigger
+ * owns the pager header's full 44px band; large text gets a real page-count
+ * track and the SVG art is contained by its fixed route tile. Recommendation
+ * card spacing stays local to the onboarding card so its Compare/Buy row has
+ * a few pixels of clearance without changing upgrade decisions. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  html:not([data-text-scale="large"]):not([style*="font-size"])
+    .career-content
+    > .surface-pager
+    > .surface-pager-heading {
+    min-height: 44px;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    > .surface-pager
+    > .surface-pager-heading
+    > .surface-pager-count {
+    box-sizing: border-box;
+    width: 52px;
+    min-width: 52px;
+    max-width: 52px !important;
+    font-size: 14px !important;
+    line-height: 1.15;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    white-space: nowrap !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-route-art {
+    box-sizing: border-box;
+    width: 22px !important;
+    height: 22px !important;
+    flex-basis: 22px !important;
+    overflow: hidden;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .career-content
+    .career-route-art
+    .semantic-glyph {
+    box-sizing: border-box;
+    width: 16px !important;
+    height: 16px !important;
+    min-width: 16px !important;
+    min-height: 16px !important;
+    max-width: 16px !important;
+    max-height: 16px !important;
+    overflow: hidden;
+  }
+
+  html:not([data-text-scale="large"]):not([style*="font-size"])
+    .upgrades-content
+    .onboarding-recommendation
+    > .upgrade-list {
+    height: 220px !important;
+    max-height: 220px !important;
+  }
+
+  html:not([data-text-scale="large"]):not([style*="font-size"])
+    .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card {
+    box-sizing: border-box;
+    grid-template-rows: 64px 60px minmax(0, 1fr) 44px !important;
+    height: 210px !important;
+    max-height: 210px !important;
+    gap: 6px !important;
+    padding: 6px !important;
+  }
+
+  html:not([data-text-scale="large"]):not([style*="font-size"])
+    .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card-heading
+    > div:first-child {
+    padding-left: 52px !important;
+  }
+
+  html:not([data-text-scale="large"]):not([style*="font-size"])
+    .upgrades-content
+    .onboarding-recommendation
+    .upgrade-card-heading
+    .upgrade-art {
+    width: 48px !important;
+    height: 48px !important;
+  }
+}
+
 /* At 393px the wider card has one extra row of shell chrome. Spend that
  * width on a slightly shorter rail and let the full two-target card stack fit
  * inside the existing panel without creating a document scroll owner. */

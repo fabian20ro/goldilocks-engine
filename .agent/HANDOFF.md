@@ -1,3 +1,95 @@
+# Candidate handoff — Round 280 portrait seam repair (Career + Upgrades)
+
+Implementation base: `be4fdf4585f747c7018f04fa5070c085ccc9d5de`.
+Candidate SHA: assigned by the final semantic commit and returned separately.
+Independent Verifier review and publication remain pending.
+
+## Implemented behavior summary
+
+- Reserved a full 44px Career pager-header band at normal 320/393px so CAST no
+  longer intersects section-tab hit targets.
+- At 200% text, widened the Career page-count track and reduced only its local
+  display size so `2 / 10` remains complete beside CAST.
+- Contained all four Career route glyph spans and SVGs inside 22px tiles at
+  200% text, including the 393px case where the inherited `min-width` made an
+  SVG 36.8px wide.
+- Added local normal-scale Next Buy card spacing: 210px card / 220px list,
+  6px gap/padding, 52px icon-label separation, and an elastic preview row so
+  Compare/Buy remain inside the card with 44px targets.
+- Added focused Round 280 Playwright assertions and fresh/progressed screenshots
+  for the repaired states.
+
+## Plan requirements covered
+
+- Visual Simplification — Career + Upgrades only; no gameplay, economy,
+  accounting, navigation, Worker, schema, or cross-destination changes.
+- Career: CAST and section tabs have separate hit regions; route glyph artwork is
+  containment-safe at both portrait widths and text scales; visible status stays
+  above the fixed rail.
+- Upgrades: Next Buy retains exact price/funding/delta/ROI copy and accessible
+  commands while its artwork, Compare, and Buy controls have explicit clearance.
+
+## Verifier findings resolved
+
+- No unresolved immutable finding IDs were present at the Round 280 start;
+  Round 279 was accepted PASS. This repair addresses the reproduced screenshot
+  defects supplied by the Orchestrator without rewriting verifier reports.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npx prettier --check src/ui/styles.css tests/e2e/round-280-career-upgrades-visual.spec.ts
+npm run typecheck
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/round-280-career-upgrades-visual.spec.ts --workers=1 --reporter=line
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e:pages
+git diff --check
+```
+
+Playwright uses the pinned package and ignored repository-local
+`.cache/ms-playwright`; the E2E and Pages commands start deterministic loopback
+previews, wait for readiness, and clean their processes. The canonical gate was
+intentionally left to the independent Verifier for this narrow round.
+
+## Focused evidence and screenshot paths
+
+- `npm run typecheck`: passed.
+- Round 280 focused E2E: **3/3 passed**; 320/393 normal + 200%, reduced motion,
+  CAST/tab non-intersection, SVG/tile containment, complete page count, Career
+  status clearance, Next Buy art/action spacing, and progressed screenshots.
+- Retained Round 279 Career/Upgrades visual regression: **2/2 passed**.
+- Pages/offline/fallback lane: **11/11 passed**.
+- After atlas: `output/playwright/round-280-career-upgrades/`.
+- Romanian UX report: `docs/ux/round-280-career-upgrades.md`.
+
+## Important architectural decisions
+
+- CSS remains destination-scoped. The CAST band changes only Career pager
+  header geometry; it does not alter shared pager behavior or navigation order.
+- Large-text route containment fixes the actual SVG min-size seam with explicit
+  tile/glyph dimensions instead of shrinking route names or hiding controls.
+- The Next Buy budget is presentation-only; existing purchase math, costs,
+  accessible names, and placement hand-off remain untouched.
+
+## Known limitations and risks
+
+- Independent Verifier owns acceptance and publication; this handoff does not
+  issue PASS.
+- WebKit, native assistive technology, physical-device performance, and the
+  parked M7B commercial lane remain outside this candidate.
+- The existing Vite chunk-size advisory remains informational.
+
+## Checks not run, with reasons
+
+- `./scripts/verify` / full canonical development and release profiles were not
+  run because the Orchestrator explicitly reserved the canonical gate for the
+  independent Verifier after this focused CSS/test repair.
+- WebKit/native/performance lanes were not run because they are parked or
+  unavailable M7B evidence under D-044.
+
 # Candidate handoff — Round 279 Visual Simplification (Career + Upgrades)
 
 Implementation base: `7bb15b25bf5ce9c539d89beb3f9deacf56146da`.
