@@ -1,3 +1,96 @@
+# Candidate handoff — Round 273 UX Foundation publication repair
+
+Implementation base: `ed998cb703f6db3d4bc4232011bf60633133ea16`.
+The deferred visual-pass commit `1adc87a7e7fd2093311830ba36847487d307567` was
+explicitly reverted in that base.
+
+Candidate SHA: assigned by the final semantic commit and returned separately.
+Independent Verifier review and publication remain pending.
+
+## Implemented behavior summary
+
+- Repaired the Career route-details Info controls at narrow portrait widths.
+  The source now separates the visible route label from the Info glyph.
+- The final narrow-portrait CSS cascade stacks those nodes in a bounded
+  two-row grid, clamps the compact label, and gives the glyph its own explicit
+  box. The fix survives wider fallback-font metrics at 320x693 with 200% text.
+- Added a focused UX Foundation stress case that forces a missing-face serif
+  fallback with wider metrics and checks all four glyph boxes remain inside
+  their buttons.
+
+## Plan requirements covered
+
+- UX Foundation Career boundary: route names, Info/details disclosure, 44px
+  controls, 320px portrait, and 200% text remain reachable without changing
+  Career data or command semantics.
+- M7C presentation regression boundary: source labels and full accessible names
+  remain intact while the visible glyph/label geometry is resilient to host
+  font differences.
+
+## Verifier findings resolved
+
+- Publication finding: `tests/e2e/ux-foundation.spec.ts:364` reported
+  `careerGeometry.glyphInsideButton === false` for Product maintenance at
+  320x693/200% text on the Ubuntu Pages lane. The later duplicate narrow CSS
+  block had overridden the earlier glyph safeguard; the final cascade now
+  preserves the stacked layout.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run typecheck
+npm run lint
+npm run format:check
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/ux-foundation.spec.ts --workers=1
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e:pages -- --workers=1
+git diff --check
+./scripts/verify --profile=development
+```
+
+The focused browser commands use the pinned Playwright dependency and ignored
+repository-local `.cache/ms-playwright`. Both Playwright web servers use the
+deterministic loopback address and clean up their processes. This environment
+may require scoped escalation for loopback startup.
+
+## Focused evidence before independent verification
+
+- `npm run typecheck` — passed.
+- `npm run lint` — passed.
+- `npm run format:check` — passed.
+- Root UX Foundation suite — 9/9 passed, including the new fallback-font
+  geometry case.
+- Pages/offline + UX Foundation suite — 11/11 passed, including the new case
+  against `/goldilocks-engine/`.
+- The new fallback-font case failed against the pre-repair layout on the
+  Product maintenance button, then passed after the source/CSS repair.
+
+## Important architectural decisions
+
+- The source DOM carries the label and glyph as separate spans; CSS owns only
+  bounded presentation. Accessible route names stay on the existing button and
+  no simulation or persistence contract changes.
+- The final duplicate narrow-portrait selector is the authoritative fix point;
+  it no longer resets the earlier target/glyph geometry contract.
+
+## Known limitations and risks
+
+- WebKit, native VoiceOver/TalkBack, physical devices, performance, and the
+  parked M7B commercial lanes remain outside this focused repair.
+- The fallback-font stress case uses a deterministic missing-face serif and
+  wider letter metrics to represent host fallback variation; independent
+  verification should still inspect the real Pages build on its target runner.
+
+## Checks not run
+
+- `./scripts/verify --profile=development` — intentionally deferred to the
+  independent verifier per the parent task; focused UX and Pages lanes passed.
+- Commercial/full-release verification and publication — not in scope.
+
+---
+
 # Candidate handoff — Round 269 UX Foundation
 
 # Implementation base: `4e3f15b07c575ac106c9ed057e41345d7ea6346d`.

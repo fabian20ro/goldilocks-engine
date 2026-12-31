@@ -4851,3 +4851,21 @@ false`, and hit-tests the 44px Info target; screenshots live under
   persistence-neutral route layout, 320/393/430 portrait, and 200% text. The
   audit report and screenshot summaries are retained under `docs/ux/` and
   ignored `output/playwright/`.
+
+## D-203 — Career Info glyphs stack against fallback font metrics
+
+- **Source boundary:** Each Career route-details control owns separate label
+  and Info-glyph nodes. The glyph is not positioned by the label's inline
+  width, so a missing Inter face or a wider system fallback cannot push it
+  outside the 44px control.
+- **Layout boundary:** The final narrow-portrait cascade uses a two-row grid,
+  bounded label overflow, and an explicit glyph box. Full route names remain
+  in the accessible button name; visible labels may ellipsize without hiding
+  the Info affordance.
+- **Regression boundary:** The existing 320x693/200% Career geometry probe
+  remains unchanged. A new UX Foundation case forces a missing-face serif
+  fallback plus wider letter metrics and checks all four glyph boxes at the
+  root and GitHub Pages base paths.
+- **Scope boundary:** This publication repair changes only Career Info
+  presentation and its browser evidence. The deferred Build/Jobs visual pass
+  is intentionally absent until its next independent candidate.

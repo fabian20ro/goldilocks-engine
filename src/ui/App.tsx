@@ -10118,7 +10118,9 @@ export function CareerView({
                     setRouteDetails(route.id);
                   }}
                 >
-                  {careerRouteShortName(route.id)}{" "}
+                  <span className="career-route-details-label">
+                    {careerRouteShortName(route.id)}
+                  </span>
                   <span
                     className="career-route-details-glyph"
                     aria-hidden="true"

@@ -40952,14 +40952,36 @@ html .rival-duel-history {
   }
 
   .career-content .career-route-details-grid button {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-content: center;
+    justify-items: center;
     min-width: 0;
     min-height: 44px;
     height: 44px;
     overflow: hidden;
     padding: 0.2rem;
-    font-size: 0.52rem;
+    font-size: clamp(9px, 0.32rem, 11px);
+    line-height: 1;
     text-overflow: clip;
+    white-space: normal;
+  }
+
+  .career-content .career-route-details-label {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-align: center;
+    text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .career-content .career-route-details-glyph {
+    display: grid;
+    width: 1.15em;
+    height: 1.15em;
+    place-items: center;
+    flex: none;
   }
 
   :is(html[data-text-scale="large"], html[style*="font-size"])

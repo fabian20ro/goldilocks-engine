@@ -407,3 +407,72 @@ test("UX foundation keeps narrow Career blockers and Profile Info within visible
     profileInfoGeometry!.navTop + 1,
   );
 });
+
+test("UX foundation keeps Career Info glyphs inside buttons with a wide fallback font", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 693 });
+  await page.goto("/");
+  await dismissQuickStart(page);
+  await page.addStyleTag({
+    content: `
+      :root, body, button {
+        font-family: "Goldilocks missing face", serif !important;
+      }
+      .career-route-details-grid button {
+        font-weight: 700 !important;
+        letter-spacing: 0.08em !important;
+      }
+    `,
+  });
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  await page.waitForTimeout(100);
+  await page.getByRole("button", { name: "Career", exact: true }).click();
+  await expect(page.locator(".career-route-details-label")).toHaveText([
+    "Free",
+    "Cup",
+    "Desk",
+    "Maint",
+  ]);
+
+  const glyphGeometry = await page.evaluate(() =>
+    Array.from(
+      document.querySelectorAll<HTMLElement>(
+        ".career-route-details-grid button",
+      ),
+    ).map((button) => {
+      const buttonRect = button.getBoundingClientRect();
+      const glyphRect = button
+        .querySelector<HTMLElement>(".career-route-details-glyph")
+        ?.getBoundingClientRect();
+      return {
+        label: button.getAttribute("aria-label"),
+        button: {
+          left: buttonRect.left,
+          right: buttonRect.right,
+          top: buttonRect.top,
+          bottom: buttonRect.bottom,
+        },
+        glyph: glyphRect
+          ? {
+              left: glyphRect.left,
+              right: glyphRect.right,
+              top: glyphRect.top,
+              bottom: glyphRect.bottom,
+            }
+          : null,
+      };
+    }),
+  );
+  expect(glyphGeometry).toHaveLength(4);
+  for (const { button, glyph, label } of glyphGeometry) {
+    const message = label ?? undefined;
+    expect(glyph, message).not.toBeNull();
+    expect(glyph!.left, message).toBeGreaterThanOrEqual(button.left);
+    expect(glyph!.right, message).toBeLessThanOrEqual(button.right);
+    expect(glyph!.top, message).toBeGreaterThanOrEqual(button.top);
+    expect(glyph!.bottom, message).toBeLessThanOrEqual(button.bottom);
+  }
+});
