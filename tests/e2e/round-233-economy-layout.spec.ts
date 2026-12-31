@@ -124,7 +124,7 @@ for (const viewport of [
   { width: 393, height: 742 },
 ]) {
   for (const rootSize of [16, 32]) {
-    test(`keeps Cost, sparkline, and closed Info bounded at ${viewport.width}/${rootSize}`, async ({
+    test(`keeps observed metrics, sparkline, and closed Info bounded at ${viewport.width}/${rootSize}`, async ({
       page,
     }) => {
       await page.setViewportSize(viewport);
@@ -134,11 +134,13 @@ for (const viewport of [
       await page.getByRole("button", { name: "Jobs", exact: true }).click();
 
       const strip = page.getByTestId("jobs-metric-strip");
-      await expect(strip.getByText("Cost", { exact: true })).toBeVisible();
+      await expect(strip.locator(".economy-dashboard-tabs")).toBeVisible();
+      await expect(page.getByTestId("economy-metric-net")).toContainText("Net");
       const metricGeometry = await page
         .getByTestId("economy-metric-net")
         .evaluate((element) => {
-          const label = element.querySelector<HTMLElement>("small span");
+          const card = element.getBoundingClientRect();
+          const label = element.querySelector<HTMLElement>("small");
           const sparkline =
             element.querySelector<HTMLElement>(".economy-sparkline");
           if (!label || !sparkline) return null;
@@ -147,14 +149,22 @@ for (const viewport of [
           const labelBox = range.getBoundingClientRect();
           const sparklineBox = sparkline.getBoundingClientRect();
           return {
-            labelRight: labelBox.right,
-            sparklineLeft: sparklineBox.left,
+            labelInside:
+              labelBox.left >= card.left - 0.5 &&
+              labelBox.right <= card.right + 0.5 &&
+              labelBox.top >= card.top - 0.5 &&
+              labelBox.bottom <= card.bottom + 0.5,
+            sparklineInside:
+              sparklineBox.left >= card.left - 0.5 &&
+              sparklineBox.right <= card.right + 0.5 &&
+              sparklineBox.top >= card.top - 0.5 &&
+              sparklineBox.bottom <= card.bottom + 0.5,
           };
         });
-      expect(metricGeometry).not.toBeNull();
-      expect(metricGeometry?.labelRight).toBeLessThanOrEqual(
-        (metricGeometry?.sparklineLeft ?? 0) + 0.5,
-      );
+      expect(metricGeometry).toEqual({
+        labelInside: true,
+        sparklineInside: true,
+      });
 
       await expect(page.locator(".economy-info-popover")).toHaveCount(0);
       await expect(
@@ -162,6 +172,12 @@ for (const viewport of [
       ).toHaveCount(0);
       await strip.locator(".economy-info > summary").click();
       await expect(page.locator(".economy-info-popover")).toBeVisible();
+      await expect(page.locator(".economy-info-popover")).toContainText(
+        "Gross / Full cost / Paid cost",
+      );
+      await expect(page.locator(".economy-info-popover")).toContainText(
+        "$0.065",
+      );
       await page.getByRole("button", { name: "Close economy details" }).click();
       await expect(page.locator(".economy-info-popover")).toHaveCount(0);
     });

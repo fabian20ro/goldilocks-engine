@@ -4895,3 +4895,27 @@ false`, and hit-tests the 44px Info target; screenshots live under
   visually. Full labels remain in ARIA/title/description. The new Playwright
   lane proves touch Queue 1, stage selection, Info focus restoration, drawer
   focus restoration, portrait overflow, 44px controls, and 200% text.
+
+## D-205 — Round 275 repairs Build/Jobs hit-testing, restoration, and portrait budgets
+
+- **Action boundary:** Build module Details is a fixed contextual surface on
+  compact portraits. Its Remove/Bypass and Place actions own pointer input
+  above the ordered rail; the rail remains the only horizontal overflow
+  surface. Commands, focus semantics, and accessible names are unchanged.
+- **History boundary:** Jobs' live dashboard is present when either the bounded
+  ledger has settlement samples or durable `meta.performance.totalSettlements`
+  is positive. Restored personal records therefore remain visible even after
+  the sampled ledger window has rolled forward; this changes no accounting or
+  settlement formula.
+- **Portrait boundary:** The mission card contains fallback-font intrinsic
+  width. Compact Build rail heights are 225px at 320px and 219px at 393px in
+  normal text, and 215px/260px at 200% text. The fixed navigation remains
+  clear; stage cards retain the existing touch size and the pipeline keeps its
+  own intentional horizontal scrolling.
+- **Test contract:** Round 233 economy tests now assert D-204's observed
+  metric/ROI/Info contract rather than the superseded empty Cost strip. New
+  Round 275 browser evidence proves real module release/placement, restored
+  performance records after reload, large-text bounds, and the fresh/progressed
+  screenshot atlas.
+- **Scope boundary:** No engine, Worker, ledger, quote, navigation, schema,
+  or non-Build/Jobs product behavior changes are authorized by this repair.

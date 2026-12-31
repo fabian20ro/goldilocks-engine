@@ -42848,3 +42848,98 @@ html .rival-duel-history {
     max-height: 12rem !important;
   }
 }
+
+/* Round 275 repair: equipped-module details are a contextual action surface,
+ * not another row in the fixed Build deck. Keep Remove/Place above the rail so
+ * the pipeline cannot win the pointer hit-test while the action is visible. */
+@media (max-width: 31rem) {
+  .build-content .build-pipeline-panel > .details-surface {
+    position: fixed;
+    z-index: 80;
+    top: 0.65rem;
+    right: max(calc((100vw - 31rem) / 2 + 0.65rem), 0.65rem);
+    bottom: calc(4.75rem + env(safe-area-inset-bottom));
+    left: max(calc((100vw - 31rem) / 2 + 0.65rem), 0.65rem);
+    display: grid;
+    min-height: 0;
+    max-height: calc(100dvh - 5.4rem);
+    margin: 0;
+    overflow: hidden;
+    pointer-events: auto;
+  }
+
+  .build-content .build-pipeline-panel > .details-surface .details-body {
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
+/* Fractional grid rounding at 320px/200% left the Lab role action a few CSS
+ * pixels below the fixed nav. This scoped nudge preserves its 44px target and
+ * does not alter the surrounding specialization copy. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  html[data-text-scale="large"] .laboratory-specialization-commit {
+    top: -8px;
+  }
+}
+
+/* Round 275 portrait budget: the legacy onboarding emphasis intentionally
+ * allowed its intrinsic copy track to escape the card. The gameplay deck is a
+ * fixed viewport, so contain that copy and reserve a measured rail height at
+ * each short portrait width. The rail itself remains the sole horizontal
+ * scroller. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .build-content > .mission-card {
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .build-content > .build-mission-card.onboarding-mission {
+    overflow: hidden !important;
+  }
+
+  .build-content > .build-pipeline-panel {
+    height: 225px !important;
+    min-height: 225px !important;
+    max-height: 225px !important;
+  }
+
+  .build-content > .build-pipeline-panel .pipeline {
+    height: 155px !important;
+    min-height: 155px !important;
+    max-height: 155px !important;
+  }
+}
+
+@media (min-width: 351px) and (max-width: 31rem) and (max-height: 48rem) {
+  .build-content > .build-pipeline-panel {
+    height: 219px !important;
+    min-height: 219px !important;
+    max-height: 219px !important;
+  }
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) {
+  html[data-text-scale="large"] .build-content > .build-pipeline-panel {
+    height: 215px !important;
+    min-height: 215px !important;
+    max-height: 215px !important;
+  }
+
+  html[data-text-scale="large"]
+    .build-content
+    > .build-pipeline-panel
+    .pipeline {
+    height: 155px !important;
+    min-height: 155px !important;
+    max-height: 155px !important;
+  }
+}
+
+@media (min-width: 351px) and (max-width: 31rem) and (max-height: 48rem) {
+  html[data-text-scale="large"] .build-content > .build-pipeline-panel {
+    height: 260px !important;
+    min-height: 260px !important;
+    max-height: 260px !important;
+  }
+}

@@ -1,49 +1,57 @@
-# Candidate handoff — Round 274 Visual Simplification (Build + Jobs)
+# Candidate handoff — Round 275 Visual Simplification repair (Build + Jobs)
 
-Implementation base: `a9204f8836ed0ab9d5efdbb069aabad8c93db56a`.
-This candidate preserves the accepted Round 273 Career Info fallback-font
-repair and reapplies only the deferred Build/Jobs visual pass, with a second
-legibility pass based on fresh rendered screenshots.
+Implementation base: `c8c9fdadb07e89e8afe0d20f355c7665d2cfb995`.
+This candidate keeps the accepted UX Foundation/Career repair and resolves all
+five Round 274 findings without widening the Build + Jobs scope.
 
 Candidate SHA: assigned by the final semantic commit and returned separately.
 Independent Verifier review and publication remain pending.
 
 ## Implemented behavior summary
 
-- Build now gives the next objective and actual bottleneck value a clear,
-  readable first viewport; the pipeline rail shows live hand-off state without
-  repeating tiny labels or adding a scroll owner.
-- Jobs keeps one meaningful pre-settlement economy cue with exact cost and
-  Info, then restores live Net/Delivery/Success/PR evidence after settlement.
-  The selected workload has a larger price/outcome treatment and Queue 1 is
-  the single primary dispatch action; batch and lifecycle actions remain
-  secondary.
-- Added fresh 320/393, 200%, and wider viewport screenshot evidence and
-  tightened the compact layouts after inspecting real rendered output: the
-  Build bottleneck is no longer vertically clipped, the mission card uses its
-  vacant space intentionally, the narrow idle rail label is readable, and the
-  starter Jobs CTA/cost use readable width instead of a half-width control.
-- Renamed the focused evidence to
-  `tests/e2e/round-274-build-jobs-visual.spec.ts` and the Romanian audit to
-  `docs/ux/round-274-build-jobs.md`.
+- Build contextual module Details is a fixed, hit-testable action surface on
+  compact portraits. Real Remove/Bypass and Place/Snap actions now sit above
+  the rail; the rail cannot intercept the action buttons.
+- Build short portraits contain the mission card's intrinsic fallback-font
+  width and use measured 225px/219px normal rail budgets plus 215px/260px
+  large-text budgets at 320/393px. The ordered rail remains the only intended
+  horizontal scroller; stage art, pipeline state, and accessible full labels
+  remain intact.
+- Jobs determines the live dashboard from durable structured performance
+  records as well as current ledger samples. A valid restored record history
+  therefore keeps Net/Delivery/Success/PR visible after reload even when the
+  bounded ledger has no matching sample rows.
+- Migrated obsolete Round 233 economy assertions to the D-204 baseline: exact
+  cost remains in Info and the observed metric/sparkline contract is asserted
+  without restoring the removed empty KPI strip.
+- Added `tests/e2e/round-275-build-jobs-repair.spec.ts` for real module release
+  and placement hit-testing, restored record lifecycle, and a fresh/progressed/
+  active/large-text/desktop screenshot atlas.
 
 ## Plan requirements covered
 
 - Visual Simplification Pass limited to Build and Jobs.
-- Build hierarchy: one next objective, readable bottleneck, compact pipeline
-  rail, stage/module affordances, and no clipped 320px bottleneck value.
-- Jobs hierarchy: meaningful empty state, live KPI state after settlement,
-  selected workload price/reliability, single primary queue action, concise
-  paging, Info disclosure, and 44px touch targets.
-- Responsive portrait widths 320/393, large text, wider desktop layout,
-  touch/focus behavior, and existing semantics, persistence, lifecycle, and
-  game accounting preserved.
+- Build: one next objective, actual bottleneck, ordered pipeline, contextual
+  module actions, release/placement, readable idle state, no main-gameplay
+  scroll or clipped action at 320/393 and 200% text.
+- Jobs: exact selected-workload price/cost, one primary Queue 1 action,
+  secondary batch/lifecycle controls, baseline Info disclosure, restored live
+  KPI/PR evidence, and 44px touch/focus affordances.
+- Existing accounting, quote locking, Worker authority, persistence, PWA,
+  semantics, navigation, and Career source contract remain unchanged.
 
 ## Verifier findings resolved
 
-- No unresolved verifier findings existed at the supplied Round 273 PASS
-  baseline. This candidate adds regression coverage for Build/Jobs and keeps
-  the accepted Career fallback-font repair unchanged.
+- `V-274-001` — fixed Details overlay hit-testing; actual Remove/Place/Snap
+  pointer flow passes in the new candidate-owned test and retained suites.
+- `V-274-002` — contained mission fallback-font width and bounded Build rail;
+  35 retained large-text/stage geometry checks pass.
+- `V-274-003` — Jobs uses `performance.totalSettlements` as the durable
+  dashboard signal; Round 241 and new reload tests recover `$1.25` + KPI cards.
+- `V-274-004` — Lab `Apply Explore` nudge keeps the 44px action above fixed
+  navigation at 320px/200% text.
+- `V-274-005` — Round 233 retained assertions now prove the D-204 observed
+  metric/Info/ROI contract instead of the superseded Cost-strip layout.
 
 ## Setup, startup, and verification commands
 
@@ -54,45 +62,46 @@ PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
 npm run typecheck
 npm run lint
 npm run format:check
-PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-274-build-jobs-visual.spec.ts --workers=1
-PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-218-fixed-deck.spec.ts tests/e2e/round-231-economy.spec.ts tests/e2e/round-232-economy-layout.spec.ts --workers=1
-PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/ux-foundation.spec.ts --workers=1
-PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e:pages -- --workers=1
+E2E_PORT=5912 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/phase-4-currency.spec.ts tests/e2e/round-015-expansion.spec.ts tests/e2e/verifier-round-016.spec.ts tests/e2e/verifier-round-017.spec.ts tests/e2e/verifier-round-069.spec.ts tests/e2e/round-241-performance-history.spec.ts tests/e2e/verifier-round-205-machine-specialization.spec.ts tests/e2e/round-233-economy-layout.spec.ts tests/e2e/verifier-round-233-adversarial.spec.ts tests/e2e/round-275-build-jobs-repair.spec.ts --workers=1 --reporter=line
+E2E_PORT=5907 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-123-surface-sweep.spec.ts tests/e2e/verifier-round-121-compact.spec.ts tests/e2e/verifier-round-123-independent.spec.ts tests/e2e/verifier-round-128-independent.spec.ts tests/e2e/verifier-round-136-independent.spec.ts tests/e2e/verifier-round-137-adversarial.spec.ts tests/e2e/verifier-round-138-adversarial.spec.ts tests/e2e/round-225-world-identity.spec.ts --workers=1 --reporter=line
 git diff --check
 ./scripts/verify --profile=development
 ```
 
 Playwright uses the pinned dependency and ignored repository-local
-`.cache/ms-playwright`; the focused lanes start deterministic loopback servers
-and clean them up. This environment may require scoped escalation for loopback
-startup. The canonical development gate is delegated to the independent
-Verifier for this candidate.
+`.cache/ms-playwright`; each E2E command starts a deterministic loopback server
+and cleans it up. This environment may require scoped host permission for the
+loopback launcher. The canonical development gate is delegated to the
+independent Verifier for this candidate.
 
 ## Focused evidence before independent verification
 
-- `npm run typecheck`, `npm run lint`, and `npm run format:check` — passed.
-- Round 274 Build/Jobs visual suite — 5 passed: fresh and progressed states,
-  touch Queue 1, stage selection, Info/drawer focus return, no document
-  overflow, 44px targets, desktop bounds, and 200% text at 320/393px.
-- Round 218/231/232 focused regression lane — 25 passed, including the fixed
-  deck at normal/200% text and live economy/layout contracts.
-- UX Foundation root — 9 passed. Pages/offline lane — 11 passed, including the
-  Round 273 fallback-font Career geometry case.
-- Real screenshot evidence is under ignored
-  `output/playwright/round-274-build-jobs/`; the Romanian audit lists every
-  path and the viewport/state used.
+- The complete Round 275 finding lane passed **31/31**, including retained
+  pointer/placement, performance-history, specialization, economy, and the new
+  repair tests.
+- Retained portrait/large-text/stage matrix passed **35/35**; all previous
+  28px/65px/27px Build overflow cases are now bounded.
+- Candidate-owned test passed **3/3** and wrote nine real screenshots under
+  `output/playwright/round-275-build-jobs/`:
+  fresh Build/Jobs 320, active Jobs 320, progressed Build/Jobs 393, large-text
+  Build/Jobs 320, and desktop Build/Jobs 1280.
+- Screenshot source/before evidence remains under ignored
+  `output/playwright/round-274-build-jobs/`; the Romanian audit below lists
+  the new paths and observed visual checks.
 
 ## Important architectural decisions
 
-- Empty economy is presentation-only: exact operating cost remains visible,
-  rate explanation stays in one cue, and `EconomySummary`, ledger accounting,
-  quote locking, and unlock timing are untouched.
-- Queue 1 remains the only visual primary action. Queue 10, Pause/Resume, and
-  Clear retain their commands and target sizes.
-- Pager shortening is CSS presentation with full accessible names retained.
-  All new selectors are scoped to `.build-content` / `.jobs-content`; no other
-  destination or global navigation surface changes.
-- The accepted Round 273 Career source/CSS/test contract remains intact.
+- Performance records are durable personal memory, not a proxy for the bounded
+  current ledger. `summary.samples.length || performance.totalSettlements > 0`
+  selects the live dashboard without changing settlement/accounting math.
+- The compact Details surface is fixed only inside the Build destination and
+  keeps its body bounded. Module controls remain ordinary buttons with full
+  accessible names and unchanged commands.
+- Portrait rail dimensions are CSS-only budgets. Mission text is contained at
+  the card boundary; the ordered pipeline retains its own horizontal rail.
+- The D-204 migration changes only stale browser expectations; exact cost,
+  Info source text, sparkline geometry, ROI, and purchase accounting remain
+  asserted.
 
 ## Known limitations and risks
 
@@ -102,10 +111,10 @@ Verifier for this candidate.
 - WebKit, native assistive technology, physical-device performance, and the
   parked M7B commercial gate remain outside this development candidate.
 
-## Checks not run
+## Checks not run, with reasons
 
 - `./scripts/verify --profile=development` — intentionally deferred to the
-  independent Verifier.
+  independent Verifier; focused lanes and the retained portrait matrix ran.
 - Commercial/full-release verification and publication — not in scope.
 
 ---

@@ -5987,7 +5987,13 @@ function JobsMetricStrip({
   const selectedEntry = performanceEntries.find(
     (entry) => entry.settlementEventId === selectedPerformanceEntry,
   );
-  const hasSettlements = summary.samples.length > 0;
+  // The compact economy summary is ledger-derived, while personal records are
+  // durable performance memory. A restored run can legitimately retain the
+  // structured performance entries after its bounded ledger no longer carries
+  // those settlement rows. Keep the live dashboard shell in that state so PR
+  // history does not disappear behind the fresh-run cue.
+  const hasSettlements =
+    summary.samples.length > 0 || performance.totalSettlements > 0;
   return (
     <section
       className="jobs-metric-strip jobs-signal-strip"
@@ -6020,7 +6026,7 @@ function JobsMetricStrip({
             </strong>
             <small>
               {summary.economicNetPerHour === null ? (
-                "First settlement sets the rate"
+                "next"
               ) : (
                 <>
                   <span>Cost</span> {formatExactCurrency(cost)}/job
@@ -6059,9 +6065,7 @@ function JobsMetricStrip({
               {metricValue("deliveries")}
             </strong>
             <small>
-              {summary.deliveriesPerMinute === null
-                ? "Awaiting first delivery"
-                : "/ elapsed min"}
+              {summary.deliveriesPerMinute === null ? "next" : "/ elapsed min"}
             </small>
           </button>
           <button
@@ -6080,9 +6084,7 @@ function JobsMetricStrip({
             >
               {metricValue("success-rate")}
             </strong>
-            <small>
-              {summary.successRate === null ? "Awaiting first outcome" : "rate"}
-            </small>
+            <small>{summary.successRate === null ? "next" : "rate"}</small>
           </button>
           <button
             ref={performanceTriggerRef}

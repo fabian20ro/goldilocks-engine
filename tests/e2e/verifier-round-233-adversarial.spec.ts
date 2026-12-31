@@ -52,7 +52,8 @@ test.describe("round 233 independent economy seam probes", () => {
 
     const strip = page.getByTestId("jobs-metric-strip");
     await expect(strip).toBeVisible();
-    await expect(strip.getByText("Cost", { exact: true })).toBeVisible();
+    await expect(strip.locator(".economy-dashboard-tabs")).toBeVisible();
+    await expect(page.getByTestId("economy-metric-net")).toContainText("Net");
     await expect(strip.locator(".economy-sparkline")).toBeVisible();
     await expect(page.locator(".economy-info-popover")).toHaveCount(0);
 
@@ -83,6 +84,8 @@ test.describe("round 233 independent economy seam probes", () => {
     await summary.click();
     const popover = page.locator(".economy-info-popover");
     await expect(popover).toBeVisible();
+    await expect(popover).toContainText("Gross / Full cost / Paid cost");
+    await expect(popover).toContainText("$0.065");
     await expect(
       page.getByRole("button", { name: "Close economy details" }),
     ).toHaveCSS("min-height", "44px");
