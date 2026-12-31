@@ -1,3 +1,109 @@
+# Candidate handoff — Round 282 Stats and Research visual simplification
+
+Implementation base: `19a9cabd45c2d5c25c57126e6a13b1cb43bcee00`.
+Candidate SHA: assigned by the final semantic commit and returned separately.
+Independent Verifier review and publication remain pending.
+
+## Implemented behavior summary
+
+- Added a scoped Inspect/Stats signal board with live predicted-versus-observed
+  bars, exact values, divergence, baseline/no-baseline state, dominant
+  constraint, evidence gap, and latest causal evidence.
+- Added a scoped Research/R&D frontier snapshot with recognition state,
+  question, team, goal, compute allocation, active progress/remaining time,
+  estimate, blocker, and cost/risk before commitment.
+- Added compact State/Time/Cash/Uncertainty project signals and a pre-commit
+  risk note while retaining the existing project prose, requirements, actions,
+  Details, and pager routes.
+- Restored contextual Info focus to its trigger after Close/Escape.
+- Repaired `scripts/audit-ux.mjs`: the audit now uses accessible `Research`,
+  asserts exactly one nav button, verifies active `aria-current`, waits for the
+  expected destination content, and fails instead of silently capturing the
+  previous page.
+- Added `tests/e2e/round-282-stats-research.spec.ts` for baseline/no-data,
+  Info keyboard focus, reload persistence, locked Research, active Research,
+  cost/risk, 320px, 200% text, and overflow.
+
+## Plan requirements covered
+
+- Visual Simplification — Stats and Research only; presentation-only change.
+- Predicted/observed comparison, baseline, bottleneck/evidence/gap, chart
+  no-data state, project/team/progress/remaining-time/requirements/blockers,
+  and cost/risk-before-action are all visible from live state.
+- Existing commands, economy, ledger, Worker, navigation order, save schema,
+  PWA behavior, exact values, uncertainty, Details, and accessibility labels
+  remain unchanged.
+- Fixed-deck/no-gameplay-scroll, 44px targets, navy/amber palette, original
+  SVG vocabulary, reduced motion and responsive contracts are preserved.
+
+## Verifier findings resolved
+
+- No unresolved immutable verifier findings were present at round start.
+- Corrected the audit's stable navigation seam that previously treated the
+  missing visible `R&D` name as success and captured Inspect twice.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npx prettier --check src/ui/App.tsx src/ui/ResearchView.tsx src/ui/styles.css scripts/audit-ux.mjs tests/e2e/round-282-stats-research.spec.ts
+npm run typecheck
+npm run lint
+git diff --check
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-282-stats-research.spec.ts --workers=1
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/research.spec.ts --workers=1
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/command-deck.spec.ts --workers=1
+UX_AUDIT_OUTPUT=output/playwright/round-282-stats-research-after npm run audit:ux
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e:pages
+./scripts/verify --profile=development
+```
+
+Playwright uses the pinned package and ignored repository-local
+`.cache/ms-playwright`. `./scripts/run`, E2E, Pages and the audit use
+deterministic loopback startup; the audit itself expects the loopback server to
+already be running. UX report: `docs/ux/round-282-stats-research.md`.
+
+## Focused evidence
+
+- New Stats/Research lane: **2/2 passed**.
+- Existing Research lane: **3/3 passed**.
+- Existing command-deck lane: **11/11 passed**.
+- Pages/offline/fallback lane: **11/11 passed**.
+- Typecheck, lint, Prettier, and `git diff --check`: passed.
+- Repaired full UX audit: **312 screenshots**, all eight destinations checked
+  through button count, active destination and expected content; genuine before
+  and after atlases are under `output/playwright/round-282-stats-research-*`,
+  including locked and active Research captures.
+
+## Important architectural decisions
+
+- Presentation is destination-scoped. The new visual summaries read live
+  engine/catalog state and do not dispatch, persist, navigate, or invent data.
+- Existing exact accounting and long-form explanation routes remain the source
+  of truth. The first page carries only the decision signal and a concise
+  blocker; secondary details remain in the pager and Details surfaces.
+- The Info modal now receives the existing trigger ref so its modal focus scope
+  restores keyboard focus without changing navigation or simulation state.
+
+## Known limitations and risks
+
+- Independent Verifier owns acceptance and publication; this handoff does not
+  issue PASS.
+- WebKit, native assistive technology, physical-device performance, and the
+  parked M7B commercial lane remain outside this candidate.
+- The existing Vite chunk-size advisory remains informational.
+
+## Checks not run, with reasons
+
+- `./scripts/verify --profile=development` and Pages were not run in this
+  implementer turn because the Orchestrator reserved the single canonical gate
+  for independent verification. Pages was run separately and passed; focused
+  lanes and the repaired UX audit were run as well.
+- WebKit/native/performance lanes were not run because they are parked or
+  unavailable M7B evidence under D-044.
+
 # Candidate handoff — Round 281 fixed Career Rival deck
 
 Implementation base: `1d55c6bb7e90ddfb395aec00c6643cf82da9f3ca`.

@@ -20,14 +20,22 @@ const viewports = [
   [1920, 1080],
 ];
 const destinations = [
-  "Build",
-  "Jobs",
-  "Career",
-  "Upgrades",
-  "Inspect",
-  "R&D",
-  "Lab",
-  "World",
+  { id: "build", label: "Build", content: "main.build-content" },
+  { id: "jobs", label: "Jobs", content: "main.jobs-content" },
+  { id: "career", label: "Career", content: "main.career-content" },
+  { id: "upgrades", label: "Upgrades", content: "main.upgrades-content" },
+  {
+    id: "inspect",
+    label: "Inspect",
+    content: "main.inspect-content #inspector-title",
+  },
+  {
+    id: "research",
+    label: "Research",
+    content: '[data-testid="destination-research"]',
+  },
+  { id: "laboratory", label: "Lab", content: "main.laboratory-content" },
+  { id: "world", label: "World", content: "main.world-content" },
 ];
 const saveKey = "goldilocks-simulation-save-v4";
 const established = createEstablishedScenarioState(269_269);
@@ -258,12 +266,28 @@ for (const state of ["fresh", "progressed"]) {
       for (const destination of destinations) {
         const button = page
           .getByRole("navigation", { name: "Primary" })
-          .getByRole("button", { name: destination, exact: true });
-        if ((await button.count()) > 0) await button.click().catch(() => {});
+          .getByRole("button", { name: destination.label, exact: true });
+        const buttonCount = await button.count();
+        if (buttonCount !== 1)
+          throw new Error(
+            `${stem}-${destination.id}: expected one navigation button named ${destination.label}, found ${buttonCount}`,
+          );
+        await button.click();
+        await page.locator(destination.content).first().waitFor({
+          state: "visible",
+          timeout: 5_000,
+        });
+        const activeDestination = page
+          .getByRole("navigation", { name: "Primary" })
+          .getByRole("button", { name: destination.label, exact: true });
+        if ((await activeDestination.getAttribute("aria-current")) !== "page")
+          throw new Error(
+            `${stem}-${destination.id}: navigation did not activate ${destination.label}`,
+          );
         await capture(
           page,
           state,
-          `${stem}-${safeName(destination)}`,
+          `${stem}-${safeName(destination.id)}`,
           "destination",
         );
       }
@@ -283,7 +307,7 @@ console.log(
       screenshots: results.length,
       states: ["fresh", "progressed"],
       viewports: viewports.map(([width, height]) => `${width}x${height}`),
-      destinations,
+      destinations: destinations.map(({ id, label }) => ({ id, label })),
       subflows: [
         "rival-duels",
         "championship-planner-preview",

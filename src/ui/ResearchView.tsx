@@ -144,6 +144,18 @@ function ProjectCard({
     project.id,
   );
   const estimate = researchEstimate(project, state.research);
+  const active = state.research.activeProject?.projectId === project.id;
+  const status = completed
+    ? "COMPLETE"
+    : active
+      ? "MEASURING"
+      : inspected
+        ? requirements.unlocked
+          ? "READY"
+          : "BLOCKED"
+        : requirements.unlocked
+          ? "DISCOVERED"
+          : "LOCKED";
   return (
     <article
       className="research-project-card"
@@ -161,6 +173,27 @@ function ProjectCard({
           <h3>{project.name}</h3>
         </div>
         <span className="research-fit">{project.strategicFit[0]}</span>
+      </div>
+      <div
+        className="research-project-metrics"
+        data-testid={`research-project-metrics-${project.id}`}
+      >
+        <div>
+          <span>State</span>
+          <strong>{status}</strong>
+        </div>
+        <div>
+          <span>Time</span>
+          <strong>~{estimate.durationHours.toFixed(2)}h</strong>
+        </div>
+        <div>
+          <span>Cash</span>
+          <strong>~${estimate.cost.toFixed(3)}</strong>
+        </div>
+        <div>
+          <span>Uncertainty</span>
+          <strong>{project.uncertainty}</strong>
+        </div>
       </div>
       <p className="research-question">{project.question}</p>
       <p>{project.hypothesis}</p>
@@ -238,7 +271,162 @@ function ProjectCard({
           </button>
         ) : null}
       </div>
+      {inspected && !completed ? (
+        <p
+          className="research-action-risk"
+          data-testid={`research-action-risk-${project.id}`}
+        >
+          Before commit: ~{estimate.durationHours.toFixed(2)}h and ~$
+          {estimate.cost.toFixed(3)} cash. Failed work remains reusable as{" "}
+          {project.failedWorkValue.toLowerCase()}.
+        </p>
+      ) : null}
     </article>
+  );
+}
+
+function ResearchSnapshot({
+  state,
+  recognized,
+  visibleProjects,
+}: {
+  state: SimulationState;
+  recognized: boolean;
+  visibleProjects: readonly ResearchProjectSpec[];
+}) {
+  const activeProject = state.research.activeProject
+    ? findResearchProject(state.research.activeProject.projectId)
+    : undefined;
+  const nextProject = visibleProjects.find(
+    (project) =>
+      !state.research.frontier.completedProjectIds.includes(project.id),
+  );
+  const project = activeProject ?? nextProject;
+  const context = contextFor(state);
+  const requirements = project
+    ? researchProjectRequirements(project, state.research, context)
+    : null;
+  const estimate = project ? researchEstimate(project, state.research) : null;
+  const remainingHours = state.research.activeProject
+    ? Math.max(
+        0,
+        state.research.activeProject.expectedDurationHours -
+          state.research.activeProject.elapsedHours,
+      )
+    : null;
+  const progress = state.research.activeProject
+    ? Math.min(
+        1,
+        state.research.activeProject.elapsedHours /
+          Math.max(0.01, state.research.activeProject.expectedDurationHours),
+      )
+    : 0;
+  const blockers: string[] = [];
+  if (!recognized) {
+    blockers.push(
+      "Recognition gate: finish one accepted delivery or reach 0.15 rep.",
+    );
+  } else {
+    if (!state.research.goal)
+      blockers.push("Save a player-authored goal first.");
+    if (state.research.teamMemberIds.length === 0)
+      blockers.push("Recruit and assign one researcher.");
+    if (state.research.activeProject)
+      blockers.push("Current measurement must finish before another starts.");
+    if (requirements && !requirements.unlocked) {
+      requirements.requirements
+        .filter((requirement) => requirement.startsWith("Need"))
+        .forEach((requirement) => blockers.push(requirement));
+    }
+  }
+  if (blockers.length === 0)
+    blockers.push("No blocker. Inspect the next question before committing.");
+
+  return (
+    <section
+      className="research-snapshot"
+      aria-labelledby="research-snapshot-title"
+      data-testid="research-snapshot"
+    >
+      <div className="research-snapshot-heading">
+        <div>
+          <span className="eyebrow">Operations glance</span>
+          <h3 id="research-snapshot-title">Frontier status</h3>
+        </div>
+        <span
+          className={`research-snapshot-state ${recognized ? "is-open" : "is-locked"}`}
+        >
+          {recognized ? "OPEN" : "LOCKED"}
+        </span>
+      </div>
+      <div className="research-snapshot-grid">
+        <div>
+          <span>Question</span>
+          <strong>{project?.name ?? "Hidden frontier"}</strong>
+        </div>
+        <div>
+          <span>Team</span>
+          <strong>{state.research.teamMemberIds.length}/3 assigned</strong>
+        </div>
+        <div>
+          <span>Goal</span>
+          <strong>{state.research.goal ? "SAVED" : "REQUIRED"}</strong>
+        </div>
+        <div>
+          <span>Compute</span>
+          <strong>{state.research.computeAllocation}%</strong>
+        </div>
+      </div>
+      <div className="research-snapshot-run">
+        <div className="research-snapshot-run-label">
+          <span>
+            {activeProject ? "Measurement progress" : "Run readiness"}
+          </span>
+          <strong>
+            {activeProject
+              ? `${Math.round(progress * 100)}% · ${remainingHours?.toFixed(2)}h left`
+              : recognized
+                ? "No active experiment"
+                : "Complete recognition gate"}
+          </strong>
+        </div>
+        <progress
+          max={1}
+          value={progress}
+          aria-label={
+            activeProject
+              ? "Research measurement progress"
+              : "Research run readiness"
+          }
+        />
+      </div>
+      <div className="research-snapshot-commit">
+        <div>
+          <span>Before commit</span>
+          <strong>
+            {estimate
+              ? `~${estimate.durationHours.toFixed(2)}h · ~$${estimate.cost.toFixed(3)}`
+              : "Cost and duration unknown"}
+          </strong>
+        </div>
+        <div>
+          <span>Blocker</span>
+          <strong>{blockers[0]}</strong>
+        </div>
+      </div>
+      {blockers.length > 1 ? (
+        <details className="research-snapshot-details">
+          <summary>
+            {blockers.length - 1} more blocker{blockers.length === 2 ? "" : "s"}
+          </summary>
+          <ul>
+            {blockers.slice(1).map((blocker) => (
+              <li key={blocker}>{blocker}</li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </section>
   );
 }
 
@@ -321,6 +509,11 @@ export function ResearchView({ state, command }: ResearchViewProps) {
           </div>
         ) : null}
         <DecisionSummary decision={decision} />
+        <ResearchSnapshot
+          state={state}
+          recognized={recognized}
+          visibleProjects={visibleProjects}
+        />
       </section>
 
       <section

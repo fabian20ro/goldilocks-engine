@@ -27122,6 +27122,530 @@ html[data-text-scale="large"]
   margin-top: 0.5rem;
 }
 
+/* Round 282: the analytical first read is visual, while exact tables and
+ * project prose remain on their existing pager pages. These selectors stay
+ * inside Inspect and Research so the shared card language is not rewritten. */
+.inspect-content .inspect-signal-board {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0.55rem 0.65rem;
+  padding: 0.65rem;
+  border: 1px solid #536a84;
+  border-radius: 0.55rem;
+  background: linear-gradient(135deg, #132238, #0f1b2c 68%, #192b3d);
+}
+
+.inspect-content .inspect-signal-heading,
+.research-content .research-snapshot-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.inspect-content .inspect-signal-heading h3,
+.research-content .research-snapshot-heading h3 {
+  margin: 0.12rem 0 0;
+  color: #f0efe8;
+  font-size: 0.76rem;
+}
+
+.inspect-content .inspect-signal-delta,
+.research-content .research-snapshot-state {
+  flex: 0 0 auto;
+  padding: 0.22rem 0.38rem;
+  border: 1px solid var(--amber);
+  border-radius: 0.3rem;
+  color: var(--amber);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.research-content .research-snapshot-state.is-open {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+.inspect-content .inspect-quality-chart {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.45rem;
+  border: 1px solid #314961;
+  border-radius: 0.4rem;
+  background: #0c1727;
+}
+
+.inspect-content .inspect-signal-row {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) 3.2rem;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.inspect-content .inspect-signal-label,
+.research-content .research-snapshot-grid span,
+.research-content .research-snapshot-run-label span,
+.research-content .research-snapshot-commit span {
+  color: #a7b6c8;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.54rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.inspect-content .inspect-signal-row strong {
+  overflow-wrap: anywhere;
+  color: #f0efe8;
+  font-size: 0.66rem;
+  text-align: right;
+}
+
+.inspect-content .inspect-signal-track {
+  height: 0.52rem;
+  overflow: hidden;
+  border: 1px solid #435c75;
+  border-radius: 999px;
+  background: #27394e;
+}
+
+.inspect-content .inspect-signal-track.is-unknown {
+  border-style: dashed;
+  background: repeating-linear-gradient(135deg, #27394e 0 4px, #1a2a3e 4px 8px);
+}
+
+.inspect-content .inspect-signal-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--amber);
+}
+
+.inspect-content .inspect-signal-track.evidence > span {
+  background: var(--cyan);
+}
+
+.inspect-content .inspect-baseline-row {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  padding-top: 0.35rem;
+  border-top: 1px dashed #536a84;
+  color: #d7dce5;
+  font-size: 0.62rem;
+}
+
+.inspect-content .inspect-baseline-row strong {
+  color: var(--amber);
+  font-size: 0.62rem;
+}
+
+.inspect-content .inspect-baseline-row small {
+  overflow-wrap: anywhere;
+  color: #a7b6c8;
+  font-size: 0.54rem;
+  text-align: right;
+}
+
+.inspect-content .inspect-baseline-row.is-empty strong {
+  color: #f0efe8;
+}
+
+.inspect-content .inspect-evidence-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.inspect-content .inspect-evidence-grid > div {
+  display: grid;
+  min-width: 0;
+  gap: 0.18rem;
+  padding: 0.4rem;
+  border-left: 2px solid var(--cyan);
+  background: #17283d;
+}
+
+.inspect-content .inspect-evidence-grid > div:nth-child(2) {
+  border-left-color: var(--amber);
+}
+
+.inspect-content .inspect-evidence-grid strong {
+  overflow-wrap: anywhere;
+  color: #f0efe8;
+  font-size: 0.62rem;
+  line-height: 1.25;
+}
+
+.research-content .research-snapshot {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.55rem;
+  padding: 0.55rem;
+  border: 1px solid #536a84;
+  border-radius: 0.5rem;
+  background: linear-gradient(135deg, #132238, #0f1b2c 68%, #192b3d);
+}
+
+.research-content .research-snapshot-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+
+.research-content .research-snapshot-grid > div,
+.research-content .research-snapshot-commit > div {
+  display: grid;
+  min-width: 0;
+  gap: 0.16rem;
+  padding: 0.38rem;
+  border-left: 2px solid var(--cyan);
+  background: #17283d;
+}
+
+.research-content .research-snapshot-grid > div:nth-child(3),
+.research-content .research-snapshot-commit > div:nth-child(2) {
+  border-left-color: var(--amber);
+}
+
+.research-content .research-snapshot-grid strong,
+.research-content .research-snapshot-commit strong {
+  overflow-wrap: anywhere;
+  color: #f0efe8;
+  font-size: 0.62rem;
+  line-height: 1.25;
+}
+
+.research-content .research-snapshot-run {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.4rem;
+  border: 1px solid #314961;
+  border-radius: 0.35rem;
+  background: #0c1727;
+}
+
+.research-content .research-snapshot-run-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.research-content .research-snapshot-run-label strong {
+  overflow-wrap: anywhere;
+  color: var(--cyan);
+  font-size: 0.6rem;
+  text-align: right;
+}
+
+.research-content .research-snapshot-run progress {
+  width: 100%;
+  height: 0.48rem;
+  accent-color: var(--amber);
+}
+
+.research-content .research-snapshot-commit {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 0.3rem;
+}
+
+.research-content .research-snapshot-details {
+  border-top: 1px dashed #536a84;
+}
+
+.research-content .research-snapshot-details summary {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--cyan);
+  cursor: pointer;
+  font-size: 0.6rem;
+}
+
+.research-content .research-snapshot-details ul {
+  margin: 0 0 0.25rem;
+  padding-left: 1rem;
+  color: #c4ccd7;
+  font-size: 0.6rem;
+  line-height: 1.4;
+}
+
+.research-content .research-project-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.3rem;
+  margin: 0.45rem 0;
+}
+
+.research-content .research-project-metrics > div {
+  display: grid;
+  min-width: 0;
+  gap: 0.14rem;
+  padding: 0.35rem;
+  border: 1px solid #314961;
+  background: #17283d;
+}
+
+.research-content .research-project-metrics span {
+  color: #a7b6c8;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.52rem;
+  text-transform: uppercase;
+}
+
+.research-content .research-project-metrics strong {
+  overflow-wrap: anywhere;
+  color: #f0efe8;
+  font-size: 0.6rem;
+  line-height: 1.2;
+}
+
+.research-content .research-action-risk {
+  margin: 0.4rem 0 0;
+  padding: 0.4rem 0.5rem;
+  border-left: 2px solid var(--amber);
+  background: #221c12;
+  color: #f0d39c;
+  font-size: 0.6rem;
+  line-height: 1.35;
+}
+
+@media (max-width: 35rem) {
+  .inspect-content .inspect-evidence-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .inspect-content .inspect-evidence-grid strong {
+    font-size: 0.56rem;
+  }
+
+  .research-content .research-snapshot-grid,
+  .research-content .research-project-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 22rem) {
+  .inspect-content .inspect-signal-row {
+    grid-template-columns: 3.8rem minmax(0, 1fr) 2.8rem;
+  }
+
+  .inspect-content .inspect-baseline-row {
+    grid-template-columns: 3.8rem minmax(0, 1fr);
+  }
+
+  .inspect-content .inspect-baseline-row small {
+    grid-column: 2;
+    text-align: left;
+  }
+
+  .research-content .research-snapshot-commit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 35rem) {
+  .inspect-content .destination-decision,
+  .research-content .destination-decision {
+    gap: 0.22rem;
+    margin: 0.35rem 0.4rem 0.45rem;
+    padding: 0.35rem;
+  }
+
+  .inspect-content .destination-decision strong,
+  .research-content .destination-decision strong {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 0.59rem;
+    line-height: 1.18;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .research-content .research-hero > p {
+    display: -webkit-box;
+    overflow: hidden;
+    max-height: 2.45rem;
+    margin-block: 0.2rem;
+    font-size: 0.66rem;
+    line-height: 1.2;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .research-content .research-snapshot {
+    gap: 0.3rem;
+    margin-top: 0.35rem;
+    padding: 0.4rem;
+  }
+
+  .research-content .research-snapshot-grid > div,
+  .research-content .research-snapshot-commit > div {
+    padding: 0.3rem;
+  }
+
+  .research-content .research-snapshot-run {
+    padding: 0.32rem;
+  }
+}
+
+@media (min-width: 23rem) and (max-width: 35rem) {
+  .inspect-content .destination-decision,
+  .research-content .destination-decision {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .inspect-content .destination-decision > div,
+  .research-content .destination-decision > div {
+    padding: 0.25rem;
+  }
+
+  .inspect-content .destination-decision .eyebrow,
+  .research-content .destination-decision .eyebrow {
+    font-size: 0.46rem;
+  }
+
+  .inspect-content .destination-decision strong,
+  .research-content .destination-decision strong {
+    font-size: 0.54rem;
+    line-height: 1.12;
+    -webkit-line-clamp: 3;
+  }
+
+  .research-content .research-snapshot-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .research-content .research-snapshot-grid strong {
+    font-size: 0.56rem;
+  }
+}
+
+@media (max-width: 22rem) {
+  .inspect-content .destination-decision,
+  .research-content .destination-decision {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .inspect-content .destination-decision > div,
+  .research-content .destination-decision > div {
+    padding: 0.22rem;
+  }
+
+  .inspect-content .destination-decision .eyebrow,
+  .research-content .destination-decision .eyebrow {
+    font-size: 0.42rem;
+  }
+
+  .inspect-content .destination-decision strong,
+  .research-content .destination-decision strong {
+    font-size: 0.48rem;
+    line-height: 1.05;
+    -webkit-line-clamp: 3;
+  }
+
+  .inspect-content .inspect-signal-board {
+    gap: 0.32rem;
+    margin: 0.35rem 0.4rem;
+    padding: 0.4rem;
+  }
+
+  .inspect-content .inspect-signal-heading h3,
+  .research-content .research-snapshot-heading h3 {
+    font-size: 0.66rem;
+  }
+
+  .inspect-content .inspect-quality-chart {
+    gap: 0.2rem;
+    padding: 0.3rem;
+  }
+
+  .inspect-content .inspect-signal-row {
+    grid-template-columns: 3.4rem minmax(0, 1fr) 2.4rem;
+    gap: 0.25rem;
+  }
+
+  .inspect-content .inspect-signal-label {
+    font-size: 0.46rem;
+  }
+
+  .inspect-content .inspect-signal-row strong {
+    font-size: 0.55rem;
+  }
+
+  .inspect-content .inspect-signal-track {
+    height: 0.42rem;
+  }
+
+  .inspect-content .inspect-baseline-row {
+    grid-template-columns: 3.4rem minmax(0, 1fr);
+    gap: 0.25rem;
+    padding-top: 0.25rem;
+  }
+
+  .inspect-content .inspect-baseline-row small {
+    grid-column: 2;
+    font-size: 0.48rem;
+    text-align: left;
+  }
+
+  .inspect-content .inspect-evidence-grid {
+    gap: 0.2rem;
+  }
+
+  .inspect-content .inspect-evidence-grid > div {
+    gap: 0.1rem;
+    padding: 0.25rem;
+  }
+
+  .inspect-content .inspect-evidence-grid .inspect-signal-label {
+    font-size: 0.42rem;
+  }
+
+  .inspect-content .inspect-evidence-grid strong {
+    font-size: 0.48rem;
+    line-height: 1.1;
+  }
+
+  .research-content .research-snapshot {
+    gap: 0.24rem;
+    padding: 0.35rem;
+  }
+
+  .research-content .research-snapshot-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.2rem;
+  }
+
+  .research-content .research-snapshot-grid > div,
+  .research-content .research-snapshot-commit > div {
+    padding: 0.24rem;
+  }
+
+  .research-content .research-snapshot-grid strong,
+  .research-content .research-snapshot-commit strong {
+    font-size: 0.5rem;
+    line-height: 1.08;
+  }
+
+  .research-content .research-snapshot-grid span,
+  .research-content .research-snapshot-run-label span,
+  .research-content .research-snapshot-commit span {
+    font-size: 0.42rem;
+  }
+
+  .research-content .research-snapshot-commit {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.2rem;
+  }
+}
+
 @media (min-width: 25rem) {
   .research-project-list,
   .researcher-list {

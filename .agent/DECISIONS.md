@@ -5067,3 +5067,35 @@ false`, and hit-tests the 44px Info target; screenshots live under
   remain required regression checks.
 - **Scope boundary:** No duel scoring, costs, risks, storage, navigation, or
   non-Career/Upgrades product behavior changes are authorized.
+
+## D-212 — Round 282 makes Stats and Research evidence-first
+
+- **Visual boundary:** Inspect/Stats leads with a navy/amber live signal board:
+  predicted versus observed quality bars, signed divergence, baseline or an
+  explicit no-baseline state, dominant constraint, evidence gap, and latest
+  causal record. The existing exact table, ledger, Details, and Capture action
+  remain unchanged on their current pager routes.
+- **Research boundary:** R&D's first page adds a state-derived frontier
+  snapshot with recognition state, question, assigned team, saved goal,
+  compute allocation, active measurement progress/remaining time, estimate,
+  and the first actionable blocker. Project cards add compact state/time/cash/
+  uncertainty signals and a pre-commit cost/risk note; full hypothesis,
+  evidence, ranges, requirements, and failed-work reuse remain available.
+- **Disclosure boundary:** Explanatory facts continue through the existing
+  contextual Info, pager, Details, and requirement surfaces. No new command,
+  destination, simulation field, balance, or persistence schema is introduced.
+  The Info modal now restores focus to its trigger after Close/Escape.
+- **Responsive boundary:** The new boards are destination-scoped, use original
+  SVG glyphs and text labels rather than emoji or color-only meaning, preserve
+  44px controls, and fit the fixed deck at 320×693 and 393×742. At 200% text,
+  the page may use the established bounded fallback only; no gameplay scroll or
+  nested analytical scroll trap is added.
+- **Evidence boundary:** `scripts/audit-ux.mjs` maps the full accessible
+  navigation names (`Research`, not the visible `R&D`) to expected active
+  content, asserts one button and `aria-current="page"`, and fails rather than
+  capturing a stale destination. The Round 282 Playwright lane covers normal,
+  locked, active, baseline/no-data, Info focus, reload, offline-adjacent, 320,
+  393, 200% text, and desktop paths.
+- **Scope boundary:** No engine, Worker, economy, ledger, quote, navigation
+  order, schema, PWA, or non-Stats/Research product behavior changes are
+  authorized by this pass.

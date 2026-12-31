@@ -1369,11 +1369,13 @@ function ScreenInfo({
   state,
   onboarding,
   onClose,
+  returnFocus,
 }: {
   tab: TabId;
   state: SimulationState;
   onboarding: FirstSessionPresentation;
   onClose: () => void;
+  returnFocus?: RefObject<HTMLElement | null>;
 }) {
   const label = screenInfoLabels[tab];
   const activeTask = state.jobs.activeTask ?? state.jobs.parallelTask;
@@ -1552,6 +1554,7 @@ function ScreenInfo({
         title={`${label} info`}
         glyph={screenInfoGlyphs[tab]}
         onClose={onClose}
+        returnFocus={returnFocus}
         autoFocusClose
         modal
       >
@@ -11521,6 +11524,143 @@ function InspectPriority({ state }: { state: SimulationState }) {
   );
 }
 
+function inspectSignalValue(value: number | undefined): string {
+  return typeof value === "number" && Number.isFinite(value)
+    ? formatNumber(value, 2)
+    : "NO DATA";
+}
+
+function inspectSignalWidth(value: number | undefined, maximum: number) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  return `${Math.min(100, Math.max(0, (value / maximum) * 100))}%`;
+}
+
+function InspectSignalBoard({ state }: { state: SimulationState }) {
+  const baseline = state.baselineMetrics;
+  const values = [
+    state.metrics.predictedQuality,
+    state.metrics.observedQuality,
+    baseline?.predictedQuality,
+    baseline?.observedQuality,
+  ].filter((value): value is number => Number.isFinite(value));
+  const maximum = Math.max(1, ...values);
+  const latestEvidence = [...state.ledger]
+    .reverse()
+    .find(
+      (event) =>
+        event.directCause || event.contributingCondition || event.causal,
+    );
+  const latestCause =
+    latestEvidence?.directCause ??
+    latestEvidence?.causal?.directCauses[0] ??
+    latestEvidence?.contributingCondition ??
+    null;
+  const evidenceCoverage = Number.isFinite(state.metrics.observability)
+    ? Math.round(state.metrics.observability * 100)
+    : null;
+  const qualityDivergence =
+    Number.isFinite(state.metrics.predictedQuality) &&
+    Number.isFinite(state.metrics.observedQuality)
+      ? Math.abs(state.metrics.predictedQuality - state.metrics.observedQuality)
+      : null;
+  const signals = [
+    {
+      id: "predicted",
+      label: "Predicted",
+      value: state.metrics.predictedQuality,
+      tone: "signal",
+    },
+    {
+      id: "observed",
+      label: "Observed",
+      value: state.metrics.observedQuality,
+      tone: "evidence",
+    },
+  ] as const;
+
+  return (
+    <section
+      className="inspect-signal-board"
+      aria-labelledby="inspect-signal-title"
+      data-testid="inspect-signal-board"
+    >
+      <div className="inspect-signal-heading">
+        <div>
+          <span className="eyebrow">Live comparison</span>
+          <h3 id="inspect-signal-title">Forecast versus result</h3>
+        </div>
+        <span className="inspect-signal-delta">
+          Δ{" "}
+          {qualityDivergence === null
+            ? "NO DATA"
+            : formatNumber(qualityDivergence, 2)}
+        </span>
+      </div>
+      <div
+        className="inspect-quality-chart"
+        role="group"
+        aria-label="Predicted and observed quality comparison"
+      >
+        {signals.map((signal) => {
+          const width = inspectSignalWidth(signal.value, maximum);
+          return (
+            <div className="inspect-signal-row" key={signal.id}>
+              <span className="inspect-signal-label">{signal.label}</span>
+              <div
+                className={`inspect-signal-track ${width === null ? "is-unknown" : signal.tone}`}
+                aria-hidden="true"
+              >
+                {width === null ? null : <span style={{ width }} />}
+              </div>
+              <strong>{inspectSignalValue(signal.value)}</strong>
+            </div>
+          );
+        })}
+        {baseline ? (
+          <div
+            className="inspect-baseline-row"
+            data-testid="inspect-baseline-row"
+          >
+            <span>Baseline</span>
+            <span>
+              {inspectSignalValue(baseline.predictedQuality)} /{" "}
+              {inspectSignalValue(baseline.observedQuality)}
+            </span>
+            <small>{state.baselineLabel ?? "Saved configuration"}</small>
+          </div>
+        ) : (
+          <div
+            className="inspect-baseline-row is-empty"
+            data-testid="inspect-baseline-empty"
+          >
+            <span>Baseline</span>
+            <strong>No baseline yet</strong>
+            <small>Capture one to see change over time.</small>
+          </div>
+        )}
+      </div>
+      <div className="inspect-evidence-grid">
+        <div>
+          <span className="inspect-signal-label">Constraint</span>
+          <strong>{state.metrics.dominantBottleneck}</strong>
+        </div>
+        <div>
+          <span className="inspect-signal-label">Evidence gap</span>
+          <strong>
+            {evidenceCoverage === null
+              ? "NO DATA"
+              : `${100 - evidenceCoverage}% unknown`}
+          </strong>
+        </div>
+        <div>
+          <span className="inspect-signal-label">Latest evidence</span>
+          <strong>{latestCause ?? "No causal record yet"}</strong>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 interface BuildComparisonOption {
   id: string;
   label: string;
@@ -12786,6 +12926,7 @@ function InspectView({
           </button>
         </div>
         <InspectPriority state={state} />
+        <InspectSignalBoard state={state} />
         <DecisionSummary decision={presentInspectDecision(state)} />
         {supplemental ? (
           <div className="inspect-supplemental">{supplemental}</div>
@@ -13017,6 +13158,7 @@ export function App() {
   const [tutorialOpened, setTutorialOpened] = useState(shouldShowTutorial);
   const [tutorialBarrier, setTutorialBarrier] = useState(false);
   const [screenInfoOpen, setScreenInfoOpen] = useState(false);
+  const screenInfoOriginRef = useRef<HTMLButtonElement>(null);
   const [usefulTarget, setUsefulTarget] = useState<string | null>(
     loadUsefulTarget,
   );
@@ -14031,6 +14173,7 @@ export function App() {
             </div>
             <div className="header-actions">
               <button
+                ref={screenInfoOriginRef}
                 type="button"
                 className="screen-info-trigger"
                 aria-label="Open contextual info"
@@ -14095,6 +14238,7 @@ export function App() {
                 state={state}
                 onboarding={onboarding}
                 onClose={() => setScreenInfoOpen(false)}
+                returnFocus={screenInfoOriginRef}
               />
             </div>
           ) : null}
