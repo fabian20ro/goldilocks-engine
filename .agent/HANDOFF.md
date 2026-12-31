@@ -1,39 +1,49 @@
-# Candidate handoff — Round 273 UX Foundation publication repair
+# Candidate handoff — Round 274 Visual Simplification (Build + Jobs)
 
-Implementation base: `ed998cb703f6db3d4bc4232011bf60633133ea16`.
-The deferred visual-pass commit `1adc87a7e7fd2093311830ba36847487d307567` was
-explicitly reverted in that base.
+Implementation base: `a9204f8836ed0ab9d5efdbb069aabad8c93db56a`.
+This candidate preserves the accepted Round 273 Career Info fallback-font
+repair and reapplies only the deferred Build/Jobs visual pass, with a second
+legibility pass based on fresh rendered screenshots.
 
 Candidate SHA: assigned by the final semantic commit and returned separately.
 Independent Verifier review and publication remain pending.
 
 ## Implemented behavior summary
 
-- Repaired the Career route-details Info controls at narrow portrait widths.
-  The source now separates the visible route label from the Info glyph.
-- The final narrow-portrait CSS cascade stacks those nodes in a bounded
-  two-row grid, clamps the compact label, and gives the glyph its own explicit
-  box. The fix survives wider fallback-font metrics at 320x693 with 200% text.
-- Added a focused UX Foundation stress case that forces a missing-face serif
-  fallback with wider metrics and checks all four glyph boxes remain inside
-  their buttons.
+- Build now gives the next objective and actual bottleneck value a clear,
+  readable first viewport; the pipeline rail shows live hand-off state without
+  repeating tiny labels or adding a scroll owner.
+- Jobs keeps one meaningful pre-settlement economy cue with exact cost and
+  Info, then restores live Net/Delivery/Success/PR evidence after settlement.
+  The selected workload has a larger price/outcome treatment and Queue 1 is
+  the single primary dispatch action; batch and lifecycle actions remain
+  secondary.
+- Added fresh 320/393, 200%, and wider viewport screenshot evidence and
+  tightened the compact layouts after inspecting real rendered output: the
+  Build bottleneck is no longer vertically clipped, the mission card uses its
+  vacant space intentionally, the narrow idle rail label is readable, and the
+  starter Jobs CTA/cost use readable width instead of a half-width control.
+- Renamed the focused evidence to
+  `tests/e2e/round-274-build-jobs-visual.spec.ts` and the Romanian audit to
+  `docs/ux/round-274-build-jobs.md`.
 
 ## Plan requirements covered
 
-- UX Foundation Career boundary: route names, Info/details disclosure, 44px
-  controls, 320px portrait, and 200% text remain reachable without changing
-  Career data or command semantics.
-- M7C presentation regression boundary: source labels and full accessible names
-  remain intact while the visible glyph/label geometry is resilient to host
-  font differences.
+- Visual Simplification Pass limited to Build and Jobs.
+- Build hierarchy: one next objective, readable bottleneck, compact pipeline
+  rail, stage/module affordances, and no clipped 320px bottleneck value.
+- Jobs hierarchy: meaningful empty state, live KPI state after settlement,
+  selected workload price/reliability, single primary queue action, concise
+  paging, Info disclosure, and 44px touch targets.
+- Responsive portrait widths 320/393, large text, wider desktop layout,
+  touch/focus behavior, and existing semantics, persistence, lifecycle, and
+  game accounting preserved.
 
 ## Verifier findings resolved
 
-- Publication finding: `tests/e2e/ux-foundation.spec.ts:364` reported
-  `careerGeometry.glyphInsideButton === false` for Product maintenance at
-  320x693/200% text on the Ubuntu Pages lane. The later duplicate narrow CSS
-  block had overridden the earlier glyph safeguard; the final cascade now
-  preserves the stacked layout.
+- No unresolved verifier findings existed at the supplied Round 273 PASS
+  baseline. This candidate adds regression coverage for Build/Jobs and keeps
+  the accepted Career fallback-font repair unchanged.
 
 ## Setup, startup, and verification commands
 
@@ -44,49 +54,58 @@ PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
 npm run typecheck
 npm run lint
 npm run format:check
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-274-build-jobs-visual.spec.ts --workers=1
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/round-218-fixed-deck.spec.ts tests/e2e/round-231-economy.spec.ts tests/e2e/round-232-economy-layout.spec.ts --workers=1
 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- tests/e2e/ux-foundation.spec.ts --workers=1
 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e:pages -- --workers=1
 git diff --check
 ./scripts/verify --profile=development
 ```
 
-The focused browser commands use the pinned Playwright dependency and ignored
-repository-local `.cache/ms-playwright`. Both Playwright web servers use the
-deterministic loopback address and clean up their processes. This environment
-may require scoped escalation for loopback startup.
+Playwright uses the pinned dependency and ignored repository-local
+`.cache/ms-playwright`; the focused lanes start deterministic loopback servers
+and clean them up. This environment may require scoped escalation for loopback
+startup. The canonical development gate is delegated to the independent
+Verifier for this candidate.
 
 ## Focused evidence before independent verification
 
-- `npm run typecheck` — passed.
-- `npm run lint` — passed.
-- `npm run format:check` — passed.
-- Root UX Foundation suite — 9/9 passed, including the new fallback-font
-  geometry case.
-- Pages/offline + UX Foundation suite — 11/11 passed, including the new case
-  against `/goldilocks-engine/`.
-- The new fallback-font case failed against the pre-repair layout on the
-  Product maintenance button, then passed after the source/CSS repair.
+- `npm run typecheck`, `npm run lint`, and `npm run format:check` — passed.
+- Round 274 Build/Jobs visual suite — 5 passed: fresh and progressed states,
+  touch Queue 1, stage selection, Info/drawer focus return, no document
+  overflow, 44px targets, desktop bounds, and 200% text at 320/393px.
+- Round 218/231/232 focused regression lane — 25 passed, including the fixed
+  deck at normal/200% text and live economy/layout contracts.
+- UX Foundation root — 9 passed. Pages/offline lane — 11 passed, including the
+  Round 273 fallback-font Career geometry case.
+- Real screenshot evidence is under ignored
+  `output/playwright/round-274-build-jobs/`; the Romanian audit lists every
+  path and the viewport/state used.
 
 ## Important architectural decisions
 
-- The source DOM carries the label and glyph as separate spans; CSS owns only
-  bounded presentation. Accessible route names stay on the existing button and
-  no simulation or persistence contract changes.
-- The final duplicate narrow-portrait selector is the authoritative fix point;
-  it no longer resets the earlier target/glyph geometry contract.
+- Empty economy is presentation-only: exact operating cost remains visible,
+  rate explanation stays in one cue, and `EconomySummary`, ledger accounting,
+  quote locking, and unlock timing are untouched.
+- Queue 1 remains the only visual primary action. Queue 10, Pause/Resume, and
+  Clear retain their commands and target sizes.
+- Pager shortening is CSS presentation with full accessible names retained.
+  All new selectors are scoped to `.build-content` / `.jobs-content`; no other
+  destination or global navigation surface changes.
+- The accepted Round 273 Career source/CSS/test contract remains intact.
 
 ## Known limitations and risks
 
-- WebKit, native VoiceOver/TalkBack, physical devices, performance, and the
-  parked M7B commercial lanes remain outside this focused repair.
-- The fallback-font stress case uses a deterministic missing-face serif and
-  wider letter metrics to represent host fallback variation; independent
-  verification should still inspect the real Pages build on its target runner.
+- The canonical full `./scripts/verify --profile=development` gate is deferred
+  to the independent Verifier by task instruction.
+- Screenshots use deterministic fixtures, not a human-paced session.
+- WebKit, native assistive technology, physical-device performance, and the
+  parked M7B commercial gate remain outside this development candidate.
 
 ## Checks not run
 
 - `./scripts/verify --profile=development` — intentionally deferred to the
-  independent verifier per the parent task; focused UX and Pages lanes passed.
+  independent Verifier.
 - Commercial/full-release verification and publication — not in scope.
 
 ---

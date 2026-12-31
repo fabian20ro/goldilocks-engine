@@ -4869,3 +4869,29 @@ false`, and hit-tests the 44px Info target; screenshots live under
 - **Scope boundary:** This publication repair changes only Career Info
   presentation and its browser evidence. The deferred Build/Jobs visual pass
   is intentionally absent until its next independent candidate.
+
+## D-204 — Build and Jobs visual simplification keeps the next decision visible
+
+- **Economy boundary:** Before the first settlement, Jobs shows one baseline
+  cue with the exact operating cost and an Info disclosure. It does not expose
+  four empty rate tiles; the existing Net/Delivery/Success/PR controls return
+  once structured settlement samples exist. No ledger, quote, or unlock rule
+  changes.
+- **Action boundary:** Queue 1 remains the single primary dispatch action.
+  Queue 10 is a secondary batch action, and Pause/Resume/Clear retain their
+  commands and 44px targets. The selected workload price and modeled delivery
+  remain visible in the selected card.
+- **Build boundary:** The onboarding guide owns the next action copy. The Build
+  card uses the available space for the actual bottleneck value, while the
+  pipeline rail keeps state, stages, modules, drawer placement, and flow
+  semantics unchanged.
+- **Responsive boundary:** At 320px the rail uses a short visual `Idle` label;
+  the original `Awaiting dispatch` text remains in the accessible DOM. At
+  200% text, the workload price gets an explicit grid track and the economy
+  cue keeps the exact cost inside its bounded 44px row. The Build mission and
+  pipeline receive a pixel-bounded large-text composition so the fixed nav
+  remains clear at both 320px and 393px.
+- **Disclosure/accessibility boundary:** Jobs pager labels are shortened only
+  visually. Full labels remain in ARIA/title/description. The new Playwright
+  lane proves touch Queue 1, stage selection, Info focus restoration, drawer
+  focus restoration, portrait overflow, 44px controls, and 200% text.
