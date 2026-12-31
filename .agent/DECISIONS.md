@@ -5046,3 +5046,24 @@ false`, and hit-tests the 44px Info target; screenshots live under
   narrow implementer turn.
 - **Scope boundary:** No engine, Worker, accounting, quote, navigation, schema,
   or non-Career/Upgrades product behavior changes are authorized.
+
+## D-211 — Round 281 closes the Rival Duels fixed-deck budget
+
+- **Deck boundary:** The existing narrow Rival Duels page uses a 307px viewport
+  offset so CAST, the section-tab rail, the disclosure summary, and the panel
+  end before the bottom navigation at 320×693 and 393×742. No nested gameplay
+  scroll is introduced.
+- **Spacing boundary:** Normal-scale Ivo editor and What If analysis reduce only
+  rem padding/gaps; large-text result cards use a smaller inset. All buttons,
+  selects, summaries, replay controls, and revenge actions retain their current
+  44px minimum and labels.
+- **Mara boundary:** Short-phone Rival headings stay one line, the objective
+  and championship trigger use explicit 44px boxes, and Mara replay keeps its
+  failure evidence bounded while removing duplicate final copy at large text;
+  no replay or revenge action is hidden.
+- **Evidence boundary:** Round 281 asserts all ten Career pages at normal and
+  explicit 32px text, CAST/tab non-intersection, route SVG containment, and
+  zero app-region overflow. Retained Round 122/123 plus Ivo/Mara stateful lanes
+  remain required regression checks.
+- **Scope boundary:** No duel scoring, costs, risks, storage, navigation, or
+  non-Career/Upgrades product behavior changes are authorized.

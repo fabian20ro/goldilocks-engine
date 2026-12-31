@@ -42404,8 +42404,8 @@ html[style*="font-size"]
     > .surface-pager:has(.rival-duels-panel)
     > .surface-pager-page:has(.rival-duels-panel) {
     box-sizing: border-box;
-    height: calc(100dvh - 287px) !important;
-    max-height: calc(100dvh - 287px) !important;
+    height: calc(100dvh - 307px) !important;
+    max-height: calc(100dvh - 307px) !important;
     min-height: 0;
     overflow: hidden;
   }
@@ -42444,6 +42444,17 @@ html[style*="font-size"]
     padding: 4px;
     overflow: hidden;
     font-size: 12px;
+  }
+
+  /* Ivo keeps four 44px slot targets and one full-width Run action. At the
+   * normal root scale the editor's rem padding/gaps otherwise add a second
+   * row beneath the fixed disclosure track; compact only its non-action
+   * spacing so the decision sequence stays intact. */
+  html:not([data-text-scale="large"]):not([style*="font-size"])
+    .rival-duels-panel.ivo-editor-mode
+    .ivo-budget-editor {
+    gap: 2px;
+    padding: 3px;
   }
 
   html .rival-duels-heading {
@@ -42673,8 +42684,14 @@ html[style*="font-size"]
   }
 
   html .rival-duel-result {
-    gap: 6px;
-    padding: 8px;
+    gap: 4px;
+    padding: 4px;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .rival-duel-result {
+    gap: 4px;
+    padding: 4px;
   }
 
   html .rival-duel-result strong {
@@ -42695,11 +42712,31 @@ html[style*="font-size"]
     gap: 4px;
   }
 
+  html:not([data-text-scale="large"]):not([style*="font-size"])
+    .rival-duel-analysis {
+    gap: 2px;
+    padding: 3px;
+  }
+
+  html:not([data-text-scale="large"]):not([style*="font-size"])
+    .rival-duel-analysis
+    .rival-duel-what-if {
+    gap: 2px;
+    padding: 2px;
+  }
+
   html .rival-duel-result-actions button {
     box-sizing: border-box;
     min-height: 44px;
     padding: 4px 8px;
     font-size: 11px;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .rival-duel-history {
+    gap: 2px;
+    font-size: 10px;
+    line-height: 1;
   }
 
   html .rival-duels-panel.mara-mode.analysis-open .rival-duel-what-if {
@@ -42863,6 +42900,46 @@ html .rival-duel-history {
 :is(html[data-text-scale="large"], html[style*="font-size"])
   .rival-duel-record-detail {
   display: none;
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) {
+  html .rival-duels-panel > .rival-duels-heading > div > .eyebrow,
+  html .rival-duels-panel > .rival-duels-heading > div > h3 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html .rival-duels-panel > .rival-duels-heading .rival-championship-toggle {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    padding: 2px;
+  }
+
+  html .rival-duels-panel .rival-duel-objective {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+  }
+
+  html .rival-duels-panel.mara-mode.analysis-open .rival-duel-replay {
+    gap: 2px;
+    padding: 3px;
+  }
+
+  html .rival-duels-panel.analysis-open .mara-failure-replay {
+    max-height: 64px;
+    overflow: hidden;
+    font-size: 10px;
+    line-height: 1.1;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .rival-duels-panel.mara-mode.analysis-open
+    .mara-replay-final {
+    display: none;
+  }
 }
 
 /* UX foundation: shared touch, focus, safe-area, and overlay contracts. Keep

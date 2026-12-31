@@ -1,3 +1,114 @@
+# Candidate handoff — Round 281 fixed Career Rival deck
+
+Implementation base: `1d55c6bb7e90ddfb395aec00c6643cf82da9f3ca`.
+Candidate SHA: assigned by the final semantic commit and returned separately.
+Independent Verifier review and publication remain pending.
+
+## Implemented behavior summary
+
+- Resolved `V-280-001`: the narrow Rival Duels page now reserves a 307px shell
+  offset, keeping all ten Career pages inside the fixed deck at 320×693 and
+  393×742 with normal and explicit 32px text.
+- Kept CAST as a real 44px header target above the section-tab rail; no page or
+  document scroll owner was added.
+- Compact only non-action spacing in the normal-scale Ivo editor and What If
+  analysis. Large-text duel results use a smaller result inset. Narrow Rival
+  headings stay single-line, Mara replay detail is bounded, and the large-text
+  history row is compacted without removing its record action. All editor,
+  analysis, replay, revenge, and Mara policy controls retain their 44px target
+  contract and existing accessible names/economics.
+- Added `tests/e2e/round-281-career-geometry.spec.ts`: all ten Career pages,
+  CAST/tab separation, fixed-deck overflow, and Career SVG containment at both
+  portrait widths and text scales.
+
+## Plan requirements covered
+
+- Visual Simplification — Career + Upgrades only; no simulation/economy,
+  accounting, navigation, schema, or cross-destination behavior changes.
+- Career: fixed portrait deck, CAST/tabs separation, readable route art, and
+  Rival Duel/Ivo/Mara actions above the bottom rail.
+- Existing Upgrades visual contract remains untouched; Round 279/280 retained
+  visual and interaction lanes stay green.
+
+## Verifier findings resolved
+
+- `V-280-001` — Career 44px header caused 18px overflow on later pager pages;
+  exact Round 280 header-repair probe passes on this candidate.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npx prettier --check src/ui/styles.css tests/e2e/round-281-career-geometry.spec.ts
+npm run typecheck
+npm run lint
+git diff --check
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/round-281-career-geometry.spec.ts --workers=1 --reporter=line
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e:pages -- \
+  --workers=1 --reporter=line
+./scripts/verify --profile=development
+```
+
+Playwright uses the pinned package and ignored repository-local
+`.cache/ms-playwright`; E2E and Pages commands start deterministic loopback
+servers, wait for readiness, and clean processes. `./scripts/run` is the
+interactive local startup.
+
+## Focused evidence and screenshot paths
+
+- Round 281 geometry: **2/2 passed**.
+- Exact Round 280 header repair: **1/1 passed**; Round 280 visual lane:
+  **3/3 passed**.
+- Exact retained regressions from the development gate: Round 255 analysis
+  **1/1 passed**; Round 259 Mara short-phone lane **1/1 passed** after the
+  fixed-deck CSS repair.
+- Ivo editor/What If + large result: **2/2 passed**; Mara setup/replay/What If
+  - reload: **2/2 passed**.
+- Retained Round 279/Build/Jobs/modal/navigation lane: **23/23 passed**.
+- Retained Round 122/123 portrait and large-text lanes: **17/17 passed**.
+- Pages/fallback/offline lane: **11/11 passed**.
+- Typecheck, lint, Prettier, and `git diff --check`: passed.
+- `./scripts/verify --profile=development` reached the full browser lane with
+  catalog/setup/format/lint/typecheck/unit/balance/build/audit passed; its
+  pre-repair browser run was **796 passed / 2 failed** (Round 255 large-text
+  analysis scrollHeight and Round 259 Mara start clearance). The exact probes
+  above pass after the repair; canonical verification is intentionally left to
+  the independent Verifier rather than rerun in this Implementer turn.
+- Final inspected screenshots:
+  `output/playwright/round-280-career-upgrades/career-393-normal.png`,
+  `output/playwright/round-280-career-upgrades/career-320-large.png`,
+  `output/playwright/round-257-budget-duels/what-if-393.png`,
+  `output/playwright/round-257-budget-duels/result-320-200pct.png`,
+  `output/playwright/round-259-reliability-duels/mara-what-if-320-200pct.png`.
+- Romanian UX report: `docs/ux/round-281-career-fixed-deck.md`.
+
+## Important architectural decisions
+
+- The repair remains inside the existing narrow Rival Duels CSS seam. The page
+  budget is reduced before the bottom rail; no `overflow-y:auto`, nested deck,
+  or global pager override is introduced.
+- Ivo/Mara spacing changes are destination/state-scoped and preserve the
+  existing disclosure hierarchy, exact costs, risk text, result semantics,
+  focus behavior, and 44px controls.
+
+## Known limitations and risks
+
+- Independent Verifier owns acceptance and publication; this handoff does not
+  issue PASS.
+- WebKit, native assistive technology, physical-device performance, and the
+  parked M7B commercial lane remain outside this candidate.
+- The existing Vite chunk-size advisory remains informational.
+
+## Checks not run, with reasons
+
+- No production publication or Pages deployment was performed; publication is
+  outside this implementer turn.
+- WebKit/native/performance lanes were not run because they are parked or
+  unavailable M7B evidence under D-044.
+
 # Candidate handoff — Round 280 portrait seam repair (Career + Upgrades)
 
 Implementation base: `be4fdf4585f747c7018f04fa5070c085ccc9d5de`.
