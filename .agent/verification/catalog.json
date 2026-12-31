@@ -2764,35 +2764,42 @@
           "V-274-005"
         ]
       },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-278.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "tests/e2e/round-275-build-jobs-repair.spec.ts",
-        ".agent/verification/round-274.md"
+        ".agent/verification/round-274.md",
+        "tests/e2e/verifier-round-278-build-jobs.spec.ts",
+        ".agent/verification/round-278.md"
       ],
-      "note": "Round 275 candidate claims to repair the retained Build/Jobs visual regression findings, which remain active until an independent PASS closes them."
+      "note": "Resolved in Round 278. Retained Build/Jobs repair and independent compact-seam probes pass at the supported portrait and large-text boundaries."
     },
     {
       "id": "V-276-001..V-276-003",
       "match": {
         "exact": ["V-276-001", "V-276-002", "V-276-003"]
       },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-278.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "tests/e2e/command-deck.spec.ts",
         "tests/e2e/phase-3-density.spec.ts",
         "tests/e2e/round-015-expansion.spec.ts",
-        "tests/e2e/round-136-visual-art.spec.ts"
+        "tests/e2e/round-136-visual-art.spec.ts",
+        "tests/e2e/verifier-round-278-build-jobs.spec.ts",
+        ".agent/verification/round-278.md"
       ],
-      "note": "Round 276 independent isolation reproduces retained Build pointer interception, 393px large-text nested rail scroll, and Request Buffer detail-close interception; all remain active until a fresh PASS closes them."
+      "note": "Resolved in Round 278. The retained pointer, placement, visual-art, and portrait-scroll boundaries pass in the canonical lane and independent seam probes."
     },
     {
       "id": "V-277-001..V-277-004",
       "match": {
         "exact": ["V-277-001", "V-277-002", "V-277-003", "V-277-004"]
       },
-      "status": "active",
+      "status": "resolved",
+      "resolutionReport": ".agent/verification/round-278.md",
       "requirementId": "M7C-DENSITY-001",
       "regressionEvidence": [
         "tests/e2e/phase-4-currency.spec.ts",
@@ -2800,9 +2807,11 @@
         "tests/e2e/verifier-round-021.spec.ts",
         "tests/e2e/verifier-round-069.spec.ts",
         "tests/e2e/verifier-round-138-adversarial.spec.ts",
-        ".agent/verification/round-277.md"
+        ".agent/verification/round-277.md",
+        "tests/e2e/verifier-round-278-build-jobs.spec.ts",
+        ".agent/verification/round-278.md"
       ],
-      "note": "Round 277 canonical root browser verification retains four blocking UI defects: Quick Start overlays intercept Build action clicks, simultaneous-goal mission rails exceed the fixed portrait deck, 393px module output uses the wrong layout mode, and the 320px research deck has one pixel of vertical overflow."
+      "note": "Resolved in Round 278. Startup hit-testing, simultaneous-goal and research deck containment, and normal 393px module presentation pass the retained and independent lanes."
     }
   ],
   "supersededProbes": [
