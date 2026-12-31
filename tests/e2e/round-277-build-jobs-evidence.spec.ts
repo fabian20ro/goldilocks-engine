@@ -1,22 +1,34 @@
 import { mkdir } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import {
+  applyCommand,
   createEstablishedScenarioState,
   createInitialState,
   sealSaveRecord,
+  tick,
 } from "../../src/simulation/engine";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
+const SEED_MARKER = "round-277-build-jobs-seeded";
 const EVIDENCE_DIR = "output/playwright/round-277-build-jobs";
+
+function progressedScenarioState(seedValue: number) {
+  let state = createEstablishedScenarioState(seedValue);
+  state = applyCommand(state, { type: "QUEUE_JOBS", count: 1 });
+  return tick(state, 10);
+}
 
 async function seed(page: Page, seedValue: number) {
   await page.addInitScript(
-    ({ key, serialized }) => {
+    ({ key, marker, serialized }) => {
+      if (sessionStorage.getItem(marker) === "1") return;
       localStorage.setItem(key, serialized);
       localStorage.setItem("goldilocks-quick-start-dismissed-v1", "true");
+      sessionStorage.setItem(marker, "1");
     },
     {
       key: SAVE_KEY,
+      marker: SEED_MARKER,
       serialized: JSON.stringify(
         sealSaveRecord({ ...createInitialState(seedValue) }),
       ),
@@ -71,15 +83,65 @@ test("captures the final fresh, active, progressed, large, and desktop atlas", a
     animations: "disabled",
   });
 
+  // Capture the empty economy at 200% from a fresh save. This must be a real
+  // empty state, not the progressed record below, so compact labels remain
+  // visually audited as well as exposed through their full accessible names.
   await page.evaluate(
     ({ key, serialized }) => localStorage.setItem(key, serialized),
     {
       key: SAVE_KEY,
       serialized: JSON.stringify(
-        sealSaveRecord({ ...createEstablishedScenarioState(277_102) }),
+        sealSaveRecord({ ...createInitialState(277_105) }),
       ),
     },
   );
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "32px";
+    document.documentElement.dataset.textScale = "large";
+  });
+  await waitForArtwork(page);
+  await openTab(page, "Build");
+  await page.screenshot({
+    path: `${EVIDENCE_DIR}/fresh-large-build-320.png`,
+    animations: "disabled",
+  });
+  await openTab(page, "Jobs");
+  const emptyRates = page.locator(
+    ".jobs-empty-signal > div:first-child > strong",
+  );
+  await expect(emptyRates).toHaveText("Rates start after job");
+  await expect(
+    page.getByRole("button", { name: "Clear waiting tasks (0)" }),
+  ).toBeVisible();
+  await expect
+    .poll(() =>
+      emptyRates.evaluate((node) => getComputedStyle(node, "::after").content),
+    )
+    .toBe('"Rates start"');
+  await expect
+    .poll(() =>
+      page
+        .getByRole("button", { name: "Clear waiting tasks (0)" })
+        .evaluate((node) => getComputedStyle(node, "::after").content),
+    )
+    .toBe('"Clear (0)"');
+  await page.screenshot({
+    path: `${EVIDENCE_DIR}/fresh-large-jobs-320.png`,
+    animations: "disabled",
+  });
+
+  await page.evaluate(
+    ({ key, serialized }) => localStorage.setItem(key, serialized),
+    {
+      key: SAVE_KEY,
+      serialized: JSON.stringify(
+        sealSaveRecord({ ...progressedScenarioState(277_102) }),
+      ),
+    },
+  );
+  const progressed = progressedScenarioState(277_102);
+  expect(progressed.jobs.completed).toBeGreaterThan(0);
   await page.setViewportSize({ width: 393, height: 850 });
   await page.reload({ waitUntil: "domcontentloaded" });
   await waitForArtwork(page);

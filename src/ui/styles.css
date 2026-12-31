@@ -42,6 +42,15 @@
     pointer-events: none !important;
   }
 
+  /* The first-run guide is visual/non-modal. Keep an opened stage inspector
+   * above its step tabs so the guide never steals an explicit Build action. */
+  .app-shell:has(.quick-start-host-open)
+    .main-content.build-content
+    > .build-pipeline-panel
+    > .details-surface {
+    z-index: 21 !important;
+  }
+
   html
     body
     .main-content.build-content
@@ -126,10 +135,10 @@
     display: grid !important;
     grid-auto-flow: column !important;
     grid-auto-columns: minmax(8.6rem, 78%) !important;
-    grid-template-rows: 100px !important;
-    height: 108px !important;
-    min-height: 108px !important;
-    max-height: 108px !important;
+    grid-template-rows: 97px !important;
+    height: 105px !important;
+    min-height: 105px !important;
+    max-height: 105px !important;
     padding-block: 4px !important;
     overflow-x: auto !important;
     overflow-y: hidden !important;
@@ -149,9 +158,9 @@
     > .pipeline-stage-group
     > .pipeline-slot {
     box-sizing: border-box !important;
-    height: 100px !important;
-    min-height: 100px !important;
-    max-height: 100px !important;
+    height: 97px !important;
+    min-height: 97px !important;
+    max-height: 97px !important;
     overflow: hidden !important;
   }
 
@@ -269,6 +278,66 @@
     height: 68px !important;
     min-height: 68px !important;
     max-height: 68px !important;
+  }
+}
+
+/* At 393px the wider card has one extra row of shell chrome. Spend that
+ * width on a slightly shorter rail and let the full two-target card stack fit
+ * inside the existing panel without creating a document scroll owner. */
+@media (min-width: 351px) and (max-width: 31rem) {
+  html:not([data-text-scale="large"]):not([style*="font-size"])
+    body
+    .main-content.build-content:has(
+      > .mission-card:not(.onboarding-mission):not([data-goal-count="0"])
+    )
+    > .build-pipeline-panel {
+    height: 178px !important;
+    min-height: 178px !important;
+    max-height: 178px !important;
+  }
+
+  html:not([data-text-scale="large"]):not([style*="font-size"])
+    body
+    .main-content.build-content
+    > .build-pipeline-panel
+    > .pipeline {
+    grid-template-rows: 90px !important;
+    height: 98px !important;
+    min-height: 98px !important;
+    max-height: 98px !important;
+  }
+
+  html:not([data-text-scale="large"]):not([style*="font-size"])
+    body
+    .main-content.build-content
+    > .build-pipeline-panel
+    > .pipeline
+    > .pipeline-stage-group,
+  html:not([data-text-scale="large"]):not([style*="font-size"])
+    body
+    .main-content.build-content
+    > .build-pipeline-panel
+    > .pipeline
+    > .pipeline-stage-group
+    > .pipeline-slot {
+    height: 90px !important;
+    min-height: 90px !important;
+    max-height: 90px !important;
+  }
+}
+
+/* The normal 393px presentation keeps the original horizontal module card;
+ * only 320px and explicit 200% text use the compact grid reflow. */
+@media (min-width: 23rem) and (max-width: 31rem) {
+  html:not([data-text-scale="large"]):not([style*="font-size"])
+    body
+    .main-content.build-content
+    > .build-pipeline-panel
+    > .pipeline
+    > .pipeline-stage-group
+    > .pipeline-slot
+    > .module-card {
+    display: flex !important;
   }
 }
 
@@ -396,6 +465,54 @@
     text-align: right;
     text-overflow: clip;
     white-space: nowrap;
+  }
+}
+
+@media (max-width: 31rem) {
+  /* Keep the 200% empty cue and disabled maintenance action concise on the
+   * surface; the full labels remain in the DOM/aria name. */
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    body
+    main.main-content.jobs-content
+    .jobs-selected-workload
+    + .jobs-signal-strip
+    .jobs-empty-signal
+    > div:first-child
+    strong {
+    font-size: 0 !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    body
+    main.main-content.jobs-content
+    .jobs-selected-workload
+    + .jobs-signal-strip
+    .jobs-empty-signal
+    > div:first-child
+    strong::after {
+    content: "Rates start";
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    body
+    main.main-content.jobs-content
+    .clear-waiting-action {
+    font-size: 0 !important;
+  }
+
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    body
+    main.main-content.jobs-content
+    .clear-waiting-action::after {
+    content: "Clear (" attr(data-waiting-count) ")";
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1;
   }
 }
 

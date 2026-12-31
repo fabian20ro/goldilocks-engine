@@ -1151,3 +1151,85 @@ uses ignored repository-local `.cache/ms-playwright`.
 - `./scripts/verify` — deferred to the independent verifier per Round-272
   assignment; focused root and Pages lanes ran.
 - Full-release/commercial publication checks — no publication requested.
+
+## Candidate handoff — Round 278
+
+### Implemented behavior summary
+
+- Resolved the compact Build rail budget seam. 320px uses a 105px rail box;
+  normal 393px uses a 98px rail box and 178px panel budget. Both preserve two
+  44px stage controls and keep horizontal rail overflow intentional.
+- Restored the original flex module-card presentation at normal 393px. Compact
+  grid reflow remains scoped to 320px and explicit 200% text modes.
+- Kept startup Quick Start non-modal while stacking an opened Build Details
+  surface above guide step tabs. Close/Place/Remove now receive real pointer
+  input during the startup-guide lifecycle; explicit Help remains modal.
+- Added the Jobs 200% visual labels `Rates start` and `Clear (0)` while keeping
+  the full dynamic text and exact cost/accessibility name.
+- Fixed the Round 277 evidence fixture to seed once per browser session and
+  assert a genuine progressed 393px state from Queue 1 plus a 10-second tick.
+  Added fresh empty 200% Jobs screenshots and assertions for the compact cue.
+
+### Plan requirements covered
+
+- Plan §§20.1–20.5, 20.7, and D-045: one document scroll owner, bounded
+  portrait rail, 44px actions, 200% text, and no document/nested vertical trap.
+- Build next-objective/bottleneck/pipeline hierarchy and Jobs selected-workload
+  price, Queue 1 primary, Queue 10/Pause/Clear commands remain unchanged.
+- D-044/D-204/D-207 compact visual and accessibility contracts.
+
+### Verifier findings resolved
+
+- `V-277-001` — Quick Start step tabs no longer intercept an explicit Build
+  Details action; the non-modal startup semantics remain intact.
+- `V-277-002` — mission rail no longer creates document overflow at 320px or
+  393px.
+- `V-277-003` — normal 393px output module card reports `display: flex`; grid
+  remains active at 320px/200%.
+- `V-277-004` — research-stage 320px reload no longer creates one-pixel deck
+  overflow.
+
+### Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run typecheck
+npm run lint
+npx prettier --check src/ui/App.tsx src/ui/styles.css tests/e2e/round-277-build-jobs-evidence.spec.ts .agent/DECISIONS.md docs/ux/round-278-build-jobs.md
+E2E_PORT=4174 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/phase-4-currency.spec.ts tests/e2e/verifier-round-069.spec.ts tests/e2e/round-234-simultaneous-goals.spec.ts tests/e2e/verifier-round-021.spec.ts tests/e2e/verifier-round-138-adversarial.spec.ts tests/e2e/round-277-build-jobs-evidence.spec.ts --workers=1 --reporter=line
+./scripts/verify --profile=development
+git diff --check
+```
+
+Focused exact/retained lane passed **25/25**; Round 277 evidence passed
+**3/3**. The final canonical development gate passed catalog/setup/format/lint/
+typecheck/unit (**168 files, 1,187 tests**), balance/build/audit, root browser
+**782/782**, and Pages **11/11**. Development correctly records the parked
+D-044 commercial gate as blocked; no publication was performed.
+
+### Important architectural decisions
+
+- Corrective geometry is a narrow, high-specificity contract beside the
+  existing Round 277 rule, with no new global module-card or overlay behavior.
+- Details z-index changes only when the non-modal startup guide is open. Modal
+  Quick Start keeps its existing barrier and higher stacking context.
+- Visible short labels are presentation-only. Full Jobs text remains in DOM and
+  the Clear action now has a matching `aria-label` plus dynamic count metadata.
+- No simulation command, quote, cost, risk, persistence schema, navigation
+  destination, or non-Build/Jobs product behavior changed.
+
+### Known limitations and risks
+
+- Full WebKit/native assistive-technology/device coverage remains the parked
+  D-044/M7B commercial gate.
+- Existing CSS history is intentionally preserved; this repair adds only the
+  scoped Round 278 seam rules required by the retained findings.
+
+### Checks not run, with reasons
+
+- Full-release `./scripts/verify --profile=full-release` — not run; this is an
+  implementer candidate and no publication was requested.
+- WebKit/native/performance M7B lanes — parked by D-044; development gate
+  explicitly records this rather than silently skipping it.

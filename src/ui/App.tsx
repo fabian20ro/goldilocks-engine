@@ -7496,7 +7496,9 @@ export function JobsView({
           </button>
           <button
             type="button"
-            className="secondary-action"
+            className="secondary-action clear-waiting-action"
+            aria-label={`Clear waiting tasks (${waitingCount})`}
+            data-waiting-count={waitingCount}
             disabled={waitingCount === 0}
             onClick={() => setConfirmClear(true)}
           >

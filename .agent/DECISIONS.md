@@ -4969,3 +4969,24 @@ false`, and hit-tests the 44px Info target; screenshots live under
   required regression lanes.
 - **Scope boundary:** No engine, Worker, accounting, quote, navigation, schema,
   or non-Build/Jobs product behavior changes are authorized by this repair.
+
+## D-208 — Round 278 closes the compact seam without another overlay
+
+- **Budget boundary:** The 320px rail uses a 105px box (97px stage row); the
+  normal 393px rail uses a 98px box (90px stage row) and a 178px panel budget.
+  Both preserve the two 44px stage controls and keep the rail as the only
+  intentional horizontal scroller.
+- **Presentation boundary:** Normal 393px module cards restore the original
+  flex presentation. The compact grid remains reserved for 320px and explicit
+  200% text modes; no global module-card rule changes.
+- **Hit-test boundary:** Startup Quick Start stays non-modal. When a Build
+  Details surface is open, its explicit Close/Place/Remove controls stack one
+  layer above the guide step tabs; Help-reopened Quick Start retains its true
+  modal barrier.
+- **Jobs boundary:** At 200% the empty economy cue visibly reads `Rates start`
+  and the disabled maintenance action reads `Clear (0)`; full dynamic labels
+  remain in the DOM and `aria-label`/data count, with exact cost unchanged.
+- **Evidence boundary:** Round 277's screenshot seed now runs once per browser
+  session and the 393px atlas state is produced by a real Queue 1 + 10s tick,
+  asserted with `jobs.completed > 0`. Fresh 200% empty-state screenshots cover
+  the compact Jobs cue independently.
