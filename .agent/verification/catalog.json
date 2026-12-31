@@ -2771,6 +2771,25 @@
         ".agent/verification/round-274.md"
       ],
       "note": "Round 275 candidate claims to repair the retained Build/Jobs visual regression findings, which remain active until an independent PASS closes them."
+    },
+    {
+      "id": "V-276-001..V-276-003",
+      "match": {
+        "exact": [
+          "V-276-001",
+          "V-276-002",
+          "V-276-003"
+        ]
+      },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/command-deck.spec.ts",
+        "tests/e2e/phase-3-density.spec.ts",
+        "tests/e2e/round-015-expansion.spec.ts",
+        "tests/e2e/round-136-visual-art.spec.ts"
+      ],
+      "note": "Round 276 independent isolation reproduces retained Build pointer interception, 393px large-text nested rail scroll, and Request Buffer detail-close interception; all remain active until a fresh PASS closes them."
     }
   ],
   "supersededProbes": [
