@@ -2752,6 +2752,25 @@
         ".agent/verification/round-272.md"
       ],
       "note": "The Personal records modal leaked keyboard focus into the app shell despite aria-modal semantics."
+    },
+    {
+      "id": "V-274-001..V-274-005",
+      "match": {
+        "exact": [
+          "V-274-001",
+          "V-274-002",
+          "V-274-003",
+          "V-274-004",
+          "V-274-005"
+        ]
+      },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "tests/e2e/round-275-build-jobs-repair.spec.ts",
+        ".agent/verification/round-274.md"
+      ],
+      "note": "Round 275 candidate claims to repair the retained Build/Jobs visual regression findings, which remain active until an independent PASS closes them."
     }
   ],
   "supersededProbes": [
