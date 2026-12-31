@@ -2812,6 +2812,20 @@
         ".agent/verification/round-278.md"
       ],
       "note": "Resolved in Round 278. Startup hit-testing, simultaneous-goal and research deck containment, and normal 393px module presentation pass the retained and independent lanes."
+    },
+    {
+      "id": "V-280-001",
+      "match": { "exact": ["V-280-001"] },
+      "status": "active",
+      "requirementId": "M7C-DENSITY-001",
+      "regressionEvidence": [
+        "src/ui/styles.css",
+        "tests/e2e/verifier-round-280-career-upgrades.spec.ts",
+        "tests/e2e/round-123-surface-sweep.spec.ts",
+        "tests/e2e/verifier-round-122-adversarial.spec.ts",
+        ".agent/verification/round-280.md"
+      ],
+      "note": "Round 280's 44px Career pager heading separates CAST from the section tabs on the Evening page but adds 18px fixed-deck overflow to the later Rival Duels page at 320px and 393px, including the retained large-text surface checks."
     }
   ],
   "supersededProbes": [
