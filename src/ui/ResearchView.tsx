@@ -145,6 +145,14 @@ function ProjectCard({
   );
   const estimate = researchEstimate(project, state.research);
   const active = state.research.activeProject?.projectId === project.id;
+  const remainingHours =
+    active && state.research.activeProject
+      ? Math.max(
+          0,
+          state.research.activeProject.expectedDurationHours -
+            state.research.activeProject.elapsedHours,
+        )
+      : null;
   const status = completed
     ? "COMPLETE"
     : active
@@ -276,9 +284,9 @@ function ProjectCard({
           className="research-action-risk"
           data-testid={`research-action-risk-${project.id}`}
         >
-          Before commit: ~{estimate.durationHours.toFixed(2)}h and ~$
-          {estimate.cost.toFixed(3)} cash. Failed work remains reusable as{" "}
-          {project.failedWorkValue.toLowerCase()}.
+          {active
+            ? `Running: ~$${state.research.activeProject?.committedCost.toFixed(3)} cash committed · ${remainingHours?.toFixed(2)}h left. Keep the team intact.`
+            : `Before start: ~${estimate.durationHours.toFixed(2)}h and ~$${estimate.cost.toFixed(3)} cash. Failed work remains reusable as ${project.failedWorkValue.toLowerCase()}.`}
         </p>
       ) : null}
     </article>
@@ -321,26 +329,66 @@ function ResearchSnapshot({
           Math.max(0.01, state.research.activeProject.expectedDurationHours),
       )
     : 0;
-  const blockers: string[] = [];
+
   if (!recognized) {
-    blockers.push(
-      "Recognition gate: finish one accepted delivery or reach 0.15 rep.",
+    return (
+      <section
+        className="research-snapshot is-locked"
+        aria-labelledby="research-snapshot-title"
+        data-testid="research-snapshot"
+      >
+        <div className="research-snapshot-heading">
+          <div>
+            <h3 id="research-snapshot-title">Unlock progress</h3>
+          </div>
+          <span className="research-snapshot-state is-locked">LOCKED</span>
+        </div>
+        <div className="research-unlock-progress">
+          <strong>Research is not recognized yet.</strong>
+          <span>
+            Recognition gate: 1 delivery, 0.15 rep, Cup submission, or product
+            release
+          </span>
+          <small>
+            Progress: finish one accepted delivery or reach 0.15 rep.
+          </small>
+        </div>
+        <div className="research-snapshot-next">
+          <span>Next</span>
+          <strong>Queue one starter delivery, then return.</strong>
+        </div>
+      </section>
     );
-  } else {
-    if (!state.research.goal)
-      blockers.push("Save a player-authored goal first.");
-    if (state.research.teamMemberIds.length === 0)
-      blockers.push("Recruit and assign one researcher.");
-    if (state.research.activeProject)
-      blockers.push("Current measurement must finish before another starts.");
-    if (requirements && !requirements.unlocked) {
-      requirements.requirements
-        .filter((requirement) => requirement.startsWith("Need"))
-        .forEach((requirement) => blockers.push(requirement));
-    }
+  }
+
+  const blockers: string[] = [];
+  if (!state.research.goal) blockers.push("Save a player-authored goal first.");
+  if (state.research.teamMemberIds.length === 0)
+    blockers.push("Recruit and assign one researcher.");
+  if (state.research.activeProject)
+    blockers.push("Current measurement must finish before another starts.");
+  if (requirements && !requirements.unlocked) {
+    requirements.requirements
+      .filter((requirement) => requirement.startsWith("Need"))
+      .forEach((requirement) => blockers.push(requirement));
   }
   if (blockers.length === 0)
     blockers.push("No blocker. Inspect the next question before committing.");
+  const inspected = project
+    ? state.research.frontier.inspectedProjectIds.includes(project.id)
+    : false;
+  const nextAction = activeProject
+    ? "Keep the team intact until measurement completes."
+    : !state.research.goal
+      ? "Save a player-authored goal first."
+      : state.research.teamMemberIds.length === 0
+        ? "Recruit and assign one researcher."
+        : project && !inspected
+          ? `Inspect ${project.name}.`
+          : project
+            ? `Start ${project.name} after reviewing the ranges.`
+            : "Inspect the next question before committing.";
+  const assignedResearchers = Math.min(3, state.research.teamMemberIds.length);
 
   return (
     <section
@@ -350,7 +398,6 @@ function ResearchSnapshot({
     >
       <div className="research-snapshot-heading">
         <div>
-          <span className="eyebrow">Operations glance</span>
           <h3 id="research-snapshot-title">Frontier status</h3>
         </div>
         <span
@@ -359,15 +406,11 @@ function ResearchSnapshot({
           {recognized ? "OPEN" : "LOCKED"}
         </span>
       </div>
+      <div className="research-snapshot-project">
+        <span>Next question</span>
+        <strong>{project?.name ?? "No question selected"}</strong>
+      </div>
       <div className="research-snapshot-grid">
-        <div>
-          <span>Question</span>
-          <strong>{project?.name ?? "Hidden frontier"}</strong>
-        </div>
-        <div>
-          <span>Team</span>
-          <strong>{state.research.teamMemberIds.length}/3 assigned</strong>
-        </div>
         <div>
           <span>Goal</span>
           <strong>{state.research.goal ? "SAVED" : "REQUIRED"}</strong>
@@ -377,6 +420,21 @@ function ResearchSnapshot({
           <strong>{state.research.computeAllocation}%</strong>
         </div>
       </div>
+      <div
+        className="research-team-visual"
+        aria-label={`Research team ${assignedResearchers}/3 assigned`}
+      >
+        <span className="research-team-visual-label">Team</span>
+        <span className="research-team-dots" aria-hidden="true">
+          {[0, 1, 2].map((slot) => (
+            <span
+              className={slot < assignedResearchers ? "is-assigned" : ""}
+              key={slot}
+            />
+          ))}
+        </span>
+        <strong>{assignedResearchers}/3 assigned</strong>
+      </div>
       <div className="research-snapshot-run">
         <div className="research-snapshot-run-label">
           <span>
@@ -385,9 +443,7 @@ function ResearchSnapshot({
           <strong>
             {activeProject
               ? `${Math.round(progress * 100)}% · ${remainingHours?.toFixed(2)}h left`
-              : recognized
-                ? "No active experiment"
-                : "Complete recognition gate"}
+              : "No active experiment"}
           </strong>
         </div>
         <progress
@@ -402,11 +458,13 @@ function ResearchSnapshot({
       </div>
       <div className="research-snapshot-commit">
         <div>
-          <span>Before commit</span>
+          <span>{activeProject ? "Committed" : "Start cost"}</span>
           <strong>
-            {estimate
-              ? `~${estimate.durationHours.toFixed(2)}h · ~$${estimate.cost.toFixed(3)}`
-              : "Cost and duration unknown"}
+            {activeProject
+              ? `~$${state.research.activeProject?.committedCost.toFixed(3)} spent`
+              : estimate
+                ? `~${estimate.durationHours.toFixed(2)}h · ~$${estimate.cost.toFixed(3)}`
+                : "Cost and duration unknown"}
           </strong>
         </div>
         <div>
@@ -414,18 +472,10 @@ function ResearchSnapshot({
           <strong>{blockers[0]}</strong>
         </div>
       </div>
-      {blockers.length > 1 ? (
-        <details className="research-snapshot-details">
-          <summary>
-            {blockers.length - 1} more blocker{blockers.length === 2 ? "" : "s"}
-          </summary>
-          <ul>
-            {blockers.slice(1).map((blocker) => (
-              <li key={blocker}>{blocker}</li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
+      <div className="research-snapshot-next">
+        <span>Next</span>
+        <strong>{nextAction}</strong>
+      </div>
     </section>
   );
 }
@@ -435,19 +485,6 @@ export function ResearchView({ state, command }: ResearchViewProps) {
   const [breakthroughsOpen, setBreakthroughsOpen] = useState(false);
   const recognized = researchRecognition(contextFor(state));
   const team = researchTeamProfile(state.research.teamMemberIds);
-  const compactRecognitionProgress = researchUnlockRequirements(
-    contextFor(state),
-  )
-    .requirements.map((item) =>
-      item
-        .replaceAll("accepted delivery", "delivery")
-        .replaceAll("successful jobs", "jobs")
-        .replaceAll("reputation", "rep"),
-    )
-    .concat(
-      `${Math.min(1, state.career.competition.submissions)}/1 Cup · ${state.career.product.released ? "product released" : "no product"}`,
-    )
-    .join(" · ");
   const decision = recognized
     ? presentResearchDecision(state)
     : {
@@ -487,28 +524,13 @@ export function ResearchView({ state, command }: ResearchViewProps) {
     >
       <section
         className={`panel research-hero ${recognized ? "" : "research-hero-locked"}`}
+        aria-label="Console"
         aria-labelledby="research-title"
         data-testid="destination-research"
         data-progressive-state={recognized ? "open" : "locked"}
       >
         <span className="eyebrow">Milestone 4 · evidence before certainty</span>
         <h2 id="research-title">Research console</h2>
-        <p>
-          {recognized
-            ? "The frontier is partly hidden. Inspect evidence, assemble people with complementary strengths, and spend one bounded experiment at a time. A failure can still improve the next decision."
-            : "Evidence opens after delivery, reputation, a Cup submission, or a product release. Keep the starter route visible; no research command is available yet."}
-        </p>
-        {!recognized ? (
-          <div className="research-locked" role="status">
-            <LockedState
-              title="Research is not recognized yet."
-              requirement="1 delivery, 0.15 rep, Cup submission, or product release"
-              progress={compactRecognitionProgress}
-              nextAction="Queue one starter delivery, then return."
-            />
-          </div>
-        ) : null}
-        <DecisionSummary decision={decision} />
         <ResearchSnapshot
           state={state}
           recognized={recognized}
@@ -518,6 +540,7 @@ export function ResearchView({ state, command }: ResearchViewProps) {
 
       <section
         className={`panel ${recognized ? "" : "progression-locked-surface"}`}
+        aria-label="Goal"
         aria-labelledby="research-goal-title"
         data-progressive-state={recognized ? "open" : "locked"}
       >
@@ -530,6 +553,7 @@ export function ResearchView({ state, command }: ResearchViewProps) {
             {state.research.goal ? "PENDING DECISION" : "REQUIRED"}
           </span>
         </div>
+        <DecisionSummary decision={decision} />
         {recognized ? (
           <>
             <form className="research-goal-form" onSubmit={submitGoal}>
@@ -573,6 +597,7 @@ export function ResearchView({ state, command }: ResearchViewProps) {
       {state.research.activeProject ? (
         <section
           className="panel research-active"
+          aria-label="Running"
           aria-labelledby="active-research-title"
         >
           <span className="eyebrow">Measurement in progress</span>
@@ -592,7 +617,11 @@ export function ResearchView({ state, command }: ResearchViewProps) {
         </section>
       ) : null}
 
-      <section className="panel" aria-labelledby="research-frontier-title">
+      <section
+        className="panel"
+        aria-label="Questions"
+        aria-labelledby="research-frontier-title"
+      >
         <div className="section-heading">
           <div>
             <span className="eyebrow">Question-dependent frontier</span>
@@ -631,6 +660,7 @@ export function ResearchView({ state, command }: ResearchViewProps) {
 
       <section
         className={`panel ${recognized ? "" : "progression-locked-surface progression-locked-team"}`}
+        aria-label="Team"
         aria-labelledby="research-team-title"
         data-progressive-state={recognized ? "open" : "locked"}
       >
@@ -801,6 +831,7 @@ export function ResearchView({ state, command }: ResearchViewProps) {
       {state.research.lastOutcome ? (
         <section
           className="panel research-outcome"
+          aria-label="Result"
           aria-labelledby="research-outcome-title"
         >
           <span className="eyebrow">Latest measurement</span>

@@ -14,6 +14,23 @@ când există un experiment activ și blockerul următor. Cardurile de proiect
 arată separat State, Time, Cash și Uncertainty, iar înainte de Start arată
 durata, costul și reutilizarea unui eșec.
 
+## Follow-up de simplificare
+
+Primul pass a pus prea multe carduri deasupra informației existente. Acum
+Inspect păstrează board-ul de calitate ca singura sursă pentru predicted / observed;
+strip-ul compact de deasupra poartă valorile reale de bottleneck, baseline
+throughput, latest cause și evidence gap. Rezumatul editorial este pe pagina
+Baseline, iar gauges tehnice sunt în disclosure. Calitatea folosește scala
+comună `0–100 pts` și delta semnată `Observed − predicted`.
+
+Research locked are un singur card `Unlock progress`. Research open pune
+`Context Reconstruction` ca nume complet de proiect, arată echipa ca sloturi
+vizuale, un singur blocker și o singură acțiune următoare. Un studiu activ arată
+`Committed`/spent și `Running`; `Before start` rămâne doar pentru proiecte
+nepornite. Explicația lungă a frontier-ului este în Info. Pager labels vizibile
+sunt scurte (`Console`, `Goal`, `Questions`, `Team`, `Result`), fără schimbarea
+numelor accesibile.
+
 ## Înainte / după
 
 Capturi reale, fixture `progressed`, audit pinned Chromium, 393×742 și desktop:
@@ -26,19 +43,22 @@ Capturi reale, fixture `progressed`, audit pinned Chromium, 393×742 și desktop
 - Desktop Research după: `output/playwright/round-282-stats-research-after/progressed-1366x768-normal-research.png`
 - Research locked după: `output/playwright/round-282-stats-research-after/locked-research-320.png`
 - Research active după: `output/playwright/round-282-stats-research-after/active-research-320.png`
+- Inspect baseline după: `output/playwright/round-282-stats-research-after/inspect-baseline-393.png`
+- Inspect 200% după: `output/playwright/round-282-stats-research-after/inspect-large-320.png`
+- Research active 200% după: `output/playwright/round-282-stats-research-after/active-research-large-320.png`
 
 ## Reguli UX verificate
 
-| Regulă                         | Dovadă                                                              |
-| ------------------------------ | ------------------------------------------------------------------- |
-| Un obiectiv și o stare clară   | Signal board, frontier snapshot și summary live                     |
-| Predicție separată de rezultat | barele `Predicted` / `Observed`, unitatea rămâne valoarea exactă    |
-| No-data explicit               | `No baseline yet`, `NO DATA`, track dashed                          |
-| Cost/risc înainte de acțiune   | Research snapshot și `research-action-risk`                         |
-| Info accesibil                 | modal cu Escape/Close și focus return la trigger                    |
-| Fără scroll de gameplay        | geometrie 320×693 și 393×742, overflow orizontal 0                  |
-| Text mare / motion redus       | lane existent Research + Round 282 200% și `prefers-reduced-motion` |
-| 44px targets                   | audit UX și command-deck regression                                 |
+| Regulă                         | Dovadă                                                               |
+| ------------------------------ | -------------------------------------------------------------------- |
+| Un obiectiv și o stare clară   | Signal board, frontier snapshot și summary live                      |
+| Predicție separată de rezultat | barele `Predicted` / `Observed`, unitatea rămâne valoarea exactă     |
+| No-data explicit               | `No baseline yet`, `NO DATA`, track dashed                           |
+| Cost/risc înainte de acțiune   | Research `Start cost` și `research-action-risk`; activ = `Committed` |
+| Info accesibil                 | modal cu Escape/Close și focus return la trigger                     |
+| Fără scroll de gameplay        | geometrie 320×693 și 393×742, overflow orizontal 0                   |
+| Text mare / motion redus       | lane existent Research + Round 282 200% și `prefers-reduced-motion`  |
+| 44px targets                   | audit UX și command-deck regression                                  |
 
 ## Comenzi și rezultate
 
@@ -49,6 +69,9 @@ Capturi reale, fixture `progressed`, audit pinned Chromium, 393×742 și desktop
 - `PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test tests/e2e/command-deck.spec.ts --workers=1` — 11/11
 - `UX_AUDIT_OUTPUT=output/playwright/round-282-stats-research-after npm run audit:ux` — 312 capturi, toate cele 8 destinații validate prin accesibilitate, content și `aria-current`
 - `PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e:pages -- --workers=1 --reporter=line` — 11/11
+- Follow-up focused lane după simplificare — 2/2
+- Follow-up command-deck regression după mutarea rail/disclosure — 11/11,
+  inclusiv 200% text
 
 Canonical `./scripts/verify` rămâne pentru Verifier-ul independent; nu a fost
 rulat în această rundă de implementare.

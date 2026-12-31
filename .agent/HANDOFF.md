@@ -1,6 +1,6 @@
 # Candidate handoff — Round 282 Stats and Research visual simplification
 
-Implementation base: `19a9cabd45c2d5c25c57126e6a13b1cb43bcee00`.
+Implementation base: `f01a5637cb21407ed6f138c30326691766cc6a10`.
 Candidate SHA: assigned by the final semantic commit and returned separately.
 Independent Verifier review and publication remain pending.
 
@@ -24,12 +24,36 @@ Independent Verifier review and publication remain pending.
   Info keyboard focus, reload persistence, locked Research, active Research,
   cost/risk, 320px, 200% text, and overflow.
 
+## Follow-up simplification pass
+
+- Removed duplicate Inspect decision cards and the repeated lower evidence row
+  from the first panel. The compact priority index now carries the real
+  bottleneck, throughput baseline delta, latest cause, and evidence gap; the
+  quality board owns predicted/observed values once. Exact editorial copy is
+  on Baseline comparison, and memory/thermal/evidence gauges are behind
+  `Open instrument gauges`.
+- Changed the quality chart to a fixed `0–100 pts` scale with signed
+  `Observed − predicted` direction, unit-bearing values, and unchanged
+  `NO DATA`/no-baseline states.
+- Replaced the locked Research hero's duplicate LockedState + snapshot groups
+  with one `Unlock progress` card. Recognized Research leads with the full
+  `Context Reconstruction` project name, visual team slots, one blocker, one
+  next action, and `Committed`/`Start cost` labels. Active project cards say
+  `Running` with committed spend; `Before start` is reserved for unstarted
+  projects.
+- Moved the long Research frontier/recognition explanation into contextual
+  Info; the hero now starts directly with the unlock or frontier state card.
+- Shortened visible Research pager labels while retaining existing accessible
+  `Research section N` tab names and commands. Added fresh baseline, locked,
+  active, 320px, 393px, and 200% screenshots to the Round 282 lane.
+
 ## Plan requirements covered
 
 - Visual Simplification — Stats and Research only; presentation-only change.
 - Predicted/observed comparison, baseline, bottleneck/evidence/gap, chart
   no-data state, project/team/progress/remaining-time/requirements/blockers,
-  and cost/risk-before-action are all visible from live state.
+  and cost/risk-before-action are all visible from live state. Active studies
+  show already-committed spend rather than a pre-commit warning.
 - Existing commands, economy, ledger, Worker, navigation order, save schema,
   PWA behavior, exact values, uncertainty, Details, and accessibility labels
   remain unchanged.
@@ -70,8 +94,12 @@ already be running. UX report: `docs/ux/round-282-stats-research.md`.
 - New Stats/Research lane: **2/2 passed**.
 - Existing Research lane: **3/3 passed**.
 - Existing command-deck lane: **11/11 passed**.
-- Pages/offline/fallback lane: **11/11 passed**.
+- Pages/offline/fallback lane: **11/11 passed** (including the final
+  post-follow-up run).
 - Typecheck, lint, Prettier, and `git diff --check`: passed.
+- Follow-up focused lane after the simplification pass: **2/2 passed**.
+- Follow-up command-deck regression after moving the rail/disclosure:
+  **11/11 passed**, including 200% text.
 - Repaired full UX audit: **312 screenshots**, all eight destinations checked
   through button count, active destination and expected content; genuine before
   and after atlases are under `output/playwright/round-282-stats-research-*`,
@@ -94,13 +122,17 @@ already be running. UX report: `docs/ux/round-282-stats-research.md`.
 - WebKit, native assistive technology, physical-device performance, and the
   parked M7B commercial lane remain outside this candidate.
 - The existing Vite chunk-size advisory remains informational.
+- Fresh follow-up screenshots are in
+  `output/playwright/round-282-stats-research-after/`: `inspect-baseline-393`,
+  `inspect-large-320`, `locked-research-320`, `active-research-320`, and
+  `active-research-large-320`.
 
 ## Checks not run, with reasons
 
-- `./scripts/verify --profile=development` and Pages were not run in this
-  implementer turn because the Orchestrator reserved the single canonical gate
-  for independent verification. Pages was run separately and passed; focused
-  lanes and the repaired UX audit were run as well.
+- `./scripts/verify --profile=development` was not run because the Orchestrator
+  reserved the single canonical gate for independent verification. Pages was
+  run and passed on the base candidate; this follow-up changed only scoped
+  Stats/Research presentation and its focused browser lane.
 - WebKit/native/performance lanes were not run because they are parked or
   unavailable M7B evidence under D-044.
 

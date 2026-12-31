@@ -5099,3 +5099,32 @@ false`, and hit-tests the 44px Info target; screenshots live under
 - **Scope boundary:** No engine, Worker, economy, ledger, quote, navigation
   order, schema, PWA, or non-Stats/Research product behavior changes are
   authorized by this pass.
+
+## D-213 — Round 282 follow-up removes duplicate Stats/Research first reads
+
+- **Inspect first-read boundary:** The live quality board is the only first-page
+  source for measured predicted/observed quality and signed
+  observed-minus-predicted direction. A compact persistent priority rail carries
+  the real constraint, throughput baseline delta, latest cause, and evidence
+  gap; the repeated lower evidence row is removed. Exact editorial prose moves
+  to the Baseline pager page and technical gauges are available through an
+  explicit Details disclosure.
+- **Quality scale:** Predicted and observed quality use the engine's common
+  `0–100 pts` scale. Bar width is fixed to that scale; delta keeps its sign so
+  an observed result above/below forecast is immediately legible. Unknown
+  values remain `NO DATA` and do not fabricate a zero.
+- **Research first-read boundary:** Locked Research has one unlock-progress
+  card. Recognized Research has one project-name-led snapshot with visual team
+  slots, progress, one blocker, one next action, and a `Committed` cost label
+  while a study is running. `Before start` appears only for an unstarted
+  project; exact requirements remain on Questions and the long frontier/
+  recognition explanation lives in contextual Info rather than duplicating the
+  first card.
+- **Responsive boundary:** The first reads remain bounded at 320/393px and
+  explicit 200% text. Large mode uses fixed pixel bars/labels and reserves a
+  full 44px tab row; no gameplay/document scroll or clipped key project name is
+  introduced. Research pager labels are shortened visually (`Console`, `Goal`,
+  `Questions`, `Team`, `Result`) while tab accessibility names stay unchanged.
+- **Scope boundary:** No engine, Worker, economy, ledger, quote, navigation
+  order, schema, PWA, or non-Stats/Research product behavior changes are
+  authorized by this follow-up.

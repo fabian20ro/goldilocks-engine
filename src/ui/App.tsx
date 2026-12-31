@@ -1357,7 +1357,7 @@ const screenInfoIntro: Record<TabId, string> = {
   inspect:
     "Compare predicted and observed signals, capture a baseline, and use the ledger when a result needs a cause rather than a guess.",
   research:
-    "Set one goal, inspect the evidence, and spend a bounded experiment. Locked questions name the missing requirement.",
+    "Evidence opens after a delivery, reputation, Cup submission, or product release. Once open, inspect evidence, assemble complementary strengths, and spend one bounded experiment at a time; a failure can still improve the next decision. Locked questions name the missing requirement.",
   laboratory:
     "Build capacity deliberately: machines, pipelines, collaborators, method, and scenario choices all remain inspectable.",
   world:
@@ -11469,6 +11469,9 @@ function InspectPriority({ state }: { state: SimulationState }) {
     latestEvidence?.contributingCondition ??
     null;
   const bottleneckSlot = getSlot(state.metrics.bottleneckSlotId);
+  const evidenceCoverage = Number.isFinite(state.metrics.observability)
+    ? Math.round(state.metrics.observability * 100)
+    : null;
 
   return (
     <section
@@ -11482,7 +11485,7 @@ function InspectPriority({ state }: { state: SimulationState }) {
           bottleneck
         </h3>
         <strong>{state.metrics.dominantBottleneck}</strong>
-        <small>{bottleneckSlot.name} is the current constrained stage.</small>
+        <small>{bottleneckSlot.name} is constrained now.</small>
       </article>
       <article>
         <h3>
@@ -11500,12 +11503,12 @@ function InspectPriority({ state }: { state: SimulationState }) {
             />
           </strong>
         ) : (
-          <strong>Capture a baseline</strong>
+          <strong>No baseline yet</strong>
         )}
         <small>
           {state.baselineMetrics
-            ? `${state.baselineLabel ?? "Saved baseline"} remains available in exact comparison.`
-            : "Save this configuration before testing a change."}
+            ? (state.baselineLabel ?? "Saved baseline")
+            : "Capture before changing one variable."}
         </small>
       </article>
       <article>
@@ -11515,53 +11518,32 @@ function InspectPriority({ state }: { state: SimulationState }) {
         </h3>
         <strong>{latestCause ?? "No causal record yet"}</strong>
         <small>
-          {latestEvidence
-            ? `Recorded event ${latestEvidence.id}; see the recent event log for full accounting details.`
-            : "Queue and settle a job to record a configuration result."}
+          {evidenceCoverage === null
+            ? "Evidence coverage: NO DATA"
+            : `Evidence gap: ${100 - evidenceCoverage}% unknown`}
         </small>
       </article>
     </section>
   );
 }
 
-function inspectSignalValue(value: number | undefined): string {
+function inspectQualityValue(value: number | undefined): string {
   return typeof value === "number" && Number.isFinite(value)
-    ? formatNumber(value, 2)
+    ? `${formatNumber(value, 1)} pts`
     : "NO DATA";
 }
 
-function inspectSignalWidth(value: number | undefined, maximum: number) {
+function inspectSignalWidth(value: number | undefined) {
   if (typeof value !== "number" || !Number.isFinite(value)) return null;
-  return `${Math.min(100, Math.max(0, (value / maximum) * 100))}%`;
+  return `${Math.min(100, Math.max(0, value))}%`;
 }
 
 function InspectSignalBoard({ state }: { state: SimulationState }) {
   const baseline = state.baselineMetrics;
-  const values = [
-    state.metrics.predictedQuality,
-    state.metrics.observedQuality,
-    baseline?.predictedQuality,
-    baseline?.observedQuality,
-  ].filter((value): value is number => Number.isFinite(value));
-  const maximum = Math.max(1, ...values);
-  const latestEvidence = [...state.ledger]
-    .reverse()
-    .find(
-      (event) =>
-        event.directCause || event.contributingCondition || event.causal,
-    );
-  const latestCause =
-    latestEvidence?.directCause ??
-    latestEvidence?.causal?.directCauses[0] ??
-    latestEvidence?.contributingCondition ??
-    null;
-  const evidenceCoverage = Number.isFinite(state.metrics.observability)
-    ? Math.round(state.metrics.observability * 100)
-    : null;
-  const qualityDivergence =
+  const qualityDelta =
     Number.isFinite(state.metrics.predictedQuality) &&
     Number.isFinite(state.metrics.observedQuality)
-      ? Math.abs(state.metrics.predictedQuality - state.metrics.observedQuality)
+      ? state.metrics.observedQuality - state.metrics.predictedQuality
       : null;
   const signals = [
     {
@@ -11586,23 +11568,25 @@ function InspectSignalBoard({ state }: { state: SimulationState }) {
     >
       <div className="inspect-signal-heading">
         <div>
-          <span className="eyebrow">Live comparison</span>
-          <h3 id="inspect-signal-title">Forecast versus result</h3>
+          <h3 id="inspect-signal-title">Quality score</h3>
+          <span className="inspect-signal-scale">
+            0–100 pts · observed vs predicted
+          </span>
         </div>
         <span className="inspect-signal-delta">
-          Δ{" "}
-          {qualityDivergence === null
+          Observed − predicted{" "}
+          {qualityDelta === null
             ? "NO DATA"
-            : formatNumber(qualityDivergence, 2)}
+            : `${qualityDelta >= 0 ? "+" : "−"}${formatNumber(Math.abs(qualityDelta), 1)} pts`}
         </span>
       </div>
       <div
         className="inspect-quality-chart"
         role="group"
-        aria-label="Predicted and observed quality comparison"
+        aria-label="Predicted and observed quality score, 0 to 100 points"
       >
         {signals.map((signal) => {
-          const width = inspectSignalWidth(signal.value, maximum);
+          const width = inspectSignalWidth(signal.value);
           return (
             <div className="inspect-signal-row" key={signal.id}>
               <span className="inspect-signal-label">{signal.label}</span>
@@ -11612,7 +11596,7 @@ function InspectSignalBoard({ state }: { state: SimulationState }) {
               >
                 {width === null ? null : <span style={{ width }} />}
               </div>
-              <strong>{inspectSignalValue(signal.value)}</strong>
+              <strong>{inspectQualityValue(signal.value)}</strong>
             </div>
           );
         })}
@@ -11623,8 +11607,8 @@ function InspectSignalBoard({ state }: { state: SimulationState }) {
           >
             <span>Baseline</span>
             <span>
-              {inspectSignalValue(baseline.predictedQuality)} /{" "}
-              {inspectSignalValue(baseline.observedQuality)}
+              P {inspectQualityValue(baseline.predictedQuality)} · O{" "}
+              {inspectQualityValue(baseline.observedQuality)}
             </span>
             <small>{state.baselineLabel ?? "Saved configuration"}</small>
           </div>
@@ -11638,24 +11622,6 @@ function InspectSignalBoard({ state }: { state: SimulationState }) {
             <small>Capture one to see change over time.</small>
           </div>
         )}
-      </div>
-      <div className="inspect-evidence-grid">
-        <div>
-          <span className="inspect-signal-label">Constraint</span>
-          <strong>{state.metrics.dominantBottleneck}</strong>
-        </div>
-        <div>
-          <span className="inspect-signal-label">Evidence gap</span>
-          <strong>
-            {evidenceCoverage === null
-              ? "NO DATA"
-              : `${100 - evidenceCoverage}% unknown`}
-          </strong>
-        </div>
-        <div>
-          <span className="inspect-signal-label">Latest evidence</span>
-          <strong>{latestCause ?? "No causal record yet"}</strong>
-        </div>
       </div>
     </section>
   );
@@ -12902,6 +12868,7 @@ function InspectView({
   return (
     <SurfacePager
       label="Inspect"
+      headerAction={<InspectPriority state={state} />}
       pageAriaLabels={{
         // Keep the established assistive/automation name while the page's
         // visible label comes from BuildOptimizationPanel's explicit title.
@@ -12925,45 +12892,10 @@ function InspectView({
             Capture
           </button>
         </div>
-        <InspectPriority state={state} />
         <InspectSignalBoard state={state} />
-        <DecisionSummary decision={presentInspectDecision(state)} />
         {supplemental ? (
           <div className="inspect-supplemental">{supplemental}</div>
         ) : null}
-        <div className="instrument-grid" aria-label="Live instrument gauges">
-          <StatusGauge
-            label="Memory pressure"
-            value={state.metrics.memoryPressure * 100}
-            display={`${formatNumber(state.metrics.memoryPressure * 100)}%`}
-            tone={state.metrics.memoryPressure > 1 ? "failure" : "signal"}
-          />
-          <StatusGauge
-            label="Thermal pressure"
-            value={state.metrics.thermalPressure * 100}
-            display={`${formatNumber(state.metrics.thermalPressure * 100)}%`}
-            tone={state.metrics.thermalPressure > 1 ? "failure" : "warning"}
-          />
-          <StatusGauge
-            label="Observability / evidence"
-            value={state.metrics.observability * 100}
-            display={`${formatNumber(state.metrics.observability * 100)}%`}
-            tone="evidence"
-          />
-          <StatusGauge
-            label="Predicted / observed divergence"
-            value={Math.abs(
-              state.metrics.predictedQuality - state.metrics.observedQuality,
-            )}
-            display={formatNumber(
-              Math.abs(
-                state.metrics.predictedQuality - state.metrics.observedQuality,
-              ),
-              2,
-            )}
-            tone="evidence"
-          />
-        </div>
       </section>
 
       <section className="panel metrics-panel" aria-labelledby="metrics-title">
@@ -12973,11 +12905,49 @@ function InspectView({
             <h2 id="metrics-title">Baseline comparison</h2>
           </div>
         </div>
+        <DecisionSummary decision={presentInspectDecision(state)} />
         <Comparison
           metrics={state.metrics}
           baseline={state.baselineMetrics}
           label={state.baselineLabel}
         />
+        <details className="inspect-instrument-details">
+          <summary>Open instrument gauges</summary>
+          <div className="instrument-grid" aria-label="Live instrument gauges">
+            <StatusGauge
+              label="Memory pressure"
+              value={state.metrics.memoryPressure * 100}
+              display={`${formatNumber(state.metrics.memoryPressure * 100)}%`}
+              tone={state.metrics.memoryPressure > 1 ? "failure" : "signal"}
+            />
+            <StatusGauge
+              label="Thermal pressure"
+              value={state.metrics.thermalPressure * 100}
+              display={`${formatNumber(state.metrics.thermalPressure * 100)}%`}
+              tone={state.metrics.thermalPressure > 1 ? "failure" : "warning"}
+            />
+            <StatusGauge
+              label="Observability / evidence"
+              value={state.metrics.observability * 100}
+              display={`${formatNumber(state.metrics.observability * 100)}%`}
+              tone="evidence"
+            />
+            <StatusGauge
+              label="Predicted / observed divergence"
+              value={Math.abs(
+                state.metrics.predictedQuality - state.metrics.observedQuality,
+              )}
+              display={formatNumber(
+                Math.abs(
+                  state.metrics.predictedQuality -
+                    state.metrics.observedQuality,
+                ),
+                2,
+              )}
+              tone="evidence"
+            />
+          </div>
+        </details>
       </section>
 
       <section className="panel" aria-labelledby="preset-title">

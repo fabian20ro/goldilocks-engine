@@ -83,10 +83,14 @@ test.describe("Round 282 Stats and Research visual simplification", () => {
     await expect(board).toContainText("Predicted");
     await expect(board).toContainText("Observed");
     await expect(board).toContainText("No baseline yet");
-    await expect(board).toContainText("Evidence gap");
+    await expect(page.getByTestId("inspect-priority")).toContainText(
+      "Evidence gap",
+    );
+    await page.getByRole("tab", { name: "Inspect section 2" }).click();
     await expect(page.getByTestId("destination-decision")).toContainText(
       "Next action",
     );
+    await page.getByRole("tab", { name: "Inspect section 1" }).click();
 
     const info = page.getByRole("button", { name: "Open contextual info" });
     await info.focus();
@@ -115,6 +119,16 @@ test.describe("Round 282 Stats and Research visual simplification", () => {
     await page.reload();
     await openDestination(page, "Inspect");
     await expect(page.getByTestId("inspect-baseline-row")).toBeVisible();
+    await page.screenshot({
+      path: "output/playwright/round-282-stats-research-after/inspect-baseline-393.png",
+    });
+    await page.setViewportSize({ width: 320, height: 693 });
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = "200%";
+    });
+    await page.screenshot({
+      path: "output/playwright/round-282-stats-research-after/inspect-large-320.png",
+    });
   });
 
   test("Research: locked, active, project cost, blockers, and compact portraits", async ({
@@ -152,7 +166,7 @@ test.describe("Round 282 Stats and Research visual simplification", () => {
     await expect(snapshot).toContainText("OPEN");
     await expect(snapshot).toContainText("Measurement progress");
     await expect(snapshot).toContainText("h left");
-    await expect(snapshot).toContainText("Before commit");
+    await expect(snapshot).toContainText("Committed");
     await activePage.screenshot({
       path: "output/playwright/round-282-stats-research-after/active-research-320.png",
     });
@@ -165,7 +179,7 @@ test.describe("Round 282 Stats and Research visual simplification", () => {
     ).toBeVisible();
     await expect(
       activePage.getByTestId("research-action-risk-context-reconstruction"),
-    ).toContainText("Before commit");
+    ).toContainText("Running:");
 
     await activePage.evaluate(() => {
       document.documentElement.style.fontSize = "200%";
@@ -180,6 +194,9 @@ test.describe("Round 282 Stats and Research visual simplification", () => {
         document.documentElement.clientWidth,
     );
     expect(width).toBeLessThanOrEqual(1);
+    await activePage.screenshot({
+      path: "output/playwright/round-282-stats-research-after/active-research-large-320.png",
+    });
     await activePage.close();
   });
 });
