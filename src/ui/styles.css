@@ -42878,7 +42878,8 @@ html .rival-duel-history {
  * pixels below the fixed nav. This scoped nudge preserves its 44px target and
  * does not alter the surrounding specialization copy. */
 @media (max-width: 31rem) and (max-height: 48rem) {
-  html[data-text-scale="large"] .laboratory-specialization-commit {
+  :is(html[data-text-scale="large"], html[style*="font-size"])
+    .laboratory-specialization-commit {
     top: -8px;
   }
 }
@@ -42941,5 +42942,112 @@ html .rival-duel-history {
     height: 260px !important;
     min-height: 260px !important;
     max-height: 260px !important;
+  }
+}
+
+/* Round 276 stable compact contract. The rail owns its height; each stage is
+ * a min-content-safe grid item rather than a second min-height budget. This
+ * contains the horizontal track at normal text, root 32px zoom, and the
+ * explicit data-large mode without changing the desktop composition. */
+@media (max-width: 31rem) {
+  .build-content > .build-pipeline-panel .pipeline {
+    grid-template-rows: minmax(0, 1fr) !important;
+    min-height: 0 !important;
+    overflow-y: hidden !important;
+  }
+
+  .build-content > .build-pipeline-panel .pipeline-stage-group,
+  .build-content > .build-pipeline-panel .pipeline-slot {
+    min-height: 0 !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
+  }
+
+  .build-content > .build-pipeline-panel .pipeline-slot {
+    grid-template-rows: 44px minmax(0, 1fr) !important;
+  }
+
+  .build-content > .build-pipeline-panel .pipeline-slot > .stage-empty-action {
+    align-self: start;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    overflow: hidden !important;
+    padding: 3px 4px !important;
+  }
+
+  .build-content
+    > .build-pipeline-panel
+    .pipeline-slot
+    > .stage-empty-action
+    > small {
+    display: none;
+  }
+
+  .build-content .build-pipeline-panel > .details-surface {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .build-content .build-pipeline-panel > .details-surface .details-body {
+    position: relative;
+    min-height: 0;
+    overflow-y: auto;
+    padding-bottom: 6rem;
+  }
+
+  .build-content
+    .build-pipeline-panel
+    > .details-surface
+    .build-detail-actions {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    gap: 0.4rem;
+    padding: 0.5rem 0.65rem calc(0.5rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: color-mix(in srgb, var(--panel-raised) 96%, #080e1a);
+    box-shadow: 0 -0.5rem 1rem #0005;
+    z-index: 1;
+  }
+
+  .build-content
+    .build-pipeline-panel
+    > .details-surface
+    .build-detail-actions
+    button {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  /* Keep the workload identity readable at 200%: two compact title lines are
+   * preferable to an oversized single-line ellipsis beside the complete
+   * price. The card gets the extra 12px from the existing fixed Jobs budget. */
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-selected-workload
+    > div:first-child {
+    grid-template-rows: 56px !important;
+    height: 56px !important;
+    min-height: 56px !important;
+    max-height: 56px !important;
+  }
+
+  html[data-text-scale="large"]
+    .jobs-content
+    .jobs-selected-workload
+    > div:first-child
+    > span:not(.workload-art)
+    > strong {
+    display: -webkit-box !important;
+    overflow: hidden !important;
+    font-size: 0.5rem !important;
+    line-height: 1.05 !important;
+    text-overflow: clip !important;
+    white-space: normal !important;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 }

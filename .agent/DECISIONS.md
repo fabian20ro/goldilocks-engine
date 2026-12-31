@@ -4919,3 +4919,31 @@ false`, and hit-tests the 44px Info target; screenshots live under
   screenshot atlas.
 - **Scope boundary:** No engine, Worker, ledger, quote, navigation, schema,
   or non-Build/Jobs product behavior changes are authorized by this repair.
+
+## D-206 — Round 276 uses containment and pinned actions for the compact seam
+
+- **Layout boundary:** Build's compact pipeline children use `min-height: 0`, a
+  bounded grid row, and a 44px empty-stage action. The rail itself remains the
+  only horizontal scroller; stage content cannot create a vertical min-content
+  overflow trap or a control below the fixed nav.
+- **Action boundary:** Build module Details keeps its existing commands and
+  labels, but its Place/Remove actions live in an absolute footer dock inside
+  the fixed contextual surface. The body remains the only bounded inner scroll
+  area, with the footer always hit-testable at normal, root-32px, and
+  data-large states.
+- **Jobs boundary:** The comparison disclosure presents `Compare` visually and
+  retains `Open workload comparison` as its full accessible name. At 200%
+  selected workload identity wraps into two lines beside the complete price;
+  no quote, cost, or queue semantics change.
+- **Evidence boundary:** The atlas test seeds once per context, asserts actual
+  viewport dimensions, explicitly waits for fonts/shell readiness, and writes
+  progressed screenshots only after switching to 393px. Round 276 tests isolate
+  root-style 32px, data-large-only, and combined modes instead of reusing a
+  contaminated page.
+- **Cross-screen guardrail:** The existing Lab Apply action receives a
+  `style*="font-size"` fallback selector in addition to the derived
+  `data-text-scale` selector, because the browser boundary can observe root
+  text zoom before the app's derived attribute settles.
+- **Scope boundary:** No engine, Worker, accounting, quote, navigation, schema,
+  or non-Build/Jobs product behavior changes are authorized. The Lab selector
+  is a shared portrait guardrail repair required by the retained finding.

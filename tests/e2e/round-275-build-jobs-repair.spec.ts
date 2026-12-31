@@ -8,6 +8,7 @@ import {
 import type { SimulationState } from "../../src/simulation/types";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
+const SEED_MARKER = "round-275-build-jobs-seeded";
 
 function recordedState(seedValue: number): SimulationState {
   const state = createInitialState(seedValue);
@@ -96,15 +97,32 @@ function recordedState(seedValue: number): SimulationState {
 
 async function seed(page: Page, state: SimulationState) {
   await page.addInitScript(
-    ({ key, serialized }) => {
+    ({ key, marker, serialized }) => {
+      // The first navigation gets the fixture. Reload/resume must keep the
+      // state that the test deliberately wrote after that navigation.
+      if (sessionStorage.getItem(marker) === "1") return;
       localStorage.setItem(key, serialized);
       localStorage.setItem("goldilocks-quick-start-dismissed-v1", "true");
+      sessionStorage.setItem(marker, "1");
     },
     {
       key: SAVE_KEY,
+      marker: SEED_MARKER,
       serialized: JSON.stringify(sealSaveRecord({ ...state })),
     },
   );
+}
+
+async function assertViewport(page: Page, width: number, height: number) {
+  await expect
+    .poll(() => page.evaluate(() => [window.innerWidth, window.innerHeight]))
+    .toEqual([width, height]);
+}
+
+async function waitForArtwork(page: Page) {
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator(".app-shell")).toBeVisible();
+  await page.waitForTimeout(80);
 }
 
 async function openTab(page: Page, label: string) {
@@ -219,6 +237,8 @@ test("captures fresh, progressed, active, large-text, and desktop Build/Jobs atl
   await page.setViewportSize({ width: 320, height: 693 });
   await seed(page, createInitialState(275_103));
   await page.goto("/");
+  await assertViewport(page, 320, 693);
+  await waitForArtwork(page);
   await page.screenshot({
     path: "output/playwright/round-275-build-jobs/fresh-build-320.png",
     animations: "disabled",
@@ -234,12 +254,16 @@ test("captures fresh, progressed, active, large-text, and desktop Build/Jobs atl
       exact: true,
     })
     .click();
+  await waitForArtwork(page);
   await page.screenshot({
     path: "output/playwright/round-275-build-jobs/active-jobs-320.png",
     animations: "disabled",
   });
 
   await overwriteState(page, createEstablishedScenarioState(275_104));
+  await page.setViewportSize({ width: 393, height: 742 });
+  await assertViewport(page, 393, 742);
+  await waitForArtwork(page);
   await openTab(page, "Build");
   await page.screenshot({
     path: "output/playwright/round-275-build-jobs/progressed-build-393.png",
@@ -256,6 +280,8 @@ test("captures fresh, progressed, active, large-text, and desktop Build/Jobs atl
     document.documentElement.style.fontSize = "32px";
     document.documentElement.dataset.textScale = "large";
   });
+  await assertViewport(page, 320, 693);
+  await waitForArtwork(page);
   await openTab(page, "Build");
   await page.screenshot({
     path: "output/playwright/round-275-build-jobs/large-build-320.png",
@@ -272,6 +298,8 @@ test("captures fresh, progressed, active, large-text, and desktop Build/Jobs atl
     document.documentElement.style.fontSize = "16px";
     document.documentElement.dataset.textScale = "normal";
   });
+  await assertViewport(page, 1280, 800);
+  await waitForArtwork(page);
   await openTab(page, "Build");
   await page.screenshot({
     path: "output/playwright/round-275-build-jobs/desktop-build-1280.png",

@@ -1,3 +1,135 @@
+# Candidate handoff — Round 276 Visual Simplification repair (Build + Jobs)
+
+Implementation base: `687e85ef941c7a7dbab304c46a0f9cddab88c465`.
+Candidate SHA: assigned by the final semantic commit and returned separately.
+Independent Verifier review and publication remain pending.
+
+## Implemented behavior summary
+
+- Reworked the compact Build rail with min-content-safe containment. Pipeline
+  children no longer expand the vertical rail; empty stages keep one 44px
+  action and retain the existing horizontal rail semantics.
+- Docked Build module Details actions in a fixed contextual footer. Place and
+  Remove/Bypass remain ordinary existing commands with full accessible names,
+  visible above the fixed nav at normal, root-32px, and data-large modes.
+- Shortened Jobs comparison to the visual `Compare` cue while retaining the
+  full `Open workload comparison` accessible name. At 200%, selected workload
+  identity wraps beside a complete price track.
+- Corrected the screenshot atlas seed/reload lifecycle: init seed runs once per
+  context, progressed captures explicitly switch to 393×742, actual dimensions
+  are asserted, and fonts/app artwork are allowed to settle before capture.
+- Added `tests/e2e/round-276-build-jobs-repair.spec.ts` with isolated root-style
+  32px, data-large-only, combined, action hit-test, and 200% Jobs assertions.
+- Applied the retained shared portrait fix to Laboratory Apply: the guardrail
+  also matches a root `style*="font-size"` boundary before the derived scale
+  attribute settles.
+
+## Plan requirements covered
+
+- Build + Jobs Visual Simplification Pass only; no new gameplay or accounting.
+- Build: objective/bottleneck hierarchy, one ordered pipeline, contextual
+  Details actions, no vertical gameplay scroll trap, no clipped empty-stage
+  controls, 320/393 and normal/200% text coverage.
+- Jobs: exact selected workload price/cost, one primary Queue action, concise
+  comparison disclosure, readable workload identity, and 44px interaction.
+- Preserve existing commands, quote/cost/risk semantics, persistence, reload,
+  reduced motion, accessibility, PWA, navigation, and clean anime-style art.
+
+## Verifier findings resolved
+
+- `V-274-001` — fixed Details action footer and independently proved real
+  Remove/Place hit-testing at 320px root-32px, data-large-only, and combined
+  modes; retained release/placement probes pass.
+- `V-274-002` — replaced risky child min-height geometry with rail containment;
+  retained portrait/stage matrix passes with no vertical pipeline scroll trap.
+- `V-274-004` — generalized the Laboratory Apply clearance selector to both
+  derived data-large and raw root-style zoom; the retained Lab probe passes.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run typecheck
+npm run lint
+npm run format:check
+git diff --check
+./scripts/verify --profile=development
+```
+
+Focused fresh-production lane (55/55 passed):
+
+```sh
+rm -rf dist && npm run build
+E2E_PORT=5951 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test \
+  tests/e2e/verifier-round-275-adversarial.spec.ts \
+  tests/e2e/round-234-simultaneous-goals.spec.ts \
+  tests/e2e/round-274-build-jobs-visual.spec.ts \
+  tests/e2e/verifier-round-042.spec.ts \
+  tests/e2e/verifier-round-205-machine-specialization.spec.ts \
+  tests/e2e/round-123-surface-sweep.spec.ts \
+  tests/e2e/verifier-round-121-compact.spec.ts \
+  tests/e2e/verifier-round-123-independent.spec.ts \
+  tests/e2e/verifier-round-128-independent.spec.ts \
+  tests/e2e/verifier-round-136-independent.spec.ts \
+  tests/e2e/verifier-round-137-adversarial.spec.ts \
+  tests/e2e/verifier-round-138-adversarial.spec.ts \
+  tests/e2e/round-225-world-identity.spec.ts \
+  tests/e2e/round-275-build-jobs-repair.spec.ts \
+  tests/e2e/round-276-build-jobs-repair.spec.ts \
+  --workers=1 --reporter=line
+```
+
+Playwright uses the pinned dependency and ignored repository-local
+`.cache/ms-playwright`; each E2E command starts a deterministic loopback server
+and cleans it up. Loopback may require scoped host permission in this
+environment. Canonical development gate completed on this candidate: every
+pre-browser step (catalog, setup, format, lint, typecheck, unit, balance, build,
+production audit) passed; the root browser lane ran 779 tests with 770 passed
+and 9 failures in non-scoped portrait/art/detail flows. Full output is retained
+at `.cache/verification/round-276-local/`; summary records
+`root-browser-pwa=failed (1)`. The focused affected lane below remains the
+candidate-specific evidence for this Build + Jobs repair.
+
+## Focused evidence and screenshot paths
+
+- `output/playwright/round-275-build-jobs/` contains fresh, active,
+  progressed-393, large-320, and desktop screenshots. The atlas test asserts
+  each viewport before writing and waits for `document.fonts.ready` plus shell
+  readiness.
+- Round 276 isolated text-scale/action lane: **2/2 passed**.
+- Retained affected verifier/portrait lane on a freshly rebuilt production
+  dist: **55/55 passed**.
+
+## Important architectural decisions
+
+- The rail fix constrains repeated stage children instead of adding another
+  hardcoded min-height budget; this preserves the horizontal stage rail and
+  stops min-content from reopening V-274-002.
+- The Details action dock is scoped to the Build pipeline Details surface;
+  other modal/context surfaces keep their existing body semantics.
+- Text-scale probes use separate browser contexts and distinguish root style,
+  data-large-only, and combined state. Atlas reloads never reapply a seed over
+  deliberate progressed state.
+
+## Known limitations and risks
+
+- The independent Verifier still owns acceptance and publication; this handoff
+  does not issue PASS.
+- WebKit, native assistive technology, physical-device performance, and the
+  parked M7B commercial gate remain outside the development candidate.
+
+## Checks not run, with reasons
+
+- Canonical `./scripts/verify --profile=development` — ran once on the final
+  executable candidate; pre-browser checks passed, root browser lane failed
+  9/779 (770 passed). Failures were outside the Round 276 Build + Jobs repair
+  seam; no second canonical run was started after the result.
+- Commercial/full-release verification and publication — not in scope.
+
+---
+
 # Candidate handoff — Round 275 Visual Simplification repair (Build + Jobs)
 
 Implementation base: `c8c9fdadb07e89e8afe0d20f355c7665d2cfb995`.

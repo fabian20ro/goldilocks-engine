@@ -2271,24 +2271,28 @@ function Pipeline({
             Details do not change the pipeline. Start placement explicitly to
             highlight compatible positions and inspect the resulting deltas.
           </p>
-          <button
-            type="button"
-            className="equip-action"
-            onClick={() => onBeginPlacement(detail.moduleId, detail.fromSlotId)}
-          >
-            Place {getModule(detail.moduleId).name} in Build
-          </button>
-          <button
-            type="button"
-            className="danger-action"
-            aria-label={`Remove ${getModule(detail.moduleId).name} from ${getSlot(detail.fromSlotId).name} and bypass position`}
-            onClick={() => {
-              command({ type: "REMOVE_MODULE", slotId: detail.fromSlotId! });
-              onCloseDetails();
-            }}
-          >
-            Remove / bypass {getSlot(detail.fromSlotId).name}
-          </button>
+          <div className="build-detail-actions">
+            <button
+              type="button"
+              className="equip-action"
+              onClick={() =>
+                onBeginPlacement(detail.moduleId, detail.fromSlotId)
+              }
+            >
+              Place {getModule(detail.moduleId).name} in Build
+            </button>
+            <button
+              type="button"
+              className="danger-action"
+              aria-label={`Remove ${getModule(detail.moduleId).name} from ${getSlot(detail.fromSlotId).name} and bypass position`}
+              onClick={() => {
+                command({ type: "REMOVE_MODULE", slotId: detail.fromSlotId! });
+                onCloseDetails();
+              }}
+            >
+              Remove / bypass {getSlot(detail.fromSlotId).name}
+            </button>
+          </div>
         </DetailsSurface>
       ) : null}
     </section>
@@ -7439,12 +7443,16 @@ export function JobsView({
               <button
                 type="button"
                 className="secondary-action jobs-comparison-trigger"
+                aria-label="Open workload comparison"
                 onClick={() => {
                   setComparisonPage(0);
                   setComparisonOpen(true);
                 }}
               >
-                Open workload comparison
+                <span aria-hidden="true">Compare</span>
+                <span className="visually-hidden">
+                  Open workload comparison
+                </span>
               </button>
               {openingFundingShortcut}
             </div>
