@@ -4851,23 +4851,3 @@ false`, and hit-tests the 44px Info target; screenshots live under
   persistence-neutral route layout, 320/393/430 portrait, and 200% text. The
   audit report and screenshot summaries are retained under `docs/ux/` and
   ignored `output/playwright/`.
-
-## D-203 — Visual Simplification keeps Build/Jobs decisions visible
-
-- **Economy boundary:** Before the first settlement, Jobs shows one baseline
-  cue with the exact operating cost and an Info disclosure. It does not expose
-  four empty rate tiles; the existing Net/Delivery/Success/PR controls return
-  once structured settlement samples exist. No ledger, quote, or unlock rule
-  changes.
-- **Action boundary:** Queue 1 remains the single primary dispatch action.
-  Queue 10 is a secondary batch action, and Pause/Resume/Clear retain their
-  commands and 44px targets. The selected workload price and modeled delivery
-  remain visible in the selected card.
-- **Build boundary:** The onboarding guide owns the next action copy. The Build
-  card uses the available space for the actual bottleneck value, while the
-  pipeline rail keeps state, stages, modules, drawer placement, and flow
-  semantics unchanged.
-- **Disclosure/accessibility boundary:** Jobs pager labels are shortened only
-  visually. Full labels remain in ARIA/title/description. The new Playwright
-  lane proves touch Queue 1, stage selection, Info focus restoration, drawer
-  focus restoration, portrait overflow, 44px controls, and 200% text.

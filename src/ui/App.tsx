@@ -2033,7 +2033,7 @@ function Pipeline({
     !state.jobs.paused;
   return (
     <section
-      className={`panel pipeline-panel build-pipeline-panel ${state.jobs.activeTask || state.jobs.queued > 0 ? "is-running" : "is-idle"} ${processing ? "is-processing" : "is-still"}`}
+      className={`panel pipeline-panel ${state.jobs.activeTask || state.jobs.queued > 0 ? "is-running" : "is-idle"} ${processing ? "is-processing" : "is-still"}`}
       aria-labelledby="pipeline-title"
       data-testid="pipeline-panel"
       data-pipeline-state={
@@ -2074,7 +2074,7 @@ function Pipeline({
       </div>
 
       <div className="dispatch-strip" aria-label="Live dispatch">
-        <span className="pipeline-dispatch-name">
+        <span>
           <DecorativeGlyph>{glyphs.status.active}</DecorativeGlyph>
           {state.jobs.activeTask
             ? getWorkload(state.jobs.activeTask.workloadId).name
@@ -2084,19 +2084,15 @@ function Pipeline({
                 ? "Queued for dispatch"
                 : "Awaiting dispatch"}
         </span>
-        <span className="pipeline-dispatch-progress">
+        <span>
           {state.jobs.activeTask
             ? `${Math.round(state.jobs.activeTask.progress * 100)}%`
             : state.jobs.parallelTask
               ? `${Math.round(state.jobs.parallelTask.progress * 100)}%`
               : "0%"}
         </span>
-        <span className="pipeline-dispatch-queue">
-          {state.jobs.queued} queued
-        </span>
-        <span className="pipeline-dispatch-bottleneck">
-          {getSlot(state.metrics.bottleneckSlotId).name}
-        </span>
+        <span>{state.jobs.queued} queued</span>
+        <span>{getSlot(state.metrics.bottleneckSlotId).name}</span>
         <PipelineFlow state={state} reducedMotion={reducedMotion} />
       </div>
       {state.activeExpansionId ? (
@@ -2708,7 +2704,7 @@ function BuildView({
       />
       <FirstSessionGuide presentation={onboarding} currentTab="build" />
       <section
-        className={`mission-card build-mission-card ${onboarding.active ? "onboarding-mission" : ""}`}
+        className={`mission-card ${onboarding.active ? "onboarding-mission" : ""}`}
         aria-label="Current objective and bottleneck"
         data-editorial-surface="global-objective"
         data-editorial-current-state={objective}
@@ -5912,14 +5908,14 @@ function JobsMetricStrip({
   const metricValue = (id: EconomyMetricId): string => {
     if (id === "net-rate")
       return summary.economicNetPerHour === null
-        ? "Awaiting"
+        ? "—"
         : formatCompactSignedRate(summary.economicNetPerHour);
     if (id === "deliveries")
       return summary.deliveriesPerMinute === null
-        ? "Awaiting"
+        ? "—"
         : `${formatNumber(summary.deliveriesPerMinute, 2)}/m`;
     return summary.successRate === null
-      ? "Awaiting"
+      ? "—"
       : `${formatNumber(summary.successRate, 0)}%`;
   };
   const sparkline = summary.sparkline;
@@ -5987,162 +5983,109 @@ function JobsMetricStrip({
   const selectedEntry = performanceEntries.find(
     (entry) => entry.settlementEventId === selectedPerformanceEntry,
   );
-  const hasSettlements = summary.samples.length > 0;
   return (
     <section
-      className="jobs-metric-strip jobs-signal-strip"
+      className="jobs-metric-strip"
       aria-label="Jobs live metrics"
       data-testid="jobs-metric-strip"
     >
-      {hasSettlements ? (
-        <div
-          className="economy-dashboard-tabs"
-          role="group"
-          aria-label="Dominant economy metric"
+      <div
+        className="economy-dashboard-tabs"
+        role="group"
+        aria-label="Dominant economy metric"
+      >
+        <button
+          type="button"
+          className={metric === "net-rate" ? "is-selected" : undefined}
+          aria-pressed={metric === "net-rate"}
+          onClick={() => setMetric("net-rate")}
+          data-testid="economy-metric-net"
         >
-          <button
-            type="button"
-            className={metric === "net-rate" ? "is-selected" : undefined}
-            aria-pressed={metric === "net-rate"}
-            data-metric-empty={
-              summary.economicNetPerHour === null ? "true" : "false"
+          <span className="eyebrow">Net</span>
+          <strong
+            data-testid={
+              metric === "net-rate" ? "economy-dominant-value" : undefined
             }
-            onClick={() => setMetric("net-rate")}
-            data-testid="economy-metric-net"
           >
-            <span className="eyebrow">Net</span>
-            <strong
-              data-testid={
-                metric === "net-rate" ? "economy-dominant-value" : undefined
-              }
-            >
-              {metricValue("net-rate")}
-            </strong>
-            <small>
-              {summary.economicNetPerHour === null ? (
-                "First settlement sets the rate"
-              ) : (
-                <>
-                  <span>Cost</span> {formatExactCurrency(cost)}/job
-                </>
-              )}
-            </small>
-            <svg
-              className="economy-sparkline"
-              viewBox="0 0 60 18"
-              role="img"
-              aria-label={
-                sparkline.length > 1
-                  ? "Observed economic net trend"
-                  : "Economic net trend waiting for more settlements"
-              }
-            >
-              <polyline points={sparklinePoints} />
-            </svg>
-          </button>
-          <button
-            type="button"
-            className={metric === "deliveries" ? "is-selected" : undefined}
-            aria-pressed={metric === "deliveries"}
-            data-metric-empty={
-              summary.deliveriesPerMinute === null ? "true" : "false"
-            }
-            onClick={() => setMetric("deliveries")}
-            data-testid="economy-metric-deliveries"
-          >
-            <span className="eyebrow">Delivery</span>
-            <strong
-              data-testid={
-                metric === "deliveries" ? "economy-dominant-value" : undefined
-              }
-            >
-              {metricValue("deliveries")}
-            </strong>
-            <small>
-              {summary.deliveriesPerMinute === null
-                ? "Awaiting first delivery"
-                : "/ elapsed min"}
-            </small>
-          </button>
-          <button
-            type="button"
-            className={metric === "success-rate" ? "is-selected" : undefined}
-            aria-pressed={metric === "success-rate"}
-            data-metric-empty={summary.successRate === null ? "true" : "false"}
-            onClick={() => setMetric("success-rate")}
-            data-testid="economy-metric-success"
-          >
-            <span className="eyebrow">Success</span>
-            <strong
-              data-testid={
-                metric === "success-rate" ? "economy-dominant-value" : undefined
-              }
-            >
-              {metricValue("success-rate")}
-            </strong>
-            <small>
-              {summary.successRate === null ? "Awaiting first outcome" : "rate"}
-            </small>
-          </button>
-          <button
-            ref={performanceTriggerRef}
-            type="button"
-            className={metric === "records" ? "is-selected" : undefined}
-            aria-pressed={metric === "records"}
+            {metricValue("net-rate")}
+          </strong>
+          <small>
+            <span>Cost</span> {formatExactCurrency(cost)}/job
+          </small>
+          <svg
+            className="economy-sparkline"
+            viewBox="0 0 60 18"
+            role="img"
             aria-label={
-              performance.best.net
-                ? `Personal records. Best net ${signedPerformanceNet(performance.best.net.value)}.`
-                : "Personal records. No record yet."
+              sparkline.length > 1
+                ? "Observed economic net trend"
+                : "Economic net trend waiting for more settlements"
             }
-            aria-haspopup="dialog"
-            onClick={() => {
-              setMetric("records");
-              setInfoOpen(false);
-              setPerformanceOpen(true);
-              setSelectedPerformanceEntry(null);
-            }}
-            data-testid="economy-metric-records"
           >
-            <span className="eyebrow">PR</span>
-            <strong data-testid="performance-best-net">
-              {signedPerformanceNet(performance.best.net?.value ?? null)}
-            </strong>
-            <small>{performance.totalSettlements} seen</small>
-            {newRecord ? (
-              <span className="performance-new-mark">NEW</span>
-            ) : null}
-          </button>
-        </div>
-      ) : (
-        <div className="jobs-empty-signal" role="status">
-          <div>
-            <span className="eyebrow">Economy baseline</span>
-            <strong>Rates start after job</strong>
-            <small>
-              <span>Cost</span> {formatExactCurrency(cost)}/job ·{" "}
-              <span>Net</span>/<span>Delivery</span> · Info
-            </small>
-          </div>
-          <button
-            ref={performanceTriggerRef}
-            type="button"
-            className="jobs-empty-record-trigger"
-            aria-label="Personal records. No record yet."
-            aria-haspopup="dialog"
-            onClick={() => {
-              setMetric("records");
-              setInfoOpen(false);
-              setPerformanceOpen(true);
-              setSelectedPerformanceEntry(null);
-            }}
-            data-testid="economy-metric-records"
+            <polyline points={sparklinePoints} />
+          </svg>
+        </button>
+        <button
+          type="button"
+          className={metric === "deliveries" ? "is-selected" : undefined}
+          aria-pressed={metric === "deliveries"}
+          onClick={() => setMetric("deliveries")}
+          data-testid="economy-metric-deliveries"
+        >
+          <span className="eyebrow">Delivery</span>
+          <strong
+            data-testid={
+              metric === "deliveries" ? "economy-dominant-value" : undefined
+            }
           >
-            <span className="eyebrow">PR</span>
-            <strong data-testid="performance-best-net">—</strong>
-            <small>0 seen</small>
-          </button>
-        </div>
-      )}
+            {metricValue("deliveries")}
+          </strong>
+          <small>/ elapsed min</small>
+        </button>
+        <button
+          type="button"
+          className={metric === "success-rate" ? "is-selected" : undefined}
+          aria-pressed={metric === "success-rate"}
+          onClick={() => setMetric("success-rate")}
+          data-testid="economy-metric-success"
+        >
+          <span className="eyebrow">Success</span>
+          <strong
+            data-testid={
+              metric === "success-rate" ? "economy-dominant-value" : undefined
+            }
+          >
+            {metricValue("success-rate")}
+          </strong>
+          <small>rate</small>
+        </button>
+        <button
+          ref={performanceTriggerRef}
+          type="button"
+          className={metric === "records" ? "is-selected" : undefined}
+          aria-pressed={metric === "records"}
+          aria-label={
+            performance.best.net
+              ? `Personal records. Best net ${signedPerformanceNet(performance.best.net.value)}.`
+              : "Personal records. No record yet."
+          }
+          aria-haspopup="dialog"
+          onClick={() => {
+            setMetric("records");
+            setInfoOpen(false);
+            setPerformanceOpen(true);
+            setSelectedPerformanceEntry(null);
+          }}
+          data-testid="economy-metric-records"
+        >
+          <span className="eyebrow">PR</span>
+          <strong data-testid="performance-best-net">
+            {signedPerformanceNet(performance.best.net?.value ?? null)}
+          </strong>
+          <small>{performance.totalSettlements} seen</small>
+          {newRecord ? <span className="performance-new-mark">NEW</span> : null}
+        </button>
+      </div>
       <details
         className="economy-info"
         onToggle={(event) => setInfoOpen(event.currentTarget.open)}
@@ -7276,12 +7219,12 @@ export function JobsView({
         />
       ) : null}
       <section
-        className={`panel workload-panel jobs-primary-workload-panel ${showMarketChoices ? "market-choice-deck" : ""} ${!onboarding.active && openingFundingTarget ? "has-opening-funding-deck" : ""}`}
+        className={`panel workload-panel ${showMarketChoices ? "market-choice-deck" : ""} ${!onboarding.active && openingFundingTarget ? "has-opening-funding-deck" : ""}`}
         aria-labelledby="workload-title"
       >
         <div className="section-heading">
           <div>
-            <span className="eyebrow visually-hidden">Route work</span>
+            <span className="eyebrow">Route work</span>
             <h2 id="workload-title">Workloads</h2>
           </div>
           <span className="counter">
@@ -7319,7 +7262,7 @@ export function JobsView({
           </>
         ) : (
           <article
-            className="dispatch-card selected-dispatch jobs-selected-workload"
+            className="dispatch-card selected-dispatch"
             aria-label="Selected playable workload"
           >
             <div>
@@ -7346,7 +7289,7 @@ export function JobsView({
               </span>
               <b>{formatCompactCurrency(selectedQuote.grossQuote)}</b>
             </div>
-            <p className="jobs-outcome-line">
+            <p>
               {Math.round(selectedMetrics.reliability * 100)}% modeled delivery
               · {selectedOffer.expectedNet >= 0 ? "+" : ""}
               {formatCompactCurrency(selectedOffer.expectedNet)} expected after
@@ -7448,7 +7391,7 @@ export function JobsView({
             </div>
           </>
         ) : null}
-        <div className="job-actions jobs-queue-actions">
+        <div className="job-actions">
           {showMarketChoices ? (
             <button
               type="button"
