@@ -23184,6 +23184,409 @@ html[data-text-scale="large"] .build-content > .workstation-stage {
   padding: 0;
 }
 
+/* -------------------------------------------------------------------------
+   Round 286 Living Workshop
+   The room remains the hero. These small in-scene cues animate the operator's
+   hands, monitor data, and real hardware fan without moving the whole artwork.
+   ------------------------------------------------------------------------- */
+.workshop-life-layer {
+  --life-screen-x: 33%;
+  --life-screen-y: 26%;
+  --life-screen-width: 17%;
+  --life-screen-height: 23%;
+  --life-side-x: 48%;
+  --life-side-y: 28%;
+  --life-side-width: 9%;
+  --life-side-height: 18%;
+  --life-fan-x: 54%;
+  --life-fan-y: 42%;
+  --life-fan-size: 7%;
+  --life-hand-x: 27%;
+  --life-hand-y: 65%;
+  --life-lamp-x: 52%;
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  opacity: 1 !important;
+  pointer-events: none;
+}
+
+.build-content > .workstation-stage .bedroom-scene > .workshop-life-layer {
+  display: block;
+  opacity: 1;
+}
+
+.workstation-header .workshop-life-layer {
+  display: none;
+}
+
+.workshop-life-stage-expansion {
+  --life-screen-x: 22%;
+  --life-screen-y: 27%;
+  --life-screen-width: 17%;
+  --life-screen-height: 20%;
+  --life-side-x: 36%;
+  --life-side-y: 27%;
+  --life-side-width: 15%;
+  --life-side-height: 20%;
+  --life-fan-x: 48%;
+  --life-fan-y: 39%;
+  --life-fan-size: 8%;
+  --life-hand-x: 22%;
+  --life-hand-y: 66%;
+  --life-lamp-x: 47%;
+}
+
+.workshop-life-stage-research {
+  --life-screen-x: 20%;
+  --life-screen-y: 29%;
+  --life-screen-width: 22%;
+  --life-screen-height: 21%;
+  --life-side-x: 43%;
+  --life-side-y: 29%;
+  --life-side-width: 11%;
+  --life-side-height: 21%;
+  --life-fan-x: 49%;
+  --life-fan-y: 43%;
+  --life-fan-size: 6%;
+  --life-hand-x: 23%;
+  --life-hand-y: 67%;
+  --life-lamp-x: 45%;
+}
+
+.workshop-life-stage-laboratory {
+  --life-screen-x: 31%;
+  --life-screen-y: 42%;
+  --life-screen-width: 18%;
+  --life-screen-height: 19%;
+  --life-side-x: 48%;
+  --life-side-y: 42%;
+  --life-side-width: 10%;
+  --life-side-height: 18%;
+  --life-fan-x: 26%;
+  --life-fan-y: 40%;
+  --life-fan-size: 7%;
+  --life-hand-x: 23%;
+  --life-hand-y: 66%;
+  --life-lamp-x: 50%;
+}
+
+.workshop-life-monitor {
+  position: absolute;
+  top: var(--life-screen-y);
+  left: var(--life-screen-x);
+  display: grid;
+  width: var(--life-screen-width);
+  height: var(--life-screen-height);
+  align-content: center;
+  gap: 12%;
+  padding: 4% 5%;
+  overflow: hidden;
+  border: 1px solid rgb(139 201 217 / 68%);
+  border-radius: 0.12rem;
+  background: linear-gradient(
+    135deg,
+    rgb(8 20 34 / 30%),
+    rgb(139 201 217 / 12%)
+  );
+  box-shadow:
+    inset 0 0 0 1px rgb(246 213 139 / 22%),
+    0 0 0.75rem rgb(139 201 217 / 18%);
+  opacity: 0.72;
+  transform: skewY(-2deg);
+}
+
+.workshop-life-monitor i {
+  display: block;
+  width: 75%;
+  height: 2px;
+  background: rgb(182 220 228 / 72%);
+  box-shadow: 0 0 0.25rem rgb(139 201 217 / 45%);
+}
+
+.workshop-life-monitor i:nth-child(1) {
+  width: 88%;
+  background: rgb(246 213 139 / 88%);
+}
+
+.workshop-life-monitor i:nth-child(3) {
+  width: 46%;
+}
+
+.workshop-life-monitor-side {
+  top: var(--life-side-y);
+  left: var(--life-side-x);
+  width: var(--life-side-width);
+  height: var(--life-side-height);
+  gap: 18%;
+  opacity: 0.52;
+}
+
+.workshop-life-monitor-side i {
+  width: 62%;
+  height: 1px;
+}
+
+.workshop-life-monitor-side i:last-child {
+  width: 42%;
+  background: rgb(246 213 139 / 72%);
+}
+
+.workshop-life-fan {
+  position: absolute;
+  top: var(--life-fan-y);
+  left: var(--life-fan-x);
+  display: grid;
+  width: var(--life-fan-size);
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid rgb(246 213 139 / 68%);
+  border-radius: 50%;
+  background: conic-gradient(
+    from 20deg,
+    rgb(139 201 217 / 78%) 0 14%,
+    transparent 14% 25%,
+    rgb(246 213 139 / 58%) 25% 39%,
+    transparent 39% 51%,
+    rgb(139 201 217 / 58%) 51% 65%,
+    transparent 65% 77%,
+    rgb(246 213 139 / 46%) 77% 90%,
+    transparent 90%
+  );
+  box-shadow:
+    inset 0 0 0 2px rgb(8 14 26 / 72%),
+    0 0 0.55rem rgb(246 213 139 / 28%);
+  opacity: 0.78;
+}
+
+.workshop-life-fan::before {
+  width: 26%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #f6d58b;
+  box-shadow: 0 0 0.4rem #f6d58b;
+  content: "";
+}
+
+.workshop-life-fan i {
+  position: absolute;
+  inset: 18%;
+  border: 1px solid rgb(139 201 217 / 58%);
+  border-radius: 50%;
+}
+
+.workshop-life-typing {
+  position: absolute;
+  top: var(--life-hand-y);
+  left: var(--life-hand-x);
+  display: flex;
+  width: 7%;
+  height: 4%;
+  gap: 16%;
+  align-items: end;
+  transform: rotate(-7deg);
+}
+
+.workshop-life-typing i {
+  display: block;
+  width: 25%;
+  height: 2px;
+  border-radius: 999px;
+  background: #f6d58b;
+  box-shadow: 0 0 0.25rem rgb(246 213 139 / 70%);
+}
+
+.workshop-life-typing i:nth-child(2) {
+  height: 3px;
+  background: #8bc9d9;
+}
+
+.workshop-life-typing i:nth-child(3) {
+  height: 1px;
+}
+
+.workshop-life-lamp {
+  position: absolute;
+  top: 12%;
+  left: var(--life-lamp-x);
+  width: 11%;
+  height: 15%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(246 213 139 / 35%), transparent 68%);
+  filter: blur(1px);
+  opacity: 0.45;
+}
+
+.workshop-life-scan {
+  position: absolute;
+  right: 24%;
+  bottom: 14%;
+  left: 18%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #8bc9d9, transparent);
+  box-shadow: 0 0 0.45rem rgb(139 201 217 / 54%);
+  opacity: 0.22;
+  transform: translateX(-8%);
+}
+
+.workshop-life-reward-spark {
+  position: absolute;
+  top: 33%;
+  left: 58%;
+  width: 0.42rem;
+  height: 0.42rem;
+  border: 1px solid #f6d58b;
+  background: #f6d58b;
+  box-shadow:
+    0 0 0 0.18rem rgb(246 213 139 / 24%),
+    0 0 0.7rem #f6d58b;
+  opacity: 0;
+  transform: rotate(45deg) scale(0.35);
+}
+
+.workshop-life-processing .workshop-life-monitor-main,
+.workshop-life-processing .workshop-life-monitor-side {
+  animation: workshop-monitor-pulse 1.15s steps(3, end) infinite;
+}
+
+.workshop-life-processing .workshop-life-fan {
+  animation: workshop-life-fan-spin 1.05s linear infinite;
+}
+
+.workshop-life-processing .workshop-life-typing {
+  animation: workshop-life-type 0.86s steps(3, end) infinite;
+}
+
+.workshop-life-processing .workshop-life-lamp {
+  animation: workshop-life-lamp 2.8s ease-in-out infinite;
+}
+
+.workshop-life-processing .workshop-life-scan {
+  animation: workshop-life-scan 1.7s ease-in-out infinite;
+}
+
+.workshop-life-queued .workshop-life-monitor-main,
+.workshop-life-queued .workshop-life-fan,
+.workshop-life-queued .workshop-life-scan {
+  opacity: 0.52;
+}
+
+.workshop-life-queued .workshop-life-scan {
+  animation: workshop-life-scan 2.8s ease-in-out infinite;
+}
+
+.workshop-life-paused .workshop-life-monitor,
+.workshop-life-paused .workshop-life-fan {
+  border-color: rgb(246 213 139 / 72%);
+  opacity: 0.52;
+}
+
+.workshop-life-paused .workshop-life-typing,
+.workshop-life-paused .workshop-life-scan {
+  opacity: 0.18;
+}
+
+.workshop-life-reward .workshop-life-reward-spark {
+  animation: workshop-life-reward 0.85s ease-out both;
+}
+
+.workshop-life-reward .workshop-life-lamp,
+.workshop-life-reward .workshop-life-monitor-main {
+  animation: workshop-life-reward-glow 0.9s ease-out both;
+}
+
+@keyframes workshop-monitor-pulse {
+  0%,
+  100% {
+    opacity: 0.52;
+  }
+  50% {
+    opacity: 0.92;
+    box-shadow:
+      inset 0 0 0 1px rgb(246 213 139 / 42%),
+      0 0 1rem rgb(139 201 217 / 42%);
+  }
+}
+
+@keyframes workshop-life-fan-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes workshop-life-type {
+  0%,
+  100% {
+    transform: rotate(-7deg) translateY(0);
+  }
+  45% {
+    transform: rotate(-7deg) translateY(-2px);
+  }
+}
+
+@keyframes workshop-life-lamp {
+  0%,
+  100% {
+    opacity: 0.32;
+  }
+  50% {
+    opacity: 0.72;
+  }
+}
+
+@keyframes workshop-life-scan {
+  0%,
+  100% {
+    opacity: 0.14;
+    transform: translateX(-12%);
+  }
+  50% {
+    opacity: 0.48;
+    transform: translateX(12%);
+  }
+}
+
+@keyframes workshop-life-reward {
+  0% {
+    opacity: 0;
+    transform: rotate(45deg) scale(0.35) translateY(0);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(45deg) scale(1.7) translateY(-0.9rem);
+  }
+}
+
+@keyframes workshop-life-reward-glow {
+  0%,
+  100% {
+    filter: none;
+  }
+  45% {
+    filter: brightness(1.45) drop-shadow(0 0 0.75rem rgb(246 213 139 / 68%));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workshop-life-layer * {
+    animation: none !important;
+  }
+
+  .workshop-life-reward .workshop-life-reward-spark {
+    opacity: 0.8;
+    transform: rotate(45deg) scale(0.8);
+  }
+}
+
+html[data-text-scale="large"] .workshop-life-layer {
+  font-size: 0.85em;
+}
+
 html[data-text-scale="large"]
   .build-content
   > .workstation-stage
@@ -49513,4 +49916,11 @@ html .rival-duel-history {
   border: 0;
   background: transparent;
   box-shadow: none;
+}
+
+/* Keep the living cues above the compact scene fade applied to decorative
+   children by the fixed-deck art rules. */
+.build-content > .workstation-stage .bedroom-scene > .workshop-life-layer {
+  display: block;
+  opacity: 1;
 }

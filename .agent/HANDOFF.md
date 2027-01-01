@@ -1,49 +1,45 @@
-# Current candidate handoff — Round 285 illustrated hardware follow-up
+# Current candidate handoff — Round 286 Living Workshop
 
-Implementation base `a02a8a5cbbe321fbd35f255978f35b2834599166`.
+Implementation base `d6b3473d5810d74fbccb873307fc47c993ce1bd9`.
 Candidate SHA is assigned by the final semantic commit. Independent
 verification and publication remain pending.
 
 ## Implemented behavior summary
 
-- Replaced the clipped text/pill overlay with an original inline cel-shaded
-  hardware illustration. The exact rig state now renders as a visible Mini PC,
-  dual-GPU enclosure, or multi-rack workstation tower on the illustrated desk.
-- Installed modules become illuminated role-colored rails and real processing
-  fans/lights animate only while the Worker reports active work. No duplicate
-  pipeline labels or visible module pills are added. Exact rig/module state
-  remains available through stable test attributes and one accessible label.
-- Added the same physical hardware illustration to the Upgrades Rigs bench.
-  A successful `BUY_HARDWARE` transition keys one short purchase flare there;
-  ownership is not mistaken for equipment until the existing Equip action.
-- Active processing gives installed nodes a restrained staggered pulse. A fresh
-  settlement reward or upgrade transition gives the same equipment signature a
-  short visual response through the existing progress-toast boundary.
-- Replaced settlement and upgrade feedback marks with the existing semantic SVG
-  glyph vocabulary. The copy, accounting, accessible status, and replay guard
-  remain unchanged.
-- Reduced motion disables every new equipment animation. No animation changes
-  simulation time or replays from a hydrated save.
-- Added `tests/e2e/round-285-visual-identity.spec.ts` covering starter/GPU/
-  workstation silhouettes, active processing, reduced motion, narrow 320px
-  large text, desktop, Upgrades bench, real purchase feedback, and post-reward
-  Build art.
+- Added a presentation-only `WorkshopLifeLayer` to the existing illustrated
+  Build hero. Bedroom, Expansion, Research, and Laboratory art remain the room
+  identity; stage-specific anchors place small monitor, fan, typing, lamp, scan,
+  and reward cues inside that art.
+- Derived idle, queued, processing, paused, and reward state from the existing
+  simulation state and transient progress transition. A real active job drives
+  monitor/fan/typing motion; a fresh settlement or upgrade response drives one
+  short reward response. Hydrated saves cannot replay it.
+- Kept the layer pointer-inert and free of duplicate HUD copy. No whole-image
+  wobble, generic overlay panel, command, engine, Worker, economy, schema, or
+  save behavior changed.
+- Reduced motion freezes every new animation while leaving state styling and a
+  reward marker visible. The layer remains clipped to the existing hero and
+  adds no document or nested gameplay scroll.
+- Added `tests/e2e/round-286-living-workshop.spec.ts` covering idle/processing,
+  reduced motion, real settlement reward, all earned art stages, 320px/200%
+  text bounds, and a desktop capture.
 
 ## Plan requirements covered
 
-- Visual Identity & Game Feel presentation pass on the Build scene and existing
-  upgrade/reward feedback loop.
-- Real equipment state remains visible through original art, navy/amber/cyan
-  styling, inline SVG silhouettes, and concise hidden semantics. No emoji,
-  purple accent, new
-  destination, command, engine, Worker, economy, schema, or save behavior.
+- Living Workshop presentation pass on the existing Build scene and earned
+  stage transformations.
+- Real job/settlement state is visible through original local anime art and
+  restrained navy/amber/cyan in-scene cues. No emoji, neon green, purple, whole-
+  image wobble, new destination, command, engine, Worker, economy, schema, or
+  save behavior.
 - Existing fixed-deck/no-gameplay-scroll, 44px controls, reload/offline save,
-  accessibility, and PWA contracts remain regression boundaries.
+  accessibility, PWA, and reduced-motion contracts remain regression
+  boundaries.
 
 ## Verifier findings resolved
 
-- No unresolved immutable findings at round start. This is a new presentation
-  candidate after Round 284 PASS.
+- No unresolved immutable findings at round start. Round 285 was independently
+  accepted; this is a new presentation candidate on that clean verifier SHA.
 
 ## Setup, startup, and verification commands
 
@@ -52,59 +48,49 @@ verification and publication remain pending.
 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
 ./scripts/run
 npx prettier --check .agent/DECISIONS.md .agent/HANDOFF.md \
-  src/ui/App.tsx src/ui/styles.css tests/e2e/round-285-visual-identity.spec.ts
+  docs/ux/round-286-living-workshop.md src/ui/App.tsx src/ui/styles.css \
+  tests/e2e/round-286-living-workshop.spec.ts
 npm run typecheck
 npm run lint
 git diff --check
-E2E_PORT=4317 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test \
-  tests/e2e/round-139-progress-feedback.spec.ts \
-  tests/e2e/round-217-pipeline-impact.spec.ts \
-  tests/e2e/round-285-visual-identity.spec.ts --workers=1 --reporter=line
-npm run test:e2e -- tests/e2e/round-285-visual-identity.spec.ts \
+E2E_PORT=4288 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/round-286-living-workshop.spec.ts \
   --workers=1 --reporter=line
-PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
-  tests/e2e/hype-fear.spec.ts --workers=1 --reporter=line
 ./scripts/verify --profile=development
 ```
 
 Playwright uses the pinned package and ignored repository-local
 `.cache/ms-playwright`. `scripts/run-e2e` starts the deterministic loopback
 preview server. The visual atlas is under
-`output/playwright/round-285-identity-after/`. Baseline captures are retained
-from the accepted pre-pass atlas at
-`output/playwright/round-284-lab-world-after/progressed-393x742-normal-build.png`
-and `fresh-1366x768-normal-build.png`.
+`output/playwright/round-286-living-workshop-after/`. Baseline captures are
+retained at `output/playwright/round-286-living-workshop-before/`.
 
 ## Focused evidence
 
-- Round 139 progress/reward lane, Round 217 upgrade-impact lane, and Round 285
-  visual identity lane: **13/13 passed** in the combined regression run.
-- Round 285 standalone lane: **5/5 passed**. Captures include starter/GPU/
-  workstation 393px, reduced-motion active 393px, starter 320px large text,
-  starter 1366px desktop, Upgrades bench before/after purchase, and post-reward
-  Build art under `output/playwright/round-285-identity-after/`.
-- `npm run typecheck`: passed.
-- `npm run lint`, `git diff --check`, and the focused Prettier check: passed.
-- `npm run build`: passed. The existing Vite large-chunk advisory remains
-  informational.
-- The single final `./scripts/verify --profile=development` completed setup,
-  format, lint, typecheck, unit (168 files, 1,187 tests), all balance suites,
-  build, and production audit. Root browser reached **820/821 passed** before
-  the retained `hype-fear.spec.ts` locked-recognition check failed because
-  `Fast new runtime` was enabled; the same spec passed isolated at **3/3**.
-  The canonical command stopped at root-browser-pwa, so its Pages/offline lane
-  was not reached in this invocation.
+- Focused Round 286 lane: **4/4 passed**. Captures include idle/processing/
+  reduced-motion Bedroom, Expansion/Research/Laboratory stage art, 320px/200%
+  text, desktop, and real settlement reward.
+- `npm run typecheck`, `npm run lint`, `git diff --check`, and focused Prettier:
+  passed. The canonical format check also passed after all executable changes.
+- Final `PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright ./scripts/verify
+--profile=development`: passed verification catalog, setup, format, lint,
+  typecheck, 168-file/1,187-test unit suite, every balance suite, build,
+  production audit (0 vulnerabilities), root-browser-PWA **829/829**, and
+  Pages/offline **11/11**. Development correctly records the parked M7B
+  commercial gate as blocked under D-044; this is not a skipped candidate
+  check.
 
 ## Important architectural decisions
 
-- `HardwareEvolutionIllustration` is a pure presenter. It derives rig tier,
-  installed slot roles, and processing state from the already-sealed
-  `SimulationState` and dispatches no commands.
-- Upgrades receives only the transient purchase transition key. Hydrated
-  `lastUpgradeNotice` data cannot replay the purchase flare, and ownership
-  remains distinct from explicit equipment.
-- The existing artwork remains local and offline-safe. The new inline SVG is a
-  physical desk object, while exact comparisons stay in existing Rig Details.
+- `WorkshopLifeLayer` is a pure decorative presenter. It derives the stage and
+  life state from `SimulationState` plus the transient progress key and
+  dispatches no commands.
+- The layer is separate from the existing hardware SVG and stage art. Stage
+  anchors are CSS custom properties, so room transformations remain visible
+  without duplicating markup or creating a new scroll owner.
+- The existing local artwork remains offline-safe. The reward key is transient
+  and intentionally absent from hydrated-save state, preventing replay after
+  reload.
 
 ## Known limitations and risks
 
@@ -116,10 +102,9 @@ and `fresh-1366x768-normal-build.png`.
 
 ## Checks not run, with reasons
 
-- No further canonical gate was run after the documented result; the role
-  permits one final gate. The isolated Hype/Fear rerun passed 3/3 and the
-  Round 285 visual lane passed 5/5.
 - WebKit/native/performance lanes remain parked or unavailable under D-044.
+- No physical-device animation/battery measurement was run; browser evidence
+  covers the reduced-motion and responsive contracts.
 
 # Retained handoff archive — Round 284 Lab/World visual simplification
 

@@ -365,12 +365,14 @@ function WorkstationHero({
   onOpenArtwork,
   variant = "stage",
   headerAction,
+  feedbackKey = null,
 }: {
   state: SimulationState;
   onInspect: () => void;
   onOpenArtwork: () => void;
   variant?: "header" | "stage";
   headerAction?: ReactNode;
+  feedbackKey?: string | null;
 }) {
   const workshopStage = selectWorkshopStage(state);
   const progression = selectProgressionDisclosure(state);
@@ -388,6 +390,15 @@ function WorkstationHero({
   const running = activeTask !== null || parallelTask != null || queued > 0;
   const paused = state.jobs.paused;
   const processing = (activeTask !== null || parallelTask != null) && !paused;
+  const workshopLifeState = feedbackKey
+    ? "reward"
+    : paused
+      ? "paused"
+      : processing
+        ? "processing"
+        : queued > 0
+          ? "queued"
+          : "idle";
   const stressed = state.metrics.dominantBottleneck !== "None";
   const phase = activeTask
     ? paused
@@ -433,6 +444,8 @@ function WorkstationHero({
       data-workstation-phase={phase.toLowerCase()}
       data-workstation-paused={paused ? "true" : "false"}
       data-workstation-processing={processing ? "true" : "false"}
+      data-workshop-life-state={workshopLifeState}
+      data-workshop-feedback={feedbackKey ?? "idle"}
       data-workstation-upgrade={
         progression.meaningfulModuleInstalled ? "true" : "false"
       }
@@ -450,6 +463,10 @@ function WorkstationHero({
           />
           <span className="workshop-art-shade" />
         </span>
+        <WorkshopLifeLayer
+          stage={workshopStage.id}
+          lifeState={workshopLifeState}
+        />
         <span className="workshop-upgrade-glow" aria-hidden="true" />
         <span className="workshop-rig-layers" aria-hidden="true">
           <span className="rig-layer-card" />
@@ -623,6 +640,52 @@ function WorkstationHero({
         </span>
       </div>
     </section>
+  );
+}
+
+type WorkshopLifeStage = WorkshopStageId;
+type WorkshopLifeState = "idle" | "queued" | "processing" | "paused" | "reward";
+
+/**
+ * Small, state-bound motion cues layered over the local anime scene.  The
+ * artwork stays still while monitors, fan lights, and the operator's hands
+ * communicate the current simulation state at a glance.
+ */
+function WorkshopLifeLayer({
+  stage,
+  lifeState,
+}: {
+  stage: WorkshopLifeStage;
+  lifeState: WorkshopLifeState;
+}) {
+  return (
+    <span
+      className={`workshop-life-layer workshop-life-stage-${stage} workshop-life-${lifeState}`}
+      data-testid="workshop-life"
+      data-workshop-life-state={lifeState}
+      aria-hidden="true"
+    >
+      <span className="workshop-life-monitor workshop-life-monitor-main">
+        <i />
+        <i />
+        <i />
+      </span>
+      <span className="workshop-life-monitor workshop-life-monitor-side">
+        <i />
+        <i />
+      </span>
+      <span className="workshop-life-fan workshop-life-fan-main">
+        <i />
+      </span>
+      <span className="workshop-life-typing">
+        <i />
+        <i />
+        <i />
+      </span>
+      <span className="workshop-life-lamp" />
+      <span className="workshop-life-scan" />
+      <span className="workshop-life-reward-spark" />
+    </span>
   );
 }
 
@@ -2849,6 +2912,7 @@ function BuildView({
   secondaryControls,
   trackingPreference,
   onTrackingPreferenceChange,
+  workshopFeedbackKey = null,
 }: {
   state: SimulationState;
   command: (command: SimulationCommand) => void;
@@ -2877,6 +2941,7 @@ function BuildView({
   secondaryControls: ReactNode;
   trackingPreference?: ChallengeTrackingPreference;
   onTrackingPreferenceChange?: (next: ChallengeTrackingPreference) => void;
+  workshopFeedbackKey?: string | null;
 }) {
   const effectiveChallengeTracking =
     trackingPreference ?? loadChallengeTracking();
@@ -3006,6 +3071,7 @@ function BuildView({
         state={state}
         onInspect={() => onSelectStage(selectedStageId)}
         onOpenArtwork={onOpenArtwork}
+        feedbackKey={workshopFeedbackKey}
         headerAction={
           effectiveChallengeTracking.trackedChallengeId ? (
             <ChallengeTracker
@@ -14582,6 +14648,13 @@ export function App() {
               reducedMotion={reducedMotion}
               timeSpeed={timeSpeed}
               secondaryControls={secondaryControls}
+              workshopFeedbackKey={
+                progressTransition?.kind === "settlement" ||
+                (progressTransition?.kind === "upgrade" &&
+                  progressTransition.phase === "purchase")
+                  ? progressTransition.key
+                  : null
+              }
               trackingPreference={challengeTracking}
               onTrackingPreferenceChange={updateChallengeTracking}
             />

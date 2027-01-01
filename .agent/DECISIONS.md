@@ -5230,3 +5230,30 @@ false`, and hit-tests the 44px Info target; screenshots live under
 - **Evidence boundary:** Round 285 E2E captures starter/GPU/workstation scene
   states, 320px large text, active reduced-motion processing, Upgrades before
   and after a real purchase, and a real settlement reward beside Build art.
+
+## D-218 — Round 286 makes the workshop living and state-bound
+
+- **Decision:** Add a presentation-only Living Workshop layer to the existing
+  illustrated Build hero. The local anime room remains the identity; stage-
+  anchored monitor activity, a real fan cue, operator typing, lamp/scan light,
+  and a short reward spark make the room visibly respond to the live run.
+- **State boundary:** Idle, queued, processing, paused, and reward are derived
+  from the existing `SimulationState` and transient progress transition. The
+  processing cues animate only while the Worker reports active work. A reward
+  cue is keyed to the current settlement/upgrade transition and cannot replay
+  from a hydrated save. No simulation time, accounting, save, or command
+  semantics change.
+- **Stage boundary:** Monitor, fan, hand, and lamp anchors are scoped to the
+  existing Bedroom, Expansion, Research, and Laboratory art stages. The layer
+  is decorative and pointer-inert; accessible state remains on the existing
+  hero/status surfaces rather than duplicating HUD copy.
+- **Accessibility/responsive boundary:** Reduced motion freezes all new
+  animation while retaining visible state styling and reward feedback. The
+  layer is clipped to the existing hero, adds no document or nested gameplay
+  scroll, and is verified at 320/393 CSS pixels, 200% text, desktop, and all
+  earned stages. Navy/amber/cyan art language is retained; no emoji, neon green,
+  purple, or whole-image wobble is introduced.
+- **Evidence boundary:** The Round 286 focused lane covers idle/processing/
+  reduced-motion, settlement reward, narrow large-text bounds, and Expansion/
+  Research/Laboratory stage captures. The canonical development gate remains
+  the release evidence; independent verification is still required.
