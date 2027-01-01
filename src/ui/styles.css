@@ -33867,6 +33867,452 @@ input[type="range"]::-webkit-slider-thumb {
   display: none !important;
 }
 
+/* Round 284 Lab and World signal boards. These keep progression and pressure
+ * readable at a glance while the existing Details/Info surfaces retain the
+ * full explanations. */
+.laboratory-hero .laboratory-locked,
+.world-hero .world-locked {
+  margin: 0.45rem 0 0;
+  padding: 0;
+  border-left: 0;
+  background: transparent;
+}
+
+.lab-unlock-board,
+.world-recognition-board {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.5rem;
+  border: 1px solid #6b5430;
+  border-radius: 0.45rem;
+  background: linear-gradient(135deg, #211d18, #171923);
+}
+
+.lab-unlock-heading,
+.world-recognition-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.lab-unlock-heading strong,
+.world-recognition-heading strong {
+  color: var(--acid);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.65rem;
+  white-space: nowrap;
+}
+
+.lab-unlock-list,
+.world-recognition-list {
+  display: grid;
+  gap: 0.28rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab-unlock-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.world-recognition-list {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.lab-unlock-list li,
+.world-recognition-list li {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr) auto;
+  align-items: center;
+  min-width: 0;
+  min-height: 2.45rem;
+  gap: 0.25rem;
+  padding: 0.3rem;
+  border: 1px solid #39475b;
+  background: #111d2d;
+}
+
+.lab-unlock-list li.is-complete,
+.world-recognition-list li.is-complete {
+  border-color: #52716f;
+  background: #13262b;
+}
+
+.lab-unlock-mark,
+.world-recognition-mark {
+  display: grid;
+  width: 1rem;
+  height: 1rem;
+  place-items: center;
+  border: 1px solid var(--line-bright);
+  border-radius: 50%;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.is-complete .lab-unlock-mark,
+.is-complete .world-recognition-mark {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+.lab-unlock-list li > span:nth-child(2),
+.world-recognition-list li > span:nth-child(2) {
+  display: grid;
+  min-width: 0;
+  gap: 0.08rem;
+}
+
+.lab-unlock-list strong,
+.world-recognition-list strong {
+  overflow: hidden;
+  color: #f0efe8;
+  font-size: 0.58rem;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lab-unlock-list small,
+.world-recognition-list small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.52rem;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lab-unlock-list em,
+.world-recognition-list em {
+  color: var(--acid);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.5rem;
+  font-style: normal;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.lab-unlock-next,
+.world-recognition-next {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.45rem;
+  align-items: baseline;
+  padding-top: 0.35rem;
+  border-top: 1px solid #ffffff17;
+}
+
+.lab-unlock-next span,
+.world-recognition-next span {
+  color: var(--amber);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.5rem;
+  text-transform: uppercase;
+}
+
+.lab-unlock-next strong,
+.world-recognition-next strong {
+  overflow: hidden;
+  color: #f6d58b;
+  font-size: 0.58rem;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lab-live-board,
+.world-signal-board {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.45rem 0 0;
+}
+
+.lab-live-board {
+  grid-template-columns: 1.25fr repeat(2, minmax(0, 0.8fr));
+}
+
+.world-signal-board {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 1.35fr;
+}
+
+.lab-live-board > div,
+.world-signal-board > div {
+  display: grid;
+  min-width: 0;
+  min-height: 3.2rem;
+  align-content: center;
+  gap: 0.12rem;
+  padding: 0.4rem;
+  border: 1px solid #3b4b60;
+  background: #111f31;
+}
+
+.lab-live-board strong,
+.world-signal-board strong {
+  overflow: hidden;
+  color: #f6d58b;
+  font-size: 0.72rem;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lab-live-board small,
+.world-signal-board small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.52rem;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.world-signal-board .world-signal-next {
+  border-color: #5f5137;
+  background: #211d18;
+}
+
+.world-signal-board .world-signal-next strong {
+  color: var(--cyan);
+}
+
+.lab-decision-summary,
+.world-decision-summary {
+  gap: 0.25rem;
+  margin: 0.4rem 0 0;
+  padding: 0.38rem;
+}
+
+.lab-decision-summary > div,
+.world-decision-summary > div {
+  padding: 0.25rem;
+}
+
+.lab-decision-summary strong,
+.world-decision-summary strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.58rem;
+  line-height: 1.15;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+@media (max-width: 350px) {
+  .world-recognition-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.2rem;
+  }
+
+  .world-recognition-list li {
+    grid-template-columns: 0.85rem minmax(0, 1fr);
+    min-height: 2.65rem;
+    padding: 0.25rem;
+  }
+
+  .world-recognition-list li em {
+    grid-column: 2;
+  }
+
+  .world-recognition-list strong,
+  .world-recognition-list small {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .lab-unlock-board,
+  .world-recognition-board {
+    gap: 0.25rem;
+    padding: 0.35rem;
+  }
+
+  .lab-unlock-list li,
+  .world-recognition-list li {
+    min-height: 2.25rem;
+  }
+
+  .lab-live-board > div,
+  .world-signal-board > div {
+    min-height: 2.8rem;
+    padding: 0.3rem;
+  }
+
+  .lab-decision-summary,
+  .world-decision-summary {
+    margin-top: 0.25rem;
+  }
+}
+
+html[data-text-scale="large"] .lab-unlock-heading strong,
+html[data-text-scale="large"] .world-recognition-heading strong {
+  font-size: 10px;
+}
+
+html[data-text-scale="large"] .lab-unlock-list,
+html[data-text-scale="large"] .world-recognition-list {
+  gap: 3px;
+}
+
+html[data-text-scale="large"] .lab-unlock-list li,
+html[data-text-scale="large"] .world-recognition-list li {
+  min-height: 42px;
+  gap: 3px;
+  padding: 4px;
+}
+
+html[data-text-scale="large"] .lab-unlock-list strong,
+html[data-text-scale="large"] .world-recognition-list strong {
+  font-size: 11px;
+}
+
+html[data-text-scale="large"] .lab-unlock-list small,
+html[data-text-scale="large"] .world-recognition-list small {
+  font-size: 9px;
+}
+
+html[data-text-scale="large"] .lab-unlock-list em,
+html[data-text-scale="large"] .world-recognition-list em {
+  font-size: 9px;
+}
+
+html[data-text-scale="large"] .lab-unlock-next strong,
+html[data-text-scale="large"] .world-recognition-next strong {
+  font-size: 11px;
+}
+
+html[data-text-scale="large"] .lab-live-board > div,
+html[data-text-scale="large"] .world-signal-board > div {
+  min-height: 42px;
+  padding: 4px;
+}
+
+html[data-text-scale="large"] .lab-live-board strong,
+html[data-text-scale="large"] .world-signal-board strong {
+  font-size: 13px;
+}
+
+html[data-text-scale="large"] .lab-live-board small,
+html[data-text-scale="large"] .world-signal-board small {
+  font-size: 9px;
+}
+
+html[data-text-scale="large"] .lab-decision-summary strong,
+html[data-text-scale="large"] .world-decision-summary strong {
+  font-size: 11px;
+}
+
+/* The fixed large-text deck reserves 94px for the locked status. Keep every
+ * prerequisite in that budget so the next action remains visible at 320px. */
+html[data-text-scale="large"] .laboratory-content .lab-unlock-board,
+html[data-text-scale="large"] .world-content .world-recognition-board {
+  gap: 2px;
+  padding: 3px;
+}
+
+html[data-text-scale="large"] .laboratory-content .lab-unlock-list,
+html[data-text-scale="large"] .world-content .world-recognition-list {
+  gap: 2px;
+}
+
+html[data-text-scale="large"] .laboratory-content .lab-unlock-list li,
+html[data-text-scale="large"] .world-content .world-recognition-list li {
+  min-height: 29px;
+  gap: 2px;
+  padding: 2px;
+}
+
+html[data-text-scale="large"] .laboratory-content .lab-unlock-mark,
+html[data-text-scale="large"] .world-content .world-recognition-mark {
+  width: 14px;
+  height: 14px;
+  font-size: 9px;
+}
+
+html[data-text-scale="large"] .laboratory-content .lab-unlock-list strong,
+html[data-text-scale="large"] .world-content .world-recognition-list strong {
+  font-size: 9px;
+  line-height: 1;
+}
+
+html[data-text-scale="large"] .laboratory-content .lab-unlock-list small,
+html[data-text-scale="large"] .world-content .world-recognition-list small {
+  font-size: 7px;
+  line-height: 1;
+}
+
+html[data-text-scale="large"] .laboratory-content .lab-unlock-list em,
+html[data-text-scale="large"] .world-content .world-recognition-list em {
+  font-size: 7px;
+}
+
+html[data-text-scale="large"] .laboratory-content .lab-unlock-next,
+html[data-text-scale="large"] .world-content .world-recognition-next {
+  gap: 3px;
+  padding-top: 2px;
+}
+
+html[data-text-scale="large"] .laboratory-content .lab-unlock-next strong,
+html[data-text-scale="large"] .world-content .world-recognition-next strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 9px;
+  line-height: 1;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+/* Keep the four editorial facts visible as a 2×2 decision grid at 200% text.
+ * Horizontal summary rails hide the final action on the smallest portrait. */
+html[data-text-scale="large"] .laboratory-content .laboratory-hero h2,
+html[data-text-scale="large"] .world-content .world-hero h2 {
+  margin: 3px 0;
+  font-size: 22px;
+  line-height: 1;
+}
+
+html[data-text-scale="large"] .laboratory-content .destination-decision,
+html[data-text-scale="large"] .world-content .destination-decision {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  height: 62px;
+  max-height: 62px;
+  gap: 2px;
+  overflow: hidden;
+  padding: 2px;
+}
+
+html[data-text-scale="large"] .laboratory-content .destination-decision > div,
+html[data-text-scale="large"] .world-content .destination-decision > div {
+  min-height: 0;
+  max-height: 27px;
+  padding: 2px;
+}
+
+html[data-text-scale="large"]
+  .laboratory-content
+  .destination-decision
+  .eyebrow,
+html[data-text-scale="large"] .world-content .destination-decision .eyebrow {
+  font-size: 8px;
+  line-height: 1;
+}
+
+html[data-text-scale="large"] .laboratory-content .destination-decision strong,
+html[data-text-scale="large"] .world-content .destination-decision strong {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 1px;
+  font-size: 9px;
+  line-height: 1;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
 /* Evaluation discipline is a safety boundary, not decorative onboarding
  * prose; keep its distinction visible inside the already-open disclosure. */
 .minimal-copy .evaluation-panel .concept-note {
@@ -33883,6 +34329,361 @@ input[type="range"]::-webkit-slider-thumb {
   color: #e7b45b;
   font-size: 0.68rem;
   line-height: 1.35;
+}
+
+/* Round 284 follow-up: the hero carries the live signal. Editorial state,
+ * consequence, and risk stay available behind one native Info disclosure so
+ * the first read is not a second copy of the same four facts. */
+.lab-decision-summary,
+.world-decision-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.28rem;
+  padding: 0.35rem;
+}
+
+.lab-decision-summary > .destination-decision-primary,
+.world-decision-summary > .destination-decision-primary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.28rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.destination-decision-primary > div {
+  min-width: 0;
+  padding: 0.3rem;
+  border-left: 2px solid var(--line-bright);
+  background: #162438;
+}
+
+.destination-decision-primary > div:first-child {
+  border-left-color: var(--acid);
+}
+
+.destination-decision-primary > div:nth-child(2) {
+  border-left-color: var(--cyan);
+}
+
+.destination-decision-details {
+  min-width: 0;
+  border-top: 1px solid #ffffff17;
+}
+
+.destination-decision-details > summary {
+  display: flex;
+  min-height: 2rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.25rem 0.3rem;
+  color: var(--acid);
+  cursor: pointer;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.04em;
+  list-style: none;
+  text-transform: uppercase;
+}
+
+.destination-decision-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.destination-decision-details > summary::after {
+  color: var(--muted);
+  content: "+";
+  font-size: 0.9rem;
+}
+
+.destination-decision-details[open] > summary::after {
+  content: "−";
+}
+
+.destination-decision-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.28rem;
+  padding: 0.25rem 0 0;
+}
+
+.destination-decision-detail-grid > div {
+  min-width: 0;
+  padding: 0.3rem;
+  border-left: 2px solid var(--amber);
+  background: #162438;
+}
+
+.destination-decision-detail-grid > div:nth-child(2) {
+  border-left-color: var(--acid-dim);
+}
+
+.destination-decision-details .destination-details-hint {
+  display: block;
+  margin: 0.28rem 0 0;
+  padding-top: 0.28rem;
+}
+
+.lab-unlock-list li,
+.world-recognition-list li {
+  min-height: 3.15rem;
+  align-items: start;
+  padding: 0.4rem;
+}
+
+.lab-unlock-list strong,
+.world-recognition-list strong,
+.lab-unlock-list small,
+.world-recognition-list small {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.lab-unlock-list em,
+.world-recognition-list em {
+  align-self: start;
+}
+
+.lab-unlock-next strong,
+.world-recognition-next strong {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.world-signal-board {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.world-signal-board > .world-signal-metric,
+.world-signal-board > .world-signal-next {
+  min-height: 5rem;
+  align-content: start;
+  gap: 0.35rem;
+}
+
+.lab-live-board {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.lab-live-board > .lab-live-scenario {
+  grid-column: span 2;
+}
+
+.lab-live-board .lab-live-risk {
+  border-color: #765337;
+  background: #211d18;
+}
+
+.lab-live-board .lab-live-risk strong {
+  color: #f6d58b;
+}
+
+.world-signal-metric-heading {
+  display: grid;
+  gap: 0.16rem;
+  min-width: 0;
+}
+
+.world-signal-metric-heading strong {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+.world-signal-metric-heading strong small {
+  display: inline;
+  margin-left: 0.1rem;
+  overflow: visible;
+  font-size: 0.55rem;
+  white-space: nowrap;
+}
+
+.world-signal-bar {
+  height: 0.45rem;
+  overflow: hidden;
+  border: 1px solid #456274;
+  border-radius: 999px;
+  background: #0b1421;
+}
+
+.world-signal-bar span {
+  display: block;
+  height: 100%;
+  min-width: 0.16rem;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #7ec6d4, #e8a65a);
+  transition: width 180ms ease;
+}
+
+.world-signal-metric-detail,
+.world-signal-next small {
+  overflow: visible;
+  color: var(--muted);
+  font-size: 0.52rem;
+  line-height: 1.15;
+  white-space: normal;
+}
+
+@media (max-width: 430px) {
+  .world-recognition-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .world-signal-board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lab-live-board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lab-live-board > .lab-live-scenario {
+    grid-column: 1 / -1;
+  }
+
+  .world-signal-board > .world-signal-next {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .lab-unlock-list li,
+  .world-recognition-list li {
+    min-height: 3rem;
+    padding: 0.35rem;
+  }
+
+  .world-signal-board > .world-signal-metric,
+  .world-signal-board > .world-signal-next {
+    min-height: 4.65rem;
+    padding: 0.4rem;
+  }
+}
+
+html[data-text-scale="large"] .laboratory-content .laboratory-locked,
+html[data-text-scale="large"] .world-content .world-locked {
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+}
+
+/* The legacy Lab portrait reserve is expressed in rems and therefore shrinks
+ * the available pager when the browser text scale doubles. Keep the same
+ * fixed-pixel page budget used by World so the checklist and Info disclosure
+ * are not clipped by the pager shell. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  html[data-text-scale="large"]
+    .laboratory-content
+    > .surface-pager:has(.laboratory-hero) {
+    height: calc(100dvh - 211px);
+    max-height: calc(100dvh - 211px);
+  }
+}
+
+html[data-text-scale="large"] .laboratory-content .lab-unlock-list li,
+html[data-text-scale="large"] .world-content .world-recognition-list li {
+  min-height: 46px;
+  padding: 4px;
+}
+
+html[data-text-scale="large"] .laboratory-content .lab-unlock-list strong,
+html[data-text-scale="large"] .world-content .world-recognition-list strong,
+html[data-text-scale="large"] .laboratory-content .lab-unlock-list small,
+html[data-text-scale="large"] .world-content .world-recognition-list small {
+  display: block;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+html[data-text-scale="large"]
+  .laboratory-content
+  .lab-unlock-list
+  li
+  > span:nth-child(2),
+html[data-text-scale="large"]
+  .world-content
+  .world-recognition-list
+  li
+  > span:nth-child(2) {
+  display: grid;
+  min-width: 0;
+  overflow: visible;
+  -webkit-box-orient: initial;
+  -webkit-line-clamp: unset;
+}
+
+html[data-text-scale="large"] .laboratory-content .lab-unlock-next strong,
+html[data-text-scale="large"] .world-content .world-recognition-next strong {
+  display: block;
+  overflow: visible;
+  white-space: normal;
+}
+
+html[data-text-scale="large"] .laboratory-content .lab-decision-summary,
+html[data-text-scale="large"] .world-content .world-decision-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+
+html[data-text-scale="large"] .laboratory-content .destination-decision-primary,
+html[data-text-scale="large"] .world-content .destination-decision-primary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow: visible;
+}
+
+html[data-text-scale="large"] .laboratory-content .destination-decision-details,
+html[data-text-scale="large"] .world-content .destination-decision-details {
+  overflow: visible;
+}
+
+html[data-text-scale="large"]
+  .laboratory-content
+  .destination-decision-details
+  > summary,
+html[data-text-scale="large"]
+  .world-content
+  .destination-decision-details
+  > summary {
+  min-height: 30px;
+  font-size: 10px;
+}
+
+html[data-text-scale="large"] .world-content .world-signal-board {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+html[data-text-scale="large"]
+  .world-content
+  .world-signal-board
+  > .world-signal-next {
+  grid-column: 1 / -1;
+}
+
+html[data-text-scale="large"] .world-content .world-signal-board > div {
+  min-height: 68px;
+}
+
+html[data-text-scale="large"] .laboratory-content .lab-live-board {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+html[data-text-scale="large"]
+  .laboratory-content
+  .lab-live-board
+  > .lab-live-scenario {
+  grid-column: 1 / -1;
 }
 
 .dispatch-recognition {

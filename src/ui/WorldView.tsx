@@ -335,6 +335,145 @@ function NarrativeCard({
   );
 }
 
+function WorldRecognitionBoard({ state }: { state: SimulationState }) {
+  const steps = [
+    {
+      label: "Accepted delivery",
+      detail: "Ship one completed workload",
+      complete: state.jobs.completed > 0,
+      progress: `${Math.min(1, state.jobs.completed)}/1`,
+    },
+    {
+      label: "Reputation",
+      detail: "Build a 0.15 public signal",
+      complete: state.resources.reputation >= 0.15,
+      progress: `${Math.min(0.15, state.resources.reputation).toFixed(2)}/0.15`,
+    },
+    {
+      label: "Product release",
+      detail: "Release a demonstrated product",
+      complete: state.career.product.released,
+      progress: state.career.product.released ? "ready" : "pending",
+    },
+  ] as const;
+  const complete = steps.filter((step) => step.complete).length;
+  const next = steps.find((step) => !step.complete);
+
+  return (
+    <div
+      className="world-recognition-board"
+      data-testid="world-recognition-checklist"
+      aria-label={`First Recognition checklist, ${complete} of ${steps.length} signals ready, any one opens World`}
+    >
+      <div className="world-recognition-heading">
+        <span className="eyebrow">First Recognition · any one opens World</span>
+        <strong>
+          {complete}/{steps.length} signals
+        </strong>
+      </div>
+      <ol className="world-recognition-list">
+        {steps.map((step) => (
+          <li className={step.complete ? "is-complete" : ""} key={step.label}>
+            <span className="world-recognition-mark" aria-hidden="true">
+              {step.complete ? "✓" : "·"}
+            </span>
+            <span>
+              <strong>{step.label}</strong>
+              <small>{step.detail}</small>
+            </span>
+            <em>{step.progress}</em>
+          </li>
+        ))}
+      </ol>
+      <div className="world-recognition-next">
+        <span>Next</span>
+        <strong>
+          {next
+            ? `${next.label} · ${next.detail}`
+            : "Choose the next narrative"}
+        </strong>
+      </div>
+    </div>
+  );
+}
+
+function WorldSignalBoard({
+  state,
+  narrative,
+}: {
+  state: SimulationState;
+  narrative: NarrativeInstance | null;
+}) {
+  const world = state.hypeFear;
+  const signals = [
+    {
+      label: "Attention",
+      value: world.attention,
+      max: 100,
+      display: world.attention.toFixed(1),
+      unit: "/100",
+      detail: "audience reach",
+    },
+    {
+      label: "Debt",
+      value: world.expectationDebt * 100,
+      max: 100,
+      display: formatPercent(world.expectationDebt),
+      unit: "",
+      detail: "promise load",
+    },
+    {
+      label: "Fear",
+      value: world.fear * 100,
+      max: 100,
+      display: formatPercent(world.fear),
+      unit: "",
+      detail: "switch pressure",
+    },
+  ] as const;
+  return (
+    <div className="world-signal-board" data-testid="world-signal-board">
+      {signals.map((signal) => (
+        <div className="world-signal-metric" key={signal.label}>
+          <div className="world-signal-metric-heading">
+            <span className="eyebrow">{signal.label}</span>
+            <strong>
+              {signal.display}
+              {signal.unit ? <small>{signal.unit}</small> : null}
+            </strong>
+          </div>
+          <div
+            className="world-signal-bar"
+            role="meter"
+            aria-label={signal.label}
+            aria-valuemin={0}
+            aria-valuemax={signal.max}
+            aria-valuenow={Math.round(signal.value * 10) / 10}
+          >
+            <span style={{ width: `${Math.min(100, signal.value)}%` }} />
+          </div>
+          <small className="world-signal-metric-detail">{signal.detail}</small>
+        </div>
+      ))}
+      <div className="world-signal-next">
+        <span className="eyebrow">Next signal</span>
+        <strong>
+          {narrative
+            ? narrative.status === "available"
+              ? "Choose a creator"
+              : narrative.status === "awaiting-prediction"
+                ? "Make a prediction"
+                : narrative.status === "countdown"
+                  ? "Hold the line"
+                  : "Review the result"
+            : "Review audiences"}
+        </strong>
+        <small>one deliberate response</small>
+      </div>
+    </div>
+  );
+}
+
 export function WorldView({ state, command }: WorldViewProps) {
   const hypeFear = state.hypeFear;
   const recognized =
@@ -373,14 +512,16 @@ export function WorldView({ state, command }: WorldViewProps) {
         </p>
         {!recognized ? (
           <div className="world-locked" role="status">
-            <LockedState
-              requirement="First Recognition: delivery, 0.15 reputation, or product release."
-              progress={`${Math.min(1, state.jobs.completed)}/1 delivery · ${Math.min(0.15, state.resources.reputation).toFixed(2)}/0.15 reputation · ${state.career.product.released ? "product released" : "no product"}`}
-              nextAction="Complete one accepted delivery, build reputation, or release a product; return here to cover the first narrative."
-            />
+            <WorldRecognitionBoard state={state} />
           </div>
-        ) : null}
-        <DecisionSummary decision={presentWorldDecision(state)} />
+        ) : (
+          <WorldSignalBoard state={state} narrative={narrative} />
+        )}
+        <DecisionSummary
+          className="world-decision-summary"
+          compact
+          decision={presentWorldDecision(state)}
+        />
       </section>
 
       <section

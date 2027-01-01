@@ -271,26 +271,26 @@ export function presentLaboratoryDecision(
   );
   return decision("Lab", {
     currentState: !lab.unlocked
-      ? "The laboratory bench is locked."
+      ? "Bench locked · evidence path open."
       : active
-        ? `${active.id} is active; ${lab.machines.length} machines and ${lab.pipelines.length} pipelines are retained.`
-        : `${lab.machines.length}/4 machines and ${lab.pipelines.length}/3 pipelines are available.`,
+        ? `${active.id} active · ${lab.machines.length} machines online.`
+        : `${lab.machines.length} machines · ${lab.pipelines.length} pipelines ready.`,
     consequence: lab.unlocked
-      ? `Reproducibility is ${Math.round(lab.reproducibility.score * 100)}%; founding readiness is ${readiness.ready ? "available" : "not yet available"}.`
-      : "The locked bench preserves prior Research, World, exit, and deadline evidence; no purchase is consumed.",
+      ? `Repro ${Math.round(lab.reproducibility.score * 100)}% · founding ${readiness.ready ? "ready" : "blocked"}.`
+      : "Prior Research, World, exit, and deadline evidence stays preserved.",
     costOrRisk: lab.unlocked
-      ? `Cost / risk: queued runs and machine/pipeline purchases deduct once; ${readiness.reasons[0] ?? "selected founding evidence remains visible"}.`
-      : "Requirement / progress: complete the listed exit, Research, recognition, and deadline evidence to unlock the lab.",
+      ? `Reserve ${money(lab.totalOperatingCost)} · charges once.`
+      : "Requirement / progress: exit, Research, recognition, deadline.",
     nextAction: !lab.unlocked
-      ? "Complete the first unmet requirement listed above."
+      ? "Complete the first unmet requirement in the checklist."
       : active
-        ? "Observe the active run and retain its evidence through reload."
+        ? "Observe the active run until its evidence settles."
         : freeMachine
-          ? `Acquire ${freeMachine.name}, then assign a free machine to one pipeline.`
+          ? `Acquire ${freeMachine.name}, then assign one pipeline.`
           : nextPipeline
-            ? `Add ${nextPipeline.name} when its cost and machine capacity are ready.`
+            ? `Add ${nextPipeline.name} when capacity and cash are ready.`
             : readiness.ready
-              ? "Choose one founding route after reviewing the readiness evidence."
+              ? "Choose a founding route after reviewing readiness."
               : "Resolve the first unmet founding requirement.",
   });
 }
@@ -312,14 +312,14 @@ export function presentWorldDecision(
   const pending = world.pendingResponse !== null;
   return decision("World", {
     currentState: !recognized
-      ? "Public pressure is not recognized yet."
+      ? "Recognition pending · signals are quiet."
       : pending
-        ? "A resolved narrative is waiting for your stakeholder response."
+        ? "Response due · a narrative is waiting."
         : narrative
-          ? `${narrative.kind === "hype" ? "Hype" : "Fear"} narrative: ${narrative.status}.`
-          : "No active narrative; audience standing remains durable.",
-    consequence: `Attention ${world.attention.toFixed(1)}/100; expectation debt ${Math.round(world.expectationDebt * 100)}% and fear ${Math.round(world.fear * 100)}% shape who remains involved.`,
-    costOrRisk: `Risk: tool-switching panic is ${Math.round(world.toolSwitchingPanic * 100)}%; supported evidence ranges are not capability guarantees.`,
+          ? `${narrative.kind === "hype" ? "Hype" : "Fear"} · ${narrative.status}.`
+          : "No active narrative · audience standing holds.",
+    consequence: `Attention ${world.attention.toFixed(1)} · debt ${Math.round(world.expectationDebt * 100)}% · fear ${Math.round(world.fear * 100)}%.`,
+    costOrRisk: `Panic ${Math.round(world.toolSwitchingPanic * 100)}% · evidence ranges stay bounded.`,
     nextAction: !recognized
       ? "Complete one accepted delivery, build reputation, or release a product to meet the first audience."
       : pending
@@ -329,7 +329,7 @@ export function presentWorldDecision(
           : narrative?.status === "awaiting-prediction"
             ? "Publish one explicit prediction before the countdown resolves."
             : narrative
-              ? "Observe the countdown and keep the evidence range visible."
+              ? "Observe the countdown; keep the evidence range visible."
               : "Review audience standing and the next available narrative.",
   });
 }

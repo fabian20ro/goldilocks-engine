@@ -56,6 +56,29 @@ const progressed = sealSaveRecord({
     },
   },
 });
+const laboratoryLive = sealSaveRecord({
+  ...progressed,
+  laboratory: {
+    ...progressed.laboratory,
+    unlocked: true,
+    unlockedAtTick: 0,
+    scenarioUnlockIds: [progressed.laboratory.scenarioId],
+    scenarioProgress: {
+      ...progressed.laboratory.scenarioProgress,
+      [progressed.laboratory.scenarioId]: 1,
+    },
+    pipelines: progressed.laboratory.pipelines.map((pipeline) => ({
+      ...pipeline,
+      activeRun: {
+        startedAtTick: 0,
+        elapsedHours: 0.5,
+        expectedDurationHours: 2,
+        committedCost: 0.125,
+      },
+    })),
+    totalOperatingCost: 0.125,
+  },
+});
 
 await fs.mkdir(output, { recursive: true });
 const browser = await chromium.launch({ headless: true });
@@ -235,20 +258,21 @@ async function captureSubflows(page, state, stem) {
   await page.keyboard.press("Escape");
 }
 
-for (const state of ["fresh", "progressed"]) {
+for (const state of ["fresh", "progressed", "laboratory-live"]) {
   for (const [width, height] of viewports) {
     for (const large of [false, true]) {
       const context = await browser.newContext({
         viewport: { width, height },
         reducedMotion: "reduce",
       });
-      if (state === "progressed") {
+      if (state !== "fresh") {
+        const save = state === "laboratory-live" ? laboratoryLive : progressed;
         await context.addInitScript(
           ({ key, save }) => {
             localStorage.setItem(key, save);
             localStorage.setItem("goldilocks-quick-start-dismissed-v1", "true");
           },
-          { key: saveKey, save: JSON.stringify(progressed) },
+          { key: saveKey, save: JSON.stringify(save) },
         );
       }
       const page = await context.newPage();
@@ -305,7 +329,7 @@ console.log(
   JSON.stringify(
     {
       screenshots: results.length,
-      states: ["fresh", "progressed"],
+      states: ["fresh", "progressed", "laboratory-live"],
       viewports: viewports.map(([width, height]) => `${width}x${height}`),
       destinations: destinations.map(({ id, label }) => ({ id, label })),
       subflows: [

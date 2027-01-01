@@ -5149,3 +5149,33 @@ false`, and hit-tests the 44px Info target; screenshots live under
   re-runs Round 123/126/128 fixed-deck, Build Lab, command-deck, Pages, and
   screenshot paths. No engine, Worker, economy, ledger, schema, PWA, or
   navigation-order behavior changes are authorized.
+
+## D-215 — Round 284 makes Lab and World evidence-first
+
+- **Decision:** Replace the first-read prose blocks on Laboratory and World
+  with state-derived visual boards. Locked Lab shows four prerequisite rows,
+  completion state, current progress, and one next requirement. Locked World
+  shows the three alternative First Recognition signals and makes the OR gate
+  visible. Unlocked Lab shows scenario, reproducibility, and capacity. World
+  shows Attention, expectation debt, fear, and the next narrative signal.
+- **Information boundary:** Exact machine, pipeline, narrative, audience,
+  infrastructure, and recovery details stay on their existing pager pages and
+  contextual Info/Details surfaces. The editorial summary keeps current state,
+  consequence, cost/risk, and exactly one next action with shorter values.
+- **Responsive boundary:** Boards use destination-scoped grids and explicit
+  large-text pixel budgets. They preserve the fixed deck, 44px controls,
+  keyboard/touch access, reduced motion, and no document or nested vertical
+  scroll at 320×693 and 393×742. No emoji, new destination, new command,
+  engine, Worker, economy, schema, or persistence behavior is introduced.
+- **Evidence boundary:** Round 284 captures locked/progressed states at
+  320/393, 200% text, and desktop. The retained Lab, World, surface-sweep,
+  editorial, and audit lanes remain the acceptance evidence.
+- **Active-state boundary:** The unlocked Laboratory first read exposes a
+  state-derived operating reserve and infrastructure load-risk value beside
+  scenario, reproducibility, and capacity. The audit includes a running
+  reproducibility fixture so unlocked/active evidence is not inferred from the
+  locked board.
+- **Summary boundary:** Lab and World retain the shared editorial data
+  attributes and exact consequence/risk/next-action strings, but render them
+  behind one native `Info · decision detail` disclosure. The checklist or
+  signal board is the sole visible first-read explanation.

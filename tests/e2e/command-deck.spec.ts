@@ -88,6 +88,24 @@ async function assertEditorialSummary(page: Page, destination: string) {
     "data-editorial-destination",
     destination,
   );
+  if (destination === "Lab" || destination === "World") {
+    const details = summary.locator("details.destination-decision-details");
+    await expect(details.locator("summary")).toContainText(
+      "Info · decision detail",
+    );
+    await details.locator("summary").click();
+    for (const label of [
+      "Current state",
+      "Consequence",
+      "Cost / risk",
+      "Next action",
+    ])
+      await expect(summary.getByText(label, { exact: true })).toBeVisible();
+    await expect(summary.locator(".destination-details-hint")).toContainText(
+      "Details",
+    );
+    return;
+  }
   if (
     !(await summary.getByText("Current state", { exact: true }).isVisible())
   ) {

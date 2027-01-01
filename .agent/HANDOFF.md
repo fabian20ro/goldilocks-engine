@@ -1,4 +1,18 @@
-# Candidate handoff — Round 283 Stats/Research fixed-deck repair
+# Current candidate handoff — Round 284 Lab/World visual simplification
+
+Current implementation base `12d635b0bbdf8c1d1324a4a5d04083d40312ab06`.
+The complete Round 284 handoff appears at the end of this retained handoff
+archive. Candidate SHA is assigned by the final semantic commit. Independent
+verification and publication remain pending.
+
+Round 284 scope is Lab and World presentation only. It adds state-derived Lab
+unlock/live boards, World recognition/pressure boards, concise editorial values,
+320/393 and 200% fixed-deck CSS, focused E2E coverage, and the final visual
+atlas under `output/playwright/round-284-lab-world-after/`. The final atlas
+includes a three-state active-Lab fixture with a booked reserve and load-risk
+board.
+
+# Retained handoff archive — Round 283 Stats/Research fixed-deck repair
 
 Implementation base: `c6daad4f239a9e223f3cade816c991ff0f6c57de`.
 Candidate SHA: assigned by the final semantic commit and returned separately.
@@ -1844,3 +1858,117 @@ D-044 commercial gate as blocked; no publication was performed.
   implementer candidate and no publication was requested.
 - WebKit/native/performance M7B lanes — parked by D-044; development gate
   explicitly records this rather than silently skipping it.
+
+# Candidate handoff — Round 284 Lab/World visual simplification
+
+Implementation base: `12d635b0bbdf8c1d1324a4a5d04083d40312ab06`.
+Candidate SHA: assigned by the final semantic commit and returned separately.
+Independent Verifier review and publication remain pending.
+
+## Implemented behavior summary
+
+- Replaced the locked Laboratory prose block with a live four-step unlock
+  checklist. Each row has completion state, current progress, and a concrete
+  next requirement.
+- Added an unlocked Laboratory first-read board for scenario, reproducibility,
+  documented runs, machine capacity, pipeline lanes, operating reserve, and
+  load risk. The visual audit includes an active reproducibility run.
+- Replaced the locked World prose block with a live First Recognition board
+  showing the three alternative signals and explicit OR semantics.
+- Added a recognized World first-read board for Attention, expectation debt,
+  fear, and the next narrative signal.
+- Shortened Lab/World editorial values while retaining the four required live
+  fields and existing exact Details/evidence routes.
+- Added destination-scoped normal and 200% text CSS budgets. The fixed deck
+  remains bounded at 320×693 and 393×742 with no new vertical scroll owner.
+- Moved the repeated Lab/World four-field editorial summary behind one native
+  Info disclosure. The first read now carries the checklist or live signal
+  board once; exact consequence, risk, and next-action text remain accessible.
+
+## Plan requirements covered
+
+- D-045/M7C visual hierarchy, concise locked progress, one next action, exact
+  Details/evidence preservation, and portrait/large-text fixed-deck behavior.
+- Existing Lab and World commands, pager routes, narrative responses,
+  infrastructure, persistence, offline, reduced motion, accessibility, and
+  navigation contracts remain unchanged.
+
+## Verifier findings resolved
+
+- No unresolved verifier findings at the start of Round 284. This pass is a
+  new presentation candidate on the accepted Round 283 SHA.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npm run typecheck
+npm run lint -- --no-warn-ignored
+npx vitest run --coverage=false src/ui/editorial.test.ts
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test \
+  tests/e2e/command-deck.spec.ts tests/e2e/laboratory.spec.ts \
+  tests/e2e/hype-fear.spec.ts --workers=1
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test \
+  tests/e2e/round-123-surface-sweep.spec.ts --workers=1
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test \
+  tests/e2e/round-284-lab-world.spec.ts --workers=1
+UX_AUDIT_OUTPUT=output/playwright/round-284-lab-world-after npm run audit:ux
+./scripts/verify --profile=development
+```
+
+Pinned Playwright uses the ignored repository-local `.cache/ms-playwright`.
+`scripts/run` uses the deterministic loopback startup contract. The final
+visual audit produced 468 screenshots across fresh, progressed, and active-Lab
+states, six viewports, and all eight destinations.
+
+## Focused evidence
+
+- Typecheck and lint passed.
+- Editorial unit suite passed, 3/3.
+- Round 123 surface sweep passed, 7/7, including 320/393 and 200% text.
+- Round 284 Lab/World lane passed, 3/3, including lock, live, reload, OR-gate,
+  and 320px/200% fixed-deck assertions.
+- Lab/World/command-deck focused browser lanes passed in the final isolated
+  runs. The combined Hype/Fear locked fixture showed one order-sensitive run
+  and passed when rerun alone.
+- Visual audit passed with 468 captures, including locked, recognized, and
+  active-Lab screens on phone, desktop, and 200% text. Final evidence is in
+  `docs/ux/round-284-lab-world.md` and
+  `output/playwright/round-284-lab-world-after/`.
+- The fresh canonical development gate was run after all executable edits. Its
+  catalog, setup, format, lint, typecheck, unit (168 files, 1,187 tests),
+  balance, build, and production-audit lanes passed. The root browser lane
+  reached 813/814 tests before the retained Hype/Fear locked-recognition test
+  failed because `Fast new runtime` was enabled; the same fixture passed in an
+  isolated run and in the focused 25-test matrix. The canonical command
+  stopped at that failure, so Pages/offline did not run in that invocation.
+
+## Important architectural decisions
+
+- New boards are pure presenters. They derive current state and never dispatch,
+  persist, navigate, or alter the simulation.
+- `DecisionSummary` accepts an optional compact mode. Lab and World keep the
+  shared data attributes and accessible details contract while the first read
+  exposes only one Info disclosure.
+- Existing detailed surfaces remain mounted on their original pager pages.
+- `scripts/audit-ux.mjs` now includes the `laboratory-live` state fixture for
+  reproducible active-run visual evidence.
+
+## Known limitations and risks
+
+- WebKit, native VoiceOver/TalkBack, physical devices, battery, and thermal
+  evidence remain the parked D-044/M7B commercial gate.
+- The retained full-suite Hype/Fear fixture has an order-sensitive reset seam;
+  the isolated test and focused Lab/World matrix pass. Independent verification
+  should re-run the canonical root lane and decide whether to retain or repair
+  that pre-existing test seam.
+
+## Checks not run, with reasons
+
+- `./scripts/verify --profile=development` — run after all executable edits;
+  stopped at root browser after the 813/814 result above. No second canonical
+  run was started after that gate, per the one-final-gate role rule.
+- Full-release/WebKit/native/performance lanes — parked by D-044 and outside
+  this presentation candidate.

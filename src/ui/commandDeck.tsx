@@ -356,6 +356,8 @@ export function StatusGauge({
 
 export function DecisionSummary({
   decision,
+  className,
+  compact = false,
 }: {
   decision: {
     destination: string;
@@ -365,10 +367,12 @@ export function DecisionSummary({
     nextAction: string;
     detailsHint: string;
   };
+  className?: string;
+  compact?: boolean;
 }) {
   return (
     <section
-      className="destination-decision"
+      className={`destination-decision${className ? ` ${className}` : ""}`}
       aria-label={`${decision.destination} decision summary`}
       data-testid="destination-decision"
       data-editorial-destination={decision.destination}
@@ -377,23 +381,54 @@ export function DecisionSummary({
       data-editorial-cost-risk={decision.costOrRisk}
       data-editorial-next-action={decision.nextAction}
     >
-      <div>
-        <span className="eyebrow">Current state</span>
-        <strong>{decision.currentState}</strong>
-      </div>
-      <div>
-        <span className="eyebrow">Consequence</span>
-        <strong>{decision.consequence}</strong>
-      </div>
-      <div>
-        <span className="eyebrow">Cost / risk</span>
-        <strong>{decision.costOrRisk}</strong>
-      </div>
-      <div>
-        <span className="eyebrow">Next action</span>
-        <strong>{decision.nextAction}</strong>
-      </div>
-      <small className="destination-details-hint">{decision.detailsHint}</small>
+      {compact ? (
+        <details className="destination-decision-details">
+          <summary>Info · decision detail</summary>
+          <div className="destination-decision-detail-grid">
+            <div>
+              <span className="eyebrow">Current state</span>
+              <strong>{decision.currentState}</strong>
+            </div>
+            <div>
+              <span className="eyebrow">Next action</span>
+              <strong>{decision.nextAction}</strong>
+            </div>
+            <div>
+              <span className="eyebrow">Consequence</span>
+              <strong>{decision.consequence}</strong>
+            </div>
+            <div>
+              <span className="eyebrow">Cost / risk</span>
+              <strong>{decision.costOrRisk}</strong>
+            </div>
+          </div>
+          <small className="destination-details-hint">
+            {decision.detailsHint}
+          </small>
+        </details>
+      ) : (
+        <>
+          <div>
+            <span className="eyebrow">Current state</span>
+            <strong>{decision.currentState}</strong>
+          </div>
+          <div>
+            <span className="eyebrow">Consequence</span>
+            <strong>{decision.consequence}</strong>
+          </div>
+          <div>
+            <span className="eyebrow">Cost / risk</span>
+            <strong>{decision.costOrRisk}</strong>
+          </div>
+          <div>
+            <span className="eyebrow">Next action</span>
+            <strong>{decision.nextAction}</strong>
+          </div>
+          <small className="destination-details-hint">
+            {decision.detailsHint}
+          </small>
+        </>
+      )}
     </section>
   );
 }

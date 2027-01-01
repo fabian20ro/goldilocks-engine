@@ -36,7 +36,7 @@ import type {
   SimulationCommand,
   SimulationState,
 } from "../simulation/types";
-import { DecisionSummary, LockedState, SurfacePager } from "./commandDeck";
+import { DecisionSummary, SurfacePager } from "./commandDeck";
 import { presentLaboratoryDecision } from "./editorial";
 import { useEffect, useMemo, useState } from "react";
 import workshopLaboratoryArt from "../assets/workshop-stage-laboratory.webp?inline";
@@ -1241,6 +1241,127 @@ function LaboratoryMegaprojectPanel({
   );
 }
 
+function LaboratoryUnlockBoard({ state }: { state: SimulationState }) {
+  const steps = [
+    {
+      label: "Bedroom exit",
+      detail: "Leave the solo workstation",
+      complete: state.career.exitAchieved,
+      progress: state.career.exitAchieved ? "ready" : "pending",
+    },
+    {
+      label: "Research evidence",
+      detail: "Complete one bounded question",
+      complete: state.research.frontier.completedProjectIds.length > 0,
+      progress: `${Math.min(1, state.research.frontier.completedProjectIds.length)}/1`,
+    },
+    {
+      label: "First recognition",
+      detail: "Open the public pressure layer",
+      complete: state.hypeFear.unlocked,
+      progress: state.hypeFear.unlocked ? "ready" : "pending",
+    },
+    {
+      label: "Resolved deadline",
+      detail: "Answer one Hype/Fear response",
+      complete: Boolean(state.hypeFear.lastResponse),
+      progress: state.hypeFear.lastResponse ? "ready" : "pending",
+    },
+  ] as const;
+  const complete = steps.filter((step) => step.complete).length;
+  const next = steps.find((step) => !step.complete);
+
+  return (
+    <div
+      className="lab-unlock-board"
+      data-testid="laboratory-unlock-checklist"
+      aria-label={`Laboratory unlock checklist, ${complete} of ${steps.length} ready`}
+    >
+      <div className="lab-unlock-heading">
+        <span className="eyebrow">Unlock path</span>
+        <strong>
+          {complete}/{steps.length} ready
+        </strong>
+      </div>
+      <ol className="lab-unlock-list">
+        {steps.map((step) => (
+          <li className={step.complete ? "is-complete" : ""} key={step.label}>
+            <span className="lab-unlock-mark" aria-hidden="true">
+              {step.complete ? "✓" : "·"}
+            </span>
+            <span>
+              <strong>{step.label}</strong>
+              <small>{step.detail}</small>
+            </span>
+            <em>{step.progress}</em>
+          </li>
+        ))}
+      </ol>
+      <div className="lab-unlock-next">
+        <span>Next</span>
+        <strong>
+          {next
+            ? `${next.label} · ${next.detail}`
+            : "Founding evidence is ready"}
+        </strong>
+      </div>
+    </div>
+  );
+}
+
+function LaboratoryLiveBoard({
+  state,
+  scenarioName,
+}: {
+  state: SimulationState;
+  scenarioName: string;
+}) {
+  const lab = state.laboratory;
+  const infrastructure = laboratoryInfrastructureMetrics(lab);
+  const active = lab.pipelines.find((pipeline) => pipeline.activeRun);
+  const risk = infrastructure.overloaded
+    ? `${Math.round((1 - infrastructure.health) * 100)}% overload`
+    : `${Math.round(infrastructure.health * 100)}% headroom`;
+  return (
+    <div className="lab-live-board" data-testid="laboratory-live-board">
+      <div className="lab-live-scenario">
+        <span className="eyebrow">Scenario</span>
+        <strong>{scenarioName}</strong>
+        <small>
+          {active ? `Running ${active.id}` : "No active run · choose a lane"}
+        </small>
+      </div>
+      <div>
+        <span className="eyebrow">Repro</span>
+        <strong>{Math.round(lab.reproducibility.score * 100)}%</strong>
+        <small>{lab.reproducibility.documentedRuns} runs documented</small>
+      </div>
+      <div>
+        <span className="eyebrow">Capacity</span>
+        <strong>
+          {lab.machines.length}/{infrastructure.spaceCapacity.toFixed(0)} slots
+        </strong>
+        <small>
+          {lab.pipelines.length}/{laboratoryPipelineCapacity(lab)} lanes
+        </small>
+      </div>
+      <div className="lab-live-budget">
+        <span className="eyebrow">Reserve</span>
+        <strong>{money(lab.totalOperatingCost)}</strong>
+        <small>operating cost booked</small>
+      </div>
+      <div className="lab-live-risk">
+        <span className="eyebrow">Load risk</span>
+        <strong>{risk}</strong>
+        <small>
+          {infrastructure.powerDemand.toFixed(2)} /{" "}
+          {infrastructure.powerCapacity.toFixed(2)} kW
+        </small>
+      </div>
+    </div>
+  );
+}
+
 export function LaboratoryView({ state, command }: LaboratoryViewProps) {
   const lab = state.laboratory;
   const labInfrastructure = laboratoryInfrastructureMetrics(lab);
@@ -1271,20 +1392,19 @@ export function LaboratoryView({ state, command }: LaboratoryViewProps) {
         </p>
         {!lab.unlocked ? (
           <div className="laboratory-locked" role="status">
-            <LockedState
-              requirement="Bedroom exit + one Research question + First Recognition + one resolved Hype/Fear deadline."
-              progress={`${state.career.exitAchieved ? 1 : 0}/1 exit · ${Math.min(1, state.research.frontier.completedProjectIds.length)}/1 research · ${state.hypeFear.unlocked ? 1 : 0}/1 recognition · ${state.hypeFear.lastResponse ? 1 : 0}/1 deadline`}
-              nextAction="Complete the first unmet requirement listed here; no lab purchase or founding action is available while locked."
-            />
+            <LaboratoryUnlockBoard state={state} />
           </div>
         ) : (
-          <div className="laboratory-status" role="status">
-            <strong>{activeScenario?.name ?? "Local scenario"}</strong>
-            <span>{activeScenario?.description}</span>
-            <small>{lab.pendingDecision}</small>
-          </div>
+          <LaboratoryLiveBoard
+            state={state}
+            scenarioName={activeScenario?.name ?? "Local scenario"}
+          />
         )}
-        <DecisionSummary decision={presentLaboratoryDecision(state)} />
+        <DecisionSummary
+          className="lab-decision-summary"
+          compact
+          decision={presentLaboratoryDecision(state)}
+        />
       </section>
 
       <LaboratoryHub state={state} command={command} label="Lab room" />
