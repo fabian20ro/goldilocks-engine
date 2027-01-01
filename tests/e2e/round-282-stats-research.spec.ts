@@ -90,6 +90,16 @@ test.describe("Round 282 Stats and Research visual simplification", () => {
     await expect(page.getByTestId("destination-decision")).toContainText(
       "Next action",
     );
+    await expect(
+      page.locator("summary", { hasText: "Open instrument gauges" }),
+    ).toBeVisible();
+    await page.screenshot({
+      path: "output/playwright/round-282-stats-research-after/inspect-metrics-393.png",
+    });
+    await page.getByRole("tab", { name: "Inspect section 5" }).click();
+    await expect(page.getByTestId("inspect-priority")).toHaveCount(0);
+    await page.getByRole("tab", { name: "Inspect section 2" }).click();
+    await expect(page.getByTestId("inspect-priority")).toBeVisible();
     await page.getByRole("tab", { name: "Inspect section 1" }).click();
 
     const info = page.getByRole("button", { name: "Open contextual info" });
@@ -152,6 +162,26 @@ test.describe("Round 282 Stats and Research visual simplification", () => {
       "overflow-x",
       "hidden",
     );
+
+    const noGoalPage = await page.context().newPage();
+    await noGoalPage.setViewportSize({ width: 320, height: 693 });
+    await seed(
+      noGoalPage,
+      establishedState(),
+      "round-282-no-goal-research-seed",
+    );
+    await noGoalPage.goto("/");
+    await openDestination(noGoalPage, "Research");
+    const noGoalSnapshot = noGoalPage.getByTestId("research-snapshot");
+    await expect(
+      noGoalSnapshot.getByText("Save a player-authored goal first.", {
+        exact: true,
+      }),
+    ).toHaveCount(1);
+    await noGoalPage.screenshot({
+      path: "output/playwright/round-282-stats-research-after/research-no-goal-320.png",
+    });
+    await noGoalPage.close();
 
     const activePage = await page.context().newPage();
     await activePage.setViewportSize({ width: 320, height: 693 });

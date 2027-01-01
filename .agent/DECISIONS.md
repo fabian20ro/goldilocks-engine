@@ -5128,3 +5128,24 @@ false`, and hit-tests the 44px Info target; screenshots live under
 - **Scope boundary:** No engine, Worker, economy, ledger, quote, navigation
   order, schema, PWA, or non-Stats/Research product behavior changes are
   authorized by this follow-up.
+
+## D-214 — Round 283 repairs Stats/Research fixed-deck regressions
+
+- **Gauges boundary:** The existing `Open instrument gauges` Details summary
+  appears before the exact Metrics comparison. Its gauge contents remain
+  disclosure-only; the summary is visible and hit-testable above the fixed
+  navigation at both portrait widths and text scales.
+- **Priority rail budget:** Inspect keeps the real bottleneck, baseline delta,
+  latest causal evidence, and evidence gap in a compact header rail on the
+  first four lightweight pager pages. Dense Build Lab/challenge pages omit the
+  decorative rail so their existing result rows and actions keep the original
+  fixed-deck budget. Normal text uses a 28px rail; large text uses a 44px rail;
+  the rail is informational, not an interactive target.
+- **Research duplicate boundary:** If the player goal is missing and the first
+  blocker equals the next action, render the actionable Next guidance once and
+  omit the repeated Blocker cell. Other blockers retain both labeled facts.
+- **Evidence boundary:** Round 283 retains candidate-owned Stats/Research and
+  existing Research lanes, adds no-goal and conditional-rail assertions, and
+  re-runs Round 123/126/128 fixed-deck, Build Lab, command-deck, Pages, and
+  screenshot paths. No engine, Worker, economy, ledger, schema, PWA, or
+  navigation-order behavior changes are authorized.

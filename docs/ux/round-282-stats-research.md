@@ -75,3 +75,35 @@ Capturi reale, fixture `progressed`, audit pinned Chromium, 393×742 și desktop
 
 Canonical `./scripts/verify` rămâne pentru Verifier-ul independent; nu a fost
 rulat în această rundă de implementare.
+
+## Round 283 — repair fixed-deck regressions
+
+Verifier Round 282 a identificat două regresii de geometrie: disclosure-ul
+`Open instrument gauges` era după tabel și ajungea sub rail, iar rail-ul
+Inspect persistent împingea rândurile Build Lab. Am mutat disclosure-ul înainte
+de comparația exactă și am făcut rail-ul compact în header doar pentru primele
+patru pagini ușoare; paginile dense (Build Lab/challenge) păstrează bugetul
+original și nu pierd informația de pe pagina lor. La 200% rail-ul primește un
+track de 44px; la normal are 28px și valori/heading-uri truncabile, fără să fie
+control interactiv.
+
+Când goal-ul Research lipsește, `Save a player-authored goal first.` apare o
+singură dată în Next; cardul nu mai repetă aceeași propoziție în Blocker.
+
+Dovezi proaspete:
+
+- 15/15: command-deck + Round 123 surface sweep + hit-testing Round 126/128 +
+  Build Lab personal record;
+- 2/2 Round 282 Stats/Research, inclusiv rail vizibil pe Metrics și ascuns pe
+  pagina densă, disclosure vizibilă, locked/active/no-goal;
+- 3/3 Research existent;
+- 11/11 Pages/offline/fallback;
+- screenshots: `inspect-metrics-393.png`, `inspect-large-320.png`,
+  `research-no-goal-320.png` în `output/playwright/round-282-stats-research-after/`.
+
+`./scripts/verify --profile=development` a rulat înainte de ultima ajustare
+conditională a rail-ului: setup/format/lint/typecheck/unit 1,187/1,187,
+balance/build/audit au trecut; root browser 800/803 (două eșecuri temporare din
+mutarea rail-ului și un Hype/Fear order-sensitive). Cele două eșecuri temporare
+au fost revalidate 15/15 după ajustare; Hype/Fear trece izolat. Nu am reluat
+gate-ul canonical a doua oară în aceeași rundă.

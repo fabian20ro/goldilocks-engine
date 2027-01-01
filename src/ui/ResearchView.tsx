@@ -388,6 +388,8 @@ function ResearchSnapshot({
           : project
             ? `Start ${project.name} after reviewing the ranges.`
             : "Inspect the next question before committing.";
+  const blocker = blockers[0];
+  const showBlocker = blocker !== nextAction;
   const assignedResearchers = Math.min(3, state.research.teamMemberIds.length);
 
   return (
@@ -467,10 +469,12 @@ function ResearchSnapshot({
                 : "Cost and duration unknown"}
           </strong>
         </div>
-        <div>
-          <span>Blocker</span>
-          <strong>{blockers[0]}</strong>
-        </div>
+        {showBlocker ? (
+          <div>
+            <span>Blocker</span>
+            <strong>{blocker}</strong>
+          </div>
+        ) : null}
       </div>
       <div className="research-snapshot-next">
         <span>Next</span>

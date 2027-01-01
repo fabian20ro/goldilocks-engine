@@ -1,3 +1,113 @@
+# Candidate handoff — Round 283 Stats/Research fixed-deck repair
+
+Implementation base: `c6daad4f239a9e223f3cade816c991ff0f6c57de`.
+Candidate SHA: assigned by the final semantic commit and returned separately.
+Independent Verifier review and publication remain pending.
+
+## Implemented behavior summary
+
+- Resolved `V-282-001`: moved `Open instrument gauges` before the exact Metrics
+  comparison so the 44px disclosure summary remains visible and hit-testable;
+  gauge contents remain behind the existing Details surface.
+- Resolved `V-282-002`: made the Inspect priority rail compact and conditional
+  through the shared `SurfacePager` header. It remains visible on the first
+  four lightweight Inspect pages, while dense Build Lab/challenge pages retain
+  their original fixed-deck content budget. Normal rail height: 28px; large
+  text rail height: 44px.
+- Removed the repeated Research `Blocker` cell when its text exactly matches
+  the actionable `Next` guidance in the no-goal state. Guidance remains once.
+- Added a Round 282 lane assertion for the dense-page rail omission and the
+  no-goal single-copy state; refreshed Metrics/no-goal captures.
+
+## Plan requirements covered
+
+- D-212/D-213 Stats and Research evidence-first presentation remains live and
+  state-derived; exact Metrics/Build Lab routes and commands remain intact.
+- D-045 fixed-deck/no-gameplay-scroll contract restored at 320/393 and normal/
+  200% text; 44px interactive controls remain unchanged.
+- Existing Research lock/open, reload, focus, reduced-motion, PWA, save,
+  economy, Worker, navigation order, and schema behavior untouched.
+
+## Verifier findings resolved
+
+- `V-282-001` — instrument-gauge disclosure clipping/covered hit target.
+- `V-282-002` — Inspect header rail clipping Build Lab benchmark result rows.
+- Connected no-goal Research duplicate blocker/Next copy removed.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npx prettier --check .agent/DECISIONS.md .agent/HANDOFF.md \
+  docs/ux/round-282-stats-research.md src/ui/App.tsx src/ui/ResearchView.tsx \
+  src/ui/commandDeck.tsx src/ui/styles.css \
+  tests/e2e/round-282-stats-research.spec.ts
+npm run typecheck
+npm run lint
+git diff --check
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/round-282-stats-research.spec.ts --workers=1 --reporter=line
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/research.spec.ts --workers=1 --reporter=line
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/command-deck.spec.ts tests/e2e/round-123-surface-sweep.spec.ts \
+  tests/e2e/verifier-round-126-hit-testing.spec.ts \
+  tests/e2e/verifier-round-128-independent.spec.ts \
+  tests/e2e/round-243-build-optimization.spec.ts --workers=1 --reporter=line
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e:pages \
+  -- --workers=1 --reporter=line
+./scripts/verify --profile=development
+```
+
+Playwright uses the pinned package and ignored repository-local
+`.cache/ms-playwright`; startup and browser lanes use deterministic loopback
+servers. Fresh capture/report paths remain under
+`output/playwright/round-282-stats-research-after/` and
+`docs/ux/round-282-stats-research.md`.
+
+## Focused evidence
+
+- Fixed-deck/command-deck/Build Lab regression set: **15/15 passed**.
+- Round 282 Stats/Research lane: **2/2 passed** (including no-goal and
+  conditional rail assertions).
+- Existing Research lane: **3/3 passed**.
+- Pages/offline/fallback lane: **11/11 passed**.
+- Typecheck, lint, Prettier, and `git diff --check`: passed.
+- Canonical development gate: setup, format, lint, typecheck, unit
+  **1,187/1,187**, balance, build, and audit passed; root browser **800/803**.
+  The two command-deck failures were from the intermediate rail relocation and
+  are covered by the final 15/15 focused rerun. The remaining Hype/Fear failure
+  is order-sensitive and passed in isolation. No second canonical gate was run
+  after this scoped layout-only adjustment.
+
+## Important architectural decisions
+
+- `SurfacePager` supports an optional `headerActionMaxPage`; Inspect uses it to
+  preserve the diagnostic rail where it helps first-read decisions without
+  shrinking dense legacy surfaces. No navigation or simulation state changes.
+- The gauge disclosure moved only in DOM order; exact accounting values and
+  Details semantics remain unchanged.
+- No-goal Research uses equality of the derived blocker/action strings as the
+  narrow deduplication condition; distinct blockers still render normally.
+
+## Known limitations and risks
+
+- Independent Verifier owns acceptance and publication; this handoff does not
+  issue PASS.
+- WebKit, native VoiceOver/TalkBack, physical-device performance, and parked
+  M7B commercial evidence remain unavailable/outside the development profile.
+- The existing Vite chunk-size advisory remains informational.
+
+## Checks not run, with reasons
+
+- No second `./scripts/verify --profile=development` after the final compact
+  rail selector/height adjustment: protocol limits the implementer to one
+  canonical gate; focused 15/15, Stats/Research 2/2, Research 3/3, and Pages
+  11/11 cover the final delta.
+- WebKit/native/performance lanes remain parked or unavailable under D-044.
+
 # Candidate handoff — Round 282 Stats and Research visual simplification
 
 Implementation base: `f01a5637cb21407ed6f138c30326691766cc6a10`.

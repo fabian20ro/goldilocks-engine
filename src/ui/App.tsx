@@ -12869,6 +12869,7 @@ function InspectView({
     <SurfacePager
       label="Inspect"
       headerAction={<InspectPriority state={state} />}
+      headerActionMaxPage={3}
       pageAriaLabels={{
         // Keep the established assistive/automation name while the page's
         // visible label comes from BuildOptimizationPanel's explicit title.
@@ -12905,12 +12906,6 @@ function InspectView({
             <h2 id="metrics-title">Baseline comparison</h2>
           </div>
         </div>
-        <DecisionSummary decision={presentInspectDecision(state)} />
-        <Comparison
-          metrics={state.metrics}
-          baseline={state.baselineMetrics}
-          label={state.baselineLabel}
-        />
         <details className="inspect-instrument-details">
           <summary>Open instrument gauges</summary>
           <div className="instrument-grid" aria-label="Live instrument gauges">
@@ -12948,6 +12943,12 @@ function InspectView({
             />
           </div>
         </details>
+        <DecisionSummary decision={presentInspectDecision(state)} />
+        <Comparison
+          metrics={state.metrics}
+          baseline={state.baselineMetrics}
+          label={state.baselineLabel}
+        />
       </section>
 
       <section className="panel" aria-labelledby="preset-title">

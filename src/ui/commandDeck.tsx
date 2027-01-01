@@ -102,12 +102,14 @@ export function SurfacePager({
   initialPage = 0,
   pageAriaLabels,
   headerAction,
+  headerActionMaxPage,
   children,
 }: {
   label: string;
   initialPage?: number;
   pageAriaLabels?: Partial<Record<number, string>>;
   headerAction?: ReactNode;
+  headerActionMaxPage?: number;
   children: ReactNode;
 }) {
   const pages = flattenSurfacePages(children);
@@ -125,7 +127,11 @@ export function SurfacePager({
         <span className="surface-pager-count">
           {boundedPage + 1} / {pages.length}
         </span>
-        {headerAction}
+        {headerAction &&
+        (headerActionMaxPage === undefined ||
+          boundedPage <= headerActionMaxPage)
+          ? headerAction
+          : null}
       </div>
       <div
         className="surface-pager-tabs"
