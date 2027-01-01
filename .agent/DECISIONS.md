@@ -5257,3 +5257,26 @@ false`, and hit-tests the 44px Info target; screenshots live under
   reduced-motion, settlement reward, narrow large-text bounds, and Expansion/
   Research/Laboratory stage captures. The canonical development gate remains
   the release evidence; independent verification is still required.
+
+## D-219 — Round 286 pre-freeze registers motion to the source artwork
+
+- **Decision:** Replace the first-pass percentage overlays with one SVG
+  registration layer using the exact 2172×724 scene viewBox and
+  `xMidYMid slice`, matching the existing artwork `<img>` fit. Monitor lines,
+  status lights, the operator blink, and articulated hand strokes therefore
+  stay attached to the illustrated pixels across the hero and the expanded
+  viewer. Detached fan/lamp/typing dots are removed.
+- **Hardware boundary:** Fan rotation is owned by the existing
+  `HardwareEvolutionIllustration` SVG's fan hubs. It remains state-bound to
+  active processing and is frozen by both the OS reduced-motion preference and
+  the in-app Motion off setting. No duplicate scene fan is introduced.
+- **Viewer boundary:** The existing hero artwork affordance opens a larger
+  animated scene. The viewer reuses the same registered overlay and live state,
+  keeps focus/close semantics, clips the art without a scroll owner, and gives
+  narrow portraits a taller immersive frame while preserving the full desktop
+  scene.
+- **Accessibility/evidence boundary:** All new SVG motion remains decorative
+  and `aria-hidden`; the existing hero label/status and viewer dialog remain
+  the accessible surfaces. Evidence includes normal processing, reduced
+  motion, 320/393, desktop, stage captures, no-overflow viewer checks, and a
+  short Playwright-recorded WebM preview.

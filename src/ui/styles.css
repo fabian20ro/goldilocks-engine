@@ -23218,6 +23218,286 @@ html[data-text-scale="large"] .build-content > .workstation-stage {
   opacity: 1;
 }
 
+/* -------------------------------------------------------------------------
+   Round 286 pre-freeze: artwork-registered motion
+   The previous percentage cues were detached from the source illustration on
+   wide-crop stages. This SVG shares the artwork viewBox and slice fit, so
+   monitor data and the operator's blink/hands stay attached to the pixels.
+   Fans remain inside the existing HardwareEvolutionIllustration SVG hubs.
+   ------------------------------------------------------------------------- */
+.workshop-life-registration {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.workstation-stage .workshop-life-registration {
+  transform-origin: 50% 50%;
+  animation: world-stage-arrive 620ms ease both;
+}
+
+.workshop-life-registration .workshop-life-monitor {
+  position: static;
+  top: auto;
+  left: auto;
+  display: block;
+  width: auto;
+  height: auto;
+  gap: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  opacity: 1;
+  transform: none;
+}
+
+.workshop-life-monitor-surface {
+  fill: rgb(139 201 217 / 8%);
+  stroke: rgb(139 201 217 / 72%);
+  stroke-width: 2.4;
+}
+
+.workshop-life-monitor-line {
+  fill: none;
+  stroke: rgb(182 220 228 / 78%);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3;
+  opacity: 0.62;
+}
+
+.workshop-life-monitor-line-primary {
+  stroke: #f6d58b;
+  stroke-width: 4;
+  opacity: 0.76;
+}
+
+.workshop-life-monitor-line-short {
+  stroke: rgb(246 213 139 / 82%);
+  stroke-width: 2;
+}
+
+.workshop-life-monitor-status {
+  fill: #f6d58b;
+  filter: drop-shadow(0 0 4px rgb(246 213 139 / 86%));
+  opacity: 0.72;
+}
+
+.workshop-life-operator {
+  pointer-events: none;
+}
+
+.workshop-life-blink {
+  fill: none;
+  stroke: #f6d58b;
+  stroke-linecap: round;
+  stroke-width: 4;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: workshop-life-blink 4.8s steps(1, end) infinite;
+}
+
+.workshop-life-hands {
+  opacity: 0.22;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.workshop-life-hand-stroke {
+  fill: none;
+  stroke: #f6d58b;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3.2;
+}
+
+.workshop-life-processing .workshop-life-monitor-main,
+.workshop-life-processing .workshop-life-monitor-side {
+  animation: workshop-life-monitor-pulse 1.15s steps(3, end) infinite;
+}
+
+.workshop-life-processing .workshop-life-monitor-line {
+  animation: workshop-life-monitor-line 1.15s steps(3, end) infinite;
+}
+
+.workshop-life-processing .workshop-life-hands {
+  opacity: 0.9;
+  animation: workshop-life-hands-type 0.72s steps(2, end) infinite;
+}
+
+.workshop-life-processing .workshop-life-monitor-status {
+  animation: workshop-life-status-pulse 0.82s ease-in-out infinite;
+}
+
+.workshop-life-reward .workshop-life-monitor-main {
+  animation: workshop-life-reward-glow 0.9s ease-out both;
+}
+
+.workshop-life-registration .workshop-life-reward-spark {
+  position: static;
+  top: auto;
+  left: auto;
+  width: auto;
+  height: auto;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  fill: #f6d58b;
+  stroke: #f6d58b;
+  stroke-width: 2;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.workshop-life-reward .workshop-life-reward-spark {
+  animation: workshop-life-reward-spark 0.85s ease-out both;
+}
+
+.workshop-life-immersive .workshop-life-monitor-line {
+  stroke-width: 4;
+}
+
+.workshop-life-immersive .workshop-life-hand-stroke {
+  stroke-width: 4;
+}
+
+@keyframes workshop-life-monitor-pulse {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes workshop-life-monitor-line {
+  0%,
+  100% {
+    opacity: 0.46;
+  }
+  50% {
+    opacity: 0.98;
+  }
+}
+
+@keyframes workshop-life-hands-type {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes workshop-life-status-pulse {
+  0%,
+  100% {
+    opacity: 0.48;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes workshop-life-blink {
+  0%,
+  92%,
+  100% {
+    opacity: 0;
+    transform: scaleY(0.1);
+  }
+  94%,
+  96% {
+    opacity: 0.8;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes workshop-life-reward-spark {
+  0% {
+    opacity: 0;
+    transform: scale(0.35) rotate(45deg);
+  }
+  28% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.7) rotate(45deg) translateY(-14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workshop-life-registration * {
+    animation: none !important;
+  }
+
+  .workstation-stage .workshop-life-registration {
+    animation: none;
+  }
+
+  .workshop-life-reward .workshop-life-reward-spark {
+    opacity: 0.86;
+    transform: scale(0.8) rotate(45deg);
+  }
+}
+
+.app-shell.motion-reduced .workshop-life-registration * {
+  animation: none !important;
+}
+
+.app-shell.motion-reduced .workshop-life-reward .workshop-life-reward-spark {
+  opacity: 0.86;
+  transform: scale(0.8) rotate(45deg);
+}
+
+.workshop-art-viewer-scene {
+  position: relative;
+  width: 100%;
+  max-height: calc(100vh - 8rem);
+  aspect-ratio: 2172 / 724;
+  overflow: hidden;
+  border: 1px solid #40536d;
+  border-radius: 0.45rem;
+  background: #0c1422;
+}
+
+.workshop-art-viewer-scene > img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.workshop-art-viewer-scene .workshop-life-layer {
+  z-index: 1;
+}
+
+.workshop-art-viewer-figure > figcaption {
+  max-width: 72ch;
+}
+
+@media (max-width: 31rem) {
+  .workshop-art-viewer-scene {
+    height: min(24vh, 12rem);
+    min-height: 10rem;
+    aspect-ratio: auto;
+  }
+}
+
 .workstation-header .workshop-life-layer {
   display: none;
 }

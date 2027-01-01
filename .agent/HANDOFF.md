@@ -8,12 +8,16 @@ verification and publication remain pending.
 
 - Added a presentation-only `WorkshopLifeLayer` to the existing illustrated
   Build hero. Bedroom, Expansion, Research, and Laboratory art remain the room
-  identity; stage-specific anchors place small monitor, fan, typing, lamp, scan,
-  and reward cues inside that art.
+  identity; the source-artwork-registered SVG places monitor data, a blink,
+  articulated hand strokes, and reward cues inside that art.
 - Derived idle, queued, processing, paused, and reward state from the existing
   simulation state and transient progress transition. A real active job drives
-  monitor/fan/typing motion; a fresh settlement or upgrade response drives one
-  short reward response. Hydrated saves cannot replay it.
+  monitor/hand motion and the existing hardware SVG fan hubs; a fresh
+  settlement or upgrade response drives one short reward response. Hydrated
+  saves cannot replay it.
+- Removed detached fan/lamp/typing dots. The existing artwork affordance now
+  opens a larger animated viewer reusing the same registration layer, focus
+  semantics, and live state.
 - Kept the layer pointer-inert and free of duplicate HUD copy. No whole-image
   wobble, generic overlay panel, command, engine, Worker, economy, schema, or
   save behavior changed.
@@ -22,7 +26,8 @@ verification and publication remain pending.
   adds no document or nested gameplay scroll.
 - Added `tests/e2e/round-286-living-workshop.spec.ts` covering idle/processing,
   reduced motion, real settlement reward, all earned art stages, 320px/200%
-  text bounds, and a desktop capture.
+  text bounds, desktop/mobile immersive viewer captures, and a rendered WebM
+  animation preview.
 
 ## Plan requirements covered
 
@@ -60,22 +65,23 @@ E2E_PORT=4288 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
 ```
 
 Playwright uses the pinned package and ignored repository-local
-`.cache/ms-playwright`. `scripts/run-e2e` starts the deterministic loopback
-preview server. The visual atlas is under
+`.cache/ms-playwright`. `./scripts/run` and Playwright start deterministic
+loopback preview servers. The visual atlas is under
 `output/playwright/round-286-living-workshop-after/`. Baseline captures are
 retained at `output/playwright/round-286-living-workshop-before/`.
 
 ## Focused evidence
 
-- Focused Round 286 lane: **4/4 passed**. Captures include idle/processing/
+- Focused Round 286 lane: **6/6 passed**. Captures include idle/processing/
   reduced-motion Bedroom, Expansion/Research/Laboratory stage art, 320px/200%
-  text, desktop, and real settlement reward.
+  text, desktop/mobile immersive viewer, real settlement reward, and a WebM
+  preview under `output/playwright/round-286-living-workshop-after/preview/`.
 - `npm run typecheck`, `npm run lint`, `git diff --check`, and focused Prettier:
   passed. The canonical format check also passed after all executable changes.
 - Final `PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright ./scripts/verify
 --profile=development`: passed verification catalog, setup, format, lint,
   typecheck, 168-file/1,187-test unit suite, every balance suite, build,
-  production audit (0 vulnerabilities), root-browser-PWA **829/829**, and
+  production audit (0 vulnerabilities), root-browser-PWA **831/831**, and
   Pages/offline **11/11**. Development correctly records the parked M7B
   commercial gate as blocked under D-044; this is not a skipped candidate
   check.
@@ -85,9 +91,11 @@ retained at `output/playwright/round-286-living-workshop-before/`.
 - `WorkshopLifeLayer` is a pure decorative presenter. It derives the stage and
   life state from `SimulationState` plus the transient progress key and
   dispatches no commands.
-- The layer is separate from the existing hardware SVG and stage art. Stage
-  anchors are CSS custom properties, so room transformations remain visible
-  without duplicating markup or creating a new scroll owner.
+- The layer is a viewBox-registered SVG over the existing local stage art. Its
+  2172×724 `xMidYMid slice` fit matches the `<img>` precisely; fans remain in
+  the existing HardwareEvolutionIllustration SVG hubs.
+- The expanded viewer reuses the same presenter rather than duplicating scene
+  art or creating a new scroll owner.
 - The existing local artwork remains offline-safe. The reward key is transient
   and intentionally absent from hydrated-save state, preventing replay after
   reload.

@@ -390,15 +390,12 @@ function WorkstationHero({
   const running = activeTask !== null || parallelTask != null || queued > 0;
   const paused = state.jobs.paused;
   const processing = (activeTask !== null || parallelTask != null) && !paused;
-  const workshopLifeState = feedbackKey
-    ? "reward"
-    : paused
-      ? "paused"
-      : processing
-        ? "processing"
-        : queued > 0
-          ? "queued"
-          : "idle";
+  const workshopLifeState = workshopLifeStateFor(
+    state,
+    feedbackKey,
+    processing,
+    queued,
+  );
   const stressed = state.metrics.dominantBottleneck !== "None";
   const phase = activeTask
     ? paused
@@ -646,6 +643,85 @@ function WorkstationHero({
 type WorkshopLifeStage = WorkshopStageId;
 type WorkshopLifeState = "idle" | "queued" | "processing" | "paused" | "reward";
 
+type WorkshopLifeArt = {
+  monitors: readonly {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  }[];
+  blinkPath: string;
+  handPaths: readonly string[];
+};
+
+// Every coordinate is in the source artwork's 2172×724 viewBox. The SVG
+// registration layer uses the same xMidYMid slice fit as the artwork <img>,
+// so the cues remain attached at every hero/viewer size.
+const WORKSHOP_LIFE_ART: Record<WorkshopLifeStage, WorkshopLifeArt> = {
+  bedroom: {
+    monitors: [{ x: 752, y: 177, width: 340, height: 205 }],
+    blinkPath: "M 519 157 Q 531 151 543 157",
+    handPaths: [
+      "M 743 521 Q 773 510 804 525",
+      "M 761 531 Q 789 521 815 532",
+      "M 723 511 Q 750 521 778 532",
+    ],
+  },
+  expansion: {
+    monitors: [
+      { x: 472, y: 220, width: 190, height: 163 },
+      { x: 680, y: 211, width: 202, height: 171 },
+    ],
+    blinkPath: "M 350 192 Q 362 186 374 192",
+    handPaths: [
+      "M 545 526 Q 574 514 604 527",
+      "M 563 535 Q 590 524 616 535",
+      "M 523 517 Q 550 525 578 536",
+    ],
+  },
+  research: {
+    monitors: [
+      { x: 418, y: 252, width: 188, height: 157 },
+      { x: 624, y: 250, width: 185, height: 158 },
+      { x: 820, y: 250, width: 188, height: 158 },
+    ],
+    blinkPath: "M 302 260 Q 314 254 326 260",
+    handPaths: [
+      "M 406 480 Q 436 468 466 481",
+      "M 425 490 Q 452 479 478 491",
+      "M 389 470 Q 416 480 443 491",
+    ],
+  },
+  laboratory: {
+    monitors: [
+      { x: 674, y: 376, width: 153, height: 126 },
+      { x: 842, y: 369, width: 205, height: 141 },
+      { x: 1063, y: 367, width: 174, height: 140 },
+    ],
+    blinkPath: "M 329 300 Q 341 294 353 300",
+    handPaths: [
+      "M 470 576 Q 500 560 531 576",
+      "M 490 586 Q 518 572 544 587",
+      "M 452 565 Q 479 575 505 587",
+    ],
+  },
+};
+
+function workshopLifeStateFor(
+  state: SimulationState,
+  feedbackKey: string | null,
+  processing = (state.jobs.activeTask !== null ||
+    state.jobs.parallelTask !== null) &&
+    !state.jobs.paused,
+  queued = state.jobs.queued,
+): WorkshopLifeState {
+  if (feedbackKey) return "reward";
+  if (state.jobs.paused) return "paused";
+  if (processing) return "processing";
+  if (queued > 0) return "queued";
+  return "idle";
+}
+
 /**
  * Small, state-bound motion cues layered over the local anime scene.  The
  * artwork stays still while monitors, fan lights, and the operator's hands
@@ -654,37 +730,84 @@ type WorkshopLifeState = "idle" | "queued" | "processing" | "paused" | "reward";
 function WorkshopLifeLayer({
   stage,
   lifeState,
+  immersive = false,
 }: {
   stage: WorkshopLifeStage;
   lifeState: WorkshopLifeState;
+  immersive?: boolean;
 }) {
+  const art = WORKSHOP_LIFE_ART[stage];
+  const rewardMonitor = art.monitors[0];
   return (
     <span
-      className={`workshop-life-layer workshop-life-stage-${stage} workshop-life-${lifeState}`}
+      className={`workshop-life-layer workshop-life-stage-${stage} workshop-life-${lifeState}${immersive ? " workshop-life-immersive" : ""}`}
       data-testid="workshop-life"
       data-workshop-life-state={lifeState}
       aria-hidden="true"
     >
-      <span className="workshop-life-monitor workshop-life-monitor-main">
-        <i />
-        <i />
-        <i />
-      </span>
-      <span className="workshop-life-monitor workshop-life-monitor-side">
-        <i />
-        <i />
-      </span>
-      <span className="workshop-life-fan workshop-life-fan-main">
-        <i />
-      </span>
-      <span className="workshop-life-typing">
-        <i />
-        <i />
-        <i />
-      </span>
-      <span className="workshop-life-lamp" />
-      <span className="workshop-life-scan" />
-      <span className="workshop-life-reward-spark" />
+      <svg
+        className="workshop-life-registration"
+        viewBox="0 0 2172 724"
+        preserveAspectRatio="xMidYMid slice"
+        aria-hidden="true"
+      >
+        {art.monitors.map((monitor, index) => {
+          const inset = Math.max(10, Math.round(monitor.width * 0.08));
+          const innerX = monitor.x + inset;
+          const innerY =
+            monitor.y + Math.max(12, Math.round(monitor.height * 0.1));
+          const innerWidth = monitor.width - inset * 2;
+          const innerHeight =
+            monitor.height - Math.max(20, Math.round(monitor.height * 0.2));
+          return (
+            <g
+              className={`workshop-life-monitor ${index === 0 ? "workshop-life-monitor-main" : "workshop-life-monitor-side"}`}
+              key={`${monitor.x}-${monitor.y}`}
+            >
+              <rect
+                className="workshop-life-monitor-surface"
+                x={monitor.x}
+                y={monitor.y}
+                width={monitor.width}
+                height={monitor.height}
+                rx="8"
+              />
+              <path
+                className="workshop-life-monitor-line workshop-life-monitor-line-primary"
+                d={`M ${innerX} ${innerY + innerHeight * 0.72} L ${innerX + innerWidth * 0.28} ${innerY + innerHeight * 0.5} L ${innerX + innerWidth * 0.46} ${innerY + innerHeight * 0.61} L ${innerX + innerWidth * 0.74} ${innerY + innerHeight * 0.24} L ${innerX + innerWidth} ${innerY + innerHeight * 0.34}`}
+              />
+              <path
+                className="workshop-life-monitor-line"
+                d={`M ${innerX} ${innerY + innerHeight * 0.86} H ${innerX + innerWidth * 0.62}`}
+              />
+              <path
+                className="workshop-life-monitor-line workshop-life-monitor-line-short"
+                d={`M ${innerX} ${innerY + innerHeight * 0.12} H ${innerX + innerWidth * 0.42}`}
+              />
+              <circle
+                className="workshop-life-monitor-status"
+                cx={innerX + innerWidth * 0.88}
+                cy={innerY + innerHeight * 0.12}
+                r="4"
+              />
+            </g>
+          );
+        })}
+        <g className="workshop-life-operator" aria-hidden="true">
+          <path className="workshop-life-blink" d={art.blinkPath} />
+          <g className="workshop-life-hands">
+            {art.handPaths.map((path) => (
+              <path className="workshop-life-hand-stroke" d={path} key={path} />
+            ))}
+          </g>
+        </g>
+        {rewardMonitor ? (
+          <path
+            className="workshop-life-reward-spark"
+            d={`M ${rewardMonitor.x + rewardMonitor.width * 0.86} ${rewardMonitor.y + rewardMonitor.height * 0.18} l 8 8 l -8 8 l -8 -8 Z`}
+          />
+        ) : null}
+      </svg>
     </span>
   );
 }
@@ -1013,11 +1136,14 @@ function workshopStageArtwork(stageId: WorkshopStageId): string {
 function WorkshopArtViewer({
   state,
   onClose,
+  feedbackKey = null,
 }: {
   state: SimulationState;
   onClose: () => void;
+  feedbackKey?: string | null;
 }) {
   const stage = selectWorkshopStage(state);
+  const lifeState = workshopLifeStateFor(state, feedbackKey);
   const closeRef = useRef<HTMLButtonElement>(null);
   const viewerRef = useRef<HTMLDivElement>(null);
   useDialogFocusScope({
@@ -1056,13 +1182,23 @@ function WorkshopArtViewer({
           </button>
         </div>
         <figure className="workshop-art-viewer-figure">
-          <img
-            src={workshopStageArtwork(stage.id)}
-            alt={`Goldilocks Engine ${stage.label} scene`}
-            width="2172"
-            height="724"
-            decoding="async"
-          />
+          <div
+            className="workshop-art-viewer-scene"
+            data-testid="workshop-art-viewer-scene"
+          >
+            <img
+              src={workshopStageArtwork(stage.id)}
+              alt={`Goldilocks Engine ${stage.label} scene`}
+              width="2172"
+              height="724"
+              decoding="async"
+            />
+            <WorkshopLifeLayer
+              stage={stage.id}
+              lifeState={lifeState}
+              immersive
+            />
+          </div>
           <figcaption id="workshop-art-viewer-caption">
             {stage.id === "bedroom"
               ? "The original desk and computer begin the run."
@@ -14781,7 +14917,17 @@ export function App() {
       </div>
 
       {workshopArtViewerOpen ? (
-        <WorkshopArtViewer state={state} onClose={closeWorkshopArtViewer} />
+        <WorkshopArtViewer
+          state={state}
+          onClose={closeWorkshopArtViewer}
+          feedbackKey={
+            progressTransition?.kind === "settlement" ||
+            (progressTransition?.kind === "upgrade" &&
+              progressTransition.phase === "purchase")
+              ? progressTransition.key
+              : null
+          }
+        />
       ) : null}
 
       <span id="primary-nav-overflow-hint" className="visually-hidden">
