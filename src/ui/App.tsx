@@ -5,7 +5,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type RefObject,
@@ -627,6 +626,273 @@ function WorkstationHero({
   );
 }
 
+type WorkshopHardwareTier = "bedroom" | "gpu" | "workstation";
+
+type HardwareModuleVisual = {
+  id: string;
+  role: string;
+};
+
+function workshopHardwareTier(state: SimulationState): WorkshopHardwareTier {
+  const compute = getHardware(state.hardwareId).compute;
+  return compute >= 40 ? "workstation" : compute >= 20 ? "gpu" : "bedroom";
+}
+
+function HardwareFan({
+  cx,
+  cy,
+  radius,
+}: {
+  cx: number;
+  cy: number;
+  radius: number;
+}) {
+  return (
+    <g className="hardware-fan" aria-hidden="true">
+      <circle className="hardware-fan-ring" cx={cx} cy={cy} r={radius} />
+      <g className="hardware-fan-blades">
+        {[0, 90, 180, 270].map((rotation) => (
+          <path
+            className="hardware-fan-blade"
+            d={`M ${cx} ${cy - radius + 3} Q ${cx + 5} ${cy - radius / 2} ${cx + 2} ${cy - 2} L ${cx - 2} ${cy - 2} Z`}
+            key={rotation}
+            transform={`rotate(${rotation} ${cx} ${cy})`}
+          />
+        ))}
+      </g>
+      <circle className="hardware-fan-hub" cx={cx} cy={cy} r={2.8} />
+    </g>
+  );
+}
+
+function HardwareModuleLights({
+  modules: installedModules,
+  processing,
+  tier,
+}: {
+  modules: readonly HardwareModuleVisual[];
+  processing: boolean;
+  tier: WorkshopHardwareTier;
+}) {
+  const positions =
+    tier === "bedroom"
+      ? [
+          [52, 89],
+          [65, 90],
+          [78, 91],
+          [91, 92],
+          [104, 93],
+        ]
+      : tier === "gpu"
+        ? [
+            [38, 91],
+            [66, 91],
+            [94, 91],
+            [122, 91],
+            [150, 91],
+          ]
+        : [
+            [48, 101],
+            [68, 101],
+            [88, 101],
+            [108, 101],
+            [128, 101],
+            [148, 101],
+          ];
+  return (
+    <g className="hardware-module-lights" aria-hidden="true">
+      {installedModules.slice(0, positions.length).map((module, index) => {
+        const [x, y] = positions[index] ?? positions.at(-1)!;
+        return (
+          <g
+            className={`workstation-equipment-node role-${module.role} ${processing ? "is-processing" : ""}`}
+            data-module-id={module.id}
+            data-equipment-index={index}
+            key={module.id}
+          >
+            <rect
+              className="hardware-module-light"
+              x={x}
+              y={y}
+              width={tier === "workstation" ? 14 : 10}
+              height="2.8"
+              rx="1.2"
+            />
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+function HardwareEvolutionIllustration({
+  state,
+  processing,
+  context,
+  purchaseFeedbackKey = null,
+}: {
+  state: SimulationState;
+  processing: boolean;
+  context: "scene" | "bench";
+  purchaseFeedbackKey?: string | null;
+}) {
+  const rig = getHardware(state.hardwareId);
+  const tier = workshopHardwareTier(state);
+  const installedModules = state.slots.flatMap((slot) => {
+    if (!slot.moduleId) return [];
+    const module = getModule(slot.moduleId);
+    return [{ id: module.id, role: module.role }];
+  });
+  const rigLabel =
+    tier === "workstation"
+      ? "WORKSTATION"
+      : tier === "gpu"
+        ? "GPU BENCH"
+        : "BEDROOM CPU";
+  const hardwareShape =
+    tier === "workstation"
+      ? "multi-rack tower"
+      : tier === "gpu"
+        ? "dual GPU enclosure"
+        : "mini PC";
+  const label = `${rig.name} ${hardwareShape}. ${installedModules.length} installed modules.`;
+  const feedbackClass = purchaseFeedbackKey ? "is-purchase-feedback" : "";
+  return (
+    <div
+      className={`hardware-evolution hardware-evolution-${context} equipment-${tier} ${processing ? "is-processing" : "is-still"} ${feedbackClass}`}
+      aria-label={label}
+      data-testid={
+        context === "scene"
+          ? "workstation-equipment"
+          : "upgrade-hardware-bench-art"
+      }
+      data-workstation-rig={rig.id}
+      data-workstation-module-count={installedModules.length}
+      data-workstation-equipment-state={processing ? "processing" : "still"}
+      data-hardware-tier={tier}
+      data-purchase-feedback-key={purchaseFeedbackKey ?? "idle"}
+      role="img"
+    >
+      <svg
+        className="hardware-evolution-svg"
+        viewBox="0 0 220 124"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <ellipse
+          className="hardware-desk-shadow"
+          cx={tier === "workstation" ? 111 : 106}
+          cy="111"
+          rx={tier === "workstation" ? 84 : tier === "gpu" ? 78 : 48}
+          ry="6"
+        />
+        <path className="hardware-desk-line" d="M 26 111 Q 110 101 194 111" />
+        {tier === "bedroom" ? (
+          <g className="hardware-rig hardware-rig-mini">
+            <path
+              className="hardware-chassis hardware-chassis-back"
+              d="M 57 25 L 111 30 L 110 94 L 51 89 Z"
+            />
+            <path
+              className="hardware-chassis hardware-chassis-front"
+              d="M 46 31 L 101 36 L 100 101 L 44 95 Z"
+            />
+            <path
+              className="hardware-heatsink"
+              d="M 53 42 H 89 M 53 47 H 89 M 53 52 H 89"
+            />
+            <HardwareFan cx={73} cy={69} radius={15} />
+            <path className="hardware-vent" d="M 48 84 H 93 M 48 88 H 93" />
+            <circle className="hardware-led" cx="93" cy="42" r="2.4" />
+          </g>
+        ) : tier === "gpu" ? (
+          <g className="hardware-rig hardware-rig-gpu">
+            <path
+              className="hardware-chassis hardware-chassis-back"
+              d="M 28 34 L 172 28 L 178 94 L 25 100 Z"
+            />
+            <path
+              className="hardware-chassis hardware-chassis-front"
+              d="M 31 39 L 170 34 L 171 99 L 29 104 Z"
+            />
+            <rect
+              className="hardware-gpu-card"
+              x="39"
+              y="46"
+              width="58"
+              height="39"
+              rx="3"
+            />
+            <rect
+              className="hardware-gpu-card"
+              x="103"
+              y="44"
+              width="58"
+              height="39"
+              rx="3"
+            />
+            <HardwareFan cx={68} cy={65} radius={13} />
+            <HardwareFan cx={132} cy={63} radius={13} />
+            <path
+              className="hardware-heatsink"
+              d="M 45 51 H 92 M 109 49 H 156"
+            />
+            <path className="hardware-vent" d="M 42 89 H 158 M 43 94 H 158" />
+            <circle className="hardware-led" cx="163" cy="41" r="2.3" />
+          </g>
+        ) : (
+          <g className="hardware-rig hardware-rig-workstation">
+            <path
+              className="hardware-chassis hardware-chassis-back"
+              d="M 38 16 L 111 11 L 116 108 L 35 113 Z"
+            />
+            <path
+              className="hardware-chassis hardware-chassis-front"
+              d="M 48 20 L 106 17 L 109 108 L 46 111 Z"
+            />
+            <path
+              className="hardware-rack-side"
+              d="M 122 25 L 172 21 L 176 104 L 120 108 Z"
+            />
+            {[0, 1, 2, 3].map((index) => (
+              <rect
+                className="hardware-rack-bay"
+                height="14"
+                key={index}
+                width="48"
+                x="54"
+                y={27 + index * 19}
+                rx="2"
+              />
+            ))}
+            <HardwareFan cx={79} cy={35} radius={7} />
+            <HardwareFan cx={79} cy={54} radius={7} />
+            <HardwareFan cx={79} cy={73} radius={7} />
+            <HardwareFan cx={79} cy={92} radius={7} />
+            <path
+              className="hardware-rack-rail"
+              d="M 128 35 H 166 M 128 55 H 166 M 128 75 H 166 M 128 95 H 166"
+            />
+            <circle className="hardware-led" cx="164" cy="31" r="2.3" />
+          </g>
+        )}
+        <HardwareModuleLights
+          modules={installedModules}
+          processing={processing}
+          tier={tier}
+        />
+        <path
+          className="hardware-cable-line"
+          d="M 38 111 Q 35 119 23 119 Q 14 119 15 112"
+        />
+      </svg>
+      <span className="visually-hidden workstation-equipment-head">
+        <b>{rigLabel}</b>
+      </span>
+    </div>
+  );
+}
+
 /** Durable visual signature of the exact rig and installed modules. */
 function WorkshopEquipmentSignature({
   state,
@@ -635,68 +901,35 @@ function WorkshopEquipmentSignature({
   state: SimulationState;
   processing: boolean;
 }) {
-  const rig = getHardware(state.hardwareId);
-  const tier =
-    rig.compute >= 40 ? "workstation" : rig.compute >= 20 ? "gpu" : "bedroom";
-  const slots = state.slots
-    .map((slot) => ({
-      slot,
-      module: slot.moduleId ? getModule(slot.moduleId) : null,
-    }))
-    .filter((entry) => entry.module !== null);
-  const visible = slots.slice(0, 4);
-  const hiddenCount = Math.max(0, slots.length - visible.length);
-  const rigLabel =
-    tier === "workstation"
-      ? "WORKSTATION"
-      : tier === "gpu"
-        ? "GPU BENCH"
-        : "BEDROOM CPU";
+  return (
+    <HardwareEvolutionIllustration
+      state={state}
+      processing={processing}
+      context="scene"
+    />
+  );
+}
+
+function UpgradeHardwareBench({
+  state,
+  purchaseFeedbackKey,
+}: {
+  state: SimulationState;
+  purchaseFeedbackKey: string | null;
+}) {
   return (
     <div
-      className={`workstation-equipment equipment-${tier} ${processing ? "is-processing" : "is-still"}`}
-      aria-label={`Installed equipment: ${rig.name}. ${slots.length} modules online.`}
-      data-testid="workstation-equipment"
-      data-workstation-rig={rig.id}
-      data-workstation-module-count={slots.length}
-      data-workstation-equipment-state={processing ? "processing" : "still"}
+      className="upgrade-hardware-bench"
+      data-testid="upgrade-hardware-bench"
+      data-upgrade-purchase-key={purchaseFeedbackKey ?? "idle"}
+      key={purchaseFeedbackKey ?? "idle"}
     >
-      <div className="workstation-equipment-head">
-        <DecorativeGlyph>{glyphs.equipment.rig}</DecorativeGlyph>
-        <span>
-          <b>{rigLabel}</b>
-          <small>
-            {formatNumber(rig.compute, 0)} CU · {formatNumber(rig.memory, 0)} GB
-          </small>
-        </span>
-      </div>
-      <div className="workstation-equipment-nodes" aria-hidden="true">
-        {visible.map(({ slot, module }, index) => {
-          if (!module) return null;
-          return (
-            <span
-              className={`workstation-equipment-node role-${module.role} ${processing ? "is-processing" : ""}`}
-              key={slot.slotId}
-              data-module-id={module.id}
-              data-equipment-index={index}
-              style={{ "--equipment-index": index } as CSSProperties}
-              title={`${module.name} · ${getSlot(slot.slotId).name}`}
-            >
-              <DecorativeGlyph>
-                {pipelineGlyph(module.role, getSlot(slot.slotId).type)}
-              </DecorativeGlyph>
-              <b>{module.shortName}</b>
-            </span>
-          );
-        })}
-        {hiddenCount > 0 ? (
-          <span className="workstation-equipment-more">+{hiddenCount}</span>
-        ) : null}
-        {visible.length === 0 ? (
-          <span className="workstation-equipment-empty">No modules</span>
-        ) : null}
-      </div>
-      <span className="workstation-equipment-link" aria-hidden="true" />
+      <HardwareEvolutionIllustration
+        state={state}
+        processing={false}
+        context="bench"
+        purchaseFeedbackKey={purchaseFeedbackKey}
+      />
     </div>
   );
 }
@@ -5542,6 +5775,7 @@ function UpgradesView({
   timeSpeed,
   trackingPreference,
   onTrackingPreferenceChange,
+  purchaseFeedbackKey,
 }: {
   state: SimulationState;
   command: (command: SimulationCommand) => void;
@@ -5555,6 +5789,7 @@ function UpgradesView({
   timeSpeed: TimeSpeed;
   trackingPreference: ChallengeTrackingPreference;
   onTrackingPreferenceChange: (next: ChallengeTrackingPreference) => void;
+  purchaseFeedbackKey: string | null;
 }) {
   const effectiveChallengeTracking = trackingPreference;
   const onChallengeTrackingChange = onTrackingPreferenceChange;
@@ -5731,6 +5966,10 @@ function UpgradesView({
             <h2 id="rig-store-title">Rigs</h2>
           </div>
         </div>
+        <UpgradeHardwareBench
+          state={state}
+          purchaseFeedbackKey={purchaseFeedbackKey}
+        />
         <div className="upgrade-list">
           {[...hardware]
             .sort((a, b) => {
@@ -14402,6 +14641,12 @@ export function App() {
               timeSpeed={timeSpeed}
               trackingPreference={challengeTracking}
               onTrackingPreferenceChange={updateChallengeTracking}
+              purchaseFeedbackKey={
+                progressTransition?.kind === "upgrade" &&
+                progressTransition.phase === "purchase"
+                  ? progressTransition.key
+                  : null
+              }
               onChooseModule={(moduleId) => {
                 const equippedSlot = state.slots.find(
                   (slot) => slot.moduleId === moduleId,

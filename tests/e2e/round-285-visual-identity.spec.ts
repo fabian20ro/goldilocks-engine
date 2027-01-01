@@ -6,7 +6,7 @@ import {
   sealSaveRecord,
   tick,
 } from "../../src/simulation/engine";
-import { dismissQuickStart } from "./helpers";
+import { chooseSimulationSpeed, dismissQuickStart } from "./helpers";
 
 const SAVE_KEY = "goldilocks-simulation-save-v4";
 const CAPTURE_DIR = "output/playwright/round-285-identity-after";
@@ -63,6 +63,23 @@ test.describe("round 285 visual identity and game feel", () => {
       path: `${CAPTURE_DIR}/starter-equipment-1366.png`,
       animations: "disabled",
     });
+
+    const workstation = sealSaveRecord({
+      ...state,
+      ownedHardwareIds: [...state.ownedHardwareIds, "workstation-gpu"],
+      hardwareId: "workstation-gpu",
+    });
+    await seed(page, workstation);
+    await page.reload();
+    const workstationArt = page.getByTestId("workstation-equipment");
+    await expect(workstationArt).toHaveAttribute(
+      "data-hardware-tier",
+      "workstation",
+    );
+    await page.screenshot({
+      path: `${CAPTURE_DIR}/workstation-equipment-393.png`,
+      animations: "disabled",
+    });
   });
 
   test("changes the silhouette from real hardware and module state, then pulses only while processing", async ({
@@ -98,9 +115,12 @@ test.describe("round 285 visual identity and game feel", () => {
       "data-workstation-equipment-state",
       "processing",
     );
+    const installedCount = Number(
+      await equipment.getAttribute("data-workstation-module-count"),
+    );
     await expect(
       equipment.locator(".workstation-equipment-node.is-processing"),
-    ).toHaveCount(4);
+    ).toHaveCount(installedCount);
     await page.screenshot({
       path: `${CAPTURE_DIR}/active-gpu-equipment-393.png`,
       animations: "disabled",
@@ -135,12 +155,11 @@ test.describe("round 285 visual identity and game feel", () => {
     });
     const equipment = page.getByTestId("workstation-equipment");
     await expect(equipment).toBeVisible();
-    await expect(equipment.locator(".workstation-equipment-head b")).toHaveText(
-      "BEDROOM CPU",
+    await expect(equipment).toHaveAttribute("data-hardware-tier", "bedroom");
+    await expect(equipment).toHaveAttribute(
+      "aria-label",
+      /Bedroom CPU mini PC/i,
     );
-    await expect(
-      equipment.locator(".workstation-equipment-head b"),
-    ).toBeVisible();
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -148,6 +167,94 @@ test.describe("round 285 visual identity and game feel", () => {
     ).toBe(true);
     await page.screenshot({
       path: `${CAPTURE_DIR}/starter-equipment-large-320.png`,
+      animations: "disabled",
+    });
+  });
+
+  test("shows the same illustrated rig in Upgrades and reacts to a real purchase", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 393, height: 742 });
+    const source = createEstablishedScenarioState(285_104);
+    await seed(
+      page,
+      sealSaveRecord({
+        ...source,
+        resources: { ...source.resources, money: 20 },
+      }),
+    );
+    await page.goto("/");
+    await dismissQuickStart(page);
+    await page
+      .getByRole("navigation", { name: "Primary" })
+      .getByRole("button", { name: "Upgrades", exact: true })
+      .click();
+    await page.getByRole("tab", { name: "Upgrades section 4" }).click();
+
+    const bench = page.getByTestId("upgrade-hardware-bench");
+    const benchArt = page.getByTestId("upgrade-hardware-bench-art");
+    await expect(bench).toBeVisible();
+    await expect(benchArt).toHaveAttribute("data-hardware-tier", "bedroom");
+    await expect(benchArt).toHaveAttribute(
+      "data-purchase-feedback-key",
+      "idle",
+    );
+    await page.screenshot({
+      path: `${CAPTURE_DIR}/upgrades-bench-starter-393.png`,
+      animations: "disabled",
+    });
+
+    await page.getByRole("button", { name: /Buy Used 12 GB GPU for/ }).click();
+    await expect(page.getByTestId("progress-toast")).toHaveAttribute(
+      "data-progress-kind",
+      "upgrade",
+    );
+    await expect(page.getByTestId("progress-toast")).toContainText("OWNED");
+    await expect(bench).not.toHaveAttribute(
+      "data-upgrade-purchase-key",
+      "idle",
+    );
+    await expect(benchArt).not.toHaveAttribute(
+      "data-purchase-feedback-key",
+      "idle",
+    );
+    await page.screenshot({
+      path: `${CAPTURE_DIR}/upgrades-bench-purchase-393.png`,
+      animations: "disabled",
+    });
+  });
+
+  test("keeps the room art legible beside a real settlement reward", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 393, height: 742 });
+    await seed(
+      page,
+      sealSaveRecord({ ...createEstablishedScenarioState(285_105) }),
+    );
+    await page.goto("/");
+    await dismissQuickStart(page);
+    await page
+      .getByRole("navigation", { name: "Primary" })
+      .getByRole("button", { name: "Jobs", exact: true })
+      .click();
+    await page.locator("button.queue-one").click();
+    await chooseSimulationSpeed(page, "64×");
+    await expect(page.getByTestId("progress-toast")).toHaveAttribute(
+      "data-progress-kind",
+      "settlement",
+      { timeout: 15_000 },
+    );
+    await page
+      .getByRole("navigation", { name: "Primary" })
+      .getByRole("button", { name: "Build", exact: true })
+      .click();
+    await expect(page.getByTestId("workstation-equipment")).toBeVisible();
+    await expect(page.getByTestId("progress-toast")).toContainText(
+      /Delivery paid|Delivery failed/,
+    );
+    await page.screenshot({
+      path: `${CAPTURE_DIR}/post-reward-build-393.png`,
       animations: "disabled",
     });
   });

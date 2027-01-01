@@ -5204,3 +5204,29 @@ false`, and hit-tests the 44px Info target; screenshots live under
 - **Scope boundary:** No engine, Worker, economy, ledger, quote, navigation,
   schema, PWA, or save behavior changes are authorized by this pass. Existing
   Build/Jobs/Upgrades regression lanes remain required.
+
+## D-217 — Round 285 follow-up uses an illustrated hardware evolution
+
+- **Decision:** Replace the first-pass text/pill equipment overlay with one
+  original inline SVG physical object. Bedroom CPU is a cel-shaded mini PC with
+  a visible fan and heatsink, Used GPU is a wider dual-GPU enclosure, and the
+  Workstation rig is a multi-rack tower. The object is positioned on the
+  existing desk art at meaningful scale and does not add visible labels.
+- **State boundary:** The silhouette derives only from the real equipped
+  hardware ID. Illuminated front rails derive from installed module slots and
+  role colors; fan/light motion is presentation-only and runs only while the
+  current state reports active processing. Exact rig/module semantics remain in
+  the accessible label and existing Build/Details surfaces.
+- **Upgrades boundary:** The same illustration appears in the existing Rigs
+  page bench. Its short flare is keyed to the transient `purchase` progress
+  transition, so a failed/disabled attempt or hydrated notice cannot replay it.
+  The bench continues to show the equipped rig until the existing Equip action,
+  preserving ownership-versus-equipment truth.
+- **Responsive boundary:** The desk object is bounded inside the existing hero
+  art at 320/393px, 200% text, and desktop. The Upgrades bench has a fixed
+  portrait budget and no text box or new scroll owner. Existing art-status HUD,
+  stage controls, 44px actions, reload/offline behavior, and reduced-motion
+  contracts remain unchanged.
+- **Evidence boundary:** Round 285 E2E captures starter/GPU/workstation scene
+  states, 320px large text, active reduced-motion processing, Upgrades before
+  and after a real purchase, and a real settlement reward beside Build art.

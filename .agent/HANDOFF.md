@@ -1,18 +1,21 @@
-# Current candidate handoff — Round 285 Visual Identity and Game Feel
+# Current candidate handoff — Round 285 illustrated hardware follow-up
 
-Implementation base `8329569f030983f291c43356a9e77db0bedefe69`.
+Implementation base `a02a8a5cbbe321fbd35f255978f35b2834599166`.
 Candidate SHA is assigned by the final semantic commit. Independent
 verification and publication remain pending.
 
 ## Implemented behavior summary
 
-- Added a durable visual equipment signature to the earned workshop scene.
-  It reads the exact hardware and installed module slots from the simulation,
-  shows a distinct Bedroom CPU, GPU Bench, or Workstation chassis treatment,
-  and exposes module role silhouettes and short names without adding controls.
-- The signature keeps the original locally bundled anime workshop scenes as the
-  visual identity anchor. Actual rig tier, module count, and module IDs are
-  available in stable test attributes and an accessible parent label.
+- Replaced the clipped text/pill overlay with an original inline cel-shaded
+  hardware illustration. The exact rig state now renders as a visible Mini PC,
+  dual-GPU enclosure, or multi-rack workstation tower on the illustrated desk.
+- Installed modules become illuminated role-colored rails and real processing
+  fans/lights animate only while the Worker reports active work. No duplicate
+  pipeline labels or visible module pills are added. Exact rig/module state
+  remains available through stable test attributes and one accessible label.
+- Added the same physical hardware illustration to the Upgrades Rigs bench.
+  A successful `BUY_HARDWARE` transition keys one short purchase flare there;
+  ownership is not mistaken for equipment until the existing Equip action.
 - Active processing gives installed nodes a restrained staggered pulse. A fresh
   settlement reward or upgrade transition gives the same equipment signature a
   short visual response through the existing progress-toast boundary.
@@ -21,16 +24,18 @@ verification and publication remain pending.
   remain unchanged.
 - Reduced motion disables every new equipment animation. No animation changes
   simulation time or replays from a hydrated save.
-- Added `tests/e2e/round-285-visual-identity.spec.ts` covering starter equipment,
-  real GPU/module state, active processing, reduced motion, narrow 320px large
-  text, and a 1366px capture.
+- Added `tests/e2e/round-285-visual-identity.spec.ts` covering starter/GPU/
+  workstation silhouettes, active processing, reduced motion, narrow 320px
+  large text, desktop, Upgrades bench, real purchase feedback, and post-reward
+  Build art.
 
 ## Plan requirements covered
 
 - Visual Identity & Game Feel presentation pass on the Build scene and existing
   upgrade/reward feedback loop.
 - Real equipment state remains visible through original art, navy/amber/cyan
-  styling, semantic SVGs, and concise labels. No emoji, purple accent, new
+  styling, inline SVG silhouettes, and concise hidden semantics. No emoji,
+  purple accent, new
   destination, command, engine, Worker, economy, schema, or save behavior.
 - Existing fixed-deck/no-gameplay-scroll, 44px controls, reload/offline save,
   accessibility, and PWA contracts remain regression boundaries.
@@ -55,6 +60,10 @@ E2E_PORT=4317 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test 
   tests/e2e/round-139-progress-feedback.spec.ts \
   tests/e2e/round-217-pipeline-impact.spec.ts \
   tests/e2e/round-285-visual-identity.spec.ts --workers=1 --reporter=line
+npm run test:e2e -- tests/e2e/round-285-visual-identity.spec.ts \
+  --workers=1 --reporter=line
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npm run test:e2e -- \
+  tests/e2e/hype-fear.spec.ts --workers=1 --reporter=line
 ./scripts/verify --profile=development
 ```
 
@@ -69,25 +78,33 @@ and `fresh-1366x768-normal-build.png`.
 ## Focused evidence
 
 - Round 139 progress/reward lane, Round 217 upgrade-impact lane, and Round 285
-  visual identity lane: **11/11 passed**.
-- Round 285 captures: starter 393px, active GPU 393px, reduced-motion active
-  393px, starter 320px large text, and starter 1366px desktop.
+  visual identity lane: **13/13 passed** in the combined regression run.
+- Round 285 standalone lane: **5/5 passed**. Captures include starter/GPU/
+  workstation 393px, reduced-motion active 393px, starter 320px large text,
+  starter 1366px desktop, Upgrades bench before/after purchase, and post-reward
+  Build art under `output/playwright/round-285-identity-after/`.
 - `npm run typecheck`: passed.
 - `npm run lint`, `git diff --check`, and the focused Prettier check: passed.
-- `./scripts/verify --profile=development`: passed. Full unit suite passed
-  (1,187 tests), balance passed, production audit passed, browser PWA passed
-  (819 tests), and Pages/offline passed (11 tests). The parked M7B commercial
-  gate remained blocked under D-044 as expected.
+- `npm run build`: passed. The existing Vite large-chunk advisory remains
+  informational.
+- The single final `./scripts/verify --profile=development` completed setup,
+  format, lint, typecheck, unit (168 files, 1,187 tests), all balance suites,
+  build, and production audit. Root browser reached **820/821 passed** before
+  the retained `hype-fear.spec.ts` locked-recognition check failed because
+  `Fast new runtime` was enabled; the same spec passed isolated at **3/3**.
+  The canonical command stopped at root-browser-pwa, so its Pages/offline lane
+  was not reached in this invocation.
 
 ## Important architectural decisions
 
-- `WorkshopEquipmentSignature` is a pure presenter. It derives from the
-  already-sealed `SimulationState` and dispatches no commands.
-- Only the transient `progressTransition` toast boundary drives reward/install
-  pulse styling. Hydrated `lastUpgradeNotice` data cannot replay the effect.
-- The existing artwork remains local and offline-safe. New CSS hardware shapes
-  are compact scene details, while full explanations stay in Info and existing
-  Details surfaces.
+- `HardwareEvolutionIllustration` is a pure presenter. It derives rig tier,
+  installed slot roles, and processing state from the already-sealed
+  `SimulationState` and dispatches no commands.
+- Upgrades receives only the transient purchase transition key. Hydrated
+  `lastUpgradeNotice` data cannot replay the purchase flare, and ownership
+  remains distinct from explicit equipment.
+- The existing artwork remains local and offline-safe. The new inline SVG is a
+  physical desk object, while exact comparisons stay in existing Rig Details.
 
 ## Known limitations and risks
 
@@ -99,6 +116,9 @@ and `fresh-1366x768-normal-build.png`.
 
 ## Checks not run, with reasons
 
+- No further canonical gate was run after the documented result; the role
+  permits one final gate. The isolated Hype/Fear rerun passed 3/3 and the
+  Round 285 visual lane passed 5/5.
 - WebKit/native/performance lanes remain parked or unavailable under D-044.
 
 # Retained handoff archive — Round 284 Lab/World visual simplification
