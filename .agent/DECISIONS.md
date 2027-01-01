@@ -5179,3 +5179,28 @@ false`, and hit-tests the 44px Info target; screenshots live under
   attributes and exact consequence/risk/next-action strings, but render them
   behind one native `Info · decision detail` disclosure. The checklist or
   signal board is the sole visible first-read explanation.
+
+## D-216 — Round 285 makes equipment and rewards visually persistent
+
+- **Decision:** Add a presentation-only equipment signature to the existing
+  workshop scene. It derives the hardware tier, module count, installed module
+  roles, and active-processing state directly from `SimulationState`. Keep the
+  original local anime scenes as the room identity and use the existing navy,
+  amber, and cyan SVG vocabulary for the physical rig readout.
+- **Game-feel boundary:** Active processing pulses the installed nodes. A fresh
+  settlement reward or upgrade transition gives the equipment signature one
+  short response through the existing progress-toast lifetime. The effect is
+  visual only, does not alter simulation time, and cannot replay from a
+  hydrated save because it is keyed to the transient transition state.
+- **Accessibility boundary:** The equipment presenter has one accessible
+  parent label with the exact rig name and module count. Individual module
+  cards remain decorative scene details. Existing reward/upgrade status text,
+  accounting, focus, and command semantics remain unchanged. Reduced motion
+  removes all new animation.
+- **Responsive boundary:** The signature is bounded inside the existing hero at
+  320/393px, 200% text, and desktop. It is pointer-inert, adds no document or
+  nested gameplay scroll, and leaves the existing hero art-status and stage
+  progression controls reachable.
+- **Scope boundary:** No engine, Worker, economy, ledger, quote, navigation,
+  schema, PWA, or save behavior changes are authorized by this pass. Existing
+  Build/Jobs/Upgrades regression lanes remain required.

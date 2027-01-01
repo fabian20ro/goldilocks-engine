@@ -1,4 +1,107 @@
-# Current candidate handoff — Round 284 Lab/World visual simplification
+# Current candidate handoff — Round 285 Visual Identity and Game Feel
+
+Implementation base `8329569f030983f291c43356a9e77db0bedefe69`.
+Candidate SHA is assigned by the final semantic commit. Independent
+verification and publication remain pending.
+
+## Implemented behavior summary
+
+- Added a durable visual equipment signature to the earned workshop scene.
+  It reads the exact hardware and installed module slots from the simulation,
+  shows a distinct Bedroom CPU, GPU Bench, or Workstation chassis treatment,
+  and exposes module role silhouettes and short names without adding controls.
+- The signature keeps the original locally bundled anime workshop scenes as the
+  visual identity anchor. Actual rig tier, module count, and module IDs are
+  available in stable test attributes and an accessible parent label.
+- Active processing gives installed nodes a restrained staggered pulse. A fresh
+  settlement reward or upgrade transition gives the same equipment signature a
+  short visual response through the existing progress-toast boundary.
+- Replaced settlement and upgrade feedback marks with the existing semantic SVG
+  glyph vocabulary. The copy, accounting, accessible status, and replay guard
+  remain unchanged.
+- Reduced motion disables every new equipment animation. No animation changes
+  simulation time or replays from a hydrated save.
+- Added `tests/e2e/round-285-visual-identity.spec.ts` covering starter equipment,
+  real GPU/module state, active processing, reduced motion, narrow 320px large
+  text, and a 1366px capture.
+
+## Plan requirements covered
+
+- Visual Identity & Game Feel presentation pass on the Build scene and existing
+  upgrade/reward feedback loop.
+- Real equipment state remains visible through original art, navy/amber/cyan
+  styling, semantic SVGs, and concise labels. No emoji, purple accent, new
+  destination, command, engine, Worker, economy, schema, or save behavior.
+- Existing fixed-deck/no-gameplay-scroll, 44px controls, reload/offline save,
+  accessibility, and PWA contracts remain regression boundaries.
+
+## Verifier findings resolved
+
+- No unresolved immutable findings at round start. This is a new presentation
+  candidate after Round 284 PASS.
+
+## Setup, startup, and verification commands
+
+```sh
+./scripts/setup
+PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
+./scripts/run
+npx prettier --check .agent/DECISIONS.md .agent/HANDOFF.md \
+  src/ui/App.tsx src/ui/styles.css tests/e2e/round-285-visual-identity.spec.ts
+npm run typecheck
+npm run lint
+git diff --check
+E2E_PORT=4317 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright test \
+  tests/e2e/round-139-progress-feedback.spec.ts \
+  tests/e2e/round-217-pipeline-impact.spec.ts \
+  tests/e2e/round-285-visual-identity.spec.ts --workers=1 --reporter=line
+./scripts/verify --profile=development
+```
+
+Playwright uses the pinned package and ignored repository-local
+`.cache/ms-playwright`. `scripts/run-e2e` starts the deterministic loopback
+preview server. The visual atlas is under
+`output/playwright/round-285-identity-after/`. Baseline captures are retained
+from the accepted pre-pass atlas at
+`output/playwright/round-284-lab-world-after/progressed-393x742-normal-build.png`
+and `fresh-1366x768-normal-build.png`.
+
+## Focused evidence
+
+- Round 139 progress/reward lane, Round 217 upgrade-impact lane, and Round 285
+  visual identity lane: **11/11 passed**.
+- Round 285 captures: starter 393px, active GPU 393px, reduced-motion active
+  393px, starter 320px large text, and starter 1366px desktop.
+- `npm run typecheck`: passed.
+- `npm run lint`, `git diff --check`, and the focused Prettier check: passed.
+- `./scripts/verify --profile=development`: passed. Full unit suite passed
+  (1,187 tests), balance passed, production audit passed, browser PWA passed
+  (819 tests), and Pages/offline passed (11 tests). The parked M7B commercial
+  gate remained blocked under D-044 as expected.
+
+## Important architectural decisions
+
+- `WorkshopEquipmentSignature` is a pure presenter. It derives from the
+  already-sealed `SimulationState` and dispatches no commands.
+- Only the transient `progressTransition` toast boundary drives reward/install
+  pulse styling. Hydrated `lastUpgradeNotice` data cannot replay the effect.
+- The existing artwork remains local and offline-safe. New CSS hardware shapes
+  are compact scene details, while full explanations stay in Info and existing
+  Details surfaces.
+
+## Known limitations and risks
+
+- Independent Verifier owns acceptance and publication. This handoff does not
+  issue PASS.
+- WebKit, native VoiceOver/TalkBack, physical-device performance, battery, and
+  the parked M7B commercial gate remain unavailable/outside development scope.
+- The existing Vite large-chunk advisory remains informational.
+
+## Checks not run, with reasons
+
+- WebKit/native/performance lanes remain parked or unavailable under D-044.
+
+# Retained handoff archive — Round 284 Lab/World visual simplification
 
 Current implementation base `12d635b0bbdf8c1d1324a4a5d04083d40312ab06`.
 The complete Round 284 handoff appears at the end of this retained handoff

@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type RefObject,
@@ -499,6 +500,7 @@ function WorkstationHero({
         </span>
         <span className="bedroom-desk" />
       </div>
+      <WorkshopEquipmentSignature state={state} processing={processing} />
       {headerAction ? (
         <div className="workstation-header-action">{headerAction}</div>
       ) : null}
@@ -622,6 +624,80 @@ function WorkstationHero({
         </span>
       </div>
     </section>
+  );
+}
+
+/** Durable visual signature of the exact rig and installed modules. */
+function WorkshopEquipmentSignature({
+  state,
+  processing,
+}: {
+  state: SimulationState;
+  processing: boolean;
+}) {
+  const rig = getHardware(state.hardwareId);
+  const tier =
+    rig.compute >= 40 ? "workstation" : rig.compute >= 20 ? "gpu" : "bedroom";
+  const slots = state.slots
+    .map((slot) => ({
+      slot,
+      module: slot.moduleId ? getModule(slot.moduleId) : null,
+    }))
+    .filter((entry) => entry.module !== null);
+  const visible = slots.slice(0, 4);
+  const hiddenCount = Math.max(0, slots.length - visible.length);
+  const rigLabel =
+    tier === "workstation"
+      ? "WORKSTATION"
+      : tier === "gpu"
+        ? "GPU BENCH"
+        : "BEDROOM CPU";
+  return (
+    <div
+      className={`workstation-equipment equipment-${tier} ${processing ? "is-processing" : "is-still"}`}
+      aria-label={`Installed equipment: ${rig.name}. ${slots.length} modules online.`}
+      data-testid="workstation-equipment"
+      data-workstation-rig={rig.id}
+      data-workstation-module-count={slots.length}
+      data-workstation-equipment-state={processing ? "processing" : "still"}
+    >
+      <div className="workstation-equipment-head">
+        <DecorativeGlyph>{glyphs.equipment.rig}</DecorativeGlyph>
+        <span>
+          <b>{rigLabel}</b>
+          <small>
+            {formatNumber(rig.compute, 0)} CU · {formatNumber(rig.memory, 0)} GB
+          </small>
+        </span>
+      </div>
+      <div className="workstation-equipment-nodes" aria-hidden="true">
+        {visible.map(({ slot, module }, index) => {
+          if (!module) return null;
+          return (
+            <span
+              className={`workstation-equipment-node role-${module.role} ${processing ? "is-processing" : ""}`}
+              key={slot.slotId}
+              data-module-id={module.id}
+              data-equipment-index={index}
+              style={{ "--equipment-index": index } as CSSProperties}
+              title={`${module.name} · ${getSlot(slot.slotId).name}`}
+            >
+              <DecorativeGlyph>
+                {pipelineGlyph(module.role, getSlot(slot.slotId).type)}
+              </DecorativeGlyph>
+              <b>{module.shortName}</b>
+            </span>
+          );
+        })}
+        {hiddenCount > 0 ? (
+          <span className="workstation-equipment-more">+{hiddenCount}</span>
+        ) : null}
+        {visible.length === 0 ? (
+          <span className="workstation-equipment-empty">No modules</span>
+        ) : null}
+      </div>
+      <span className="workstation-equipment-link" aria-hidden="true" />
+    </div>
   );
 }
 
@@ -3321,7 +3397,11 @@ function ProgressToast({
         data-progress-key={transition.key}
       >
         <span className="progress-toast-mark" aria-hidden="true">
-          {transition.settlement.failed === 1 ? "!" : "✓"}
+          <DecorativeGlyph>
+            {transition.settlement.failed === 1
+              ? glyphs.status.failure
+              : glyphs.status.passed}
+          </DecorativeGlyph>
         </span>
         <span className="progress-toast-copy">
           <strong>{title}</strong>
@@ -3405,7 +3485,15 @@ function ProgressToast({
       data-progress-key={transition.key}
     >
       <span className="progress-toast-mark" aria-hidden="true">
-        {transition.phase === "purchase" ? "◇" : "↑"}
+        <DecorativeGlyph>
+          {transition.phase === "purchase"
+            ? glyphs.equipment.module
+            : transition.phase === "removal"
+              ? glyphs.pipeline.bypass
+              : transition.phase === "activation"
+                ? glyphs.status.active
+                : glyphs.status.equipped}
+        </DecorativeGlyph>
       </span>
       <span className="progress-toast-copy">
         <strong>{itemName ?? "Pipeline change"}</strong>
