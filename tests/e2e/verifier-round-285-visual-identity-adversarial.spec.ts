@@ -51,7 +51,6 @@ test.describe("round 285 independent visual identity checks", () => {
           document.documentElement.style.fontSize = isLarge ? "32px" : "16px";
           document.documentElement.dataset.textScale = isLarge ? "large" : "";
         }, large);
-        const hero = page.getByTestId("workstation-hero");
         const equipment = page.getByTestId("workstation-equipment");
         await expect(equipment).toHaveAttribute("role", "img");
         await expect(equipment).toHaveAttribute(
