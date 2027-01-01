@@ -9,6 +9,19 @@ import { selectProgressionDisclosure } from "./progressionDisclosure";
 
 export type ProgressTransition = SettlementTransition | UpgradeTransition;
 
+/**
+ * UI-only delivery chain. It is intentionally kept outside the simulation
+ * state, so it cannot change cash, reputation, or any other reward.
+ */
+export function nextRewardChain(
+  previous: number,
+  transition: ProgressTransition | null,
+): number {
+  if (!transition || transition.kind !== "settlement") return previous;
+  if (transition.failedCount > 0 || transition.completedCount <= 0) return 0;
+  return previous + transition.completedCount;
+}
+
 export interface SettlementTransition {
   kind: "settlement";
   key: string;

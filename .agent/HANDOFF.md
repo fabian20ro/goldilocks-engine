@@ -1,50 +1,57 @@
-# Current candidate handoff — Round 286 Living Workshop
+# Current candidate handoff — Round 287 Reward Experience
 
-Implementation base `d6b3473d5810d74fbccb873307fc47c993ce1bd9`.
+Implementation base `06782c715bed6546592157379d410e259481ee6c`.
 Candidate SHA is assigned by the final semantic commit. Independent
 verification and publication remain pending.
 
 ## Implemented behavior summary
 
-- Added a presentation-only `WorkshopLifeLayer` to the existing illustrated
-  Build hero. Bedroom, Expansion, Research, and Laboratory art remain the room
-  identity; the source-artwork-registered SVG places monitor data, a blink,
-  articulated hand strokes, and reward cues inside that art.
-- Derived idle, queued, processing, paused, and reward state from the existing
-  simulation state and transient progress transition. A real active job drives
-  monitor/hand motion and the existing hardware SVG fan hubs; a fresh
-  settlement or upgrade response drives one short reward response. Hydrated
-  saves cannot replay it.
-- Removed detached fan/lamp/typing dots. The existing artwork affordance now
-  opens a larger animated viewer reusing the same registration layer, focus
-  semantics, and live state.
-- Kept the layer pointer-inert and free of duplicate HUD copy. No whole-image
-  wobble, generic overlay panel, command, engine, Worker, economy, schema, or
-  save behavior changed.
-- Reduced motion freezes every new animation while leaving state styling and a
-  reward marker visible. The layer remains clipped to the existing hero and
-  adds no document or nested gameplay scroll.
-- Added `tests/e2e/round-286-living-workshop.spec.ts` covering idle/processing,
-  reduced motion, real settlement reward, all earned art stages, 320px/200%
-  text bounds, desktop/mobile immersive viewer captures, and a rendered WebM
-  animation preview.
+- Added presentation-only reward feedback: settlement cash visibly flies to the
+  real Money HUD, the Money cell pulses, major milestone/unlock moments use
+  original inline SVG art, and consecutive successful deliveries get a visual
+  chain cue. A failure resets the chain. No cash multiplier, ledger write,
+  economy rule, or hydrated-save replay was introduced.
+- Added truthful upgrade celebration: purchase, equip/placement, activation,
+  removal, and other upgrade transitions have distinct equipment response and
+  immediate before/after delta presentation. Purchase and equipment state stay
+  separate.
+- Kept the Living Workshop visible and state-bound behind reward feedback;
+  reduced motion (OS and in-app) freezes new animation while leaving the
+  recognition state visible.
+- Repaired the urgent Upgrades seam. Auto Upgrades is a bounded modal drawer
+  with an opaque integrated Close control, backdrop, close focus, Escape/focus
+  return, and capture-phase outside pointer/click consumption. Rules and Info
+  remain reachable as separate disclosures. A ready personal goal exposes an
+  explicit engine BUY action for Adaptive Context; exact `$8.00` spend leaves
+  `$0.475` from `$8.475` and does not auto-equip. The challenge medal
+  notification and resolved-opportunity receipt each have a local 44px
+  dismissal action, five-second auto-dismiss, and consumed input; the receipt
+  is a compact right-side beacon and cannot pass input through. A combined
+  medal/receipt layout leaves Hide reachable.
+- Repaired adjacent narrow fixed-deck seams found by the canonical boundary:
+  reward milestone cards no longer expose intrinsic 6px horizontal overflow,
+  and the post-onboarding funding shortcut hides its dashboard band so
+  Pause/Clear remain above the fixed rail at raw 320px. This is presentation
+  only; no economy command or accounting rule changed.
+- Added focused unit/E2E evidence, a real fresh settlement capture, and a
+  short rendered WebM preview.
 
 ## Plan requirements covered
 
-- Living Workshop presentation pass on the existing Build scene and earned
-  stage transformations.
-- Real job/settlement state is visible through original local anime art and
-  restrained navy/amber/cyan in-scene cues. No emoji, neon green, purple, whole-
-  image wobble, new destination, command, engine, Worker, economy, schema, or
-  save behavior.
-- Existing fixed-deck/no-gameplay-scroll, 44px controls, reload/offline save,
-  accessibility, PWA, and reduced-motion contracts remain regression
-  boundaries.
+- Reward Experience: visible cash travel, truthful upgrade impact, original
+  major unlock art, visual-only success chain, and quiet non-blocking notices.
+- Responsive/mobile UX: Auto drawer and goal CTA at 320/393/490 CSS pixels,
+  enlarged text, no horizontal overflow, no gameplay scroll owner, 44px
+  controls, focus/keyboard/touch dismissal, and outside-hit protection.
+- Existing accounting/loss, rapid/batched event, reload/offline persistence,
+  PWA, reduced-motion, accessibility, and Living Workshop contracts remain
+  regression boundaries. No new command, schema, destination, Worker, or
+  economy rule.
 
 ## Verifier findings resolved
 
-- No unresolved immutable findings at round start. Round 285 was independently
-  accepted; this is a new presentation candidate on that clean verifier SHA.
+- No unresolved immutable findings at round start. The user-steered urgent
+  Auto/goal/receipt defects are covered by this candidate's focused lane.
 
 ## Setup, startup, and verification commands
 
@@ -53,52 +60,61 @@ verification and publication remain pending.
 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium
 ./scripts/run
 npx prettier --check .agent/DECISIONS.md .agent/HANDOFF.md \
-  docs/ux/round-286-living-workshop.md src/ui/App.tsx src/ui/styles.css \
-  tests/e2e/round-286-living-workshop.spec.ts
+  docs/ux/round-287-reward-experience.md src/ui/App.tsx \
+  src/ui/commandDeck.tsx src/ui/progressFeedback.test.ts \
+  src/ui/progressFeedback.ts src/ui/styles.css \
+  tests/e2e/round-287-reward-experience.spec.ts
 npm run typecheck
 npm run lint
 git diff --check
-E2E_PORT=4288 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
-  npm run test:e2e -- tests/e2e/round-286-living-workshop.spec.ts \
+npm exec -- vitest run --coverage=false \
+  src/ui/progressFeedback.test.ts src/ui/pipelineExperience.test.ts \
+  src/ui/personalGoals.test.ts src/ui/investmentFocus.test.ts
+E2E_PORT=4174 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright \
+  npm run test:e2e -- tests/e2e/round-287-reward-experience.spec.ts \
   --workers=1 --reporter=line
 ./scripts/verify --profile=development
 ```
 
 Playwright uses the pinned package and ignored repository-local
-`.cache/ms-playwright`. `./scripts/run` and Playwright start deterministic
-loopback preview servers. The visual atlas is under
-`output/playwright/round-286-living-workshop-after/`. Baseline captures are
-retained at `output/playwright/round-286-living-workshop-before/`.
+`.cache/ms-playwright`; the suite starts and cleans its deterministic loopback
+server. Visual artifacts are under
+`output/playwright/round-287-urgent/` (ignored). The rendered preview is
+`output/playwright/round-287-urgent/video/reward-experience.webm`.
 
 ## Focused evidence
 
-- Focused Round 286 lane: **6/6 passed**. Captures include idle/processing/
-  reduced-motion Bedroom, Expansion/Research/Laboratory stage art, 320px/200%
-  text, desktop/mobile immersive viewer, real settlement reward, and a WebM
-  preview under `output/playwright/round-286-living-workshop-after/preview/`.
-- `npm run typecheck`, `npm run lint`, `git diff --check`, and focused Prettier:
-  passed. The canonical format check also passed after all executable changes.
-- Final `PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright ./scripts/verify
---profile=development`: passed verification catalog, setup, format, lint,
-  typecheck, 168-file/1,187-test unit suite, every balance suite, build,
-  production audit (0 vulnerabilities), root-browser-PWA **831/831**, and
-  Pages/offline **11/11**. Development correctly records the parked M7B
-  commercial gate as blocked under D-044; this is not a skipped candidate
-  check.
+- Round 287 lane: **11/11 passed**. Auto drawer geometry/focus/outside guard at
+  320/393/490, 200% text, exact goal purchase, before/after captures,
+  Rules/Info reachability, a real fresh settlement with cash-to-HUD capture,
+  manual and timed medal/receipt dismissal, combined non-overlap, and
+  post-expiry Info activation.
+- Focused regression matrix: **40/40 passed** across Round 139 progress,
+  Round 146 goals, Round 183 Auto Upgrades, Round 220 rewards, Round 285
+  visual identity, Round 220/223 verifier boundaries, and Round 287.
+- Affected verifier-only rerun: **7/7 passed** after the canonical gate exposed
+  reward overflow and fixed-deck failures.
+- Focused unit lane: **19/19 passed** across progress feedback, pipeline
+  experience, personal goals, and investment focus; the added reward-chain
+  boundary test covers success, failure reset, and null/lifecycle input.
+- `npm run typecheck`, `npm run lint`, `git diff --check`, and focused
+  formatting pass after the final executable edits.
 
 ## Important architectural decisions
 
-- `WorkshopLifeLayer` is a pure decorative presenter. It derives the stage and
-  life state from `SimulationState` plus the transient progress key and
-  dispatches no commands.
-- The layer is a viewBox-registered SVG over the existing local stage art. Its
-  2172×724 `xMidYMid slice` fit matches the `<img>` precisely; fans remain in
-  the existing HardwareEvolutionIllustration SVG hubs.
-- The expanded viewer reuses the same presenter rather than duplicating scene
-  art or creating a new scroll owner.
-- The existing local artwork remains offline-safe. The reward key is transient
-  and intentionally absent from hydrated-save state, preventing replay after
-  reload.
+- Reward chain, cash-flight, toast art, Money pulse, and workshop response are
+  transient presenters derived from `SimulationState` plus the current
+  `ProgressTransition`; they dispatch no commands and cannot replay from a
+  hydrated save.
+- `ItemDetailsDisclosure` gained an opt-in `modal` contract. Only Auto Upgrades
+  uses it; existing inline details remain inline. The modal uses the shared
+  focus scope plus capture listeners that consume outside pointer/click input.
+- Personal Goal uses one typed command mapping to existing BUY_MODULE,
+  BUY_HARDWARE, or BUY_EXPANSION commands. Exact accounting remains in the
+  engine, so the CTA cannot invent spend or auto-equip state.
+- Opportunity and challenge receipts are local dismissal state. Dismissing a
+  notification hides presentation only; durable opportunity/challenge history
+  remains unchanged.
 
 ## Known limitations and risks
 
@@ -110,9 +126,18 @@ retained at `output/playwright/round-286-living-workshop-before/`.
 
 ## Checks not run, with reasons
 
+- Canonical `./scripts/verify --profile=development` was run once before the
+  final narrow-layout repair. Setup, format, lint, typecheck, unit
+  **1,188/1,188**, all balance lanes, build, and production audit passed; root
+  browser reached **842/844** and stopped on two pre-repair failures in
+  immutable `verifier-round-220-adversarial` (6px reward overflow) and
+  `verifier-round-223-adversarial` (Pause/Clear below the 320px rail). The
+  repaired 7/7 affected lane and 40/40 focused matrix pass afterward. No
+  second canonical gate was run in this Implementer turn; independent
+  verification should run the canonical gate on the committed candidate.
 - WebKit/native/performance lanes remain parked or unavailable under D-044.
 - No physical-device animation/battery measurement was run; browser evidence
-  covers the reduced-motion and responsive contracts.
+  covers responsive bounds, focus, reduced motion, and touch/click recovery.
 
 # Retained handoff archive — Round 284 Lab/World visual simplification
 

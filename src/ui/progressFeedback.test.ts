@@ -8,12 +8,35 @@ import {
 } from "../simulation/engine";
 import {
   newlyEarnedMilestones,
+  nextRewardChain,
   selectProgressTransitions,
   selectSettlementTransition,
   selectUpgradeTransition,
 } from "./progressFeedback";
 
 describe("progress feedback boundaries", () => {
+  it("increments the visual delivery chain only for successful settlements", () => {
+    const transition = {
+      kind: "settlement" as const,
+      key: "settlement:chain-success",
+      settlement: null as never,
+      settlementCount: 2,
+      completedCount: 2,
+      failedCount: 0,
+      netChange: 1,
+      grossPayout: 1,
+      operatingCost: 0,
+      operatingCostPaid: 0,
+      completedJobsAfter: 2,
+      milestones: [],
+      unlockedFeatures: [],
+    };
+    expect(nextRewardChain(0, transition)).toBe(2);
+    expect(nextRewardChain(2, transition)).toBe(4);
+    expect(nextRewardChain(4, { ...transition, failedCount: 1 })).toBe(0);
+    expect(nextRewardChain(4, null)).toBe(4);
+  });
+
   it("recognizes the three presentation-only delivery milestones", () => {
     expect(newlyEarnedMilestones(0, 1)).toEqual(["First delivery"]);
     expect(newlyEarnedMilestones(4, 5)).toEqual(["Five deliveries"]);

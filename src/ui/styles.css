@@ -1443,6 +1443,16 @@ html[style*="font-size"] .performance-history-heading small {
 /* Round 274 final cascade: this file contains older responsive deck recipes
  * above; keep the Build/Jobs visual pass last so those recipes cannot hide the
  * decision or split the one starter action. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  /* The live economy dashboard is useful on its dedicated Jobs pages. The
+   * post-onboarding funding shortcut owns that same 48px band for its queue
+   * handoff; keeping both rows here pushes Pause/Clear under the fixed rail at
+   * raw 320px. */
+  .jobs-content .workload-panel.has-opening-funding-deck > .jobs-metric-strip {
+    display: none !important;
+  }
+}
+
 .build-content > .build-mission-card.onboarding-mission {
   min-height: 7rem !important;
   height: auto !important;
@@ -7304,6 +7314,13 @@ html {
   animation: equipment-install-pulse 720ms ease-out both;
 }
 
+.hardware-evolution.is-impact-feedback .hardware-evolution-svg,
+.app-shell:has(.progress-toast.upgrade-toast:not(.purchase))
+  .workstation-equipment
+  .hardware-evolution-svg {
+  animation: hardware-impact-flare 760ms ease-out both;
+}
+
 .app-shell.motion-reduced .workstation-equipment,
 .app-shell.motion-reduced .workstation-equipment-node {
   animation: none !important;
@@ -7352,6 +7369,21 @@ html {
   100% {
     transform: translateX(0);
     filter: brightness(1);
+  }
+}
+
+@keyframes hardware-impact-flare {
+  0% {
+    filter: brightness(1) drop-shadow(0 0 0 rgb(139 201 217 / 0%));
+    transform: translateY(0) scale(1);
+  }
+  42% {
+    filter: brightness(1.3) drop-shadow(0 0 0.62rem rgb(139 201 217 / 72%));
+    transform: translateY(-0.12rem) scale(1.03);
+  }
+  100% {
+    filter: brightness(1) drop-shadow(0 0 0 rgb(139 201 217 / 0%));
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -7780,6 +7812,18 @@ h2 {
   font-size: clamp(0.68rem, 3vw, 0.79rem);
   font-weight: 600;
   text-overflow: ellipsis;
+}
+
+.resource-strip > div.resource-money-reward {
+  border-color: #e7b45b;
+  box-shadow:
+    inset 0 0 0 1px rgb(246 213 139 / 20%),
+    0 0 0.75rem rgb(246 213 139 / 18%);
+  animation: money-hud-reward 720ms ease-out both;
+}
+
+.resource-money-reward dd {
+  color: #f6d58b;
 }
 
 .time-controls {
@@ -9407,8 +9451,9 @@ h2 {
   z-index: 45;
   top: calc(100% + 0.35rem);
   right: max(0.7rem, env(safe-area-inset-right));
-  left: max(0.7rem, env(safe-area-inset-left));
-  max-width: calc(100% - 1.4rem);
+  left: auto;
+  width: min(19rem, calc(100vw - 5rem));
+  max-width: calc(100vw - 5rem);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -9434,6 +9479,183 @@ h2 {
     "mark cash copy"
     "mark ledger rewards";
   grid-template-columns: auto auto minmax(0, 1fr);
+}
+
+/* Keep the reward presenter inside its narrow card. Grid items otherwise use
+ * the intrinsic width of a milestone label and create a small scrollable
+ * sliver at 320px. The mark and cash columns retain their deliberate visual
+ * width; copy and recognition can safely ellipsize inside the final column. */
+.progress-toast.settlement-toast > * {
+  min-width: 0;
+}
+
+.progress-toast.settlement-toast .progress-toast-mark {
+  min-width: 1.8rem;
+}
+
+.progress-toast.settlement-toast .progress-toast-cash {
+  min-width: 4.2rem;
+}
+
+.progress-toast.settlement-toast .progress-toast-copy,
+.progress-toast.settlement-toast .progress-toast-ledger,
+.progress-toast.settlement-toast .progress-toast-rewards {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.progress-toast.settlement-toast.quiet-reward {
+  border-color: #8bc9d9;
+  box-shadow:
+    0 0.45rem 1rem #0008,
+    0 0 0.7rem rgb(139 201 217 / 16%);
+}
+
+.progress-toast.settlement-toast.major-reward {
+  min-height: 3rem;
+  padding: 0.38rem 0.5rem;
+}
+
+.progress-toast.settlement-toast.major-reward .progress-toast-copy strong {
+  font-size: 0.66rem;
+}
+
+.progress-toast.settlement-toast.major-reward .progress-toast-rewards {
+  align-items: center;
+  flex-wrap: nowrap;
+  min-height: 1rem;
+  max-height: 1.12rem;
+  overflow: hidden;
+  justify-content: flex-start;
+  gap: 0.22rem;
+  font-size: 0.5rem;
+  text-align: left;
+}
+
+.progress-toast.settlement-toast.major-reward .progress-toast-reward-group {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.progress-toast.settlement-toast.major-reward
+  .progress-toast-reward-group
+  > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.progress-toast.settlement-toast.major-reward .reward-moment-art {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.progress-toast.settlement-toast.major-reward .reward-moment-art svg {
+  width: 0.78rem;
+  height: 0.78rem;
+}
+
+.progress-toast-combo {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.22rem;
+  padding: 0.16rem 0.28rem;
+  border: 1px solid #e7b45b;
+  border-radius: 0.24rem;
+  color: #f6d58b;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.5rem;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  white-space: nowrap;
+  animation: reward-chain-in 420ms ease-out both;
+}
+
+.progress-toast-combo small {
+  color: #b6dce4;
+  font-size: 0.42rem;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.progress-toast-rewards-chain {
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.reward-moment-art,
+.upgrade-moment-art {
+  display: grid;
+  flex: 0 0 auto;
+  width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  border: 1px solid rgb(246 213 139 / 72%);
+  border-radius: 0.42rem;
+  background: linear-gradient(145deg, #1d2b40, #101a2a);
+  color: #f6d58b;
+  box-shadow: inset 0 0 0 1px rgb(139 201 217 / 16%);
+}
+
+.reward-moment-art svg,
+.upgrade-moment-art svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.reward-moment-art {
+  animation: reward-moment-arrive 560ms ease-out both;
+}
+
+.upgrade-moment-art {
+  position: absolute;
+  z-index: 1;
+  top: 0.48rem;
+  left: 0.62rem;
+  width: 2rem;
+  height: 2rem;
+  align-self: center;
+  color: #8bc9d9;
+  animation: upgrade-moment-arrive 520ms ease-out both;
+}
+
+/* The mark column already reserves the visual slot in the upgrade toast. The
+ * illustrated transformation overlays that slot instead of becoming a new
+ * implicit grid column/row, preserving the fixed Jobs deck budget. */
+.upgrade-toast .progress-toast-mark {
+  visibility: hidden;
+}
+
+.upgrade-toast.purchase .upgrade-moment-art,
+.upgrade-toast.activation .upgrade-moment-art,
+.upgrade-toast.placement .upgrade-moment-art,
+.upgrade-toast.equip .upgrade-moment-art,
+.upgrade-toast.change .upgrade-moment-art {
+  border-color: #e7b45b;
+  color: #f6d58b;
+}
+
+.reward-cash-flight {
+  position: fixed;
+  z-index: 160;
+  display: block;
+  pointer-events: none;
+  color: #f6d58b;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.66rem;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 0 0.65rem rgb(246 213 139 / 76%);
+  transform: translate(-50%, -50%);
+  animation: reward-cash-flight 820ms cubic-bezier(0.18, 0.78, 0.2, 1) both;
 }
 
 .progress-toast.settlement-toast .progress-toast-mark {
@@ -9645,6 +9867,84 @@ h2 {
     opacity: 1;
     transform: translateX(0) scale(1);
   }
+}
+
+@keyframes money-hud-reward {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  42% {
+    filter: brightness(1.35);
+  }
+}
+
+@keyframes reward-cash-flight {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
+  16% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(
+        calc(-50% + var(--reward-flight-x)),
+        calc(-50% + var(--reward-flight-y))
+      )
+      scale(0.7);
+  }
+}
+
+@keyframes reward-moment-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(0.2rem) scale(0.78) rotate(-4deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0);
+  }
+}
+
+@keyframes upgrade-moment-arrive {
+  from {
+    opacity: 0;
+    transform: translateX(-0.2rem) scale(0.82);
+  }
+  60% {
+    opacity: 1;
+    transform: translateX(0.04rem) scale(1.08);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes reward-chain-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.22rem) scale(0.82);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.app-shell.motion-reduced .resource-money-reward,
+.app-shell.motion-reduced .reward-moment-art,
+.app-shell.motion-reduced .upgrade-moment-art,
+.app-shell.motion-reduced .progress-toast-combo {
+  animation: none !important;
+}
+
+.app-shell.motion-reduced .reward-cash-flight,
+html[data-reduced-motion="true"] .reward-cash-flight {
+  display: none !important;
 }
 
 .target-controls {
@@ -23218,6 +23518,180 @@ html[data-text-scale="large"] .build-content > .workstation-stage {
   opacity: 1;
 }
 
+/* A resolved-opportunity beacon is a notification, not a transparent layer.
+ * It consumes its own tap and can be dismissed without mutating simulation
+ * state. */
+.app-shell .opportunity-dock .opportunity-receipt {
+  appearance: none;
+  cursor: pointer;
+  font: inherit;
+  pointer-events: auto;
+  text-align: left;
+}
+
+.app-shell .opportunity-dock .opportunity-receipt:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* A resolved receipt is the small right-side beacon, not another full-width
+ * status row. Its accessible name carries the dismissal affordance while the
+ * illustration remains the visual cue. */
+.app-shell .opportunity-dock:not(.is-open) .opportunity-receipt {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  grid-template-columns: 44px;
+  overflow: hidden;
+  padding: 0.24rem;
+}
+
+.app-shell .opportunity-dock:not(.is-open) .opportunity-receipt > span {
+  display: none;
+}
+
+/* Round 287 urgent recovery: the goal card owns a real purchase affordance;
+ * keep it inside the card at every text scale instead of sending the player
+ * to a clipped catalogue card. */
+.personal-goal-buy {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin-top: 0.1rem;
+  overflow: hidden;
+  padding: 0.35rem 0.45rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Auto policy is a modal drawer. The earlier compact-only rule did not apply
+ * to tall phone viewports (including the reported 490×852 case), leaving the
+ * body positioned off the right edge by the pager heading. */
+.upgrades-content
+  > .surface-pager
+  > .surface-pager-heading
+  > .upgrade-details[open]
+  > .upgrade-details-body {
+  position: fixed !important;
+  z-index: 200 !important;
+  /* The app header is its own stacking context. Start below it so the close
+   * target is never hidden under the resource strip on narrow phones. */
+  top: max(12rem, calc(env(safe-area-inset-top) + 8rem));
+  right: auto !important;
+  bottom: calc(4.5rem + env(safe-area-inset-bottom)) !important;
+  left: 50% !important;
+  width: min(36rem, calc(100vw - 1.1rem)) !important;
+  max-width: calc(100vw - 1.1rem) !important;
+  max-height: min(70dvh, 34rem) !important;
+  overflow: auto !important;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  grid-template-rows: auto auto !important;
+  align-content: start !important;
+  box-sizing: border-box;
+  padding: 0.45rem;
+  border: 1px solid var(--cyan) !important;
+  border-radius: 0.65rem;
+  background: rgb(16 26 42 / 98%) !important;
+  box-shadow: 0 1rem 2rem #000b;
+}
+
+.upgrades-content
+  > .surface-pager
+  > .surface-pager-heading
+  > .upgrade-details[open]::before {
+  position: fixed;
+  z-index: 199;
+  inset: 0;
+  display: block;
+  pointer-events: auto;
+  content: "";
+  background: rgb(5 12 24 / 58%);
+}
+
+.upgrades-content
+  > .surface-pager
+  > .surface-pager-heading
+  > .upgrade-details[open]
+  > .upgrade-details-body
+  > .details-close {
+  order: -1;
+  align-self: start;
+  height: 44px;
+  max-height: 44px;
+  min-height: 44px;
+  overflow: hidden;
+  border: 1px solid var(--acid) !important;
+  border-radius: 0.45rem;
+  background: #1b3048 !important;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 5%);
+  color: #f5efe5 !important;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A medal and a resolved-opportunity receipt can coexist after the same
+ * settlement. Keep the compact right beacon below the medal so Hide remains
+ * independently reachable. */
+.app-shell .app-header:has(.challenge-award-toast) .opportunity-dock {
+  top: 12rem;
+}
+
+.challenge-award-toast {
+  position: relative;
+  z-index: 3;
+  pointer-events: auto;
+}
+
+.challenge-award-toast-message {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 auto;
+  gap: 0.1rem;
+}
+
+.challenge-award-toast-dismiss {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.3rem;
+  border: 1px solid var(--line-bright);
+  border-radius: 0.35rem;
+  background: #101a2a;
+  color: var(--cyan);
+  font-size: 0.58rem;
+  font-weight: 700;
+}
+
+@media (max-width: 31rem) {
+  .challenge-award-toast {
+    gap: 0.35rem;
+    margin-inline: 0.5rem;
+    padding: 0.35rem 0.4rem;
+  }
+
+  .challenge-award-toast small {
+    max-width: 100%;
+  }
+
+  .personal-goal-panel-header .personal-goal-buy {
+    font-size: 0.58rem;
+  }
+}
+
+@media (max-width: 31rem) and (max-height: 48rem) {
+  /* At 320×693 and large text the compact goal card has a fixed budget. The
+   * purchase action is the important next step; benefit/tradeoff remain in
+   * the full goal panel and the info route. */
+  html[data-text-scale="large"]
+    .upgrades-content
+    .personal-goal-panel-header
+    .personal-goal-impact {
+    display: none;
+  }
+}
+
 /* -------------------------------------------------------------------------
    Round 286 pre-freeze: artwork-registered motion
    The previous percentage cues were detached from the source illustration on
@@ -23339,6 +23813,15 @@ html[data-text-scale="large"] .build-content > .workstation-stage {
 
 .workshop-life-reward .workshop-life-monitor-main {
   animation: workshop-life-reward-glow 0.9s ease-out both;
+}
+
+.workshop-life-upgrade .workshop-life-monitor-main,
+.workshop-life-upgrade .workshop-life-monitor-side {
+  animation: workshop-monitor-upgrade 0.8s ease-out both;
+}
+
+.workshop-life-upgrade .workshop-life-hand-stroke {
+  animation: workshop-hand-upgrade 0.72s ease-out both;
 }
 
 .workshop-life-registration .workshop-life-reward-spark {
@@ -23849,6 +24332,28 @@ html[data-text-scale="large"] .build-content > .workstation-stage {
   }
   45% {
     filter: brightness(1.45) drop-shadow(0 0 0.75rem rgb(246 213 139 / 68%));
+  }
+}
+
+@keyframes workshop-monitor-upgrade {
+  0%,
+  100% {
+    filter: none;
+    opacity: 0.62;
+  }
+  38% {
+    filter: brightness(1.45) drop-shadow(0 0 0.6rem rgb(139 201 217 / 68%));
+    opacity: 1;
+  }
+}
+
+@keyframes workshop-hand-upgrade {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  35% {
+    transform: translate(0.25rem, -0.18rem);
   }
 }
 
@@ -40941,6 +41446,7 @@ html[data-text-scale="large"] .progress-toast.settlement-toast {
   top: 112px;
   right: 8px;
   left: 8px;
+  width: auto;
   max-width: none;
   grid-template-areas:
     "mark cash copy"
@@ -41013,6 +41519,9 @@ html[data-text-scale="large"]
 html[data-text-scale="large"]
   .progress-toast.settlement-toast
   .progress-toast-rewards {
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: nowrap;
   justify-content: flex-start;
   gap: 3px;
   overflow: hidden;
@@ -41024,9 +41533,39 @@ html[data-text-scale="large"]
 html[data-text-scale="large"]
   .progress-toast.settlement-toast
   .progress-toast-reward-group {
-  flex-basis: 100%;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   gap: 3px;
   line-height: 1.15;
+  white-space: nowrap;
+}
+
+html[data-text-scale="large"]
+  .progress-toast.settlement-toast
+  .progress-toast-reward-group
+  > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-text-scale="large"]
+  .progress-toast.settlement-toast
+  .reward-moment-art {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+}
+
+html[data-text-scale="large"]
+  .progress-toast.settlement-toast
+  .progress-toast-ledger {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 /* Round 224: the post-onboarding funding cue uses the selected-workload row,
@@ -50203,4 +50742,13 @@ html .rival-duel-history {
 .build-content > .workstation-stage .bedroom-scene > .workshop-life-layer {
   display: block;
   opacity: 1;
+}
+
+/* Final narrow-deck guard: the post-onboarding funding shortcut owns the
+ * economy dashboard's 48px band so its queue controls remain above the fixed
+ * navigation at raw 320px. */
+@media (max-width: 31rem) and (max-height: 48rem) {
+  .jobs-content .workload-panel.has-opening-funding-deck > .jobs-metric-strip {
+    display: none !important;
+  }
 }

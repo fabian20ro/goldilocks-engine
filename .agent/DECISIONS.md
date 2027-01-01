@@ -5280,3 +5280,39 @@ false`, and hit-tests the 44px Info target; screenshots live under
   the accessible surfaces. Evidence includes normal processing, reduced
   motion, 320/393, desktop, stage captures, no-overflow viewer checks, and a
   short Playwright-recorded WebM preview.
+
+## D-220 — Round 287 rewards stay visible, truthful, and dismissible
+
+- **Decision:** Keep Reward Experience as presentation-only feedback over the
+  existing simulation events: positive settlement cash visibly travels toward
+  the real Money HUD, upgrade celebration distinguishes purchase from equip,
+  major unlocks use original inline art, and consecutive successful deliveries
+  receive a visual-only combo response that resets on failure. No cash
+  multiplier, ledger change, save field, or replay-on-hydration behavior is
+  introduced.
+- **Input boundary:** The Auto Upgrades disclosure is a guarded modal drawer
+  with a focused close target, Escape/focus return, and capture-phase outside
+  pointer/click consumption plus an opaque fixed backdrop. The selected
+  personal goal exposes an explicit engine BUY command only when the exact
+  target is affordable; ownership and exact spend remain simulation truth. The
+  resolved opportunity beacon and challenge medal notification are local UI
+  receipts with 44px dismiss actions, five-second auto-dismiss timers, and
+  gesture consumption; their taps cannot fall through to controls underneath.
+- **Responsive boundary:** The drawer is fixed below the app header, bounded to
+  the viewport, and uses no document/nested gameplay scroll owner. Goal and
+  notification actions remain reachable at 320/393/490 CSS pixels and enlarged
+  text. The receipt is shortened to a compact, pointer-active beacon and is
+  hidden locally without mutating durable opportunity/challenge state.
+- **Style/accessibility boundary:** Navy/amber/cyan and original clean anime
+  illustrations remain the visual language; no emoji, neon green, or purple.
+  Motion honors OS and in-app reduced-motion settings. Existing accounting,
+  failure/loss semantics, rapid/batched events, reload/offline persistence,
+  and Living Workshop visibility remain unchanged.
+- **Evidence boundary:** Round 287 focused E2E covers Auto geometry/focus/
+  outside-guard at 320/393/490, 200% text, exact Adaptive Context purchase,
+  Rules/Info reachability, exact pre/post purchase evidence, challenge medal
+  dismissal, combined medal/receipt non-overlap, restored receipt auto-dismiss,
+  and resolved-opportunity receipt dismissal. The affected Round 220/223
+  verifier boundary also covers 320px reward overflow and post-onboarding
+  fixed-deck controls. The canonical development gate remains required;
+  independent verification owns acceptance.

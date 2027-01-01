@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
+  type CSSProperties,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -117,6 +118,7 @@ import {
   settlementFailureCauseText,
 } from "./settlementPresentation";
 import {
+  nextRewardChain,
   selectProgressTransitions,
   type ProgressTransition,
   type UpgradeTransition,
@@ -366,6 +368,8 @@ function WorkstationHero({
   variant = "stage",
   headerAction,
   feedbackKey = null,
+  feedbackKind = null,
+  feedbackPhase = null,
 }: {
   state: SimulationState;
   onInspect: () => void;
@@ -373,6 +377,8 @@ function WorkstationHero({
   variant?: "header" | "stage";
   headerAction?: ReactNode;
   feedbackKey?: string | null;
+  feedbackKind?: "settlement" | "upgrade" | null;
+  feedbackPhase?: UpgradeTransition["phase"] | null;
 }) {
   const workshopStage = selectWorkshopStage(state);
   const progression = selectProgressionDisclosure(state);
@@ -395,6 +401,8 @@ function WorkstationHero({
     feedbackKey,
     processing,
     queued,
+    feedbackKind,
+    feedbackPhase,
   );
   const stressed = state.metrics.dominantBottleneck !== "None";
   const phase = activeTask
@@ -513,7 +521,12 @@ function WorkstationHero({
         </span>
         <span className="bedroom-desk" />
       </div>
-      <WorkshopEquipmentSignature state={state} processing={processing} />
+      <WorkshopEquipmentSignature
+        state={state}
+        processing={processing}
+        feedbackKey={feedbackKey}
+        feedbackPhase={feedbackPhase}
+      />
       {headerAction ? (
         <div className="workstation-header-action">{headerAction}</div>
       ) : null}
@@ -641,7 +654,13 @@ function WorkstationHero({
 }
 
 type WorkshopLifeStage = WorkshopStageId;
-type WorkshopLifeState = "idle" | "queued" | "processing" | "paused" | "reward";
+type WorkshopLifeState =
+  | "idle"
+  | "queued"
+  | "processing"
+  | "paused"
+  | "reward"
+  | "upgrade";
 
 type WorkshopLifeArt = {
   monitors: readonly {
@@ -714,7 +733,16 @@ function workshopLifeStateFor(
     state.jobs.parallelTask !== null) &&
     !state.jobs.paused,
   queued = state.jobs.queued,
+  feedbackKind: "settlement" | "upgrade" | null = null,
+  feedbackPhase: UpgradeTransition["phase"] | null = null,
 ): WorkshopLifeState {
+  if (
+    feedbackKey &&
+    feedbackKind === "upgrade" &&
+    feedbackPhase !== null &&
+    feedbackPhase !== "purchase"
+  )
+    return "upgrade";
   if (feedbackKey) return "reward";
   if (state.jobs.paused) return "paused";
   if (processing) return "processing";
@@ -916,11 +944,15 @@ function HardwareEvolutionIllustration({
   processing,
   context,
   purchaseFeedbackKey = null,
+  impactFeedbackKey = null,
+  impactPhase = null,
 }: {
   state: SimulationState;
   processing: boolean;
   context: "scene" | "bench";
   purchaseFeedbackKey?: string | null;
+  impactFeedbackKey?: string | null;
+  impactPhase?: UpgradeTransition["phase"] | null;
 }) {
   const rig = getHardware(state.hardwareId);
   const tier = workshopHardwareTier(state);
@@ -942,7 +974,11 @@ function HardwareEvolutionIllustration({
         ? "dual GPU enclosure"
         : "mini PC";
   const label = `${rig.name} ${hardwareShape}. ${installedModules.length} installed modules.`;
-  const feedbackClass = purchaseFeedbackKey ? "is-purchase-feedback" : "";
+  const feedbackClass = purchaseFeedbackKey
+    ? "is-purchase-feedback"
+    : impactFeedbackKey
+      ? "is-impact-feedback"
+      : "";
   return (
     <div
       className={`hardware-evolution hardware-evolution-${context} equipment-${tier} ${processing ? "is-processing" : "is-still"} ${feedbackClass}`}
@@ -957,6 +993,8 @@ function HardwareEvolutionIllustration({
       data-workstation-equipment-state={processing ? "processing" : "still"}
       data-hardware-tier={tier}
       data-purchase-feedback-key={purchaseFeedbackKey ?? "idle"}
+      data-impact-feedback-key={impactFeedbackKey ?? "idle"}
+      data-impact-phase={impactPhase ?? "idle"}
       role="img"
     >
       <svg
@@ -1083,15 +1121,24 @@ function HardwareEvolutionIllustration({
 function WorkshopEquipmentSignature({
   state,
   processing,
+  feedbackKey = null,
+  feedbackPhase = null,
 }: {
   state: SimulationState;
   processing: boolean;
+  feedbackKey?: string | null;
+  feedbackPhase?: UpgradeTransition["phase"] | null;
 }) {
   return (
     <HardwareEvolutionIllustration
       state={state}
       processing={processing}
       context="scene"
+      purchaseFeedbackKey={feedbackPhase === "purchase" ? feedbackKey : null}
+      impactFeedbackKey={
+        feedbackPhase && feedbackPhase !== "purchase" ? feedbackKey : null
+      }
+      impactPhase={feedbackPhase}
     />
   );
 }
@@ -1137,13 +1184,24 @@ function WorkshopArtViewer({
   state,
   onClose,
   feedbackKey = null,
+  feedbackKind = null,
+  feedbackPhase = null,
 }: {
   state: SimulationState;
   onClose: () => void;
   feedbackKey?: string | null;
+  feedbackKind?: "settlement" | "upgrade" | null;
+  feedbackPhase?: UpgradeTransition["phase"] | null;
 }) {
   const stage = selectWorkshopStage(state);
-  const lifeState = workshopLifeStateFor(state, feedbackKey);
+  const lifeState = workshopLifeStateFor(
+    state,
+    feedbackKey,
+    undefined,
+    undefined,
+    feedbackKind,
+    feedbackPhase,
+  );
   const closeRef = useRef<HTMLButtonElement>(null);
   const viewerRef = useRef<HTMLDivElement>(null);
   useDialogFocusScope({
@@ -1462,7 +1520,13 @@ function shouldShowTutorial(): boolean {
   }
 }
 
-function ResourceStrip({ state }: { state: SimulationState }) {
+function ResourceStrip({
+  state,
+  rewardKey = null,
+}: {
+  state: SimulationState;
+  rewardKey?: string | null;
+}) {
   const rig = getHardware(state.hardwareId);
   const values = [
     {
@@ -1494,11 +1558,23 @@ function ResourceStrip({ state }: { state: SimulationState }) {
   return (
     <dl className="resource-strip" aria-label="Primary resources">
       {values.map((item) => (
-        <div key={item.label}>
+        <div
+          key={item.label}
+          className={
+            item.label === "Money" && rewardKey ? "resource-money-reward" : ""
+          }
+          data-resource-label={item.label.toLowerCase().replaceAll(" ", "-")}
+        >
           <dt>
             <DecorativeGlyph>{item.glyph}</DecorativeGlyph> {item.label}
           </dt>
-          <dd>{item.value}</dd>
+          <dd
+            data-testid={
+              item.label === "Money" ? "resource-money-value" : undefined
+            }
+          >
+            {item.value}
+          </dd>
         </div>
       ))}
     </dl>
@@ -3049,6 +3125,8 @@ function BuildView({
   trackingPreference,
   onTrackingPreferenceChange,
   workshopFeedbackKey = null,
+  workshopFeedbackKind = null,
+  workshopFeedbackPhase = null,
 }: {
   state: SimulationState;
   command: (command: SimulationCommand) => void;
@@ -3078,6 +3156,8 @@ function BuildView({
   trackingPreference?: ChallengeTrackingPreference;
   onTrackingPreferenceChange?: (next: ChallengeTrackingPreference) => void;
   workshopFeedbackKey?: string | null;
+  workshopFeedbackKind?: "settlement" | "upgrade" | null;
+  workshopFeedbackPhase?: UpgradeTransition["phase"] | null;
 }) {
   const effectiveChallengeTracking =
     trackingPreference ?? loadChallengeTracking();
@@ -3208,6 +3288,8 @@ function BuildView({
         onInspect={() => onSelectStage(selectedStageId)}
         onOpenArtwork={onOpenArtwork}
         feedbackKey={workshopFeedbackKey}
+        feedbackKind={workshopFeedbackKind}
+        feedbackPhase={workshopFeedbackPhase}
         headerAction={
           effectiveChallengeTracking.trackedChallengeId ? (
             <ChallengeTracker
@@ -3806,12 +3888,77 @@ function formatMetricDelta(
   return `${sign}${formatNumber(Math.abs(value), digits)}${suffix}:${tone}`;
 }
 
+function RewardMomentArt({ kind }: { kind: "milestone" | "unlock" | "chain" }) {
+  return (
+    <span
+      className={`reward-moment-art reward-moment-${kind}`}
+      data-testid="reward-moment"
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 42 42" focusable="false">
+        {kind === "unlock" ? (
+          <>
+            <path d="M9 34V15l12-8 12 8v19Z" />
+            <path d="M15 34V22h12v12M21 7v8M17 11h8" />
+            <circle cx="21" cy="26" r="2.4" />
+          </>
+        ) : kind === "chain" ? (
+          <>
+            <path d="M12 17l-3 3a7 7 0 0 0 10 10l4-4" />
+            <path d="m30 25 3-3a7 7 0 0 0-10-10l-4 4" />
+            <path d="m16 26 10-10" />
+          </>
+        ) : (
+          <>
+            <path d="m21 5 4.5 10 11 1-8.5 7.3 2.6 10.7L21 28.5 11.4 34l2.6-10.7L5.5 16l11-1Z" />
+            <circle cx="21" cy="20" r="2.2" />
+          </>
+        )}
+      </svg>
+    </span>
+  );
+}
+
+function UpgradeMomentArt({ phase }: { phase: UpgradeTransition["phase"] }) {
+  return (
+    <span
+      className={`upgrade-moment-art upgrade-moment-${phase}`}
+      data-testid="upgrade-moment"
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 42 42" focusable="false">
+        {phase === "activation" ? (
+          <>
+            <path d="M21 5v32M5 21h32" />
+            <circle cx="21" cy="21" r="11" />
+            <path d="m16 21 3.5 3.5L27 17" />
+          </>
+        ) : phase === "removal" ? (
+          <>
+            <rect x="9" y="10" width="24" height="22" rx="3" />
+            <path d="M14 15h14M14 21h14M14 27h8" />
+            <path d="m27 28 8 8M35 28l-8 8" />
+          </>
+        ) : (
+          <>
+            <rect x="8" y="10" width="26" height="22" rx="3" />
+            <path d="M13 16h16M13 22h9M13 28h13" />
+            <path d="M33 8v8M29 12h8" />
+          </>
+        )}
+      </svg>
+    </span>
+  );
+}
+
 function ProgressToast({
   transition,
   reducedMotion,
+  deliveryChain = 0,
 }: {
   transition: ProgressTransition | null;
   reducedMotion: boolean;
+  deliveryChain?: number;
 }) {
   if (!transition) return null;
   if (transition.kind === "settlement") {
@@ -3824,12 +3971,13 @@ function ProgressToast({
           : "Delivery paid";
     return (
       <aside
-        className={`progress-toast settlement-toast ${transition.settlement.failed === 1 ? "failure" : "success"} ${reducedMotion ? "still" : ""}`}
+        className={`progress-toast settlement-toast ${transition.settlement.failed === 1 ? "failure" : "success"} ${transition.milestones.length || transition.unlockedFeatures.length ? "major-reward" : "quiet-reward"} ${deliveryChain >= 2 && transition.failedCount === 0 ? "has-chain" : ""} ${reducedMotion ? "still" : ""}`}
         role="status"
         aria-live="polite"
         data-testid="progress-toast"
         data-progress-kind="settlement"
         data-progress-key={transition.key}
+        data-delivery-chain={deliveryChain}
       >
         <span className="progress-toast-mark" aria-hidden="true">
           <DecorativeGlyph>
@@ -3872,6 +4020,9 @@ function ProgressToast({
             data-testid="settlement-rewards"
             aria-label="Rewards and newly available features"
           >
+            <RewardMomentArt
+              kind={transition.unlockedFeatures.length ? "unlock" : "milestone"}
+            />
             {transition.milestones.length ? (
               <span className="progress-toast-reward-group">
                 <b>Milestone ·</b>
@@ -3884,6 +4035,32 @@ function ProgressToast({
                 <span> {transition.unlockedFeatures.join(" · ")}</span>
               </span>
             ) : null}
+            {deliveryChain >= 2 && transition.failedCount === 0 ? (
+              <span
+                className="progress-toast-combo"
+                data-testid="reward-combo"
+                aria-label={`Delivery chain ${deliveryChain}. Visual recognition only. No cash multiplier.`}
+              >
+                <b>CHAIN {deliveryChain}</b>
+                <small>visual streak</small>
+              </span>
+            ) : null}
+          </span>
+        ) : deliveryChain >= 2 && transition.failedCount === 0 ? (
+          <span
+            className="progress-toast-rewards progress-toast-rewards-chain"
+            data-testid="settlement-rewards"
+            aria-label="Delivery chain visual recognition"
+          >
+            <RewardMomentArt kind="chain" />
+            <span
+              className="progress-toast-combo"
+              data-testid="reward-combo"
+              aria-label={`Delivery chain ${deliveryChain}. Visual recognition only. No cash multiplier.`}
+            >
+              <b>CHAIN {deliveryChain}</b>
+              <small>visual streak</small>
+            </span>
           </span>
         ) : null}
       </aside>
@@ -3918,6 +4095,7 @@ function ProgressToast({
       data-testid="progress-toast"
       data-progress-kind="upgrade"
       data-progress-key={transition.key}
+      data-upgrade-phase={transition.phase}
     >
       <span className="progress-toast-mark" aria-hidden="true">
         <DecorativeGlyph>
@@ -3930,6 +4108,7 @@ function ProgressToast({
                 : glyphs.status.equipped}
         </DecorativeGlyph>
       </span>
+      <UpgradeMomentArt phase={transition.phase} />
       <span className="progress-toast-copy">
         <strong>{itemName ?? "Pipeline change"}</strong>
         <small>
@@ -3963,6 +4142,83 @@ function ProgressToast({
         </span>
       ) : null}
     </aside>
+  );
+}
+
+type RewardFlightGeometry = {
+  left: number;
+  top: number;
+  deltaX: number;
+  deltaY: number;
+};
+
+/** A decorative cash token travels from the earned delta to the real HUD. */
+function RewardCashFlight({
+  transition,
+  reducedMotion,
+}: {
+  transition: ProgressTransition | null;
+  reducedMotion: boolean;
+}) {
+  const [geometry, setGeometry] = useState<RewardFlightGeometry | null>(null);
+  const [finished, setFinished] = useState(false);
+
+  useLayoutEffect(() => {
+    setGeometry(null);
+    setFinished(false);
+    if (
+      !transition ||
+      reducedMotion ||
+      transition.kind !== "settlement" ||
+      transition.failedCount > 0 ||
+      transition.netChange <= 0
+    )
+      return;
+    const frame = window.requestAnimationFrame(() => {
+      const source = document.querySelector<HTMLElement>(
+        '[data-testid="settlement-cash-delta"]',
+      );
+      const target = document.querySelector<HTMLElement>(
+        '[data-testid="resource-money-value"]',
+      );
+      if (!source || !target) return;
+      const sourceBox = source.getBoundingClientRect();
+      const targetBox = target.getBoundingClientRect();
+      const sourceX = sourceBox.left + sourceBox.width / 2;
+      const sourceY = sourceBox.top + sourceBox.height / 2;
+      const targetX = targetBox.left + targetBox.width / 2;
+      const targetY = targetBox.top + targetBox.height / 2;
+      setGeometry({
+        left: sourceX,
+        top: sourceY,
+        deltaX: targetX - sourceX,
+        deltaY: targetY - sourceY,
+      });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [reducedMotion, transition]);
+
+  if (!geometry || finished) return null;
+  return (
+    <span
+      className="reward-cash-flight"
+      data-testid="reward-cash-flight"
+      aria-hidden="true"
+      style={
+        {
+          left: `${geometry.left}px`,
+          top: `${geometry.top}px`,
+          "--reward-flight-x": `${geometry.deltaX}px`,
+          "--reward-flight-y": `${geometry.deltaY}px`,
+        } as CSSProperties
+      }
+      onAnimationEnd={() => setFinished(true)}
+    >
+      +
+      {formatCompactCurrency(
+        transition?.kind === "settlement" ? transition.netChange : 0,
+      )}
+    </span>
   );
 }
 
@@ -4065,11 +4321,30 @@ function OpportunityDock({
   reducedMotion: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [dismissedReceiptKey, setDismissedReceiptKey] = useState<string | null>(
+    null,
+  );
   const pending = state.opportunities.pending;
   const receipt = state.opportunities.lastResolution;
+  const receiptKey = receipt
+    ? `${receipt.offerId}:${receipt.choiceId}:${receipt.resolvedAtTick}`
+    : null;
+  const visibleReceipt =
+    receipt && dismissedReceiptKey !== receiptKey ? receipt : null;
+  useEffect(() => {
+    if (dismissedReceiptKey !== null && dismissedReceiptKey !== receiptKey)
+      setDismissedReceiptKey(null);
+  }, [dismissedReceiptKey, receiptKey]);
+  useEffect(() => {
+    if (!receiptKey) return;
+    const timer = window.setTimeout(() => {
+      setDismissedReceiptKey(receiptKey);
+    }, REWARD_NOTIFICATION_AUTO_DISMISS_MS);
+    return () => window.clearTimeout(timer);
+  }, [receiptKey]);
   if (
     !pending &&
-    !receipt &&
+    !visibleReceipt &&
     !state.relationships?.lastUpdate &&
     !state.relationships?.contract
   )
@@ -4086,7 +4361,7 @@ function OpportunityDock({
     >
       <RelationshipRail
         state={state}
-        opportunityId={pending?.opportunityId ?? receipt?.opportunityId}
+        opportunityId={pending?.opportunityId ?? visibleReceipt?.opportunityId}
       />
       {pending ? (
         <>
@@ -4180,23 +4455,37 @@ function OpportunityDock({
             </section>
           ) : null}
         </>
-      ) : receipt ? (
-        <div
+      ) : visibleReceipt ? (
+        <button
+          type="button"
           className="opportunity-receipt"
           role="status"
           aria-live="polite"
+          aria-label="Dismiss opportunity receipt"
           data-testid="opportunity-receipt"
+          data-auto-dismiss-ms={REWARD_NOTIFICATION_AUTO_DISMISS_MS}
+          onPointerDown={(event) => {
+            // The compact beacon sits over the current deck. Consume the
+            // gesture so a tap cannot activate the control beneath it.
+            event.preventDefault();
+            event.stopPropagation();
+          }}
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            setDismissedReceiptKey(receiptKey);
+          }}
         >
-          <OpportunityIllustration id={receipt.opportunityId} />
+          <OpportunityIllustration id={visibleReceipt.opportunityId} />
           <span>
             <span className="eyebrow">Opportunity resolved</span>
-            <strong>{receipt.title}</strong>
+            <strong>{visibleReceipt.title}</strong>
             <small>
-              {receipt.choiceLabel}: {receipt.summary} ·{" "}
-              {receipt.stakes.map(formatOpportunityStake).join(" · ")}
+              {visibleReceipt.choiceLabel}: {visibleReceipt.summary} ·{" "}
+              {visibleReceipt.stakes.map(formatOpportunityStake).join(" · ")}
             </small>
           </span>
-        </div>
+        </button>
       ) : null}
     </aside>
   );
@@ -5534,6 +5823,7 @@ function PipelineExpansionCard({
 
 function InvestmentFocusPanel({
   state,
+  command,
   selected,
   onSelect,
   personalGoal,
@@ -5541,6 +5831,7 @@ function InvestmentFocusPanel({
   timeSpeed,
 }: {
   state: SimulationState;
+  command: (command: SimulationCommand) => void;
   selected: InvestmentFocusId | null;
   onSelect: (focus: InvestmentFocusId) => void;
   personalGoal: PersonalGoalId | null;
@@ -5564,6 +5855,7 @@ function InvestmentFocusPanel({
         </div>
         <PersonalGoalPanel
           state={state}
+          command={command}
           selected={personalGoal}
           onSelect={onPersonalGoalChange}
           timeSpeed={timeSpeed}
@@ -5647,6 +5939,7 @@ function InvestmentFocusPanel({
 
 function PersonalGoalPanel({
   state,
+  command,
   selected,
   onSelect,
   timeSpeed,
@@ -5654,6 +5947,7 @@ function PersonalGoalPanel({
   header = false,
 }: {
   state: SimulationState;
+  command?: (command: SimulationCommand) => void;
   selected: PersonalGoalId | null;
   onSelect: (goal: PersonalGoalId | null) => void;
   timeSpeed: TimeSpeed;
@@ -5681,6 +5975,14 @@ function PersonalGoalPanel({
         ? `Ready to buy · ${formatCompactCurrency(goal.cost)} price`
         : `${Math.round(goal.fundedPercent)}% funded · ${formatCompactCurrency(goal.remaining)} to go`
     : "";
+  const purchaseCommand =
+    goal && !goal.owned && goal.ready && !goal.status.startsWith("LOCKED")
+      ? goal.kind === "module"
+        ? ({ type: "BUY_MODULE", moduleId: goal.targetId } as const)
+        : goal.kind === "hardware"
+          ? ({ type: "BUY_HARDWARE", hardwareId: goal.targetId } as const)
+          : ({ type: "BUY_EXPANSION", expansionId: goal.targetId } as const)
+      : null;
   return (
     <section
       className={`panel personal-goal-panel ${compact ? "personal-goal-panel-compact" : ""} ${header ? "personal-goal-panel-header" : ""}`}
@@ -5791,6 +6093,17 @@ function PersonalGoalPanel({
               </span>
             </div>
             <small className="personal-goal-offline">{goal.offlineLabel}</small>
+            {command && purchaseCommand ? (
+              <button
+                type="button"
+                className="primary-action personal-goal-buy"
+                data-testid="personal-goal-buy"
+                aria-label={`Buy ${goal.targetName} for ${formatCompactCurrency(goal.cost)}`}
+                onClick={() => command(purchaseCommand)}
+              >
+                Buy {goal.targetName} · {formatCompactCurrency(goal.cost)}
+              </button>
+            ) : null}
           </div>
         </article>
       ) : (
@@ -6025,6 +6338,7 @@ function UpgradesView({
     <ItemDetailsDisclosure
       summary="Open Auto Upgrades policy"
       title="Auto Upgrades"
+      modal
       open={selectedDetailId === "auto-upgrades"}
       onOpen={() => setSelectedDetailId("auto-upgrades")}
       onClose={() => setSelectedDetailId(null)}
@@ -6094,6 +6408,7 @@ function UpgradesView({
       {state.firstSession.step === "complete" ? (
         <InvestmentFocusPanel
           state={state}
+          command={command}
           selected={investmentFocus}
           onSelect={onInvestmentFocusChange}
           personalGoal={personalGoal ?? null}
@@ -6123,6 +6438,7 @@ function UpgradesView({
           </div>
           <PersonalGoalPanel
             state={state}
+            command={command}
             selected={personalGoal ?? null}
             onSelect={onPersonalGoalChange}
             timeSpeed={timeSpeed}
@@ -7940,7 +8256,7 @@ export function JobsView({
         />
       ) : null}
       <section
-        className={`panel workload-panel jobs-primary-workload-panel ${showMarketChoices ? "market-choice-deck" : ""} ${!onboarding.active && openingFundingTarget ? "has-opening-funding-deck" : ""}`}
+        className={`panel workload-panel jobs-primary-workload-panel ${showMarketChoices ? "market-choice-deck" : ""} ${!onboarding.active && (openingFundingTarget || openingQueuePlan) ? "has-opening-funding-deck" : ""}`}
         aria-labelledby="workload-title"
       >
         <div className="section-heading">
@@ -12218,6 +12534,7 @@ function metricWinner(
 }
 
 const CHALLENGE_TIER_LABELS = ["Unranked", "Bronze", "Silver", "Gold"] as const;
+const REWARD_NOTIFICATION_AUTO_DISMISS_MS = 5000;
 
 function OptimizationChallengeAwardToast({
   state,
@@ -12225,18 +12542,45 @@ function OptimizationChallengeAwardToast({
   state: SimulationState;
 }) {
   const awards = state.meta.challenges?.recentAwards ?? [];
+  const awardKey = awards
+    .map(
+      (award) =>
+        `${award.challengeId}:${award.tier}:${award.eventId}:${award.rewardPoints}`,
+    )
+    .join("|");
+  const [dismissedKey, setDismissedKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (dismissedKey !== null && dismissedKey !== awardKey)
+      setDismissedKey(null);
+  }, [awardKey, dismissedKey]);
+  useEffect(() => {
+    if (!awardKey) return;
+    const timer = window.setTimeout(() => {
+      setDismissedKey(awardKey);
+    }, REWARD_NOTIFICATION_AUTO_DISMISS_MS);
+    return () => window.clearTimeout(timer);
+  }, [awardKey]);
   if (awards.length === 0) return null;
+  if (dismissedKey === awardKey) return null;
+  const dismiss = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    // The award is a notification, never a transparent overlay. Consume the
+    // gesture before the browser can dispatch it to a control beneath it.
+    event.preventDefault();
+    event.stopPropagation();
+    setDismissedKey(awardKey);
+  };
   return (
     <aside
       className="challenge-award-toast"
       role="status"
       aria-live="polite"
       data-testid="challenge-award-toast"
+      data-auto-dismiss-ms={REWARD_NOTIFICATION_AUTO_DISMISS_MS}
     >
       <span className="challenge-award-toast-mark" aria-hidden="true">
         MEDAL
       </span>
-      <span>
+      <span className="challenge-award-toast-message">
         <strong>
           {awards.length === 1
             ? `${CHALLENGE_TIER_LABELS[awards[0]!.tier]} earned`
@@ -12251,6 +12595,19 @@ function OptimizationChallengeAwardToast({
             .join(" · ")}
         </small>
       </span>
+      <button
+        type="button"
+        className="challenge-award-toast-dismiss"
+        data-testid="challenge-award-dismiss"
+        aria-label="Dismiss medal notification"
+        onPointerDown={dismiss}
+        onClick={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+        }}
+      >
+        Hide
+      </button>
     </aside>
   );
 }
@@ -13693,12 +14050,14 @@ export function App() {
   );
   const [progressTransition, setProgressTransition] =
     useState<ProgressTransition | null>(null);
+  const [rewardCombo, setRewardCombo] = useState(0);
   const [pwaUpdate, setPwaUpdate] = useState<PwaUpdateAvailableDetail | null>(
     readInitialPwaUpdate,
   );
   const [workshopArtViewerOpen, setWorkshopArtViewerOpen] = useState(false);
   const progressToastTimerRef = useRef<number | null>(null);
   const progressStateRef = useRef<SimulationState | null>(null);
+  const rewardComboRef = useRef(0);
   const workshopArtViewerOriginRef = useRef<HTMLElement | null>(null);
 
   const openWorkshopArtViewer = useCallback(() => {
@@ -14057,6 +14416,9 @@ export function App() {
     const transitions = selectProgressTransitions(previous, state);
     if (transitions.length > 0) latest = transitions.at(-1) ?? latest;
     if (!latest) return;
+    const nextCombo = nextRewardChain(rewardComboRef.current, latest);
+    rewardComboRef.current = nextCombo;
+    setRewardCombo(nextCombo);
     setProgressTransition(latest);
     if (progressToastTimerRef.current !== null)
       window.clearTimeout(progressToastTimerRef.current);
@@ -14717,8 +15079,21 @@ export function App() {
               </details>
             </div>
           </div>
-          <ResourceStrip state={state} />
+          <ResourceStrip
+            state={state}
+            rewardKey={
+              progressTransition?.kind === "settlement" &&
+              progressTransition.netChange > 0
+                ? progressTransition.key
+                : null
+            }
+          />
           <ProgressToast
+            transition={progressTransition}
+            reducedMotion={reducedMotion}
+            deliveryChain={rewardCombo}
+          />
+          <RewardCashFlight
             transition={progressTransition}
             reducedMotion={reducedMotion}
           />
@@ -14786,9 +15161,19 @@ export function App() {
               secondaryControls={secondaryControls}
               workshopFeedbackKey={
                 progressTransition?.kind === "settlement" ||
-                (progressTransition?.kind === "upgrade" &&
-                  progressTransition.phase === "purchase")
+                progressTransition?.kind === "upgrade"
                   ? progressTransition.key
+                  : null
+              }
+              workshopFeedbackKind={
+                progressTransition?.kind === "settlement" ||
+                progressTransition?.kind === "upgrade"
+                  ? progressTransition.kind
+                  : null
+              }
+              workshopFeedbackPhase={
+                progressTransition?.kind === "upgrade"
+                  ? progressTransition.phase
                   : null
               }
               trackingPreference={challengeTracking}
@@ -14922,9 +15307,19 @@ export function App() {
           onClose={closeWorkshopArtViewer}
           feedbackKey={
             progressTransition?.kind === "settlement" ||
-            (progressTransition?.kind === "upgrade" &&
-              progressTransition.phase === "purchase")
+            progressTransition?.kind === "upgrade"
               ? progressTransition.key
+              : null
+          }
+          feedbackKind={
+            progressTransition?.kind === "settlement" ||
+            progressTransition?.kind === "upgrade"
+              ? progressTransition.kind
+              : null
+          }
+          feedbackPhase={
+            progressTransition?.kind === "upgrade"
+              ? progressTransition.phase
               : null
           }
         />

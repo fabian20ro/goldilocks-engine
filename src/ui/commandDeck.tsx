@@ -247,6 +247,7 @@ export function ItemDetailsDisclosure({
   open,
   onOpen,
   onClose,
+  modal = false,
   children,
 }: {
   summary: string;
@@ -254,17 +255,32 @@ export function ItemDetailsDisclosure({
   open: boolean;
   onOpen: () => void;
   onClose: () => void;
+  modal?: boolean;
   children: ReactNode;
 }) {
+  const detailsRef = useRef<HTMLDetailsElement>(null);
   const summaryRef = useRef<HTMLElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const openRef = useRef(open);
+  const swallowClickRef = useRef(false);
+  const swallowTimerRef = useRef<number | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+  openRef.current = open;
   const compactSummary = summary.startsWith("Compare ") ? "Compare" : null;
   const closeAndRestore = useCallback(() => {
     onClose();
     requestAnimationFrame(() => summaryRef.current?.focus());
   }, [onClose]);
 
+  useDialogFocusScope({
+    rootRef: detailsRef,
+    active: modal && open,
+    onClose: closeAndRestore,
+    initialFocus: closeRef,
+  });
+
   useLayoutEffect(() => {
-    if (!open) return;
+    if (!open || modal) return;
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
@@ -272,10 +288,83 @@ export function ItemDetailsDisclosure({
     };
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
-  }, [closeAndRestore, open]);
+  }, [closeAndRestore, modal, open]);
+
+  useLayoutEffect(() => {
+    if (!modal) return;
+    const isOutside = (event: Event) => {
+      const root = detailsRef.current;
+      const target = event.target;
+      if (!(target instanceof Node) || !root) return true;
+      // The drawer's fixed backdrop is rendered by the <details> root. Treat
+      // that root as outside; only the summary and opaque body belong to the
+      // live modal surface. This keeps a backdrop tap from leaking through to
+      // the deck underneath while preserving controls inside the drawer.
+      const summaryNode = root.querySelector("summary");
+      const bodyNode = root.querySelector(".upgrade-details-body");
+      return !(
+        summaryNode?.contains(target) === true ||
+        bodyNode?.contains(target) === true
+      );
+    };
+    const handleOutsidePointerDown = (event: PointerEvent) => {
+      if (!openRef.current || !isOutside(event)) return;
+      // This is a modal drawer: close and consume the same pointer gesture so
+      // it cannot activate a control underneath the drawer on mobile.
+      event.preventDefault();
+      event.stopPropagation();
+      swallowClickRef.current = true;
+      if (swallowTimerRef.current !== null)
+        window.clearTimeout(swallowTimerRef.current);
+      swallowTimerRef.current = window.setTimeout(() => {
+        swallowClickRef.current = false;
+        swallowTimerRef.current = null;
+      }, 750);
+      // Keep the modal open through the click phase. Some touch browsers and
+      // automation drivers synthesize click after React has re-rendered; a
+      // delayed close lets the capture listener consume that click first.
+      if (closeTimerRef.current !== null)
+        window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = window.setTimeout(() => {
+        closeTimerRef.current = null;
+        if (openRef.current) closeAndRestore();
+      }, 120);
+    };
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (!isOutside(event)) return;
+      if (!openRef.current && !swallowClickRef.current) return;
+      event.preventDefault();
+      event.stopPropagation();
+      swallowClickRef.current = false;
+      if (swallowTimerRef.current !== null) {
+        window.clearTimeout(swallowTimerRef.current);
+        swallowTimerRef.current = null;
+      }
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+      if (openRef.current) closeAndRestore();
+    };
+    document.addEventListener("pointerdown", handleOutsidePointerDown, true);
+    document.addEventListener("click", handleOutsideClick, true);
+    return () => {
+      if (swallowTimerRef.current !== null)
+        window.clearTimeout(swallowTimerRef.current);
+      if (closeTimerRef.current !== null)
+        window.clearTimeout(closeTimerRef.current);
+      document.removeEventListener(
+        "pointerdown",
+        handleOutsidePointerDown,
+        true,
+      );
+      document.removeEventListener("click", handleOutsideClick, true);
+    };
+  }, [closeAndRestore, modal]);
 
   return (
     <details
+      ref={detailsRef}
       className="upgrade-details"
       open={open}
       onKeyDown={(event) => {
@@ -308,9 +397,15 @@ export function ItemDetailsDisclosure({
           summary
         )}
       </summary>
-      <div className="upgrade-details-body" aria-label={`${title} details`}>
+      <div
+        className="upgrade-details-body"
+        role={modal ? "dialog" : undefined}
+        aria-modal={modal ? true : undefined}
+        aria-label={`${title} details`}
+      >
         {children}
         <button
+          ref={closeRef}
           type="button"
           className="details-close"
           aria-label={`Close ${title} details`}
